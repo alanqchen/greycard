@@ -495,7 +495,11 @@ fn a_masks_grain_is_its_own_section_and_a_look_control() {
         "GrainSection::local-amount-slider",
         "GrainSection::size-slider",
     );
+    // The picture's is the Effects tab's, and not on Develop.
     app.set_panel_tab("Develop".into());
+    open_grain();
+    assert_eq!((count(picture), count(local), count(size)), (0, 0, 0));
+    app.set_panel_tab("Effects".into());
     open_grain();
     assert_eq!((count(picture), count(local), count(size)), (1, 0, 1));
     app.set_panel_tab("Masks".into());
@@ -587,7 +591,7 @@ fn the_pictures_grain_has_a_roughness_and_runs_to_200() {
         "GrainSection::amount-slider",
         "GrainSection::roughness-slider",
     );
-    app.set_panel_tab("Develop".into());
+    app.set_panel_tab("Effects".into());
     open_grain();
     let slider = |id: &str| ElementHandle::find_by_element_id(&app, id).next().unwrap();
     assert_eq!(slider(amount).accessible_value_maximum(), Some(2.0));
@@ -6774,19 +6778,14 @@ fn a_text_field_has_its_menu_and_its_cross() {
     crate::testing::settle(&app);
     app.set_adjustment_name("Sky".into());
     const ITEMS: [&str; 6] = ["Undo", "Redo", "Cut", "Copy", "Paste", "Select All"];
-    // The field's menu is the toolkit's own, not one of the window's
-    // drawn menus that `count_menu_entries` reads.
-    let entries = |item: &str| {
-        let title = crate::i18n::text(item);
-        crate::testing::all_by_id(&app, "MenuItemBase::label")
-            .iter()
-            .filter(|e| e.accessible_label().as_deref() == Some(title.as_str()))
-            .count()
-    };
-    let before = ITEMS.map(entries);
+    let before = ITEMS.map(|item| crate::testing::count_menu_entries(&app, item));
     crate::testing::click_with(&app, PointerEventButton::Right, middle.0, middle.1);
     for (item, before) in ITEMS.iter().zip(before) {
-        assert_eq!(entries(item), before + 1, "{item}");
+        assert_eq!(
+            crate::testing::count_menu_entries(&app, item),
+            before + 1,
+            "{item}"
+        );
     }
     crate::testing::press(&app, Key::Escape);
     crate::testing::settle(&app);

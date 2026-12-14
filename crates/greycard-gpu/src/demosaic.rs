@@ -213,7 +213,7 @@ const VNG4_KERNELS: [&str; 2] = ["vng_green", "vng_rgb"];
 const VNG4_KERNELS_BEFORE: [&str; 3] = ["vng_planes_before", "vng_green_before", "vng_rgb"];
 
 /// The module: the shared bindings, then each algorithm's kernels.
-fn source() -> String {
+pub(crate) fn source() -> String {
     [
         include_str!("demosaic.wgsl"),
         include_str!("rcd.wgsl"),
@@ -225,7 +225,7 @@ fn source() -> String {
 }
 
 /// The module as the first pass left it.
-fn source_of_pass_one() -> String {
+pub(crate) fn source_of_pass_one() -> String {
     [
         include_str!("pass_one/demosaic.wgsl"),
         include_str!("pass_one/rcd.wgsl"),

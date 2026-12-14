@@ -10,9 +10,11 @@
 //! The Masks tab shares Develop's order. The six sections a mask
 //! edits too (Light, Color, Curves, Mixer, Grading, and Tint) are one
 //! instance on both tabs and keep one place; MASK is the Masks tab's
-//! alone, and a mask's own white balance, Detail, and Grain stand
-//! where Develop's do. A section the tab on show does not have takes no room
-//! there, so each tab sees its own sections in the shared order.
+//! alone, and a mask's own white balance and Detail stand where
+//! Develop's do. A mask's Grain keeps the place the picture's had
+//! before it moved to the Effects tab, which has an order of its own.
+//! A section the tab on show does not have takes no room there, so
+//! each tab sees its own sections in the shared order.
 //!
 //! Library and Develop share the left pane's one model too: the model
 //! holds both views' sections, each view's in its own order
@@ -61,7 +63,7 @@ pub(crate) const VIEWS: &[View] = &[
     },
     View {
         name: "cull",
-        // VIEW (§917) over METADATA: how the frames are shown, then
+        // VIEW (§938) over METADATA: how the frames are shown, then
         // what is said of them.
         first: &["view", "metadata"],
         pane: "cull",
@@ -69,7 +71,8 @@ pub(crate) const VIEWS: &[View] = &[
         set: App::set_cull_order,
     },
     // Develop's and the Masks tab's: MASK first, which only the Masks
-    // tab shows, then Develop's in the order a photo is developed.
+    // tab shows, then Develop's in the order a photo is developed. Grain
+    // is a mask's alone here; the picture's is the Effects tab's.
     View {
         name: "develop",
         first: &[
@@ -78,6 +81,7 @@ pub(crate) const VIEWS: &[View] = &[
             "white-balance",
             "camera",
             "light",
+            "film",
             "color",
             "curves",
             "mixer",
@@ -89,10 +93,7 @@ pub(crate) const VIEWS: &[View] = &[
             "detail",
             "sharpen",
             "output-sharpen",
-            "vignette",
             "grain",
-            "effects",
-            "lens-blur",
             "demosaic",
         ],
         pane: "develop",
@@ -112,6 +113,23 @@ pub(crate) const VIEWS: &[View] = &[
         pane: "retouch",
         get: App::get_retouch_order,
         set: App::set_retouch_order,
+    },
+    // A saved order from before the tab lists four of these under
+    // Develop: `reconcile` drops them there, and this view starts in
+    // its first order.
+    View {
+        name: "effects",
+        first: &[
+            "vignette",
+            "grain",
+            "bloom",
+            "halation",
+            "diffusion",
+            "lens-blur",
+        ],
+        pane: "effects",
+        get: App::get_effects_order,
+        set: App::set_effects_order,
     },
 ];
 

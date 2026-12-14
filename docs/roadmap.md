@@ -22,10 +22,31 @@ and Diffusion, and a Lens blur by the picture's depth.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
-- [ ] The EFFECTS and LENS BLUR sections' look and words, judged in
-      the app and signed off (§874, §875)
+- [ ] The Effects tab's name and key, and its sections' look and
+      words, judged in the app and signed off (§874, §875, §894)
+- [ ] The Library filter's words signed off (§893): about 45 strings,
+      among them "Your photos will not be affected.", where the
+      rest of the window says frames, "Name is already in use by a
+      saved filter.", "Save current filter...", and "Picked"
+- [ ] "Keep the zoom between frames", the setting's name, signed
+      off (§902)
+- [ ] The Film section's words signed off (§911): "FILM",
+      "Negative", "Paper", and "Film" in a preset's and the
+      history's lines
+- [ ] The Navigator's zoom words signed off (§913): "FIT", "FILL",
+      and "Fill" in the level's menu
+- [ ] The `{total}` token's words signed off (§914): "checking the
+      destination for existing frames", "checking {} of {total}:
+      {name}", "The total is checked when import starts.", and the
+      three stops, "an existing file changed after checking; start
+      the import again", "the source changed after checking; start
+      the import again", and "the duplicate check changed; start the
+      import again"
 - [ ] The lost-GPU banner's words signed off: the two messages, the
       button, its tooltip, and Dismiss (§887)
+- [ ] The filter's reasons for a bad value signed off: "iso wants a
+      number, not "high" (value 2 of 3)" and "a rating is 0 to 5
+      stars, not "9"", which the status bar shows after "filter:"
 
 ## Planned
 
@@ -365,8 +386,22 @@ What we mean to build, in no order within a theme.
       print stock chosen in a Film section, which takes the tone
       curve's place. The data reader (§878) and the per-pixel
       model on the CPU, checked against upstream's own renders
-      (§886), are in; next grain and halation, a trial
-      on real frames, the section, and the GPU. The download waits
+      (§886), its spatial passes, halation, the couplers'
+      spread, grain, glare, and the unsharp mask (§897), and the
+      print's match at mid grey (§905), are in;
+      and a trial on real frames ran (2026-12-13: it reads as
+      film; the ochre yellow-greens and Crystal Archive's cyan
+      blacks are upstream's own). A first cut of the section and its
+      stage is in (§911), and the per-pixel model's GPU twin (§909);
+      next the section's leftovers on the backlog and the GPU's
+      spatial passes.
+      Decided 2026-12-13: the print exposure counts from a match
+      of mid grey to our display's, not upstream's meter, and Pro
+      400H prints on Portra Endura by default; an edit records its
+      paper and exposure base from the first change. Our wide blurs leave
+      upstream's at 24 pixels, decided 2026-12-13: the same look
+      at every size over the last percent toward upstream. The
+      download waits
       on the author's word on three files' licenses
 - [ ] Grain rebuilt to be the best there is (the owner, 2026-11-29,
       who saw light and dark dots, not crystals, at a high Amount and
@@ -648,7 +683,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §911)
+      §932)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -666,11 +701,6 @@ What we mean to build, in no order within a theme.
 
 ### Speed and memory
 
-- [ ] The GPU AMaZE is not the same twice on a real card: on an RTX
-      5070 Ti two runs of one build match on 1035 of 1698 outputs,
-      the differences at x mod 128 in 32 to 63, within the tests'
-      tolerance; bit-exact on the software device. Look for a race
-      or an unset read at the tile columns
 - [ ] A slow GPU, integrated or a 2 GB card, runs the learned models at
       a minute or more a frame and stalls the desktop, at any tile
       (§431): time the first tiles and finish on the CPU below a floor
@@ -721,10 +751,13 @@ What we mean to build, in no order within a theme.
       7 s at 102 MP and 1 s at 24 MP on an M5 (§479): showing it is a
       judgment on those. §270 builds the reduced develop itself, for
       the edited thumbnails
-- [ ] A Clarity or Dehaze move at 102 MP takes 2.2 s and 2.0 s on an
-      M5, nearly all of it the capture sharpen's 20 iterations run
-      again after the move (§479, §480). Sharpen at the viewport's
-      scale while a slider is held, or only what is on screen
+- [ ] A Clarity or Dehaze move at 102 MP took 2.2 s and 2.0 s on an
+      M5, nearly all of it the capture sharpen run again after the
+      move (§479, §480). The one-pass sharpen (§811), the sharpen of
+      what is on screen first (§745), and quicker box filters have
+      been in since: a tester measures 0.64 s a Clarity move at 102
+      MP on an M3 (issue 506). Measure both again on our own Mac
+      and drop this if they hold
 - [ ] The survey's ends for NEF, ARW, RW2 and DNG (§324): the IFD
       chain, EXIF and maker note walked to where they end and read as
       the head, the DNG's directory at its end as the tail, so those
@@ -976,9 +1009,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§894)
+      through its tile sessions) (§915)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§894)
+      and Edit in carrying a position set by hand (§915)
 
 ## Waiting
 

@@ -998,11 +998,23 @@ fn take(app: &App, outcome: Outcome) {
             // on the same place, when the develop's frame is laid out.
             st.develop.stood_view = crate::panel::cull::stood_view(&st, generation);
             // The picture held from the last file gives way, fitted,
-            // unless this frame was zoomed into since.
+            // unless this frame was zoomed into since, or the zoom is
+            // kept between frames, and the frame left's view carried to
+            // this one waits to be placed (`viewport::frame_on_show`).
             let held = st.develop.held.is_some();
             crate::panel::mask::held_let_go(&mut st);
             if held && st.develop.stood_view.is_none() {
-                st.develop.zoom = 0.0;
+                let open = st.current;
+                let carried = open
+                    .and_then(|c| crate::panel::viewport::arriving_for(&st, c))
+                    .map(|a| (a.zoom, a.free));
+                match carried {
+                    Some((zoom, free)) => {
+                        st.develop.zoom = zoom;
+                        st.develop.zoom_free = free;
+                    }
+                    None => st.develop.zoom = 0.0,
+                }
             }
             // A new source, or a fit view, is centered on the next
             // frame, by the render, which knows the frame's size (the
@@ -2269,7 +2281,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§911). It only reports; the export keeps
+/// that lists them with why (§932). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2577,6 +2589,13 @@ fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
     }
 }
 
+/// Whether the worker reads the position a geotagger put in the XMP
+/// beside the file at `source` (`queue::Frame::read_position`): when
+/// its sidecar would be read, with sidecars on and its root online.
+fn reads_position(st: &State, source: &Path) -> bool {
+    st.window.sidecars().is_some() && crate::rows::offline_root_of(st, source).is_none()
+}
+
 /// The version cell `c` is, as an export names it: none for the file's
 /// own.
 pub(crate) fn frame_version(st: &State, c: usize) -> Option<queue::Version> {
@@ -2858,6 +2877,7 @@ fn start_set_beside(
                         Some(f) => st.sidecars[f].meta.position,
                         None => sidecar.meta.position,
                     },
+                    read_position: reads_position(st, &source),
                     source,
                     edit,
                     version,

@@ -442,6 +442,13 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Toggle Retouch tool (heal, clone, fill)"),
             ),
             act(
+                "effects",
+                &["Shift+E"],
+                marked::tr!(
+                    "Effects: vignette, grain, bloom, halation, diffusion, and lens blur, and back"
+                ),
+            ),
+            act(
                 "white-balance",
                 &["W"],
                 marked::tr!("White balance eyedropper"),

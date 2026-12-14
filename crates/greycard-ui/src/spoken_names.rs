@@ -60,43 +60,45 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 36] = [
-    ("Cull", [71, 26, 8]),
+const LEAST: [(&str, [usize; 3]); 38] = [
+    ("Cull", [71, 24, 6]),
     ("the Crop tab", [69, 1, 0]),
-    ("the Develop tab", [89, 26, 8]),
-    ("the Lightroom sheet", [91, 26, 8]),
+    ("the Develop tab", [89, 24, 6]),
+    ("the Effects tab", [47, 7, 2]),
+    ("the Info tab", [35, 0, 0]),
+    ("the Lightroom sheet", [91, 24, 6]),
     ("the Masks tab", [87, 15, 3]),
-    ("the RawTherapee sheet", [91, 26, 8]),
+    ("the RawTherapee sheet", [91, 24, 6]),
     ("the Retouch tab", [59, 1, 0]),
-    ("the archive rejects sheet", [90, 26, 8]),
-    ("the archive sheet", [91, 26, 8]),
-    ("the collection sheet", [91, 26, 8]),
-    ("the delete sheet", [91, 26, 8]),
-    ("the export sheet", [96, 28, 18]),
-    ("the grid", [84, 26, 8]),
-    ("the import sheet", [94, 27, 9]),
-    ("the keys sheet", [90, 26, 8]),
-    ("the lightbox", [72, 26, 8]),
-    ("the look remove sheet", [91, 26, 8]),
-    ("the look rename sheet", [91, 26, 8]),
-    ("the match sheet", [91, 27, 9]),
-    ("the model sheet", [91, 26, 8]),
-    ("the overwrite sheet", [93, 26, 8]),
-    ("the preset group sheet", [91, 26, 8]),
-    ("the preset report", [90, 26, 8]),
-    ("the preset sheet", [93, 26, 8]),
-    ("the rejects sheet", [91, 26, 8]),
-    ("the root sheet", [91, 26, 8]),
-    ("the settings sheet, About", [94, 27, 8]),
-    ("the settings sheet, Editing", [90, 28, 10]),
-    ("the settings sheet, Export", [91, 26, 10]),
-    ("the settings sheet, Interface", [91, 28, 15]),
-    ("the settings sheet, Keys", [138, 26, 8]),
-    ("the settings sheet, Library", [90, 31, 12]),
-    ("the settings sheet, Map", [91, 26, 9]),
-    ("the settings sheet, Models", [91, 26, 8]),
-    ("the sync sheet", [93, 26, 8]),
-    ("the time shift sheet", [92, 26, 9]),
+    ("the archive rejects sheet", [90, 24, 6]),
+    ("the archive sheet", [91, 24, 6]),
+    ("the collection sheet", [91, 24, 6]),
+    ("the delete sheet", [91, 24, 6]),
+    ("the export sheet", [96, 26, 16]),
+    ("the grid", [84, 24, 6]),
+    ("the import sheet", [94, 25, 7]),
+    ("the keys sheet", [90, 24, 6]),
+    ("the lightbox", [72, 24, 6]),
+    ("the look remove sheet", [91, 24, 6]),
+    ("the look rename sheet", [91, 24, 6]),
+    ("the match sheet", [91, 25, 7]),
+    ("the model sheet", [91, 24, 6]),
+    ("the overwrite sheet", [93, 24, 6]),
+    ("the preset group sheet", [91, 24, 6]),
+    ("the preset report", [90, 24, 6]),
+    ("the preset sheet", [93, 24, 6]),
+    ("the rejects sheet", [91, 24, 6]),
+    ("the root sheet", [91, 24, 6]),
+    ("the settings sheet, About", [94, 25, 6]),
+    ("the settings sheet, Editing", [90, 26, 8]),
+    ("the settings sheet, Export", [91, 24, 8]),
+    ("the settings sheet, Interface", [91, 28, 14]),
+    ("the settings sheet, Keys", [138, 24, 6]),
+    ("the settings sheet, Library", [90, 29, 12]),
+    ("the settings sheet, Map", [91, 24, 7]),
+    ("the settings sheet, Models", [91, 24, 6]),
+    ("the sync sheet", [93, 24, 6]),
+    ("the time shift sheet", [92, 24, 7]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -280,8 +282,11 @@ fn open_every_section(app: &App) {
     app.set_collapsed_sharpen(false);
     app.set_collapsed_vignette(false);
     app.set_collapsed_grain(false);
-    app.set_collapsed_effects(false);
+    app.set_collapsed_bloom(false);
+    app.set_collapsed_halation(false);
+    app.set_collapsed_diffusion(false);
     app.set_collapsed_lens_blur(false);
+    app.set_collapsed_film(false);
     app.set_collapsed_crop(false);
     app.set_collapsed_rotate(false);
     app.set_collapsed_perspective(false);
@@ -404,7 +409,7 @@ fn walk() -> Vec<(String, Survey)> {
         places.push((name.to_string(), survey(app)));
     };
     let mut unwalked = Vec::new();
-    for tab in ["Develop", "Crop", "Masks", "Retouch"] {
+    for tab in ["Develop", "Crop", "Masks", "Retouch", "Effects", "Info"] {
         app.set_panel_tab(tab.into());
         look(&format!("the {tab} tab"), &app);
         unwalked.extend(missing_rows(&app, tab));
@@ -582,7 +587,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§895) carry the flags' names too, and set rather than filter.
+    // (§916) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()
@@ -715,7 +720,7 @@ fn center(e: &ElementHandle) -> (f32, f32) {
 /// has its name, as the walk asks of the window.
 ///
 /// Slint 1.19's `AccessibleRole` has no menu item, so a menu's rows
-/// are list items in a list (§897), a checked one said as checked.
+/// are list items in a list, a checked one said as checked.
 #[test]
 fn every_menu_item_has_a_name() {
     use slint::platform::{Key, PointerEventButton};

@@ -137,15 +137,17 @@ struct Params {
     /// In x whether the range masks read their own picture, the one
     /// from before the Detail section, rather than the source. In y
     /// whether the sharpen's delta has reduced levels, in z the taps
-    /// a side the shader takes of each level (`levels`).
+    /// a side the shader takes of each level (`levels`), and in w one
+    /// more than the level of the source's reduced levels a view below
+    /// 1:1 reads (`levels::LevelsMode::level`), zero without them.
     range_sample: [f32; 4],
     /// In x the taps a side the shader averages over a pixel
     /// (`minify::taps`), in y the factor the texture is reduced by,
     /// in z a picture pixel's side in frame pixels, the grid the
     /// shader snaps to, where the view draws blocks, and 0 elsewhere,
-    /// the bilinear (`magnify::blocked`). In w one more than the
-    /// level of the source's reduced levels a view below 1:1 reads
-    /// (`levels::LevelsMode::level`), zero without them.
+    /// the bilinear (`magnify::blocked`); in w a picture pixel's side
+    /// past 1:1 whether or not blocks are drawn, the grid the grain is
+    /// read on, and 0 at 1:1 and below (`magnify::magnified`).
     minify: [f32; 4],
     /// In x the midtones (`Tone::midtones`): stops of shift by the
     /// guide plane's region, as the highlights and shadows are. In y
@@ -188,6 +190,9 @@ struct Params {
     /// The texels the wide mean is read from its texture at
     /// ([`wide_mean::held_box`]).
     wide_box: [f32; 4],
+    /// The picture pixels the grain past 1:1 was drawn ahead for
+    /// ([`grain_field::area`]), or [`grain_field::NOWHERE`].
+    grain_box: [f32; 4],
 }
 
 impl Params {
@@ -558,7 +563,7 @@ impl Renderer {
             curve: match (v.source, v.display_curve) {
                 (Source::Scene(_), _) if profile.is_some() => 3.0,
                 (Source::Scene(_), greycard_edit::DisplayCurve::Channels) => 0.0,
-                (Source::Display, _) => 1.0,
+                (Source::Display | Source::Film, _) => 1.0,
                 (Source::Scene(_), greycard_edit::DisplayCurve::Agx) => 2.0,
             },
             contrast: v.light.tone.contrast,
@@ -676,7 +681,7 @@ impl Renderer {
                 if self.has_sample() { 1.0 } else { 0.0 },
                 if delta_levels.is_some() { 1.0 } else { 0.0 },
                 leveled.map_or(0.0, |(n, _)| n as f32),
-                0.0,
+                leveled.map_or(0.0, |(_, level)| 1.0 + level),
             ],
             minify: [
                 taps_a_side as f32,
@@ -686,7 +691,11 @@ impl Renderer {
                 } else {
                     0.0
                 },
-                leveled.map_or(0.0, |(_, level)| 1.0 + level),
+                if magnify::magnified(v.zoom, v.pixel) {
+                    v.pixel
+                } else {
+                    0.0
+                },
             ],
             tone: [v.light.tone.midtones, grain_base, 0.0, 0.0],
             osharp: [0.0; 4],
@@ -722,6 +731,7 @@ impl Renderer {
             } else {
                 wide_mean::NOWHERE
             },
+            grain_box: grain_field::NOWHERE,
         };
         // The output sharpen on the developed picture drawn whole: not
         // on the camera's JPEG, nor a compare view's tile.
@@ -745,6 +755,37 @@ impl Renderer {
                 || self.gamut_marks
                 || v.show_output_sharpen
         });
+        // Past 1:1 the grain drawn ahead once a picture pixel of what
+        // the draw shows, the output sharpen's margin among it, for
+        // the draw to load ([`grain_field`]).
+        let ahead = source.is_some() && !encoded && params.grain0[0] > 0.0;
+        let area = (ahead && params.minify[3] > 0.0)
+            .then(|| {
+                grain_field::area(
+                    (tw as f32, th as f32),
+                    taps.as_ref().map_or(0, |t| t.margin) as f32,
+                    (params.center[0], params.center[1]),
+                    params.zoom,
+                    params.minify[3],
+                    (params.frame_size[0], params.frame_size[1]),
+                )
+            })
+            .flatten();
+        let (grain_texture, grain_box) = match area {
+            Some(area) => {
+                let ahead = Params {
+                    grain_box: area.map(|v| v as f32),
+                    ..params
+                };
+                self.grain_field
+                    .draw(&self.device, &self.queue, encoder, &ahead, area)
+            }
+            None => (self.grain_field.none.clone(), grain_field::NOWHERE),
+        };
+        let params = Params {
+            grain_box,
+            ..params
+        };
         // The tables as the shader has them: the tone table, then the
         // color shifts padded to vec4s.
         let mut tables = [[0.0f32; 4]; 2 * LUT_SIZE];
@@ -849,6 +890,7 @@ impl Renderer {
             let across_view = osharp::OutputSharpen::layers_view(across);
             let kept_view = kept.create_view(&Default::default());
             let wide_mean_view = wide_texture.create_view(&Default::default());
+            let grain_view = grain_texture.create_view(&Default::default());
             let texture = |binding: u32, view| gpu::BindGroupEntry {
                 binding,
                 resource: gpu::BindingResource::TextureView(view),
@@ -900,9 +942,10 @@ impl Renderer {
                         resource: profile_buffer.as_entire_binding(),
                     },
                     texture(18, &wide_mean_view),
-                    texture(19, &delta_levels_view),
+                    texture(19, &grain_view),
                     texture(20, &kept_view),
                     texture(21, &levels_view),
+                    texture(22, &delta_levels_view),
                 ],
             });
             pass.set_pipeline(pipeline);
@@ -1634,6 +1677,13 @@ impl Renderer {
         }
         self.redraw = false;
         self.drawn = Some((width, height, v.clone()));
+        // The grain drawn ahead let go of where this view reads none.
+        let shown = &v.locals[..v.locals.len().min(MAX_LOCALS)];
+        let grain =
+            greycard_render::finish::grain_drawn(&v.grain, shown).map_or(0.0, |(g, _)| g.amount);
+        if !grain_field::wanted(v, grain) {
+            self.grain_field.release();
+        }
         // For their rasters alone: no sharpen's terms.
         let locals = locals_gpu(&v.locals, self.most_side, None);
         self.brushes

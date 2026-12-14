@@ -15,5 +15,5 @@ mod views;
 pub(crate) use views::Views;
 mod develop;
 pub(crate) use develop::{
-    CropRotate, Develop, FocusPending, Laid, Stood, StoodView, ZoomBack, ZoomGlide,
+    Arriving, Develop, FocusPending, Laid, Stood, StoodView, ZoomBack, ZoomGlide,
 };

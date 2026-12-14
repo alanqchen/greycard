@@ -621,6 +621,10 @@ pub enum Stage {
     /// The capture sharpen, and the delta beside it for the masks'
     /// Sharpen when one asks.
     Sharpen(SharpenOptions, Delta),
+    /// The film simulation (`crate::film`), last in the develop, after
+    /// the sharpen: the scene printed, which the finish takes as a
+    /// picture rendered already. On the CPU for now.
+    Film(crate::film::FilmStage),
     /// Working to what the purpose ends at.
     Finish(Finish),
     /// A stage that reads the frame's depth and changes nothing: a
@@ -780,6 +784,9 @@ impl Stage {
             // A depth map is its turn's own, and the blur's blocks are
             // laid from the picture's corner.
             Stage::LensBlur(_) => false,
+            // The grain is keyed by the pixel's place, and the bands are
+            // laid from the top.
+            Stage::Film(_) => false,
             // A depth map is its turn's own.
             #[cfg(any(test, feature = "testing"))]
             Stage::DepthProbe(_) => false,
@@ -832,6 +839,7 @@ impl Stage {
             Stage::Effects(_) => "effects",
             Stage::LensBlur(_) => "lens blur",
             Stage::Sharpen(..) => "sharpen",
+            Stage::Film(_) => "film",
             Stage::Finish(_) => "finish",
             #[cfg(any(test, feature = "testing"))]
             Stage::DepthProbe(_) => "depth probe",
@@ -1368,6 +1376,19 @@ pub fn stages(
                     );
                     None
                 }
+                // Its networks are a Bayer one and an X-Trans one; any
+                // other RGB mosaic develops with the bilinear demosaic.
+                Some(_)
+                    if pattern
+                        .as_ref()
+                        .is_some_and(|p| p.mosaic() == greycard_core::raw::Mosaic::OtherRgb) =>
+                {
+                    s.skip(
+                        LEARNED_DENOISER,
+                        Skip::Unavailable("the learned denoiser needs a Bayer or X-Trans mosaic"),
+                    );
+                    None
+                }
                 // On record as off this card: it lost the card while it
                 // ran.
                 Some(_) if crate::ai::learned_off_card() => {
@@ -1494,6 +1515,12 @@ pub fn stages(
             "the lens profile",
             Skip::Unavailable("a panorama's lens was corrected when it was merged"),
         );
+    }
+    // A merge another program made has no profile of its file's lens
+    // (`greycard_lens::picked_correction`): the switch says so, so the
+    // section asks for nothing it would not get.
+    if facts.identity.shot.merged && lens.chosen == greycard_edit::LensChoice::FromFile {
+        lens.profile = false;
     }
     if !lens.is_identity(lenses.is_some()) {
         s.op(Stage::Lens(corrections(w, h, facts, &lens, lenses)));
@@ -1633,6 +1660,13 @@ pub fn stages(
         (None, false) => {}
     }
     s.keep(Keep::Developed);
+    // The film last, on the sharpened scene, so a move of its own or of
+    // the Exposure, which it spends, walks again from the kept picture.
+    // Off, or without the data or a stock, the list is the one without
+    // it.
+    if let Some(stage) = film(edit, facts, &mut s) {
+        s.op(Stage::Film(stage));
+    }
     s.op(Stage::Finish(match purpose {
         Purpose::Viewport => Finish::Shader,
         Purpose::Export(settings) => Finish::Cpu {
@@ -1645,6 +1679,29 @@ pub fn stages(
         },
     }));
     s
+}
+
+/// The film stage `edit` asks for on the frame `facts` describes, or
+/// none, with why in `s`'s skips when it asks and cannot have one.
+fn film(edit: &Edit, facts: &Facts, s: &mut Steps) -> Option<crate::film::FilmStage> {
+    if !edit.film.acts() {
+        return None;
+    }
+    if !matches!(facts.input, InputKind::Raw { .. }) {
+        s.skip("the film", Skip::Unavailable("a picture rendered already"));
+        return None;
+    }
+    match crate::film::stage(&edit.film, effects_stops(edit, facts))? {
+        Ok(stage) => Some(stage),
+        Err(why) => {
+            log::info!("film: {why}");
+            s.skip(
+                "the film",
+                Skip::Unavailable("its data, or a stock it names, is not here"),
+            );
+            None
+        }
+    }
 }
 
 /// The stops of exposure the finish puts on the picture `facts`
@@ -2578,6 +2635,71 @@ mod tests {
     /// not change, and no band asks for it.
     /// The effects are a step only where an Amount acts: an edit at
     /// their default, or switched off, has the list it had before them.
+    /// A film that does not act, switched off with its stocks named or
+    /// not named at all, lists what an edit without one does, so its
+    /// picture is that edit's to the bit; one that acts is the last
+    /// step before the finish, after the developed picture is kept, in
+    /// every purpose but what the models see, and carries the
+    /// Exposure, which it spends. Without the film data the list is the
+    /// one without it, the skip saying so. A picture input takes none.
+    #[test]
+    fn the_film_is_the_last_step_only_where_it_acts() {
+        let plain = Edit::default();
+        let mut off = plain.clone();
+        off.film.negative = crate::film::DEFAULT_NEGATIVE.into();
+        off.film.paper = crate::film::DEFAULT_PAPER.into();
+        let mut unnamed = plain.clone();
+        unnamed.film.enabled = true;
+        for p in [Purpose::Viewport, export(), Purpose::Reduced] {
+            for e in [&off, &unnamed] {
+                assert_eq!(
+                    stages(e, &p, &raw(0), None),
+                    stages(&plain, &p, &raw(0), None)
+                );
+            }
+        }
+        let mut on = off.clone();
+        on.film.enabled = true;
+        let film = |s: &Step| matches!(s, Step::Op(Stage::Film(_)));
+        let Some(_) = crate::film::pack() else {
+            // No film data: the list is the plain one, and says why.
+            let list = stages(&on, &Purpose::Viewport, &raw(0), None);
+            assert_eq!(
+                list.steps,
+                stages(&plain, &Purpose::Viewport, &raw(0), None).steps
+            );
+            assert!(list.skipped.iter().any(|(what, _)| *what == "the film"));
+            return;
+        };
+        for p in [Purpose::Viewport, export(), Purpose::Reduced] {
+            let steps = stages(&on, &p, &raw(0), None).steps;
+            let at = steps.iter().position(film).expect("the film is a step");
+            assert!(
+                matches!(steps[at - 1], Step::Keep(Keep::Developed)),
+                "{p:?}"
+            );
+            assert!(matches!(steps[at + 1], Step::Op(Stage::Finish(_))), "{p:?}");
+        }
+        assert!(
+            !stages(&on, &Purpose::ModelsSee, &raw(0), None)
+                .steps
+                .iter()
+                .any(film)
+        );
+        let stops = |e: &Edit| {
+            stages(e, &Purpose::Viewport, &raw(0), None)
+                .ops()
+                .find_map(|s| match s {
+                    Stage::Film(f) => Some(f.scene_stops),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        let mut brighter = on.clone();
+        brighter.light.exposure += 1.0;
+        assert_eq!(stops(&brighter), stops(&on) + 1.0);
+    }
+
     /// With one on, the step sits after the dehaze and before the
     /// picture the sharpen starts from, in every purpose but what the
     /// models see, and reads its threshold at the finish's exposure,
@@ -2641,12 +2763,31 @@ mod tests {
         edit.effects.bloom.amount = 0.4;
         brighter.effects.bloom.amount = 0.4;
         assert!((gain(&brighter) / gain(&edit) - 2.0).abs() < 1e-5);
-        edit.effects.enabled = false;
+        // An effect switched off is its Amount at zero: the step the
+        // Bloom's Amount at zero gives, and none with all three off.
+        let mut zero = edit.clone();
+        zero.effects.bloom.amount = 0.0;
+        let mut off = edit.clone();
+        off.effects.bloom.enabled = false;
+        for p in [Purpose::Viewport, export(), Purpose::Reduced] {
+            assert_eq!(
+                stages(&off, &p, &raw(0), None),
+                stages(&zero, &p, &raw(0), None)
+            );
+        }
+        off.effects.halation.enabled = false;
+        off.effects.diffusion.enabled = false;
+        let mut undehazed = plain.clone();
+        undehazed.detail.dehaze = 0.3;
         assert!(
-            !stages(&edit, &Purpose::Viewport, &raw(0), None)
+            !stages(&off, &Purpose::Viewport, &raw(0), None)
                 .steps
                 .iter()
                 .any(effects)
+        );
+        assert_eq!(
+            stages(&off, &Purpose::Viewport, &raw(0), None),
+            stages(&undehazed, &Purpose::Viewport, &raw(0), None)
         );
     }
 
@@ -3310,6 +3451,31 @@ mod tests {
             o,
             Stage::Lens(c) if c.len() == 1 && c[0].vignetting.is_none()
         )));
+
+        // A merge another program made: no lens step for the file's own
+        // lens, its section standing down whole; one picked by hand
+        // still corrects.
+        let merge = |mut f: Facts| {
+            f.identity.shot.merged = true;
+            f
+        };
+        let s = stages(
+            &edit,
+            &Purpose::Viewport,
+            &merge(with_shot(raw(0))),
+            Some(&db),
+        );
+        assert!(!s.ops().any(|o| matches!(o, Stage::Lens(_))), "{s:?}");
+        let s = stages(
+            &picked,
+            &Purpose::Viewport,
+            &merge(with_shot(raw(0))),
+            Some(&db),
+        );
+        assert!(
+            s.ops()
+                .any(|o| matches!(o, Stage::Lens(c) if c[0].distortion.is_some()))
+        );
     }
 
     /// An edit from before the chroma blend, its blend seeded low from
@@ -3662,6 +3828,35 @@ mod tests {
         };
         assert!(denoises(&linear(false)));
         assert!(!denoises(&linear(true)));
+    }
+
+    /// Another RGB mosaic, the 4x2 RGBGBGRG of a converted Super CCD
+    /// frame: bilinear whatever the edit names, no learned denoiser
+    /// (it has a Bayer network and an X-Trans one), and a reduced bin
+    /// of two, whose every cell holds each color.
+    #[test]
+    fn another_rgb_mosaic_takes_bilinear_and_no_learned_denoiser() {
+        use greycard_core::raw::CfaColor::{Blue as B, Green as G, Red as R};
+        let mut facts = raw(0);
+        if let InputKind::Raw { pattern, .. } = &mut facts.input {
+            *pattern = Some(CfaPattern::new(4, 2, vec![R, G, B, G, B, G, R, G]).unwrap());
+        }
+        let mut learned = everything();
+        learned.noise.learned = greycard_edit::Learned::Best;
+        let s = stages(&learned, &Purpose::Viewport, &facts, None);
+        assert!(!s.ops().any(|o| matches!(o, Stage::Learned(_))));
+        assert!(s.skipped.contains(&(
+            LEARNED_DENOISER,
+            Skip::Unavailable("the learned denoiser needs a Bayer or X-Trans mosaic")
+        )));
+        assert!(
+            s.ops()
+                .any(|o| matches!(o, Stage::Demosaic(DemosaicMethod::Bilinear, _))),
+            "{:?}",
+            s.steps
+        );
+        let reduced = stages(&Edit::default(), &Purpose::Reduced, &facts, None);
+        assert!(reduced.ops().any(|o| *o == Stage::Bin(2)));
     }
 
     #[test]

@@ -206,6 +206,10 @@ to switch. In compare, **Side by side** under it sets how many frames,
   takes a moment to develop, as in Develop, and the camera's JPEG
   stands in until it does.
 
+The scopes at the top of the panel read whichever picture is on
+screen, so they stay in place as you switch
+([The histogram and the scopes](scopes-and-color.md#the-histogram-and-the-scopes)).
+
 In compare on **Developed**, each frame is drawn from the picture
 greycard keeps of its edit. A frame with no edit is drawn from the
 camera's JPEG, and at 1:1 every frame is: the edit's picture is kept
@@ -233,6 +237,12 @@ greycard has indexed the folder.
   zooms where the camera focused, when the file says where; **Z**
   does the same at 3:1. At 1:1 in compare, and in the loupe on
   **Camera JPEG**, you see the camera's full JPEG.
+- On the camera's JPEG the zoom stays as you move between frames, and
+  a frame of another size opens centered; **Developed** opens each
+  frame fitted. With **Settings > Interface > Keep the zoom between
+  frames** on, both keep the zoom, on the same spot of a frame of any
+  size, or where you left it on a frame you zoomed or panned on
+  earlier.
 - **Shift+J** paints the sharpest parts of each frame green, to see
   at a glance where the focus landed
   ([Focus peaking](scopes-and-color.md#focus-peaking)).
@@ -413,6 +423,10 @@ top, until you open it.
   you are looking at, frames taken up to two seconds apart that look
   alike, and stacks each one, closed, with its sharpest frame on top,
   by the same focus score the Sort menu's **Focus** sorts by.
+  A focus bracket from an Olympus or OM System camera is stacked by
+  the shot numbers the camera wrote, however far apart its frames
+  were taken and however much they differ, in shot order with the
+  first shot on top.
   Frames already in a stack are left as they are. The first time it
   reads each frame's embedded preview, which takes about a minute for
   a card of raws, longer for Fuji's large previews; the index keeps

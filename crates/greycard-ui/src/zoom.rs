@@ -103,9 +103,6 @@ pub fn effective(asked: f32, cell: (u32, u32), image: (u32, u32)) -> f32 {
     (cw / iw).min(ch / ih).min(1.0)
 }
 
-/// The zoom at which an `image` fills a `cell`: the picture's shorter
-/// side to the cell's, the rest cut at the cell's edges. It may
-/// enlarge, as asking for it says to.
 pub fn fill(cell: (u32, u32), image: (u32, u32)) -> f32 {
     let (cw, ch) = (cell.0 as f32, cell.1 as f32);
     let (iw, ih) = (image.0.max(1) as f32, image.1.max(1) as f32);
@@ -153,26 +150,15 @@ pub fn in_view(view: (u32, u32), zoom: f32, center: (f32, f32), image: (u32, u32
     shows(view.0, center.0, image.0) && shows(view.1, center.1, image.1)
 }
 
-/// How long a zoom's glide takes, from the view it left to the one it
-/// lands on: a click on the picture, the zoom keys, the Navigator's.
 pub const GLIDE: std::time::Duration = std::time::Duration::from_millis(180);
 
-/// The glide's curve: how far along a glide is a share `t` of its time
-/// in, quick at first and landing softly (`1 − (1 − t)²`). The window's
-/// `Theme.glide` is the same curve, for what Slint animates itself.
 pub fn eased(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     1.0 - (1.0 - t) * (1.0 - t)
 }
 
-/// The view a share `t` of the glide's time from `from` to `to`, each a
-/// zoom (display pixels per image pixel, as drawn) and the image point
-/// at the view's center. The zoom is `z0 · (z1/z0)^(1 − (1 − t)²)`: on a
-/// log scale, so each step reads as the same change of size, and eased
-/// out, quick at first and landing softly. The center goes so that the
-/// image point both views put at the same place on screen (a click's)
-/// stays there all the way. Views of one zoom slide, eased the same
-/// ([`eased`]).
+/// Interpolates `(drawn_zoom, center)` on a log zoom scale with quadratic ease-out,
+/// keeping the fixed point shared by `from` and `to` pinned on screen.
 pub fn between(from: (f32, (f32, f32)), to: (f32, (f32, f32)), t: f32) -> (f32, (f32, f32)) {
     let (z0, c0) = from;
     let (z1, c1) = to;

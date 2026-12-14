@@ -22,6 +22,7 @@ use greycard_render::finish::{DepthRef, Local, MAX_LOCALS, RasterRef, Source};
 #[cfg(test)]
 mod dab_tests;
 mod draw;
+mod grain_field;
 mod inputs;
 mod lend;
 #[cfg(test)]
@@ -454,6 +455,9 @@ pub struct Renderer {
     /// 8 bytes a texel of the source, 360 MB at 45 MP
     /// ([`Renderer::sync_wide`]).
     wide_mean: wide_mean::WideMean,
+    /// The grain past 1:1, drawn ahead once a picture pixel of what
+    /// the view shows ([`grain_field`]).
+    grain_field: grain_field::GrainField,
     /// The developed picture in memory while its texture is lent to the
     /// card for a model's run, a stand-in drawn meanwhile
     /// ([`Renderer::lend`]).
@@ -684,6 +688,18 @@ impl Renderer {
                     },
                     count: None,
                 },
+                // The grain past 1:1 drawn ahead, half floats read by
+                // load.
+                gpu::BindGroupLayoutEntry {
+                    binding: 19,
+                    visibility: gpu::ShaderStages::FRAGMENT,
+                    ty: gpu::BindingType::Texture {
+                        sample_type: gpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: gpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
                 // The brushes, a layer each.
                 gpu::BindGroupLayoutEntry {
                     binding: 9,
@@ -800,7 +816,7 @@ impl Renderer {
                     count: None,
                 },
                 gpu::BindGroupLayoutEntry {
-                    binding: 19,
+                    binding: 22,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: true },
@@ -826,6 +842,7 @@ impl Renderer {
         let variants = variants::Variants::new(wgsl, &pipeline_layout, build);
         let osharp = osharp::OutputSharpen::new(device, &shader, &pipeline_layout, kept);
         let wide_mean = wide_mean::WideMean::new(device, &shader);
+        let grain_field = grain_field::GrainField::new(device, &shader);
         let sampler = device.create_sampler(&gpu::SamplerDescriptor {
             label: Some("viewport"),
             mag_filter: gpu::FilterMode::Linear,
@@ -877,6 +894,7 @@ impl Renderer {
             osharp,
             levels: levels::Held::new(device),
             wide_mean,
+            grain_field,
             lent: None,
             device: device.clone(),
             queue: queue.clone(),

@@ -1,4 +1,4 @@
-// Library's VIEW section (§917): how Loupe and Compare show the frames,
+// Library's VIEW section (§938): how Loupe and Compare show the frames,
 // in the right panel over METADATA. Which picture is on screen, the
 // camera's JPEG or the frame developed, and in Compare how many frames
 // sit side by side. They were pills over the photo; here they have
@@ -104,6 +104,8 @@ export component ViewSection inherits Section {
                 primary: root.frame-kept;
                 // Unlit, clear as the options not chosen are.
                 quiet: !root.frame-kept;
+                // A toggle to a screen reader, said on while a frame is pinned.
+                accessible-checkable: true;
                 accessible-checked: root.frame-kept;
                 clicked => { root.keep-asked(); }
             }

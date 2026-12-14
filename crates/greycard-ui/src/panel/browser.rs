@@ -1105,7 +1105,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§905).
+    // The map's pin of it, which a hidden frame may have too (§926).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1144,7 +1144,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §910): made from the
+/// row's cell to carry it (the map's card, §931): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -2896,6 +2896,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 owed: _,
                 // By path and version, as the develop's `laid` is.
                 laid: _,
+                // By the picture's copy, whose number is the process's.
+                scope: _,
             },
         views:
             Views {
@@ -2969,7 +2971,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 filter_saved: _,
                 index: _,
                 index_reader: _,
-                facets_last: _,
+                narrowed: _,
                 library: _,
                 collections: _,
                 collections_held: _,
@@ -3025,6 +3027,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 debounce: _,
                 save_timer: _,
                 image_size: _,
+                centered_in: _,
                 zoom: _,
                 zoom_glide: _,
                 mat: _,
@@ -3033,6 +3036,12 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 settle_for: _,
                 laid: _,
                 stood_view: _,
+                // By the frame, followed below.
+                arriving,
+                places,
+                placed,
+                scrolled,
+                carried_stand_in,
                 zoom_free: _,
                 renderer: _,
                 gpu: _,
@@ -3052,7 +3061,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 turn_pressed: _,
                 crop_drag: _,
                 crop_draw: _,
-                crop_rotate: _,
+                crop_turn: _,
                 crop_start: _,
                 crop_last: _,
                 crop_start_due: _,
@@ -3164,6 +3173,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
     for p in masks_failed.values_mut().filter_map(|(_, p)| p.as_mut()) {
         follow(p, was, to);
     }
+    follow_frames(places, was, to);
     let frame = zoom_back.as_mut().and_then(|b| b.frame.as_mut());
     for p in [
         panel_mosaic.as_mut().map(|(p, _)| p),
@@ -3174,6 +3184,13 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
         lens_frame.as_mut().map(|k| &mut k.path),
         before_as_shot.as_mut().map(|(k, _)| &mut k.path),
         frame.map(|(k, _)| &mut k.path),
+        arriving.as_mut().map(|a| &mut a.frame.path),
+        placed.as_mut().map(|k| &mut k.path),
+        scrolled
+            .as_mut()
+            .and_then(|(_, k)| k.as_mut())
+            .map(|k| &mut k.path),
+        carried_stand_in.as_mut().map(|(k, _)| &mut k.path),
     ]
     .into_iter()
     .flatten()
@@ -3915,7 +3932,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§903).
+    // names can follow it (§924).
     let placing = matches!(change, meta::Change::Position(_)).then(|| {
         let was: Vec<_> = frames
             .iter()

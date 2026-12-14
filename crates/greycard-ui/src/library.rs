@@ -315,6 +315,8 @@ pub(crate) struct Indexer {
     added_waiting: Arc<AtomicUsize>,
     /// What the thread has in hand: see [`Busy`].
     busy: Arc<Busy>,
+    /// The passes in the background are held: see [`Indexer::hold`].
+    held: Arc<AtomicBool>,
     /// What the passes are told of the editor's sidecars: see
     /// [`Indexer::set_lightroom_takes`].
     lightroom: Arc<Mutex<Option<greycard_edit::Placement>>>,
@@ -531,6 +533,7 @@ impl Indexer {
         let folders_waiting = Arc::new(AtomicBool::new(false));
         let added_waiting = Arc::new(AtomicUsize::new(0));
         let busy = Arc::new(Busy::default());
+        let held = Arc::new(AtomicBool::new(false));
         let lightroom = Arc::new(Mutex::new(None));
         let (score, nudged) = mpsc::channel();
         let waits = Waits {
@@ -538,6 +541,7 @@ impl Indexer {
             files: files_waiting.clone(),
             folders: folders_waiting.clone(),
             added: added_waiting.clone(),
+            held: held.clone(),
             busy: busy.clone(),
             lightroom: lightroom.clone(),
             score,
@@ -564,6 +568,7 @@ impl Indexer {
             folders_waiting,
             added_waiting,
             busy,
+            held,
             lightroom,
             thread,
             scorer,
@@ -625,6 +630,23 @@ impl Indexer {
             added: true,
         }) {
             self.added_waiting.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
+    /// Hold the passes in the background, or let them go again: the
+    /// launch's walks, the watcher's changes and the timer's passes over
+    /// the shares. One under way stops at its next batch and is taken up
+    /// from there after; none is begun meanwhile. For a catalog import,
+    /// which reads the same folders: over a share the two wait on one
+    /// disk, and a look of a few seconds a thousand frames took minutes
+    /// beside a walk. The window's own folder and its saves' rows are
+    /// not held.
+    pub(crate) fn hold(&self, held: bool) {
+        if self.held.swap(held, Ordering::SeqCst) != held {
+            tracing::info!(
+                "index: the passes in the background {}",
+                if held { "held" } else { "let go again" }
+            );
         }
     }
 
@@ -822,6 +844,9 @@ struct Waits {
     folders: Arc<AtomicBool>,
     /// A root added and not yet taken up.
     added: Arc<AtomicUsize>,
+    /// The passes in the background are held ([`Indexer::hold`]): one
+    /// under way stops at its next batch, and none is begun.
+    held: Arc<AtomicBool>,
     /// What the thread has in hand, for the window.
     busy: Arc<Busy>,
     /// Where a pass writes the sidecar of a raw whose Lightroom develop
@@ -1834,7 +1859,17 @@ fn serve(
         // with passes set aside, the next ask or a moment, to look at
         // them again; with neither, wait for the next ask. Idle in both
         // waits: an ask sent meanwhile is counted owed until taken.
-        let first = if pending.is_some() || !background.is_empty() {
+        let held = waits.held.load(Ordering::SeqCst) && pending.is_none();
+        let first = if held && !background.is_empty() {
+            // Passes waiting and held: the next ask, or a moment to see
+            // whether they are let go. In hand all the while, as the
+            // window is told: the index has yet to say what they find.
+            match waiting.recv_timeout(Duration::from_millis(200)) {
+                Ok(ask) => Some(ask),
+                Err(mpsc::RecvTimeoutError::Timeout) => None,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            }
+        } else if pending.is_some() || !background.is_empty() {
             waiting.try_recv().ok()
         } else if !hung.jobs.is_empty()
             || !hung.folders.is_empty()
@@ -2163,6 +2198,10 @@ fn serve(
             }
             continue;
         }
+        // Held ([`Indexer::hold`]): none begun, none taken up again.
+        if waits.held.load(Ordering::SeqCst) {
+            continue;
+        }
         let Some(job) = background.pop_front() else {
             continue;
         };
@@ -2308,6 +2347,7 @@ fn serve(
                         || waits.files.load(Ordering::SeqCst) > 0
                         || waits.folders.load(Ordering::SeqCst)
                         || waits.added.load(Ordering::SeqCst) > 0
+                        || waits.held.load(Ordering::SeqCst)
                 };
                 // A long pass says now and then that it has written rows,
                 // so a view of the roots fills in while a large root is
@@ -3515,7 +3555,7 @@ pub(crate) fn index_pass(st: &State) -> Vec<bool> {
 }
 
 /// [`index_pass`] for `filter`, which need not be the one shown (the
-/// Map's faded pins ask it without its "no position", §905). On a
+/// Map's faded pins ask it without its "no position", §926). On a
 /// failure, the last answer is kept when `shown`, else every file passes.
 pub(crate) fn index_pass_of(st: &State, filter: &crate::filter::Filter, shown: bool) -> Vec<bool> {
     let typed = filter.typed();
@@ -3606,15 +3646,154 @@ fn counts_in_hand(
     counts
 }
 
-/// Filtered counts for a single index-backed facet (used by the Date,
-/// ISO, and Focal length Metadata columns so their counts narrow with
-/// the rest of the active filter, excluding that facet's own criteria).
+/// The facets the index counts, as the rest of the filter leaves the
+/// folder, read off the window's thread by [`want_narrowed`]: Date, as
+/// a tree, the two ranged ones, and the camera, the lens, the style
+/// and the location, whose chips [`facet_rows`] makes from what is
+/// held. The keyword and the kind are counted in hand
+/// ([`filter::in_hand`]).
+pub(crate) const NARROWED: [Facet; 7] = [
+    Facet::Date,
+    Facet::Iso,
+    Facet::Focal,
+    Facet::Camera,
+    Facet::Lens,
+    Facet::Style,
+    Facet::Location,
+];
+
+/// How soon after a read lands another may go out when only the index
+/// has moved under the counts: every word of a pass moves it, and a
+/// pass speaks every few seconds, so without a pause the reads would
+/// run back to back for the whole pass, each a thread, a connection,
+/// and three queries. A second keeps the columns at most that far
+/// behind the index while it fills in, and a change of the filter or
+/// the folder is never held for it.
+pub(crate) const NARROWED_COOL: Duration = Duration::from_secs(1);
+
+/// What the narrowed counts are of: the list open (`scope`, moved at
+/// each list the browser opens), the filter on it, the index rows the
+/// filter's tests in hand leave, the index's own tests for each facet
+/// less its own, and the index's word count when they were asked for,
+/// since a pass that fills in a row's EXIF moves the counts and none
+/// of the others.
+#[derive(Clone, PartialEq)]
+pub(crate) struct NarrowedKey {
+    scope: u64,
+    epoch: u64,
+    filter: filter::Filter,
+    within: Vec<i64>,
+    asked: Vec<(Facet, greycard_library::Filter)>,
+}
+
+impl NarrowedKey {
+    /// The same list and filter: only the data under them moved (the
+    /// index's rows, a frame's id or its stars), which a read waits out
+    /// the pause for, where a filter changed is read at once.
+    fn only_data_moved(&self, other: &NarrowedKey) -> bool {
+        (self.scope, &self.filter) == (other.scope, &other.filter)
+    }
+}
+
+/// The narrowed counts held, and the read out for newer ones. Over a
+/// library of 100,000 frames the Date, ISO, and Focal length queries
+/// took 126 ms, and the refresh that made them on the window's thread
+/// 225 ms, so they are read off it (the test
+/// `narrowed_counts_over_a_hundred_thousand_frames_cost_the_refresh`);
+/// the camera's, the lens's, and the style's, 210 to 311 ms of a
+/// filter change with the Metadata section open, followed (the note
+/// `the-filter-columns-counted-off-the-windows-thread`).
+/// Until the first read for a folder lands the columns have no counts
+/// to show, and are empty; after it they show the counts held while a
+/// newer read is out, but never another folder's.
+#[derive(Default)]
+pub(crate) struct Narrowed {
+    /// Moved at every word of the indexer's ([`told`]).
+    epoch: u64,
+    held: Option<NarrowedKey>,
+    counts: Vec<(Facet, Vec<FacetCount>)>,
+    /// The read out, and its number: one landing after the window let
+    /// it go (another folder, or no rows to count) is dropped.
+    asked: Option<NarrowedKey>,
+    token: u64,
+    /// Running for [`NARROWED_COOL`] after a landing; on its end the
+    /// counts are asked for again if the index moved meanwhile.
+    cool: slint::Timer,
+    /// The last read failed: one more is asked for when `cool` ends,
+    /// and after a second failure only by the next refresh, whose read
+    /// starts the count again.
+    failed: bool,
+    /// The read about to be asked for is that one more.
+    retrying: bool,
+    /// Moved at every list the browser opens: counts of another list
+    /// are never shown over this one.
+    scope: u64,
+    /// Whether the keyword's or the kind's column has a row to offer,
+    /// as the columns were last shown for this list and filter: the
+    /// note a landing shows again weighs it rather than count the two
+    /// again on the window's thread. None once either may have moved.
+    in_hand_rows: Option<bool>,
+}
+
+impl Narrowed {
+    /// The index may have changed under the counts held.
+    pub(crate) fn stale(&mut self) {
+        self.epoch += 1;
+    }
+
+    /// The browser opened another list (`browser::open_loaded`). Its
+    /// rows moving afterwards, as a pass indexes it, is not this.
+    pub(crate) fn opened(&mut self) {
+        self.scope += 1;
+        self.in_hand_rows = None;
+    }
+
+    /// The keyword's and the kind's rows as just shown (`rows`), or
+    /// none when they were not counted.
+    pub(crate) fn in_hand_shown(&mut self, rows: Option<&[FacetRow]>) {
+        self.in_hand_rows = rows.map(|rows| {
+            rows.iter().any(|r| {
+                !r.inert
+                    && Facet::ALL
+                        .iter()
+                        .any(|f| filter::in_hand(*f) && filter::facet_slot(*f) as i32 == r.code)
+            })
+        });
+    }
+
+    /// [`Narrowed::in_hand_shown`]'s answer, if it still stands.
+    pub(crate) fn in_hand_rows(&self) -> Option<bool> {
+        self.in_hand_rows
+    }
+}
+
+/// Which list the narrowed counts are of now.
+fn narrowed_scope(st: &State) -> u64 {
+    st.views.narrowed.borrow().scope
+}
+
+/// A facet's narrowed counts as held, and none held for another folder
+/// or view. A window with a reader and no path (the tests') reads them
+/// here, as [`want_narrowed`] would.
 pub(crate) fn narrowed_values(st: &State, facet: Facet) -> Vec<FacetCount> {
-    let Some(lib) = &st.views.index_reader else {
+    if st.views.index_path.is_none() {
+        want_narrowed(st, None);
+    }
+    let held = st.views.narrowed.borrow();
+    if held.held.as_ref().is_none_or(|k| k.scope != held.scope) {
         return Vec::new();
-    };
+    }
+    (held.counts.iter().find(|(f, _)| *f == facet))
+        .map(|(_, c)| c.clone())
+        .unwrap_or_default()
+}
+
+/// The key the narrowed counts are read for now; none with no index
+/// rows for the folder yet.
+fn narrowed_key(st: &State) -> Option<NarrowedKey> {
+    st.views.index_reader.as_ref()?;
     if st.views.index_ids.len() != st.files.len() {
-        return Vec::new();
+        return None;
     }
     let typed = st.views.filter.typed();
     let behind = crate::stacks::behind(st);
@@ -3634,77 +3813,313 @@ pub(crate) fn narrowed_values(st: &State, facet: Facet) -> Vec<FacetCount> {
             id.filter(|_| st.views.filter.shows_meta(&typed, frame, None))
         })
         .collect();
-    let asked = st.views.filter.index_filter(&typed, Some(facet));
-    lib.facet_counts(facet, Some(&within), &asked)
-        .unwrap_or_default()
+    let asked = NARROWED
+        .iter()
+        .map(|&f| (f, st.views.filter.index_filter(&typed, Some(f))))
+        .collect();
+    Some(NarrowedKey {
+        scope: narrowed_scope(st),
+        epoch: st.views.narrowed.borrow().epoch,
+        filter: st.views.filter.clone(),
+        within,
+        asked,
+    })
+}
+
+/// The narrowed counts read where the ones held are not of the filter
+/// and the index as they stand: off the window's thread, on a
+/// connection of its own, when the index's path is known and there is
+/// a window to land them on; else here, on the window's reader. A read
+/// that fails keeps the counts held. Counts held, or a read out, for
+/// another folder or view are let go first: their rows are clickable,
+/// and a click on another folder's value would set a filter that
+/// passes nothing here.
+pub(crate) fn want_narrowed(st: &State, app: Option<&App>) {
+    let Some(key) = narrowed_key(st) else {
+        // No rows to count (another folder, the index gone): a read
+        // out is let go, and lands on nothing.
+        let mut held = st.views.narrowed.borrow_mut();
+        held.held = None;
+        held.counts.clear();
+        if held.asked.take().is_some() {
+            held.token += 1;
+        }
+        return;
+    };
+    let mut held = st.views.narrowed.borrow_mut();
+    if held.held.as_ref().is_some_and(|k| k.scope != key.scope) {
+        held.held = None;
+        held.counts.clear();
+    }
+    if held.asked.as_ref().is_some_and(|k| k.scope != key.scope) {
+        held.asked = None;
+        held.token += 1;
+    }
+    if held.held.as_ref() == Some(&key) {
+        return;
+    }
+    if let (Some(path), Some(app)) = (&st.views.index_path, app) {
+        // One read out at a time: its landing asks again if the filter
+        // or the index has moved since, so a pass's words never pile
+        // reads up behind each other. The index alone moved, the read
+        // waits out the pause after the last landing (`cool` asks).
+        if held.asked.is_some() {
+            return;
+        }
+        let only_moved = held.held.as_ref().is_some_and(|k| k.only_data_moved(&key));
+        if only_moved && held.cool.running() {
+            return;
+        }
+        // A read a refresh asks for is a fresh start: a failure of it is
+        // tried once more, whatever failed before.
+        if !std::mem::take(&mut held.retrying) {
+            held.failed = false;
+        }
+        held.token += 1;
+        held.asked = Some(key.clone());
+        let read = NarrowedRead {
+            token: held.token,
+            path: path.clone(),
+            key,
+        };
+        if !send_narrowed(app, read) {
+            held.asked = None;
+        }
+        return;
+    }
+    let Some(lib) = &st.views.index_reader else {
+        return;
+    };
+    match read_narrowed(lib, &key) {
+        Ok(counts) => {
+            held.counts = counts;
+            held.held = Some(key);
+        }
+        Err(e) => tracing::debug!("index: narrowed counts: {e}; keeping the last answer"),
+    }
+}
+
+/// The pause after a landing started: at its end the counts are asked
+/// for again where the index moved meanwhile, or the read failed.
+fn cool_down(held: &Narrowed, app: &App) {
+    let weak = app.as_weak();
+    held.cool
+        .start(slint::TimerMode::SingleShot, NARROWED_COOL, move || {
+            pause_ended(weak.clone());
+        });
+}
+
+/// The pause's end: the counts asked for as it says. With the state
+/// borrowed (a dialog's event loop inside a callback that holds it) it
+/// is tried again shortly, so a pass's last word still gets its read.
+fn pause_ended(weak: slint::Weak<App>) {
+    let (Some(app), Some(state)) = (weak.upgrade(), crate::STATE.with(|s| s.borrow().clone()))
+    else {
+        return;
+    };
+    let Ok(st) = state.try_borrow() else {
+        slint::Timer::single_shot(Duration::from_millis(100), move || pause_ended(weak));
+        return;
+    };
+    if crate::panel::filter_columns::shown(&app) {
+        {
+            let mut held = st.views.narrowed.borrow_mut();
+            held.retrying = held.failed;
+        }
+        want_narrowed(&st, Some(&app));
+        st.views.narrowed.borrow_mut().retrying = false;
+    }
+}
+
+fn read_narrowed(
+    lib: &Library,
+    key: &NarrowedKey,
+) -> greycard_library::Result<Vec<(Facet, Vec<FacetCount>)>> {
+    (key.asked.iter())
+        .map(|(f, asked)| Ok((*f, lib.facet_counts(*f, Some(&key.within), asked)?)))
+        .collect()
+}
+
+/// A read of the narrowed counts off the window's thread.
+pub(crate) struct NarrowedRead {
+    token: u64,
+    path: PathBuf,
+    key: NarrowedKey,
+}
+
+/// A read done: the counts, or why not.
+pub(crate) struct NarrowedLanded {
+    token: u64,
+    key: NarrowedKey,
+    counts: Result<Vec<(Facet, Vec<FacetCount>)>, String>,
+    seconds: f64,
+}
+
+impl NarrowedRead {
+    fn run(self) -> NarrowedLanded {
+        let started = Instant::now();
+        let counts = Library::open_read_only(&self.path)
+            .and_then(|lib| read_narrowed(&lib, &self.key))
+            .map_err(|e| e.to_string());
+        NarrowedLanded {
+            token: self.token,
+            key: self.key,
+            counts,
+            seconds: started.elapsed().as_secs_f64(),
+        }
+    }
+}
+
+/// A read sent off the window's thread, landed on it when done. False
+/// when no thread could be had.
+#[cfg(not(test))]
+fn send_narrowed(app: &App, read: NarrowedRead) -> bool {
+    let app_weak = app.as_weak();
+    let spawned = std::thread::Builder::new()
+        .name("greycard narrowed counts".into())
+        .spawn(move || {
+            let landed = read.run();
+            let _ = slint::invoke_from_event_loop(move || {
+                let (Some(app), Some(state)) = (
+                    app_weak.upgrade(),
+                    crate::STATE.with(|s| s.borrow().clone()),
+                ) else {
+                    return;
+                };
+                land_narrowed(&state.borrow(), &app, landed);
+            });
+        });
+    match spawned {
+        Ok(_) => true,
+        Err(e) => {
+            tracing::warn!("index: no thread to read the narrowed counts on: {e}");
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static NARROWED_SENT: std::cell::RefCell<Vec<NarrowedRead>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// In a test a read is queued, and the test runs and lands it: there
+/// is no event loop to land it on.
+#[cfg(test)]
+fn send_narrowed(_app: &App, read: NarrowedRead) -> bool {
+    NARROWED_SENT.with(|s| s.borrow_mut().push(read));
+    true
+}
+
+/// A read landed on the window's thread: kept, and the columns it
+/// counts shown again; asked again if the filter has moved on while it
+/// was out, or, once [`NARROWED_COOL`] has passed, the index. A read
+/// for another folder or view than the one listed now is dropped, and
+/// one that failed leaves the counts held and is tried once more.
+fn land_narrowed(st: &State, app: &App, landed: NarrowedLanded) {
+    {
+        let mut held = st.views.narrowed.borrow_mut();
+        if landed.token != held.token {
+            return;
+        }
+        held.asked = None;
+        if landed.key.scope == held.scope {
+            match landed.counts {
+                Ok(counts) => {
+                    tracing::debug!(
+                        "index: narrowed counts over {} rows in {:.1} ms off the window's thread",
+                        landed.key.within.len(),
+                        landed.seconds * 1e3
+                    );
+                    held.counts = counts;
+                    held.held = Some(landed.key);
+                    held.failed = false;
+                    cool_down(&held, app);
+                }
+                Err(e) => {
+                    // Said once a run of failures: a refresh at every key
+                    // typed would say it again each time.
+                    if !std::mem::replace(&mut held.failed, true) {
+                        tracing::warn!("index: narrowed counts: {e}; keeping the last answer");
+                        cool_down(&held, app);
+                    } else {
+                        tracing::debug!("index: narrowed counts: {e}; keeping the last answer");
+                    }
+                    return;
+                }
+            }
+        }
+    }
+    crate::panel::filter_columns::show_narrowed(st, app);
+    if crate::panel::filter_columns::shown(app) {
+        want_narrowed(st, Some(app));
+    }
+}
+
+/// A test's turn at the reads sent off the window's thread: each run
+/// and landed, in the order sent; how many.
+#[cfg(test)]
+pub(crate) fn land_narrowed_sent(state: &Rc<Shared>, app: &App) -> usize {
+    let reads: Vec<NarrowedRead> = NARROWED_SENT.with(|s| s.borrow_mut().drain(..).collect());
+    let n = reads.len();
+    for read in reads {
+        land_narrowed(&state.borrow(), app, read.run());
+    }
+    n
+}
+
+/// A test's narrowed counts brought up to the filter and the index as
+/// they stand: the pause after the last landing let go, as its end
+/// would, and the reads asked for landed until none is asked again.
+#[cfg(test)]
+pub(crate) fn land_narrowed_now(state: &Rc<Shared>, app: &App) {
+    state.borrow().views.narrowed.borrow().cool.stop();
+    want_narrowed(&state.borrow(), Some(app));
+    while land_narrowed_sent(state, app) > 0 {}
+}
+
+/// How many reads a test has waiting off the window's thread.
+#[cfg(test)]
+pub(crate) fn narrowed_sent() -> usize {
+    NARROWED_SENT.with(|s| s.borrow().len())
 }
 
 /// Every facet's chips, in [`Facet::ALL`]'s order: each value among
 /// the frames the filter's other tests leave, with its count — the
 /// rule the meta rows keep (`filter::Counts`). ISO and the focal
 /// length have no chips: their Metadata columns list the narrowed
-/// values ([`narrowed_values`]), and they are not counted here. The EXIF facets are
-/// one `GROUP BY` each on the index: the tests the frames in hand
-/// answer pick the rows (`within`), and the index's own tests, less
-/// the facet's, are the query's filter. The keyword and the kind are
-/// counted in hand, with or without an index. A read that fails
-/// keeps the last answer.
+/// values ([`narrowed_values`]), and they are not counted here. The
+/// other EXIF facets are the narrowed counts as held, read off the
+/// window's thread ([`want_narrowed`]), so a folder's are none until
+/// its first read lands and are the last filter's while a newer read
+/// is out. The keyword and the kind are counted in hand, with or
+/// without an index.
 pub(crate) fn facet_counts(st: &State) -> Vec<(Facet, Vec<FacetCount>)> {
     let typed = st.views.filter.typed();
     // A closed stack is its top: the frames behind it are not counted.
     let behind = crate::stacks::behind(st);
-    let in_hand: Vec<(Facet, Vec<FacetCount>)> = Facet::ALL
+    let mut rows: Vec<(Facet, Vec<FacetCount>)> = Facet::ALL
         .into_iter()
         .filter(|f| filter::in_hand(*f))
         .map(|f| (f, counts_in_hand(st, &typed, f, behind.as_deref())))
         .collect();
-    let Some(lib) = &st.views.index_reader else {
-        return in_hand;
-    };
-    if st.views.index_ids.len() != st.files.len() {
-        return in_hand;
-    }
-    let within: Vec<i64> = st
-        .files
-        .iter()
-        .zip(&st.sidecars)
-        .zip(&st.views.index_ids)
-        .enumerate()
-        .filter(|(i, _)| !behind.as_ref().is_some_and(|b| b[*i]))
-        .filter_map(|(_, ((path, s), id))| {
-            let frame = filter::Frame {
-                path,
-                meta: &s.meta,
-                index: true,
-            };
-            id.filter(|_| st.views.filter.shows_meta(&typed, frame, None))
-        })
-        .collect();
-    // The index's rows and the ones in hand, back in the bar's order.
-    let in_order = |mut rows: Vec<(Facet, Vec<FacetCount>)>, in_hand| {
-        rows.extend(in_hand);
-        rows.sort_by_key(|(f, _)| filter::facet_slot(*f));
-        rows
-    };
-    let mut rows = Vec::new();
-    for facet in Facet::ALL {
-        if filter::in_hand(facet) || filter::ranged(facet).is_some() {
-            continue;
-        }
-        let asked = st.views.filter.index_filter(&typed, Some(facet));
-        match lib.facet_counts(facet, Some(&within), &asked) {
-            Ok(counts) => rows.push((facet, counts)),
-            Err(e) => {
-                tracing::debug!("index: {facet:?}: {e}; keeping the last answer");
-                let mut last = st.views.facets_last.borrow().clone();
-                last.retain(|(f, _)| !filter::in_hand(*f));
-                return in_order(last, in_hand);
-            }
-        }
-    }
-    let rows = in_order(rows, in_hand);
-    *st.views.facets_last.borrow_mut() = rows.clone();
+    rows.extend(index_counts(st));
+    // Back in the bar's order.
+    rows.sort_by_key(|(f, _)| filter::facet_slot(*f));
     rows
+}
+
+/// The chips' counts of the facets the index counts, from the narrowed
+/// counts held; none with no index rows for the folder.
+fn index_counts(st: &State) -> Vec<(Facet, Vec<FacetCount>)> {
+    if st.views.index_reader.is_none() || st.views.index_ids.len() != st.files.len() {
+        return Vec::new();
+    }
+    (NARROWED.into_iter())
+        .filter(|f| filter::ranged(*f).is_none())
+        .map(|f| (f, narrowed_values(st, f)))
+        .collect()
 }
 
 /// A facet's chips as the bar shows them: at most [`CHIPS_A_FACET`]
@@ -3786,6 +4201,34 @@ pub(crate) fn facet_rows(st: &State) -> Vec<FacetRow> {
             started.elapsed().as_secs_f64() * 1e3
         );
     }
+    chip_rows(st, counts)
+}
+
+/// The rows of the facets the index counts, as [`facet_rows`] makes
+/// them, from the narrowed counts held: for the columns shown again
+/// when a read lands, without counting the keyword and the kind again.
+pub(crate) fn narrowed_rows(st: &State) -> Vec<FacetRow> {
+    chip_rows(st, index_counts(st))
+}
+
+/// Whether the Metadata columns are waiting on the folder's first
+/// narrowed counts: a read is out and none are held for this list. The
+/// note under the tabs says nothing of the EXIF while they are.
+pub(crate) fn narrowed_waiting(st: &State) -> bool {
+    let held = st.views.narrowed.borrow();
+    held.asked.is_some() && held.held.as_ref().is_none_or(|k| k.scope != held.scope)
+}
+
+/// Whether the narrowed counts held were read for the list open: until
+/// they are, nothing is known of its EXIF, and the note does not say
+/// there is none. With no column of theirs shown they are not asked for.
+pub(crate) fn narrowed_known(st: &State) -> bool {
+    let held = st.views.narrowed.borrow();
+    held.held.as_ref().is_some_and(|k| k.scope == held.scope)
+}
+
+/// [`facet_rows`] from the counts in hand.
+fn chip_rows(st: &State, counts: Vec<(Facet, Vec<FacetCount>)>) -> Vec<FacetRow> {
     // A keyword on that no frame the others leave holds is named as
     // some sidecar in the folder spells it, not folded.
     let label_of = |value: &str| -> String {
@@ -3824,7 +4267,8 @@ pub(crate) fn facet_rows(st: &State) -> Vec<FacetRow> {
 /// What the facets' row says before its chips: the index's error, its
 /// progress or its opening, whatever rows there are — a mixed folder
 /// has its kind's row before the index has a row of its own — and,
-/// with no rows at all, that the files have no EXIF to count.
+/// with no rows at all and the EXIF's counts read ([`narrowed_known`]),
+/// that the files have no EXIF to count.
 pub(crate) fn facet_note(st: &State, rows: bool) -> String {
     if let Some(e) = st
         .views
@@ -3848,7 +4292,7 @@ pub(crate) fn facet_note(st: &State, rows: bool) -> String {
                 total = total
             )
         }
-        (Some(_), None) if rows => String::new(),
+        (Some(_), None) if rows || !narrowed_known(st) => String::new(),
         (Some(_), None) => tr!("No camera, lens or date in these files' EXIF"),
         (None, None) if st.views.index.is_some() => tr!("Opening the library index"),
         (None, None) => String::new(),
@@ -3918,6 +4362,8 @@ pub(crate) fn told(app: &App, told: Told) {
     };
     // A reader that would not open is tried again at every word.
     open_reader(&mut state.borrow_mut(), app);
+    // Any word may have changed the rows the narrowed counts are of.
+    state.borrow().views.narrowed.borrow_mut().stale();
     // A pass may have brought words in from files the window never
     // wrote (an XMP, a catalog, another copy): the Keywords field's
     // words are read again the next time it is used. A save's row is

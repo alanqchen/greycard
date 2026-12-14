@@ -1,13 +1,10 @@
 // The NAVIGATOR section: the whole frame, the part of it the view
 // has, and a press or a drag to move the view there.
 
-import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
-import { Section, PanelButton } from "../controls.slint";
+import { Section } from "../controls.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 
-// One of the Navigator's zooms: its word, lit while it is the view's,
-// and a chevron beside it for its menu where it has one. Clicking the
-// word applies that zoom level; clicking the chevron opens the menu.
 component NavChoice inherits Rectangle {
     in property <string> text;
     in property <bool> on;
@@ -64,7 +61,6 @@ component NavChoice inherits Rectangle {
 }
 
 export component NavigatorSection inherits Section {
-    in property <string> zoom-text;
     in-out property <bool> collapsed-navigator;
     in property <image> navigator;
     in property <bool> nav-partial;
@@ -72,9 +68,6 @@ export component NavigatorSection inherits Section {
     in property <float> nav-top;
     in property <float> nav-width;
     in property <float> nav-height;
-    /// In crop mode the picture is shown cut to the crop as it is
-    /// dragged: the crop's left, top, width and height, as fractions of
-    /// the picture the view draws (the whole frame, straightened).
     in property <bool> crop-preview: false;
     in property <float> crop-x: 0;
     in property <float> crop-y: 0;
@@ -85,25 +78,18 @@ export component NavigatorSection inherits Section {
     in property <bool> reserve;
     callback navigate(float, float);
     callback focus-keys();
-    /// The zooms (§757): Fit, Fill, 1:1, and a level from the menu,
-    /// each about the view's center as the keys' are.
     callback fit-asked();
     callback fill-asked();
     callback level-asked(float);
-    /// Set to open the menu of levels, for a capture of it.
+    callback menu-done();
     in-out property <bool> levels-shown: false;
-    /// The view's zoom as the Navigator's header reads it: "fit",
-    /// "fill", "100" or "custom", and the zoom it is at.
     in property <string> zoom-mode: "fit";
     in property <float> zoom-level: 1;
-    /// Which of FIT and FILL is offered, and the user's own zoom, which
-    /// a zoom made by hand becomes.
     in-out property <string> fit-pref: "fit";
     in-out property <float> user-level: 1.0 / 3;
     changed zoom-level => {
         if (root.zoom-mode == "custom") { root.user-level = root.zoom-level; }
     }
-    /// A click on the frame at fit or fill: the user's zoom there.
     callback zoom-at(float, float, float);
     function apply-fit() {
         if (root.fit-pref == "fill") { root.fill-asked(); } else { root.fit-asked(); }
@@ -111,14 +97,8 @@ export component NavigatorSection inherits Section {
 
     title: @tr("NAVIGATOR");
     icon: @image-url("../icons/maximize.svg");
-    // The zoom level is shown in the row directly below, not in the header.
     collapsed <=> root.collapsed-navigator;
     empty: false;
-    body-padding-top: 0px;
-    // Zoom controls over the frame: FIT or FILL, 100%, and the user's
-    // custom zoom, each lit while active; a chevron opens the menu for
-    // FIT/FILL and the custom zoom levels. Used in Develop and in
-    // Library's loupe view.
     zoom-row := HorizontalLayout {
         spacing: Theme.space-1;
         fit-button := NavChoice {
@@ -127,18 +107,18 @@ export component NavigatorSection inherits Section {
             clicked => { root.focus-keys(); root.apply-fit(); }
             chevron => { root.focus-keys(); fits.open(0, self.height); }
             fits := PopMenu {
-                    PopItem {
-                        text: @tr("zoom" => "Fit");
-                        checkable: true;
-                        checked: root.zoom-mode == "fit";
-                        activated => { root.fit-pref = "fit"; root.apply-fit(); }
-                    }
-                    PopItem {
-                        text: @tr("zoom" => "Fill");
-                        checkable: true;
-                        checked: root.zoom-mode == "fill";
-                        activated => { root.fit-pref = "fill"; root.apply-fit(); }
-                    }
+                PopItem {
+                    text: @tr("zoom" => "Fit");
+                    checkable: true;
+                    checked: root.zoom-mode == "fit";
+                    activated => { root.fit-pref = "fit"; root.apply-fit(); root.menu-done(); }
+                }
+                PopItem {
+                    text: @tr("zoom" => "Fill");
+                    checkable: true;
+                    checked: root.zoom-mode == "fill";
+                    activated => { root.fit-pref = "fill"; root.apply-fit(); root.menu-done(); }
+                }
             }
         }
         one-button := NavChoice {
@@ -161,43 +141,42 @@ export component NavigatorSection inherits Section {
                 }
             }
             levels := PopMenu {
-                    // Zoom presets below 1:1, 1:1, and above 1:1.
-                    for z in [{ level: 1.0 / 16, title: "6%" }, { level: 0.125, title: "12%" },
-                              { level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
-                              { level: 0.5, title: "50%" }, { level: 2.0 / 3, title: "66%" }]: PopItem {
-                        text: z.title;
-                        checkable: true;
-                        checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
-                        activated => { root.user-level = z.level; root.level-asked(z.level); }
-                    }
-                    PopLine { }
-                    PopItem {
-                        text: "100%";
-                        checkable: true;
-                        checked: root.zoom-mode == "100";
-                        activated => { root.level-asked(1); }
-                    }
-                    PopLine { }
-                    for z in [{ level: 2, title: "200%" }, { level: 3, title: "300%" },
-                              { level: 4, title: "400%" }, { level: 8, title: "800%" },
-                              { level: 16, title: "1600%" }]: PopItem {
-                        text: z.title;
-                        checkable: true;
-                        checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
-                        activated => { root.user-level = z.level; root.level-asked(z.level); }
-                    }
+                for z in [{ level: 1.0 / 16, title: "6%" }, { level: 0.125, title: "12%" },
+                          { level: 0.25, title: "25%" }, { level: 1.0 / 3, title: "33%" },
+                          { level: 0.5, title: "50%" }, { level: 2.0 / 3, title: "66%" }]: PopItem {
+                    text: z.title;
+                    checkable: true;
+                    checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
+                    activated => { root.user-level = z.level; root.level-asked(z.level); root.menu-done(); }
+                }
+                PopLine { }
+                PopItem {
+                    text: "100%";
+                    checkable: true;
+                    checked: root.zoom-mode == "100";
+                    activated => { root.level-asked(1); root.menu-done(); }
+                }
+                PopLine { }
+                for z in [{ level: 2, title: "200%" }, { level: 3, title: "300%" },
+                          { level: 4, title: "400%" }, { level: 8, title: "800%" },
+                          { level: 16, title: "1600%" }]: PopItem {
+                    text: z.title;
+                    checkable: true;
+                    checked: root.zoom-mode == "custom" && abs(root.user-level - z.level) < 0.001;
+                    activated => { root.user-level = z.level; root.level-asked(z.level); root.menu-done(); }
+                }
             }
         }
     }
     // One height, the pane's width at 3:2 but never past a 3:2 box
-    // 260 px wide, whatever the frame's shape and while it is on its
+    // 300 px wide, whatever the frame's shape and while it is on its
     // way: a frame loading, or a portrait after a landscape, moves
     // nothing below, and a wide pane keeps its height for the lists.
     // The frame is fitted inside and centered, so a panorama still
-    // takes the whole width. With nothing chosen, the header alone.
+    // takes the whole width. With nothing chosen, the header and its
+    // zooms alone.
     if root.navigator.width > 0 || root.reserve: held := Rectangle {
         property <bool> has: root.navigator.width > 0;
-        // The part of the picture shown: the crop's in crop mode.
         property <int> clip-x: root.crop-preview ? floor(root.crop-x * root.navigator.width) : 0;
         property <int> clip-y: root.crop-preview ? floor(root.crop-y * root.navigator.height) : 0;
         property <int> clip-w: root.crop-preview
@@ -207,9 +186,6 @@ export component NavigatorSection inherits Section {
             ? max(1, min(root.navigator.height - self.clip-y, ceil(root.crop-h * root.navigator.height)))
             : root.navigator.height;
         property <float> aspect: self.has ? self.clip-w / max(1, self.clip-h) : 1.5;
-        // A point pressed on the picture shown, as a fraction of the
-        // whole frame's width or height: through the crop's part of it
-        // when that is what is shown.
         pure function frame-x(at: float) -> float {
             (self.clip-x + at * self.clip-w) / max(1, root.navigator.width)
         }
@@ -245,17 +221,14 @@ export component NavigatorSection inherits Section {
                 y: root.nav-top * parent.height;
                 width: root.nav-width * parent.width;
                 height: root.nav-height * parent.height;
-                // Not over a crop's preview, whose picture is not the
-                // whole the view's box is measured on.
+                // Hidden during crop preview since the box uses full-frame coordinates.
                 border-width: root.nav-partial && !root.crop-preview ? 1px : 0px;
                 border-color: Theme.over-text;
                 background: root.nav-partial && !root.crop-preview ? #ffffff1a : transparent;
             }
             TouchArea {
-                // Whether the press before this one, and this one, came
-                // while zoomed: a double-click resets only when both
-                // did, so the click that zoomed in and a quick one
-                // after it that moves the view are not a reset.
+                // Require both presses to occur while zoomed so zooming in
+                // then immediately panning does not trigger a reset.
                 property <bool> before-zoomed;
                 property <bool> now-zoomed;
                 mouse-cursor: pointer;
@@ -264,8 +237,6 @@ export component NavigatorSection inherits Section {
                         self.before-zoomed = self.now-zoomed;
                         self.now-zoomed = root.zoom-mode != "fit" && root.zoom-mode != "fill";
                         root.focus-keys();
-                        // At fit or fill, the user's zoom where it was
-                        // pressed; zoomed, the view moved there.
                         if (root.zoom-mode == "fit" || root.zoom-mode == "fill") {
                             root.zoom-at(held.frame-x(self.mouse-x / self.width), held.frame-y(self.mouse-y / self.height), root.user-level);
                         } else {
@@ -273,7 +244,6 @@ export component NavigatorSection inherits Section {
                         }
                     }
                 }
-                // Zoomed, a double-click goes back to fit or fill.
                 double-clicked => {
                     if (self.before-zoomed && self.now-zoomed) { root.apply-fit(); }
                 }

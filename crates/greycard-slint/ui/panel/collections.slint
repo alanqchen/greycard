@@ -7,7 +7,7 @@
 // that will not be found again, and deleting it, which deletes its file
 // and touches no frame.
 
-import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { Section, ScrollPane, EmptyLink } from "../controls.slint";
 import { CollectionChip } from "../structs.slint";
@@ -148,26 +148,26 @@ export component CollectionsSection inherits Section {
         menu := PopMenu {
             width: 0px;
             height: 0px;
-                PopItem {
-                    text: @tr("Rename...");
-                    activated => { root.rename(root.menu-id); root.menu-done(); }
-                }
-                if !root.menu-smart: PopItem {
-                    // A collection's menu: show it in capture order rather than hand order
-                    text: @tr("Capture order");
-                    checkable: true;
-                    checked: root.menu-capture;
-                    activated => { root.capture-toggled(root.menu-id); root.menu-done(); }
-                }
-                if !root.menu-smart && root.menu-forgettable > 0: PopItem {
-                    text: @tr("Forget {n} missing photo" | "Forget {n} missing photos" % root.menu-forgettable);
-                    activated => { root.forget-missing(root.menu-id); root.menu-done(); }
-                }
-                PopLine { }
-                PopItem {
-                    text: @tr("Delete...");
-                    activated => { root.delete(root.menu-id); root.menu-done(); }
-                }
+            PopItem {
+                text: @tr("Rename...");
+                activated => { root.rename(root.menu-id); root.menu-done(); }
+            }
+            if !root.menu-smart: PopItem {
+                // A collection's menu: show it in capture order rather than hand order
+                text: @tr("Capture order");
+                checkable: true;
+                checked: root.menu-capture;
+                activated => { root.capture-toggled(root.menu-id); root.menu-done(); }
+            }
+            if !root.menu-smart && root.menu-forgettable > 0: PopItem {
+                text: @tr("Forget {n} missing photo" | "Forget {n} missing photos" % root.menu-forgettable);
+                activated => { root.forget-missing(root.menu-id); root.menu-done(); }
+            }
+            PopLine { }
+            PopItem {
+                text: @tr("Delete...");
+                activated => { root.delete(root.menu-id); root.menu-done(); }
+            }
         }
         // Three rows at least, and the pane's share past them up to
         // the whole list (app.slint), the rest a scroll away.

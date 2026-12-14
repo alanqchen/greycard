@@ -1874,7 +1874,7 @@ fn the_settings_list_is_carried_to_the_library_once() {
 /// over the strip's first frame, `then` run once the menu is up (for
 /// what Rust sets as it opens): how many of its entries start with
 /// `prefix` (the list's), how many are each of `others` (catalog
-/// msgids), and the foot of the lowest of those in the popup; the
+/// msgids), and the foot of the lowest of those in its card; the
 /// menus closed again.
 fn submenu(
     app: &App,
@@ -1911,7 +1911,7 @@ fn submenu(
         .collect();
     let foot = mine
         .iter()
-        .map(|e| e.absolute_position().y + e.size().height)
+        .map(|e| crate::testing::menu_entry_foot(app, e))
         .fold(0.0, f32::max);
     crate::testing::press(app, Key::Escape);
     crate::testing::press(app, Key::Escape);
@@ -1922,7 +1922,7 @@ fn submenu(
     (named, counts, foot)
 }
 
-/// Below its lowest entry a fluent menu has its frame's margin (5 px)
+/// Below its lowest entry a menu has its card's inset (5 px)
 /// and its shadow's blur (16 px), all drawn into the shadow's texture:
 /// what must fit in the window for the texture to stay under the
 /// device's limit, which the window's own surface is held to.
@@ -2110,6 +2110,10 @@ fn no_list_fed_menu_passes_the_texture_limit() {
             .collect();
         app.set_grid_open(false);
         app.set_open_folder_name("Here".into());
+        // The collections come first in the source menu, and a menu
+        // past the window's height scrolls, making its rows as they
+        // come in: with none, the recent folders are the rows it makes.
+        app.set_collections(ModelRc::default());
         app.set_recent_folders(ModelRc::new(VecModel::from(folders)));
         settle(app);
         ElementHandle::find_by_element_id(app, "StripBar::strip-source")
@@ -2240,12 +2244,8 @@ fn the_frame_menu_removes_from_each_collection_the_frame_is_in() {
     assert_eq!(names(&state.borrow()), ["shoot/x.tif"]);
     app.invoke_select(0);
     assert_eq!(removes(0), [from("Prints"), from("Cover")]);
-    // Cover's, by the keys: down past every entry above it.
-    let downs = menu_entries(app)
-        .iter()
-        .position(|e| e.accessible_label().as_deref() == Some(from("Cover").as_str()))
-        .unwrap()
-        + 1;
+    // Cover's, by the keys: down past every entry above it that is on.
+    let downs = crate::testing::downs_to(app, &from("Cover"), "the frame menu");
     for _ in 0..downs {
         press(app, Key::DownArrow);
     }

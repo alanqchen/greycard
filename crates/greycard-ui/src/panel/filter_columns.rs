@@ -47,8 +47,8 @@ pub(crate) fn column(st: &State, facet: Facet, rows: &[FacetRow], total: usize) 
     } else if let Some(row) = rows.iter().find(|r| r.code == code) {
         chips.extend(row.chips.iter());
     }
-    // A pick or exclusion the folder has no remaining frame for is still
-    // shown at count 0 so the user can see and undo it.
+    // A pick or a value held out that no frame left holds is still
+    // shown, at 0, since a click on it is how it is undone.
     if tree || filter::ranged(facet).is_some() {
         let chosen = st.views.filter.chosen(facet);
         let held_out = st.views.filter.held_out(facet);
@@ -276,7 +276,7 @@ fn attribute_in_force(f: &filter::Filter) -> bool {
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
         || !f.not_labels.is_empty()
-        // The Type menu (§919), which shares the File type chips.
+        // The Type menu (§940), which shares the File type chips.
         || !f.kind_choice().is_empty()
 }
 
@@ -302,6 +302,9 @@ pub(crate) fn shown(app: &App) -> bool {
 /// The columns on the window: their rows, and the facets a column's
 /// menu offers.
 pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
+    if (st.views.filter_columns.iter()).any(|f| crate::library::NARROWED.contains(f)) {
+        crate::library::want_narrowed(st, Some(app));
+    }
     let columns: Vec<FacetRow> = (st.views.filter_columns.iter())
         .map(|f| column(st, *f, rows, total))
         .collect();
@@ -320,6 +323,42 @@ pub(crate) fn show(st: &State, app: &App, rows: &[FacetRow], total: usize) {
             .collect();
         store.set_facet_kinds(ModelRc::new(VecModel::from(kinds)));
     }
+}
+
+/// The columns of the facets the index counts shown again with the
+/// narrowed counts just landed, the keyword's and the kind's left as
+/// they are: theirs are counted in hand, and nothing here has changed
+/// them. The note under the tabs too, which says nothing of the EXIF
+/// until the folder's first counts are in.
+pub(crate) fn show_narrowed(st: &State, app: &App) {
+    let store = app.global::<FilterState>();
+    let now = store.get_columns();
+    if now.row_count() != st.views.filter_columns.len() {
+        return;
+    }
+    let total = store.get_total().max(0) as usize;
+    let rows = crate::library::narrowed_rows(st);
+    let columns: Vec<FacetRow> = (st.views.filter_columns.iter().enumerate())
+        .filter_map(|(i, f)| {
+            if crate::library::NARROWED.contains(f) {
+                Some(column(st, *f, &rows, total))
+            } else {
+                now.row_data(i)
+            }
+        })
+        .collect();
+    keep_columns_in_place(now, |m| store.set_columns(m), columns);
+    // With no EXIF rows, whether the keyword or the kind has one says
+    // whether the folder has nothing to count.
+    // Theirs as last shown, where that still stands: counted again only
+    // where it does not.
+    let in_hand = || match st.views.narrowed.borrow().in_hand_rows() {
+        Some(any) => any,
+        None => crate::library::facet_rows(st).iter().any(|r| !r.inert),
+    };
+    let any = !rows.is_empty() || crate::library::narrowed_waiting(st) || in_hand();
+    let note = crate::library::facet_note(st, any);
+    store.set_facet_note(note.into());
 }
 
 /// Which sections ask something, and the saved filters' dropdown:
@@ -405,9 +444,9 @@ fn keep_columns_in_place(
     }
 }
 
-/// Restores the open/closed flags for the Library filter sections
-/// (`text`, `attribute`, `metadata`) from persisted tab names; unknown
-/// names are ignored and an empty list leaves all sections collapsed.
+/// Which of the sections, Text, Attribute, and Metadata, the names kept
+/// in the settings open. A name we do not know, a later build's, is
+/// passed over; none is all shut.
 pub(crate) fn tabs_from(kept: &[String]) -> (bool, bool, bool) {
     (
         kept.iter().any(|t| t == "text"),
@@ -416,7 +455,8 @@ pub(crate) fn tabs_from(kept: &[String]) -> (bool, bool, bool) {
     )
 }
 
-/// Persists the currently open Library filter sections in canonical order.
+/// The sections open kept in the settings, in the toggles' order, so the
+/// same sections read back the same whichever was opened first.
 fn keep_tabs(st: &State, app: &App) {
     let mut tabs = Vec::new();
     if app.get_filter_text_open() {
@@ -463,12 +503,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
         let (state, weak) = (state.clone(), app.as_weak());
         app.on_filter_tabs_changed(move || {
             let Some(app) = weak.upgrade() else { return };
-            keep_tabs(&state.borrow(), &app);
-            // A Metadata section opened has its columns counted, which
-            // nothing counted while it was shut.
-            if shown(&app)
-                && let Ok(st) = state.try_borrow()
-            {
+            let Ok(st) = state.try_borrow() else { return };
+            keep_tabs(&st, &app);
+            // The columns counted as a Metadata section opens: shut, we
+            // skip their counts, which are index queries.
+            if shown(&app) {
                 crate::panel::cull::show_filter(&st, &app);
             }
         });
@@ -554,8 +593,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         return;
                     }
                     if ctrl {
-                        // Ctrl/Cmd+click toggles individual non-adjacent values:
-                        // materialize any active range into discrete facet picks first.
+                        // Ctrl (Cmd on a Mac) picks values that are not side by
+                        // side, which a range cannot hold: a range on show is
+                        // first turned into the picks it covers.
                         let text = {
                             let mut st = state.borrow_mut();
                             let chips = ranged_chips(&st, facet);

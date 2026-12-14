@@ -43,6 +43,13 @@ pub struct Frame {
     /// The frame's position as its meta has it (`Meta::position`): what
     /// the export's GPS says, the camera's unless set or removed by hand.
     pub position: greycard_edit::meta::Position,
+    /// Whether the position a geotagger put in the XMP beside `source`
+    /// is read into [`Self::said`] ([`Frame::take_position`]), on the
+    /// worker before the fingerprint: set where the frame's sidecars
+    /// are read (sidecars on, its root online). The window builds a set
+    /// without reading it, so a large set on a share does not hold the
+    /// window up.
+    pub read_position: bool,
     /// A raw with no sidecar yet: its learned-denoiser blend is seeded
     /// from its ISO, as its first open would.
     pub seed_blend: bool,
@@ -59,6 +66,17 @@ pub struct Frame {
     /// so, as the policy does for a name taken at the moment of
     /// writing.
     pub moved_from: Option<PathBuf>,
+}
+
+impl Frame {
+    /// The position beside the frame's source into its words, when the
+    /// frame asks for it ([`Self::read_position`]); a frame that does
+    /// not keeps whatever its words hold.
+    pub fn take_position(&mut self) {
+        if self.read_position {
+            self.said.position = greycard_edit_io::xmp::position_beside(&self.source);
+        }
+    }
 }
 
 /// A version of a file, as the export needs it: the id the sidecar
@@ -1070,6 +1088,7 @@ mod tests {
             turn: 0,
             time_shift: 0,
             said: Default::default(),
+            read_position: false,
             seed_blend: false,
             ours: None,
             out: dir.join("X-1.jpg"),
@@ -1304,6 +1323,7 @@ mod tests {
             turn: 0,
             time_shift: 0,
             said: Default::default(),
+            read_position: false,
             seed_blend: false,
             position: Default::default(),
             ours,

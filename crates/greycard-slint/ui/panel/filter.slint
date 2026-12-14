@@ -1,7 +1,7 @@
 // The browser's filter bar and its chips: the grid's header holds one
 // and the CULLING section another.
 
-import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Theme } from "../theme.slint";
 import { FilterChip, FacetChip, FacetRow, FilterMark, SortMenu } from "../structs.slint";
 import { PanelButton, TipArea, Typing, TextField } from "../controls.slint";
@@ -44,19 +44,19 @@ export component SortButton inherits PanelButton {
         sort-menu.open(0, self.height);
     }
     sort-menu := PopMenu {
-            for name[i] in root.sort.entries: PopItem {
-                text: name;
-                checkable: true;
-                checked: i == root.sort.checked;
-                activated => { root.picked(i); }
-            }
-            if root.sort.ways.length > 0: PopLine { }
-            for way[i] in root.sort.ways: PopItem {
-                text: way;
-                checkable: true;
-                checked: (i == 1) == root.sort.descending;
-                activated => { root.turned(i == 1); }
-            }
+        for name[i] in root.sort.entries: PopItem {
+            text: name;
+            checkable: true;
+            checked: i == root.sort.checked;
+            activated => { root.picked(i); }
+        }
+        if root.sort.ways.length > 0: PopLine { }
+        for way[i] in root.sort.ways: PopItem {
+            text: way;
+            checkable: true;
+            checked: (i == 1) == root.sort.descending;
+            activated => { root.turned(i == 1); }
+        }
     }
 }
 
@@ -201,7 +201,7 @@ component MenuWord inherits Rectangle {
     }
 }
 
-// A toggle of the Library filter (§765): Text, Attribute or Metadata,
+// A toggle of the Library filter (§765): Text, Attribute, or Metadata,
 // each on or off by itself. On, it is filled; with criteria in force
 // while it is off, it shows a dot.
 export component FilterTab inherits Rectangle {
@@ -285,18 +285,19 @@ export component FilterColumn inherits Rectangle {
                     strong: true;
                     clicked => { column-menu.open(0, self.height); }
                     column-menu := PopMenu {
-                            for k in root.kinds: PopItem {
-                                text: k.name;
-                                checked: k.code == root.column.code;
-                                activated => { root.chosen(k.code); }
-                            }
-                            PopLine { }
-                            PopItem {
-                                // A Metadata column's menu
-                                text: @tr("Remove column");
-                                enabled: root.removable;
-                                activated => { root.removed(); }
-                            }
+                        for k in root.kinds: PopItem {
+                            text: k.name;
+                            checkable: true;
+                            checked: k.code == root.column.code;
+                            activated => { root.chosen(k.code); }
+                        }
+                        PopLine { }
+                        PopItem {
+                            // A Metadata column's menu
+                            text: @tr("Remove column");
+                            enabled: root.removable;
+                            activated => { root.removed(); }
+                        }
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
@@ -335,7 +336,7 @@ export component FilterColumn inherits Rectangle {
 }
 
 
-// The bar's count and buttons: Presets, Clear and the Sort button, at
+// The bar's count and buttons: Presets, Clear, and the Sort button, at
 // the end of the tab row over the grid, on a row of their own in
 // Cull's pane.
 component BarButtons inherits HorizontalLayout {
@@ -392,7 +393,7 @@ component GroupWord inherits Text {
     min-width: self.preferred-width;
 }
 
-// The Attribute section's Type menu (§919): a button naming the file
+// The Attribute section's Type menu (§940): a button naming the file
 // types shown, lit while it asks something, and a menu of every file,
 // raws, every file but a raw, and under a line each format alone. It
 // keeps nothing itself: Rust reads and sets the File type chips the
@@ -474,7 +475,7 @@ component KindMenu inherits Rectangle {
     }
 }
 
-// The Attribute section (§765): the flags, the rating, the labels and
+// The Attribute section (§765): the flags, the rating, the labels, and
 // the kind, a group each with its caption, along a row over the grid
 // and a group to a line in Cull's pane.
 component Attributes inherits Rectangle {
@@ -687,9 +688,10 @@ export component FilterBar inherits Rectangle {
     callback sort-picked(int);
     callback sort-turned(bool);
     in-out property <bool> sort-shown;
-    /// A key has asked for the text field (`FilterState.focus`). The
-    /// bar on screen opens Text, takes the focus and puts it back to
-    /// false, so that one press is answered once.
+    /// `FilterState.focus` held here, since a global's change runs no
+    /// `changed` of ours: a key's call for the field opens Text, takes
+    /// the focus to the field, and puts the call back, so each press is
+    /// one call.
     property <bool> wanted: FilterState.focus;
     function grab() {
         FilterState.focus = false;
@@ -705,8 +707,8 @@ export component FilterBar inherits Rectangle {
     }
     changed wanted => { if (root.wanted && root.takes-focus) { root.grab(); } }
     init => { if (root.wanted && root.takes-focus) { root.grab(); } }
-    /// Toggles the named filter section independently; open sections
-    /// appear in tab order.
+    /// The section named turned on or off alone; the open ones stack in
+    /// the toggles' order whichever was opened first.
     function tab(which: string) {
         if (which == "text") { root.text-open = !root.text-open; }
         if (which == "attribute") { root.attribute-open = !root.attribute-open; }
@@ -735,7 +737,7 @@ export component FilterBar inherits Rectangle {
                 clicked => { root.tab("text"); }
             }
             attribute-tab := FilterTab {
-                // The Library filter's tab: flags, stars, labels and the kind
+                // The Library filter's tab: flags, stars, labels, and the kind
                 text: @tr("Attribute");
                 open: root.attribute-open;
                 in-force: FilterState.attribute-in-force;
@@ -930,7 +932,7 @@ export component FilterBar inherits Rectangle {
     }
 }
 
-// One icon of the pill's summary (§895), in the accent's text color;
+// One icon of the pill's summary (§916), in the accent's text color;
 // a label's swatch in its own color, the only other color the pill
 // has.
 component MarkIcon inherits Rectangle {
@@ -998,7 +1000,7 @@ component MarkIcon inherits Rectangle {
     }
 }
 
-// The filter on the strip's bar (§895): off, the filter button; on, a
+// The filter on the strip's bar (§916): off, the filter button; on, a
 // pill of the filter icon, what it asks as icons, and a × that clears
 // it. Under 640 px of bar the icons give way to how many groups the
 // filter asks of. The pill's body, or the button, opens the popover

@@ -446,6 +446,8 @@ pub(crate) fn record_panel(st: &mut State, app: &App) -> bool {
         return false;
     }
     let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    // The stocks a first change named, on show.
+    crate::panel::film::show_stocks(app, &edit.film);
     panel_state(st, edit).is_some_and(|edit| st.line_mut(c).is_some_and(|mut l| l.record(edit)))
 }
 
@@ -775,7 +777,7 @@ fn read_roughness(shown: f32, base: f32) -> f32 {
 /// A slider's value as the panel holds it, over `base`'s, on the steps
 /// it shows (`per` of them to one): `base`'s own where the panel shows
 /// the same step, so opening a frame records nothing, else the step.
-fn read_at(shown: f32, base: f32, per: f32) -> f32 {
+pub(crate) fn read_at(shown: f32, base: f32, per: f32) -> f32 {
     let step = |r: f32| (r * per).round() / per;
     let shown = step(shown);
     if shown == step(base) { base } else { shown }
@@ -791,19 +793,21 @@ fn read_effects(app: &App, base: &greycard_edit::Effects) -> greycard_edit::Effe
     let (amount, radius, stops) = (100.0, 10_000.0, 100.0);
     let (b, h, d) = (&base.bloom, &base.halation, &base.diffusion);
     greycard_edit::Effects {
-        enabled: app.get_effects_enabled(),
         bloom: Bloom {
+            enabled: app.get_bloom_enabled(),
             amount: read_at(app.get_bloom_amount(), b.amount, amount),
             radius: read_at(app.get_bloom_radius(), b.radius, radius),
             threshold: read_at(app.get_bloom_threshold(), b.threshold, stops),
         },
         halation: Halation {
+            enabled: app.get_halation_enabled(),
             amount: read_at(app.get_halation_amount(), h.amount, amount),
             radius: read_at(app.get_halation_radius(), h.radius, radius),
             threshold: read_at(app.get_halation_threshold(), h.threshold, stops),
             hue: read_at(app.get_halation_hue(), h.hue, 1.0),
         },
         diffusion: Diffusion {
+            enabled: app.get_diffusion_enabled(),
             amount: read_at(app.get_diffusion_amount(), d.amount, amount),
             radius: read_at(app.get_diffusion_radius(), d.radius, radius),
         },
@@ -947,6 +951,7 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
     };
     edit.effects = read_effects(app, &base.effects);
     edit.lens_blur = read_lens_blur(app, &base.lens_blur);
+    edit.film = crate::panel::film::read(app, &base.film);
     edit.output_sharpen = greycard_edit::OutputSharpen {
         enabled: app.get_output_sharpen_enabled(),
         amount: app.get_output_sharpen_amount(),
@@ -1248,7 +1253,9 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     app.set_grain_roughness(edit.grain.roughness);
     app.set_grain_kind(edit.grain.kind.name().into());
     let fx = &edit.effects;
-    app.set_effects_enabled(fx.enabled);
+    app.set_bloom_enabled(fx.bloom.enabled);
+    app.set_halation_enabled(fx.halation.enabled);
+    app.set_diffusion_enabled(fx.diffusion.enabled);
     app.set_bloom_amount(fx.bloom.amount);
     app.set_bloom_radius(fx.bloom.radius);
     app.set_bloom_threshold(fx.bloom.threshold);
@@ -1267,6 +1274,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     }
     app.set_lens_blur_range(lb.range);
     app.set_lens_blur_boost(lb.boost);
+    crate::panel::film::show(app, &edit.film);
     app.set_output_sharpen_enabled(edit.output_sharpen.enabled);
     app.set_output_sharpen_amount(edit.output_sharpen.amount);
     app.set_output_sharpen_radius(edit.output_sharpen.radius);
@@ -1443,16 +1451,23 @@ pub(crate) const FOLDS: &[Fold] = &[
         App::set_collapsed_vignette,
     ),
     ("grain", App::get_collapsed_grain, App::set_collapsed_grain),
+    ("bloom", App::get_collapsed_bloom, App::set_collapsed_bloom),
     (
-        "effects",
-        App::get_collapsed_effects,
-        App::set_collapsed_effects,
+        "halation",
+        App::get_collapsed_halation,
+        App::set_collapsed_halation,
+    ),
+    (
+        "diffusion",
+        App::get_collapsed_diffusion,
+        App::set_collapsed_diffusion,
     ),
     (
         "lens-blur",
         App::get_collapsed_lens_blur,
         App::set_collapsed_lens_blur,
     ),
+    ("film", App::get_collapsed_film, App::set_collapsed_film),
     ("crop", App::get_collapsed_crop, App::set_collapsed_crop),
     (
         "rotate",
@@ -1523,10 +1538,11 @@ fn set_folders_loupe(app: &App, folded: bool) {
 /// Sections that became several, by their old names: a settings file
 /// that folded one, and none of what it became, folds them all. The
 /// Crop tab's one GEOMETRY became three; FOLDERS's one fold became one
-/// for each view.
+/// for each view; EFFECTS became BLOOM, HALATION, and DIFFUSION.
 pub(crate) const WAS: &[(&str, &[&str])] = &[
     ("geometry", &["crop", "rotate", "perspective"]),
     ("folders", &["folders-library", "folders-loupe"]),
+    ("effects", &["bloom", "halation", "diffusion"]),
 ];
 
 /// Fold the sections the last run left folded.

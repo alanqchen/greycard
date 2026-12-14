@@ -53,7 +53,7 @@ export component PanelHead inherits VerticalLayout {
     /// The camera's JPEG beside the raw, in words; empty for none.
     in property <string> file-companion;
     /// Whether its photo card shows: not under a panel that heads with
-    /// its own, as Library's Loupe does (§912).
+    /// its own, as Library's Loupe does (§933).
     in property <bool> card: true;
     in property <string> shot-camera;
     in property <string> shot-exposure;
@@ -92,6 +92,11 @@ export component PanelHead inherits VerticalLayout {
 
     /// Folded away (Shift+I in Develop's Loupe): the scopes away.
     in-out property <bool> folded: false;
+    /// Whether Cull's camera JPEG shows its scopes: in the loupe, not
+    /// behind the grid, whose panel is the CULLING section's alone.
+    in property <bool> jpeg-scopes: true;
+    // The scopes show, of the develop or of the camera's JPEG.
+    property <bool> scopes-shown: !root.folded && (!root.culling || root.jpeg-scopes);
 
     // Flush to the panel's edges and top with no surrounding margin.
     padding-left: 0px;
@@ -100,9 +105,12 @@ export component PanelHead inherits VerticalLayout {
     // The margin to the first section, which meets the head's foot.
     padding-bottom: Theme.space-1;
     spacing: Theme.space-2;
-    // The scopes read the develop; in culling
-    // there is none, and they are not shown.
-    if !root.culling && !root.folded: VerticalLayout {
+    // The scopes read the develop, or in culling (`culling`) the camera's
+    // JPEG the loupe shows, so a switch of the picture between the two
+    // moves nothing under them. What reads the develop alone stays off
+    // on the JPEG: the color under the pointer, the clipping squares,
+    // the tone drag, Selection and the proof.
+    if root.scopes-shown: VerticalLayout {
         spacing: Theme.space-1;
         scope-box := Rectangle {
             // A waveform wants height to hold its trace apart; the
@@ -129,7 +137,7 @@ export component PanelHead inherits VerticalLayout {
                 // The color under the pointer in numbers, drawn before
                 // its marks so they lie over it: a mark at the top of
                 // the trace is never hidden.
-                if root.scope-readout != "": Rectangle {
+                if !root.culling && root.scope-readout != "": Rectangle {
                     y: 3px;
                     width: readout.preferred-width + 2 * Theme.space-2;
                     height: readout.preferred-height + 2px;
@@ -236,7 +244,7 @@ export component PanelHead inherits VerticalLayout {
                     }
                 }
             }
-            if root.scope == "RGB": ClipMark {
+            if root.scope == "RGB" && !root.culling: ClipMark {
                 x: 1px;
                 y: 1px;
                 // Spoken by a screen reader: the histogram's square that
@@ -250,7 +258,7 @@ export component PanelHead inherits VerticalLayout {
                     root.warn-changed();
                 }
             }
-            if root.scope == "RGB": ClipMark {
+            if root.scope == "RGB" && !root.culling: ClipMark {
                 x: parent.width - self.width - 1px;
                 y: 1px;
                 // Spoken by a screen reader: the histogram's square that
@@ -286,7 +294,7 @@ export component PanelHead inherits VerticalLayout {
             }
             Rectangle { horizontal-stretch: 1; }
             // Mask-only scope toggle: appears only when a mask is active.
-            if root.scope-mask-active: scope-mask-btn := IconToggle {
+            if !root.culling && root.scope-mask-active: scope-mask-btn := IconToggle {
                 width: Theme.control-height - 4px;
                 height: Theme.control-height - 4px;
                 icon: @image-url("../icons/circle-dashed.svg");
@@ -324,7 +332,7 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757, §912): the exposure on one line, a
+    // The photo's card (§757, §933): the exposure on one line, a
     // click opening the file, body and lens, size and timestamp under
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below), under a panel with a card of its own, and when there is

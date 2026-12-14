@@ -95,6 +95,13 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
         key: "H",
         icon: icon!("eraser.svg"),
     },
+    Entry {
+        id: "effects",
+        // The tool strip: vignette, grain, bloom, halation, diffusion and lens blur
+        name: || tr!("Effects"),
+        key: "Shift+E",
+        icon: icon!("sparkles.svg"),
+    },
 ];
 
 /// Library's tools: the right sidebar of INFO and METADATA.
@@ -106,7 +113,7 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
-/// The Export queue module's tool (§911): its right panel, PHOTO and
+/// The Export queue module's tool (§932): its right panel, PHOTO and
 /// SET. A panel's icon, not Info's, so it is not taken for Library's
 /// metadata.
 pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
@@ -117,7 +124,7 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§912): Location, the photo's card over LOCATION, and
+/// Map's tools (§933): Location, the photo's card over LOCATION, and
 /// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
@@ -154,18 +161,29 @@ fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
 
 /// Which of Develop's tools hold a change from the frame's default, in
 /// [`DEVELOP_TOOLS`]' order: Crop its geometry, Masks an adjustment,
-/// Retouch a patch, and Edit anything else ([`greycard_library::is_default_edit`]
-/// on the edit with those three put back).
+/// Retouch a patch, Effects one of its sections' fields (every raw and
+/// picture default has them at theirs), and Edit anything else
+/// ([`greycard_library::is_default_edit`] on the edit with those put
+/// back).
 pub(crate) fn tool_dots(
     edit: &greycard_edit::Edit,
     path: &std::path::Path,
     iso: Option<Option<u32>>,
 ) -> Vec<bool> {
+    let plain = greycard_edit::Edit::default();
+    let effects = edit.vignette != plain.vignette
+        || edit.grain != plain.grain
+        || edit.effects != plain.effects
+        || edit.lens_blur != plain.lens_blur;
     let rest = || {
         let mut rest = edit.clone();
         rest.geometry = Default::default();
         rest.adjustments.clear();
         rest.retouch.patches.clear();
+        rest.vignette = plain.vignette;
+        rest.grain = plain.grain;
+        rest.effects = plain.effects;
+        rest.lens_blur = plain.lens_blur;
         !greycard_library::is_default_edit(&rest, path, iso)
     };
     DEVELOP_TOOLS
@@ -174,6 +192,7 @@ pub(crate) fn tool_dots(
             "crop" => edit.geometry != Default::default(),
             "masks" => !edit.adjustments.is_empty(),
             "remove" => !edit.retouch.patches.is_empty(),
+            "effects" => effects,
             _ => rest(),
         })
         .collect()
@@ -277,12 +296,12 @@ mod tests {
         assert_eq!(crate::testing::count_id(&app, "App::develop-card"), 1);
         assert_eq!(crate::testing::count_id(&app, "App::develop-meta"), 1);
         assert_eq!(crate::testing::count_id(&app, "App::head"), 0);
-        // Bottom placement: info icon sits well below Retouch.
-        let remove_y = icon("remove").absolute_position().y;
+        // Bottom placement: info icon sits well below Effects.
+        let effects_y = icon("effects").absolute_position().y;
         let info_y = icon("info").absolute_position().y;
         assert!(
-            info_y > remove_y + 100.0,
-            "info at bottom of right strip: {info_y} vs {remove_y}"
+            info_y > effects_y + 100.0,
+            "info at bottom of right strip: {info_y} vs {effects_y}"
         );
         icon("edit").invoke_accessible_default_action();
         crate::testing::settle(&app);
@@ -299,6 +318,19 @@ mod tests {
         crate::testing::settle(&app);
         assert_eq!(crate::testing::count_id(&app, "NavigatorSection::held"), 1);
         app.set_culling(false);
+        // Shift+E is Effects, after Retouch on the strip; its icon too.
+        crate::testing::press_shift(&app, "E");
+        assert_eq!(app.get_panel_tab(), "Effects");
+        assert_eq!(app.get_tool_lit(), "effects");
+        crate::testing::press_shift(&app, "E");
+        assert!(app.get_right_hidden(), "Shift+E again hides the panel");
+        icon("effects").invoke_accessible_default_action();
+        assert!(!app.get_right_hidden());
+        assert_eq!(app.get_panel_tab(), "Effects");
+        assert!(
+            icon("effects").absolute_position().y > icon("remove").absolute_position().y,
+            "Effects under Retouch"
+        );
         icon("library").invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_workspace(), "library");
@@ -306,7 +338,7 @@ mod tests {
     }
 
     /// The photo's card heads Library's and the Map's right sidebars
-    /// (§912): in INFO's place in Library and the Map's Info tool, over
+    /// (§933): in INFO's place in Library and the Map's Info tool, over
     /// LOCATION alone in the Location tool. The Info tool's place is a
     /// line, and a click on it lights the Location tool.
     #[test]
@@ -350,7 +382,7 @@ mod tests {
         assert_eq!(count("App::map-location"), 1);
     }
 
-    /// Library's Loupe heads its panel with the photo's card too (§912),
+    /// Library's Loupe heads its panel with the photo's card too (§933),
     /// over METADATA, and INFO is gone from it.
     #[test]
     fn the_loupe_s_panel_is_headed_by_the_card() {
@@ -383,7 +415,7 @@ mod tests {
         );
     }
 
-    /// LOCATION's buttons wrap (§912): one line in a wide panel; at the
+    /// LOCATION's buttons wrap (§933): one line in a wide panel; at the
     /// narrowest a button moves to a second line, and none is cut, each
     /// as wide as it was.
     #[test]
@@ -450,6 +482,96 @@ mod tests {
         assert!(!app.get_strip_hidden());
     }
 
+    /// At the window's least size Develop's right strip still holds
+    /// its five tools and Info at its foot, apart, all in the window
+    /// (670 by 531 when this was written).
+    #[test]
+    fn the_develop_strip_fits_at_the_least_window() {
+        use slint::ComponentHandle;
+        let app = crate::testing::window(3);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_select(0);
+        crate::testing::settle(&app);
+        let (w, h) = (app.get_least_width(), app.get_least_height());
+        app.window().set_size(slint::LogicalSize::new(w, h));
+        crate::testing::settle(&app);
+        let icon = |id: &str| {
+            let e = crate::testing::keyed(&app, "StripIcon::root", id)
+                .unwrap_or_else(|| panic!("the {id} icon"));
+            (e.absolute_position().y, e.size().height)
+        };
+        let (effects, size) = icon("effects");
+        let (info, _) = icon("info");
+        assert!(info >= effects + size, "Info under Effects at {h}");
+        assert!(info + size <= h, "Info in the window at {h}");
+    }
+
+    /// The Effects tab for the owner's eye, drawn by Slint's software
+    /// renderer: its sections at their defaults, Bloom and Halation in
+    /// use with Diffusion switched off and the tool's dot lit, every
+    /// section folded, and the Edit tab after the move. Run with
+    /// `GREYCARD_EFFECTS_CAPTURES=DIR` and `--ignored`.
+    #[test]
+    #[ignore]
+    fn capture_the_effects_tab() {
+        use slint::ComponentHandle;
+        let Some(dir) = std::env::var_os("GREYCARD_EFFECTS_CAPTURES") else {
+            return;
+        };
+        let dir = std::path::PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::testing::drawing_backend();
+        let app = crate::testing::window(3);
+        crate::panel::order::install(&app);
+        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        app.invoke_select(0);
+        let shot = |app: &App, name: &str, h: f32| {
+            app.window().set_size(slint::LogicalSize::new(1600.0, h));
+            app.set_panel_scroll(0.0);
+            for _ in 0..8 {
+                i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(200));
+                crate::testing::settle(app);
+            }
+            let s = app.window().take_snapshot().expect("a drawing backend");
+            image::RgbaImage::from_raw(s.width(), s.height(), s.as_bytes().to_vec())
+                .unwrap()
+                .save(dir.join(format!("{name}.png")))
+                .unwrap();
+        };
+        let folds = |folded: bool| {
+            for (_, _, set) in crate::panel::edit::FOLDS {
+                set(&app, folded);
+            }
+        };
+        folds(false);
+        app.set_panel_tab("Effects".into());
+        shot(&app, "1-effects-defaults", 1000.0);
+        shot(&app, "1-effects-defaults-whole", 2300.0);
+        app.set_bloom_amount(0.4);
+        app.set_bloom_threshold(-1.0);
+        app.set_halation_amount(0.3);
+        app.set_halation_hue(30.0);
+        app.set_diffusion_amount(0.2);
+        app.set_diffusion_enabled(false);
+        app.set_collapsed_vignette(true);
+        app.set_collapsed_grain(true);
+        app.set_collapsed_lens_blur(true);
+        app.set_develop_tool_dots(ModelRc::new(VecModel::from(vec![
+            false, false, false, false, true,
+        ])));
+        shot(&app, "2-effects-bloom-halation-diffusion-off", 1000.0);
+        folds(true);
+        shot(&app, "3-effects-folded", 1000.0);
+        folds(false);
+        app.set_panel_tab("Develop".into());
+        shot(&app, "4-edit-tab-whole", 4000.0);
+        folds(true);
+        // Slint's software renderer panics on CURVES folded or scrolled
+        // part out of view over an open frame; it is left open here.
+        app.set_collapsed_curves(false);
+        shot(&app, "4-edit-tab-folded", 1000.0);
+    }
+
     /// Library's left panel with the strips (§770): Open folder is an
     /// icon in its head, not a button over the sections, and an empty
     /// ROOTS and COLLECTIONS each offer their first step as a link.
@@ -472,7 +594,7 @@ mod tests {
     }
 
     /// The top bar holds the jobs, the export queue, update and help in
-    /// that order (§916), the queue's button and help as big as the
+    /// that order (§937), the queue's button and help as big as the
     /// strips' icons, help over the right strip's column; Settings is
     /// alone at the module strip's foot. Help's menu opens and shuts, at
     /// a wide window and a short one.
@@ -491,7 +613,7 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
-            // A strip's icon, its card saying the module's key (§918).
+            // A strip's icon, its card saying the module's key (§939).
             let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
             assert_eq!(
                 queue_button.accessible_description().as_deref(),
@@ -555,20 +677,39 @@ mod tests {
         let raw = std::path::Path::new("a.nef");
         let dots = |e: &Edit| tool_dots(e, raw, None);
         let ids: Vec<_> = DEVELOP_TOOLS.iter().map(|t| t.id).collect();
-        assert_eq!(ids, ["edit", "crop", "masks", "remove"]);
+        assert_eq!(ids, ["edit", "crop", "masks", "remove", "effects"]);
         let base = Edit::default();
-        assert_eq!(dots(&base), [false; 4]);
+        assert_eq!(dots(&base), [false; 5]);
         let mut e = base.clone();
         e.light.exposure = 0.5;
-        assert_eq!(dots(&e), [true, false, false, false]);
+        assert_eq!(dots(&e), [true, false, false, false, false]);
         let mut e = base.clone();
         e.geometry.angle = 2.0;
-        assert_eq!(dots(&e), [false, true, false, false]);
+        assert_eq!(dots(&e), [false, true, false, false, false]);
         let mut e = base.clone();
         e.adjustments.push(Adjustment::default());
-        assert_eq!(dots(&e), [false, false, true, false]);
+        assert_eq!(dots(&e), [false, false, true, false, false]);
         let mut e = base.clone();
         e.retouch.patches.push(Patch::default());
-        assert_eq!(dots(&e), [false, false, false, true]);
+        assert_eq!(dots(&e), [false, false, false, true, false]);
+        // The Effects tab's sections light its dot and not Edit's, each
+        // of them, a switch as well as a slider.
+        let effects: [fn(&mut Edit); 7] = [
+            |e| e.vignette.amount = -1.0,
+            |e| e.grain.amount = 0.3,
+            |e| e.effects.bloom.amount = 0.2,
+            |e| e.effects.halation.enabled = false,
+            |e| e.effects.diffusion.radius = 0.03,
+            |e| e.lens_blur.enabled = true,
+            |e| e.grain.enabled = false,
+        ];
+        for set in effects {
+            let mut e = base.clone();
+            set(&mut e);
+            assert_eq!(dots(&e), [false, false, false, false, true], "{e:?}");
+        }
+        // A picture's default is the effects' default too.
+        let jpeg = std::path::Path::new("a.jpg");
+        assert_eq!(tool_dots(&Edit::for_picture(), jpeg, None), [false; 5]);
     }
 }

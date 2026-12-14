@@ -2,7 +2,7 @@
 // with the filter, and the cells riding on one scrolled offset, under
 // a row of tiles for the folders in the folder open.
 
-import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
 import { ExportLook, QueueRow, Thumb, ThumbCell, FilterChip, FacetRow, FolderTile, SortMenu, GridHead, GridPlace, CollectionChoice } from "../structs.slint";
 import { ButtonKeys, CellFit, CellFlag, CellStars, FrameDrag, NameTip, PanelButton, ScrollBand, SizeSlider, ThumbBadges, KindPill, MarkFit, ThumbMarks, ThumbStack, ThumbTag, TipArea } from "../controls.slint";
@@ -217,7 +217,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§917); the Export
+        // Library's lightbox has its toolbar (§938); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -322,7 +322,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§911): each photo's tile as its
+    /// The Export module's lightbox (§932): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -562,7 +562,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§911).
+                // hairline between the sets (§932).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;
@@ -1324,13 +1324,13 @@ export component GridSheet inherits Rectangle {
                 focus-keys => { root.focus-keys(); }
             }
             // One menu for the tiles, placed where the right-click was,
-            // as the frame menu is one for the window. Zero-sized and
-            // never enabled itself, so it takes no click of its own.
+            // as the frame menu is one for the window. It draws nothing
+            // until it opens, so it takes no click of its own.
             tile-menu := PopMenu {
-                    PopItem {
-                        text: @tr("Reveal in file manager");
-                        activated => { root.tile-reveal(root.menu-tile); root.menu-done(); }
-                    }
+                PopItem {
+                    text: @tr("Reveal in file manager");
+                    activated => { root.tile-reveal(root.menu-tile); root.menu-done(); }
+                }
             }
             if root.loading-shown: LoadingCard {
                 width: 280px;

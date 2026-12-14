@@ -258,7 +258,7 @@ export struct ThumbCell {
 
 /// A heading of the grid: a row of its own, full width, above the
 /// frames it heads. `row` is the first of them, by the list's number.
-/// The Export module's (§911) is a set's: its name (`text`), the last
+/// The Export module's (§932) is a set's: its name (`text`), the last
 /// folder it goes to (`place`, after a folder's icon when `folder`;
 /// else in words, next to each original), and its frames (`count`, and in words
 /// `photos`).
@@ -329,8 +329,9 @@ export struct MaskPick {
 }
 
 /// One frame of the culling loupe's compare view: its box on the
-/// view, logical pixels, its name, whether it is the selection, whether
-/// it is the one kept on the left while the arrows go by, and its stars, flag and label as `Thumb` has them, for its badge.
+/// view, logical pixels, its name, whether it is the selection,
+/// whether it is the one kept on the left while the arrows go by, and
+/// its stars, flag, and label as `Thumb` has them, for its badge.
 export struct CompareTile {
     x: float,
     y: float,
@@ -371,7 +372,7 @@ export struct FilterChip {
     code: int,
 }
 
-/// One item of the strip's filter pill's summary (§895), drawn as an
+/// One item of the strip's filter pill's summary (§916), drawn as an
 /// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
 /// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
 /// label whose code is `value`); "text", "facets"; "dot" between
@@ -573,6 +574,7 @@ export struct SectionResets {
     white-balance: bool,
     camera: bool,
     light: bool,
+    film: bool,
     color: bool,
     curves: bool,
     mixer: bool,
@@ -586,7 +588,9 @@ export struct SectionResets {
     output-sharpen: bool,
     vignette: bool,
     grain: bool,
-    effects: bool,
+    bloom: bool,
+    halation: bool,
+    diffusion: bool,
     lens-blur: bool,
     demosaic: bool,
     crop: bool,
@@ -690,7 +694,7 @@ export struct QueueRow {
     failed: bool,
 }
 
-/// How a queued photo will come out of its set's export (§911), drawn
+/// How a queued photo will come out of its set's export (§932), drawn
 /// over its tile in the lightbox when As exported is on: the border
 /// round the picture, as a share of the picture's long edge (0 for
 /// none), and the watermark, its text or its picture, its width and

@@ -328,12 +328,9 @@ fn the_missing_presets_are_named() {
 
 /// The bin and the Remove as a pointer clicks them: the bin arms
 /// the row and removes nothing, Escape and Cancel disarm it, and
-/// only the Remove removes. Found by sweeping the presets list's
-/// own strip, top down and never past it: the pane scrolls its
-/// sections at their full height now (no more squeezing one to
-/// fit), so a sweep with no floor of its own could wander past
-/// the list and into what is below the section, or even below the
-/// pane — Settings, Report — a click that must never land here.
+/// only the Remove removes. The bins and the Remove are found by
+/// their ids, not by sweeping the pane, which moves with whatever
+/// stands above the list.
 ///
 /// Arming the row grows the section by the question and the
 /// Cancel/Remove row, and that growth is `Section`'s 120ms
@@ -398,7 +395,7 @@ fn the_bin_asks_and_the_remove_removes() {
     armed.sort();
     assert_eq!(armed, [0, 1, 2]);
 
-    // Re-armed on the first row for the removal itself; past 120ms
+    // Re-armed on the first row for the removal itself. Past 120ms
     // the section has grown to fit the question and its buttons.
     crate::testing::click(&app, bx, by);
     assert_eq!(app.get_preset_confirm_remove(), 0);
@@ -3018,7 +3015,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§896), under the sections.
+    // (§917), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {

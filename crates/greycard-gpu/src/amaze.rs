@@ -156,7 +156,7 @@ impl Pipelines {
 const WALK_BLOCK: usize = 8;
 
 /// The shader, with the blocks of `walk` written out.
-fn source() -> String {
+pub(crate) fn source() -> String {
     include_str!("amaze.wgsl").replace("//#walk_blocks", &walk_blocks(WALK_BLOCK))
 }
 

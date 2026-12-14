@@ -169,7 +169,7 @@ export component Viewport inherits Rectangle {
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade. Leaving the
     // photo is as resting on it. Which picture and how many frames are
-    // the VIEW section's (§917), in the right panel.
+    // the VIEW section's (§938), in the right panel.
     property <bool> controls-awake: true;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake ? 1 : 0;
@@ -332,17 +332,18 @@ export component Viewport inherits Rectangle {
     callback crop-pressed(int);
     callback crop-dragged(int, length, length);
     callback crop-released();
-    // A press outside the crop (with Draw armed or Alt held): drawing a
-    // new crop from there rather than rotating or resizing the current one.
+    // A drag outside the crop with Draw in hand or Alt held, or inside
+    // it with either: drawing a new one from the press rather than
+    // resizing or moving the one there is.
     callback crop-draw-pressed(length, length);
     callback crop-draw-dragged(length, length);
     callback crop-draw-released();
-    // A drag outside the inner crop area in crop mode: rotates the image
-    // around the crop's center, hiding the interior crop grid while turning.
-    in-out property <bool> crop-rotating: false;
-    callback crop-rotate-pressed(length, length);
-    callback crop-rotate-dragged(length, length);
-    callback crop-rotate-released();
+    // A drag outside the crop with no tool in hand turns the picture
+    // about the crop's center, as in Lightroom: from the press point,
+    // then to each place the pointer moves to, finer with Shift.
+    callback crop-turn-pressed(length, length);
+    callback crop-turn-dragged(length, length, bool);
+    callback crop-turn-released();
     // A double-click inside the crop, as in Lightroom: the crop is
     // done, as the CROP section's button would make it (issue 74).
     callback crop-done();
@@ -573,15 +574,17 @@ export component Viewport inherits Rectangle {
         // click.
         property <bool> held;
         // Whether a left drag outside the crop, in crop mode, is
-        // drawing a new one (Draw armed or Alt held) or rotating the
-        // image: set on the move that first clears the drag threshold,
-        // so the release knows to end the gesture rather than zooming.
+        // drawing a new one: set on the move that first clears the
+        // drag threshold, so the release knows to end the gesture
+        // there rather than reading as a click.
         property <bool> crop-drawing;
-        property <bool> crop-rotating;
-        // Left-pressed in the outside rotate crop zone (before or during drag):
-        // lays the straight alignment grid over the crop box immediately.
-        property <bool> crop-rotate-held;
-        property <bool> crop-alt-down;
+        // Likewise, whether such a drag is turning the picture; and
+        // Alt at the press, which draws instead, as inside the crop.
+        property <bool> crop-turning;
+        property <bool> alt-down;
+        // Shift as of the last pointer event, read by `moved` straight
+        // after a move's: a turn goes finer while it is held.
+        property <bool> fine-now;
         // Whether a left press landed on the chosen shape's body, and
         // whether its drag has since cleared the threshold and is
         // moving the shape. A press there that never drags is still a
@@ -599,7 +602,7 @@ export component Viewport inherits Rectangle {
         property <bool> shift-down;
         mouse-cursor: root.mid-down ? (root.mid-canvas ? MouseCursor.default : MouseCursor.grabbing)
             : self.hand-down ? MouseCursor.grabbing
-            : self.crop-rotating ? (root.rotate-cursor-img.width > 0 ? MouseCursor.none : MouseCursor.grabbing)
+            : self.crop-turning ? (root.rotate-cursor-img.width > 0 ? MouseCursor.none : MouseCursor.grabbing)
             : root.hand && root.hand-tool && !self.pressed ? MouseCursor.grab
             : root.picking != "" ? (root.dropper.width > 0 ? MouseCursor.none : MouseCursor.crosshair)
             : root.placing != "" || root.retouch-mode != "" ? MouseCursor.crosshair
@@ -657,10 +660,8 @@ export component Viewport inherits Rectangle {
             } else if (ta.crop-drawing) {
                 root.crop-draw-released();
                 root.crop-draw-armed = false;
-            } else if (ta.crop-rotating) {
-                ta.crop-rotating = false;
-                root.crop-rotating = false;
-                root.crop-rotate-released();
+            } else if (ta.crop-turning) {
+                root.crop-turn-released();
             } else if (root.crop-draw-armed) {
                 // Draw in hand and nothing drawn: put down, the
                 // crop left as it was and no zoom either.
@@ -682,10 +683,7 @@ export component Viewport inherits Rectangle {
             ta.picked-down = false;
             ta.back-down = false;
             ta.crop-drawing = false;
-            ta.crop-rotating = false;
-            ta.crop-rotate-held = false;
-            ta.crop-alt-down = false;
-            root.crop-rotating = false;
+            ta.crop-turning = false;
             root.place-line = false;
         }
         pointer-event(e) => {
@@ -708,6 +706,7 @@ export component Viewport inherits Rectangle {
                 return;
             }
             if (e.kind == PointerEventKind.move) {
+                self.fine-now = e.modifiers.shift;
                 // Shift taken or let go in a drag placing a shape holds
                 // it or lets it go from this move on; `moved` follows.
                 if (self.placed-down) { root.place-shift = e.modifiers.shift; }
@@ -790,17 +789,13 @@ export component Viewport inherits Rectangle {
                 self.down-y = self.mouse-y;
                 self.dragged = false;
                 self.crop-drawing = false;
-                self.crop-rotating = false;
-                self.crop-alt-down = e.modifiers.alt;
-                root.crop-rotating = false;
+                self.crop-turning = false;
+                self.alt-down = e.modifiers.alt;
+                self.fine-now = e.modifiers.shift;
                 self.body-moving = false;
                 self.body-down = e.button == PointerEventButton.left && !self.picked-down
                     && !self.placed-down && root.mask-body-live
                     && root.mask-body-at(self.mouse-x, self.mouse-y, root.mask-shape-key);
-                self.crop-rotate-held = e.button == PointerEventButton.left && !self.menu-down
-                    && !self.back-down && !self.hand-down && !self.picked-down && !self.placed-down
-                    && !self.body-down && root.crop-mode && !root.bare && !root.crop-draw-armed
-                    && !e.modifiers.alt;
             } else if (e.kind == PointerEventKind.up) {
                 self.end-press(e.button == PointerEventButton.left);
             } else if (e.kind == PointerEventKind.cancel) {
@@ -813,10 +808,8 @@ export component Viewport inherits Rectangle {
                     root.crop-draw-released();
                     root.crop-draw-armed = false;
                 }
-                if (self.crop-rotating) {
-                    self.crop-rotating = false;
-                    root.crop-rotating = false;
-                    root.crop-rotate-released();
+                if (self.crop-turning) {
+                    root.crop-turn-released();
                 }
                 if (self.body-moving) {
                     root.mask-dropped();
@@ -830,10 +823,7 @@ export component Viewport inherits Rectangle {
                 self.placed-down = false;
                 self.dragged = false;
                 self.crop-drawing = false;
-                self.crop-rotating = false;
-                self.crop-rotate-held = false;
-                self.crop-alt-down = false;
-                root.crop-rotating = false;
+                self.crop-turning = false;
                 self.canvas-down = false;
                 self.hand-down = false;
                 root.place-line = false;
@@ -866,22 +856,25 @@ export component Viewport inherits Rectangle {
                     }
                     root.mask-dragged(0, self.mouse-x - self.down-x, self.mouse-y - self.down-y, false, false);
                 } else if (self.dragged && !self.picked-down && !self.placed-down && root.crop-mode && !root.bare) {
-                    // Crop mode outside the inner crop area: with Draw
-                    // armed or Alt held, drag to draw a fresh crop;
-                    // otherwise drag around the crop center to rotate.
-                    if (root.crop-draw-armed || self.crop-alt-down) {
+                    // Crop mode is a mode: a drag out here turns the
+                    // picture, or with Draw in hand or Alt held draws
+                    // a new crop, whether or not the picture is zoomed
+                    // in enough that a drag would otherwise have
+                    // panned it. Not over the camera's JPEG though,
+                    // the same as the overlay itself: there is nothing
+                    // there to act on yet, so a drag still just pans.
+                    if (self.crop-turning) {
+                        root.crop-turn-dragged(self.mouse-x, self.mouse-y, self.fine-now);
+                    } else if (self.crop-drawing || root.crop-draw-armed || self.alt-down) {
                         if (!self.crop-drawing) {
                             self.crop-drawing = true;
                             root.crop-draw-pressed(self.down-x, self.down-y);
                         }
                         root.crop-draw-dragged(self.mouse-x, self.mouse-y);
                     } else {
-                        if (!self.crop-rotating) {
-                            self.crop-rotating = true;
-                            root.crop-rotating = true;
-                            root.crop-rotate-pressed(self.down-x, self.down-y);
-                        }
-                        root.crop-rotate-dragged(self.mouse-x, self.mouse-y);
+                        self.crop-turning = true;
+                        root.crop-turn-pressed(self.down-x, self.down-y);
+                        root.crop-turn-dragged(self.mouse-x, self.mouse-y, self.fine-now);
                     }
                 } else if (self.dragged && !self.picked-down && !self.placed-down && !self.canvas-down) {
                     root.pan(self.mouse-x - self.last-x, self.mouse-y - self.last-y);
@@ -1313,13 +1306,6 @@ export component Viewport inherits Rectangle {
     property <bool> crop-shown: root.crop-mode && !root.bare;
     changed crop-shown => {
         if (!root.crop-shown && root.crop-handle-down) { root.crop-dropped(); }
-        if (!root.crop-shown && (ta.crop-rotating || ta.crop-rotate-held)) {
-            let was-rot = ta.crop-rotating;
-            ta.crop-rotating = false;
-            ta.crop-rotate-held = false;
-            root.crop-rotating = false;
-            if (was-rot) { root.crop-rotate-released(); }
-        }
     }
     function crop-grabbed(i: int, alt: bool, x: length, y: length) {
         root.crop-handle-down = true;
@@ -1424,9 +1410,10 @@ export component Viewport inherits Rectangle {
                 }
             }
         }
-        // Hide the interior crop guide while rotating or holding in the
-        // outside rotate zone so the straight alignment grid stands alone.
-        property <bool> show-grid: !root.crop-rotating && !ta.crop-rotate-held && !root.geo-moving;
+        // The guide steps aside while the angle or the keystone is set,
+        // a drag outside the crop's turn included, so the straight
+        // alignment grid stands alone.
+        property <bool> show-grid: !root.geo-moving;
         // The guide chosen (`panel::crop::overlay`), each in the thirds'
         // ink, laid on the crop's rectangle as it moves.
         if self.show-grid && root.crop-overlay == "Thirds": thirds := Rectangle {
@@ -1607,10 +1594,10 @@ export component Viewport inherits Rectangle {
             }
         }
     }
-    // The straight screen-aligned grid while the angle/keystone is set
-    // or while pressing/holding in the outside rotate crop zone: over
-    // the crop in crop mode, over the whole view otherwise.
-    if (root.geo-moving || root.crop-rotating || ta.crop-rotate-held) && !root.bare: align-grid := AlignGrid {
+    // The straight screen-aligned grid while the angle or the keystone
+    // is set, a drag outside the crop's turn included: over the crop in
+    // crop mode, over the whole view otherwise.
+    if root.geo-moving && !root.bare: align-grid := AlignGrid {
         x: root.crop-mode ? root.crop-left : 0;
         y: root.crop-mode ? root.crop-top : 0;
         width: root.crop-mode ? root.crop-width : parent.width;
@@ -1623,7 +1610,7 @@ export component Viewport inherits Rectangle {
             && root.picking == "" && root.placing == "" && root.retouch-mode == ""
             && !root.mid-down && !ta.hand-down
             && root.rotate-cursor-img.width > 0
-            && (ta.has-hover || ta.crop-rotating): crop-rotate-cursor := Rectangle {
+            && (ta.has-hover || ta.crop-turning): crop-rotate-cursor := Rectangle {
         property <length> size: 22px;
         property <length> cx: root.crop-width > 0 ? root.crop-left + root.crop-width / 2 : root.width / 2;
         property <length> cy: root.crop-height > 0 ? root.crop-top + root.crop-height / 2 : root.height / 2;

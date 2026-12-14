@@ -28,6 +28,7 @@ fn the_window_pass_says_a_rename_it_completes() {
         files: Arc::new(AtomicUsize::new(0)),
         folders: Arc::new(AtomicBool::new(false)),
         added: Arc::new(AtomicUsize::new(0)),
+        held: Arc::new(AtomicBool::new(false)),
         lightroom: Arc::new(Mutex::new(None)),
         busy: Arc::new(Busy::default()),
         score: mpsc::channel().0,
@@ -629,6 +630,56 @@ fn the_indexer_is_busy_from_an_ask_until_its_pass_is_done() {
         }
     }
     idle(&indexer);
+    indexer.stop(Duration::from_secs(20));
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// Held ([`Indexer::hold`]), a root's pass in the background is not
+/// begun: nothing under the root is indexed and no pass is said done,
+/// while a folder the window asks for is indexed all the same. Let go,
+/// the pass that waited runs.
+#[test]
+fn a_background_pass_held_waits_and_runs_when_let_go() {
+    let dir = scratch("held");
+    let (root, shoot) = (dir.join("root"), dir.join("shoot"));
+    std::fs::create_dir_all(root.join("day")).unwrap();
+    std::fs::create_dir_all(&shoot).unwrap();
+    write_frame(&root.join("day").join("x.tif"), &R6, 1);
+    write_frame(&root.join("day").join("y.tif"), &R5, 2);
+    let a = shoot.join("a.tif");
+    write_frame(&a, &R6, 3);
+    let (tx, rx) = mpsc::channel();
+    let indexer = Indexer::start(dir.join("data").join("library.sqlite"), move |told| {
+        let _ = tx.send(told);
+    })
+    .expect("the indexer starts");
+    wait_for(&rx, &|t| matches!(t, Told::Opened(_)));
+    indexer.hold(true);
+    indexer.roots(vec![root.clone()]);
+    // The window's folder, behind the root's ask: indexed, the root's
+    // pass not begun before it or beside it.
+    indexer.folders(folders_of(std::slice::from_ref(&a)), 1);
+    let background =
+        |t: &Told| matches!(t, Told::Background { .. } | Told::BackgroundProgress { .. });
+    let told = wait_for(&rx, &|t| matches!(t, Told::Indexed { .. }) || background(t));
+    assert!(matches!(told, Told::Indexed { .. }), "{told:?}");
+    // Longer than the held thread's wait between its looks at the asks.
+    let until = Instant::now() + Duration::from_secs(1);
+    while Instant::now() < until {
+        if let Ok(told) = rx.recv_timeout(Duration::from_millis(50)) {
+            assert!(!background(&told), "{told:?}");
+        }
+    }
+    assert_eq!(indexed_under(&dir, &root), 0, "walked while held");
+    indexer.hold(false);
+    match wait_for(&rx, &|t| matches!(t, Told::Background { .. })) {
+        Told::Background { path, error, .. } => {
+            assert_eq!(path, root);
+            assert_eq!(error, None);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(indexed_under(&dir, &root), 2);
     indexer.stop(Duration::from_secs(20));
     crate::testing::remove_dir_retry(&dir);
 }
@@ -4722,7 +4773,7 @@ fn a_root_added_under_the_windows_pass_walks_its_whole_tree() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The Attribute section's Type menu (§919) and the Metadata column's
+/// The Attribute section's Type menu (§940) and the Metadata column's
 /// File type chips are one state: a pick in the menu is the chips'
 /// state, and a chip pressed in the column is the menu's words.
 #[test]
@@ -4916,4 +4967,448 @@ fn date_iso_and_focal_counts_narrow_with_the_rest_of_the_filter() {
     state.borrow_mut().views.index_reader = None;
     drop(state);
     crate::testing::remove_dir_retry(&dir);
+}
+
+/// What the narrowed counts cost the window's thread over a big
+/// library: the Date, ISO, and Focal length columns' three queries over
+/// 100,000 indexed frames, each the best of three after one that warms
+/// the statements. Read on the window's thread, as they first were, the
+/// refresh took about 225 ms and the queries alone 126 ms (2026-12-12,
+/// the dev profile: SQLite optimized, our crates not), so they are read
+/// off it: 129 ms there, and 31 ms left on the window's thread for the
+/// pass over the frames that says which rows to count, the pass
+/// `facet_rows` makes for the other facets too. Printed for the record;
+/// asserted loosely, since a loaded machine moves it. Ignored, as it
+/// writes 100,000 rows: run it with
+/// `cargo test -p greycard-ui --bin greycard-ui -- --ignored --nocapture
+/// narrowed_counts_over`. The rows go in by SQL: the library has no way
+/// to add one but a pass over a file it reads.
+#[test]
+#[ignore = "a measurement over 100,000 rows; run by hand"]
+fn narrowed_counts_over_a_hundred_thousand_frames_cost_the_refresh() {
+    const N: usize = 100_000;
+    let dir = scratch("narrowed-100k");
+    let db = dir.join("library.sqlite");
+    drop(Library::open(&db).unwrap());
+    let folder = dir.join("shoot");
+    let files: Vec<PathBuf> = (0..N)
+        .map(|i| folder.join(format!("IMG_{i:06}.CR3")))
+        .collect();
+    {
+        let mut conn = rusqlite::Connection::open(&db).unwrap();
+        let tx = conn.transaction().unwrap();
+        {
+            let mut stmt = tx
+                .prepare(
+                    "INSERT INTO files (id, path, folder, folder_text, name, size, mtime, hash, \
+                     camera, lens, iso, focal, taken) VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)",
+                )
+                .unwrap();
+            let folder_bytes = folder.as_os_str().as_encoded_bytes().to_vec();
+            for (i, path) in files.iter().enumerate() {
+                // Scattered over three years, a few bodies, lenses, and
+                // the stops a working library has.
+                let s = (i as u64).wrapping_mul(2_654_435_761) % (3 * 31_536_000);
+                let taken = format!(
+                    "{}-{:02}-{:02} {:02}:{:02}:00",
+                    2024 + s / 31_536_000,
+                    1 + s / 2_628_000 % 12,
+                    1 + s / 86_400 % 28,
+                    s / 3600 % 24,
+                    s / 60 % 60
+                );
+                stmt.execute(rusqlite::params![
+                    i as i64 + 1,
+                    path.as_os_str().as_encoded_bytes(),
+                    &folder_bytes,
+                    folder.to_string_lossy(),
+                    path.file_name().unwrap().to_string_lossy(),
+                    format!("{i:x}"),
+                    ["Canon EOS R5", "Canon EOS R6", "Sony ILCE-7M4", "Nikon Z 8"][i % 4],
+                    [
+                        "RF24-70mm F2.8",
+                        "RF85mm F1.2",
+                        "FE 35mm F1.4",
+                        "Z 70-200mm f/2.8"
+                    ][i % 4],
+                    [100, 200, 400, 800, 1600, 3200, 6400, 12800][i * 7 % 8],
+                    [24.0, 35.0, 50.0, 70.0, 85.0, 105.0, 135.0, 200.0, 23.9][i * 5 % 9],
+                    taken,
+                ])
+                .unwrap();
+            }
+        }
+        tx.commit().unwrap();
+        conn.execute_batch("ANALYZE").unwrap();
+    }
+    let app = crate::testing::window(0);
+    let mut st = State::empty(files, &app);
+    st.sidecars = vec![Sidecar::default(); N];
+    st.views.index_reader = Some(Library::open_read_only(&db).unwrap());
+    st.views.index_ids = (1..=N as i64).map(Some).collect();
+    let best = |f: &mut dyn FnMut() -> f64| {
+        f();
+        (0..3).map(|_| f()).fold(f64::INFINITY, f64::min)
+    };
+    // On the window's thread, as a window with no index path reads them.
+    let here = best(&mut || {
+        st.views.narrowed.borrow_mut().stale();
+        let t = Instant::now();
+        let n: usize = NARROWED
+            .iter()
+            .map(|f| narrowed_values(&st, *f).len())
+            .sum();
+        assert!(n > 0, "the columns have values");
+        t.elapsed().as_secs_f64() * 1e3
+    });
+    // Off it: what the window's thread still does to ask, and the read.
+    st.views.index_path = Some(db.clone());
+    let sent =
+        || -> Vec<NarrowedRead> { NARROWED_SENT.with(|s| s.borrow_mut().drain(..).collect()) };
+    let mut off = 0.0;
+    let asking = best(&mut || {
+        // Past the pause after the last landing, as a pass's next word.
+        st.views.narrowed.borrow().cool.stop();
+        st.views.narrowed.borrow_mut().stale();
+        let t = Instant::now();
+        want_narrowed(&st, Some(&app));
+        let asked = t.elapsed().as_secs_f64() * 1e3;
+        let reads = sent();
+        assert_eq!(reads.len(), 1);
+        for read in reads {
+            let landed = read.run();
+            off = landed.seconds * 1e3;
+            land_narrowed(&st, &app, landed);
+        }
+        asked
+    });
+    assert!(!narrowed_values(&st, Facet::Iso).is_empty(), "landed");
+    want_narrowed(&st, Some(&app));
+    assert!(sent().is_empty(), "held: nothing asked again");
+    eprintln!(
+        "{N} frames, the narrowed counts (Date, ISO, Focal length, Camera, Lens, \
+         Style): {here:.1} ms on the window's thread; read off it, {asking:.1} ms on it \
+         to ask and {off:.1} ms on the reading thread"
+    );
+    assert!(asking < here, "{asking} ms to ask, {here} ms to read");
+    st.views.index_reader = None;
+    drop(st);
+    crate::testing::remove_dir_retry(&dir);
+}
+
+/// A window over [`folder`] whose narrowed counts are read off its
+/// thread, as a running window's are: the index's path known, the
+/// Metadata section open on `columns`, and the state the one a pause's
+/// end finds. Nothing is read yet.
+fn threaded_state(
+    app: &App,
+    dir: &Path,
+    columns: &[Facet],
+) -> (
+    std::rc::Rc<crate::Shared>,
+    std::rc::Rc<crate::worker::Worker>,
+) {
+    app.set_filter_metadata_open(true);
+    let (files, sidecars, reader) = folder(dir);
+    let (state, worker) = crate::testing::state_for(app, files);
+    {
+        let mut st = state.borrow_mut();
+        st.sidecars = sidecars;
+        st.views.index_reader = Some(reader);
+        st.views.index_path = Some(dir.join("index").join("library.sqlite"));
+        st.views.filter_columns = columns.to_vec();
+        refresh_ids(&mut st);
+    }
+    crate::STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
+    (state, worker)
+}
+
+/// The window's filter shown again, as a refresh shows it.
+fn show_filter_now(state: &std::rc::Rc<crate::Shared>, app: &App) {
+    crate::panel::cull::show_filter(&state.borrow(), app);
+}
+
+/// The values of the column at `place`, All aside.
+fn values_at(app: &App, place: usize) -> Vec<String> {
+    column_at(app, place).1[1..]
+        .iter()
+        .map(|(_, k, _)| k.clone())
+        .collect()
+}
+
+fn end_threaded(state: std::rc::Rc<crate::Shared>, dir: &Path) {
+    let _ = land_narrowed_sent(&state, &crate::testing::window(0));
+    crate::STATE.with(|s| *s.borrow_mut() = None);
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(dir);
+}
+
+/// Read off the window's thread, a column has no values until its read
+/// lands, and then the folder's; a refresh over the same filter and
+/// index asks nothing again.
+#[test]
+fn narrowed_columns_are_blank_until_their_read_lands() {
+    let dir = scratch("narrowed-blank");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    show_filter_now(&state, &app);
+    assert!(values_at(&app, 0).is_empty(), "nothing before the read");
+    assert_eq!(narrowed_sent(), 1);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(
+        values_at(&app, 0),
+        ["100", "3200", "6400"],
+        "the folder's, landed"
+    );
+    assert_eq!(narrowed_sent(), 0, "nothing more to ask");
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 0, "held: nothing asked");
+    end_threaded(state, &dir);
+}
+
+/// The Camera column is counted off the window's thread as Date, ISO,
+/// and Focal length are: blank until the folder's read lands, and on a
+/// filter changed, the counts held kept until the new read lands, with
+/// no query made on the window's thread. While the first read is out
+/// the note under the tabs does not say the files have no EXIF.
+#[test]
+fn the_camera_column_is_counted_off_the_windows_thread() {
+    let dir = scratch("narrowed-camera");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Camera]);
+    // No keyword row: the camera's would be the only one the note has.
+    for s in &mut state.borrow_mut().sidecars {
+        s.meta.set_keywords(Vec::new());
+    }
+    let sorted = |mut v: Vec<String>| {
+        v.sort();
+        v
+    };
+    let note = || app.global::<FilterState>().get_facet_note().to_string();
+    show_filter_now(&state, &app);
+    assert!(values_at(&app, 0).is_empty(), "nothing before the read");
+    assert_eq!(narrowed_sent(), 1);
+    assert_eq!(note(), "", "no word of missing EXIF while the read is out");
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(
+        sorted(values_at(&app, 0)),
+        ["Canon EOS R5", "Canon EOS R6m2", "SONY ILCE-7M4"],
+        "the folder's, landed"
+    );
+    assert_eq!(note(), "");
+    // Three stars or more: the R6 rated 3 and the R5 rated 4.
+    state.borrow_mut().views.filter.stars = filter::Stars::AtLeast(3);
+    show_filter_now(&state, &app);
+    assert_eq!(
+        sorted(values_at(&app, 0)),
+        ["Canon EOS R5", "Canon EOS R6m2", "SONY ILCE-7M4"],
+        "the counts held, until the new ones land"
+    );
+    assert_eq!(narrowed_sent(), 1);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(
+        sorted(values_at(&app, 0)),
+        ["Canon EOS R5", "Canon EOS R6m2"],
+        "narrowed by the stars"
+    );
+    assert_eq!(narrowed_sent(), 0, "nothing more to ask");
+    end_threaded(state, &dir);
+}
+
+/// With only the keyword's and the kind's columns shown the EXIF's
+/// counts are not asked for, so nothing is known of the EXIF: a folder
+/// of raws that have it, and no keywords, gets no word of missing EXIF.
+#[test]
+fn no_exif_column_shown_says_nothing_of_missing_exif() {
+    let dir = scratch("narrowed-none-shown");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Keyword, Facet::Kind]);
+    for s in &mut state.borrow_mut().sidecars {
+        s.meta.set_keywords(Vec::new());
+    }
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 0, "no EXIF column: nothing asked");
+    assert_eq!(app.global::<FilterState>().get_facet_note(), "");
+    end_threaded(state, &dir);
+}
+
+/// A filter changed while a read is out sends nothing more then, and
+/// exactly one read when the first lands.
+#[test]
+fn a_filter_changed_under_a_read_asks_once_on_its_landing() {
+    let dir = scratch("narrowed-filter");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 1);
+    state.borrow_mut().views.filter.text = "camera:R5".into();
+    show_filter_now(&state, &app);
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 1, "one read out at a time");
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(narrowed_sent(), 1, "asked again at the landing");
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(values_at(&app, 0), ["100"], "the R5's alone");
+    assert_eq!(narrowed_sent(), 0);
+    end_threaded(state, &dir);
+}
+
+/// Another folder opened: the counts held are never drawn over it, and
+/// a read out for the folder before lands on nothing, one read for the
+/// new folder asked in its place.
+#[test]
+fn another_folders_counts_are_never_shown() {
+    let dir = scratch("narrowed-scope");
+    let app = crate::testing::window(0);
+    let (state, worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    show_filter_now(&state, &app);
+    land_narrowed_sent(&state, &app);
+    assert_eq!(values_at(&app, 0), ["100", "3200", "6400"]);
+    // A folder of one R5 beside it, in the same index.
+    let other = dir.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    let frame = other.join("x.tif");
+    write_frame(&frame, &R5, 9);
+    let mut writer = Library::open(&dir.join("index").join("library.sqlite")).unwrap();
+    writer.index_folder(&other, &mut |_| {}).unwrap();
+    drop(writer);
+    // A read out for the first folder when the other opens.
+    state.borrow_mut().views.filter.text = "camera:R6".into();
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 1);
+    let held = vec![crate::rows::from_disk(&frame, None, Default::default())];
+    crate::panel::browser::open_loaded(&state, &app, &worker, vec![frame], held, false, 0);
+    state.borrow_mut().views.filter.text = String::new();
+    show_filter_now(&state, &app);
+    assert!(
+        values_at(&app, 0).is_empty(),
+        "the first folder's not drawn"
+    );
+    // The first folder's read, dropped, and one for the other under
+    // the filter as it was when it opened; its landing asks once more.
+    assert_eq!(land_narrowed_sent(&state, &app), 2);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(values_at(&app, 0), ["100"], "the other folder's alone");
+    assert_eq!(narrowed_sent(), 0);
+    end_threaded(state, &dir);
+}
+
+/// The ids of the open folder moving under the counts, as a first pass
+/// indexes it batch by batch or a frame leaves the list, keeps the
+/// counts held on screen, and the read for them waits out the pause.
+#[test]
+fn ids_moving_in_the_open_folder_keep_the_counts_shown() {
+    let dir = scratch("narrowed-ids");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    show_filter_now(&state, &app);
+    land_narrowed_sent(&state, &app);
+    assert_eq!(values_at(&app, 0), ["100", "3200", "6400"]);
+    state.borrow_mut().views.index_ids[3] = None;
+    show_filter_now(&state, &app);
+    assert_eq!(values_at(&app, 0), ["100", "3200", "6400"], "still shown");
+    assert_eq!(narrowed_sent(), 0, "held through the pause");
+    i_slint_backend_testing::mock_elapsed_time(NARROWED_COOL * 2);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(narrowed_sent(), 1, "read at the pause's end");
+    land_narrowed_sent(&state, &app);
+    assert_eq!(values_at(&app, 0), ["100", "6400"], "the A7 gone");
+    end_threaded(state, &dir);
+}
+
+/// The index moving under the counts (a pass's word) has them read
+/// again, but not sooner than the pause after the last landing; the
+/// pause's end asks for it.
+#[test]
+fn the_index_moving_rereads_after_the_pause() {
+    let dir = scratch("narrowed-epoch");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    show_filter_now(&state, &app);
+    land_narrowed_sent(&state, &app);
+    state.borrow().views.narrowed.borrow_mut().stale();
+    show_filter_now(&state, &app);
+    assert_eq!(narrowed_sent(), 0, "held through the pause");
+    i_slint_backend_testing::mock_elapsed_time(NARROWED_COOL / 2);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(narrowed_sent(), 0);
+    i_slint_backend_testing::mock_elapsed_time(NARROWED_COOL);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(narrowed_sent(), 1, "asked at the pause's end");
+    land_narrowed_sent(&state, &app);
+    i_slint_backend_testing::mock_elapsed_time(NARROWED_COOL * 2);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(narrowed_sent(), 0, "the index unmoved: nothing more");
+    end_threaded(state, &dir);
+}
+
+/// A Date value held out with Alt is still held out, and drawn so, when
+/// the read its click sent lands.
+#[test]
+fn a_date_held_out_stays_out_through_a_landing() {
+    use slint::Model;
+    let dir = scratch("narrowed-alt");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Date]);
+    show_filter_now(&state, &app);
+    land_narrowed_sent(&state, &app);
+    let year = values_at(&app, 0)[0].clone();
+    app.global::<FilterState>().invoke_value_clicked(
+        slot(Facet::Date),
+        year.clone().into(),
+        false,
+        false,
+        true,
+    );
+    land_narrowed_sent(&state, &app);
+    assert!(
+        state
+            .borrow()
+            .views
+            .filter
+            .held_out(Facet::Date)
+            .contains(&year)
+    );
+    let col = app
+        .global::<FilterState>()
+        .get_columns()
+        .row_data(0)
+        .unwrap();
+    let chip = col.chips.iter().find(|c| c.key == year).expect("its row");
+    assert!(chip.out && !chip.on, "held out after the landing");
+    end_threaded(state, &dir);
+}
+
+/// A read that fails leaves the columns as they were and is tried once
+/// more at the pause's end; a second failure waits for the next refresh.
+#[test]
+fn a_failed_read_is_tried_once_more() {
+    let dir = scratch("narrowed-failed");
+    let app = crate::testing::window(0);
+    let (state, _worker) = threaded_state(&app, &dir, &[Facet::Iso]);
+    state.borrow_mut().views.index_path = Some(dir.join("gone").join("library.sqlite"));
+    let pause = || {
+        i_slint_backend_testing::mock_elapsed_time(NARROWED_COOL * 2);
+        slint::platform::update_timers_and_animations();
+    };
+    show_filter_now(&state, &app);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert!(values_at(&app, 0).is_empty());
+    pause();
+    assert_eq!(narrowed_sent(), 1, "tried once more");
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    pause();
+    assert_eq!(narrowed_sent(), 0, "then left to the next refresh");
+    // A refresh's read starts again: its failure is tried once more.
+    show_filter_now(&state, &app);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    pause();
+    assert_eq!(narrowed_sent(), 1, "a refresh's failure tried again");
+    land_narrowed_sent(&state, &app);
+    state.borrow_mut().views.index_path = Some(dir.join("index").join("library.sqlite"));
+    show_filter_now(&state, &app);
+    assert_eq!(land_narrowed_sent(&state, &app), 1);
+    assert_eq!(values_at(&app, 0), ["100", "3200", "6400"]);
+    end_threaded(state, &dir);
 }

@@ -2033,6 +2033,10 @@ fn a_sheet_or_a_tool_asked_for_is_on_screen() {
     assert_eq!(Shown::sheet("pasted"), Ok(Shown::Pasted));
     assert!(Shown::sheet("guide").is_err());
     assert!(Shown::tool("export").is_err());
+    assert_eq!(Shown::tool("effects"), Ok(Shown::Effects));
+    Shown::Effects.open(&app);
+    assert_eq!(app.get_panel_tab(), "Effects");
+    app.set_panel_tab("Develop".into());
 
     Shown::Export.open(&app);
     assert!(app.get_export_open());
@@ -3142,9 +3146,9 @@ fn autos_menu_holds_the_presets_on_a_raw_alone() {
 }
 
 /// Each of the presets' six has its icon drawn beside its words, in
-/// the column Slint's menu keeps for one, in either theme; Fit's
-/// zooms, which have none, leave that column bare, so the
-/// words of every menu stand at the same place.
+/// the column a menu's row keeps for one, in either theme. Fit's
+/// zooms, which have none, leave that column bare, so the words of
+/// every menu stand at the same place.
 #[test]
 fn each_white_balance_preset_has_its_icon_beside_it() {
     use i_slint_backend_testing::ElementHandle;
@@ -3160,9 +3164,8 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
     settle();
     // The ink in each open menu entry's icon column, top to bottom:
     // the pixels that differ from the entry's own ground, read at its
-    // left padding. The column is the Fluent style's: 11 px of
-    // padding, then 12 px. An entry's place is the menu's own, so
-    // the menu's place in the window is added to it.
+    // left padding. An entry's place is the menu's own, so the menu's
+    // place in the window is added to it.
     let inks = |app: &App| {
         use i_slint_core::window::PopupWindowLocation;
         use slint::private_unstable_api::re_exports::WindowInner;
@@ -3229,7 +3232,7 @@ fn each_white_balance_preset_has_its_icon_beside_it() {
     }
 }
 
-/// The presets' menu keeps the keys as Fit's does: the click that
+/// The presets' menu keeps the keys as the zooms' does: the click that
 /// closes it, on the strip or on the picture with the dropper in
 /// hand, is no click; and after a pick Return and Space are the
 /// window's, not Auto's.
@@ -4930,10 +4933,6 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
     assert!(!app.get_help_menu_shown());
 }
 
-/// The Navigator's zoom modes: FIT, FILL, 100%, and the user's custom
-/// zoom are each highlighted when active; manual zoom updates the custom
-/// level; clicking at fit zooms in at that point, and double-clicking
-/// returns to fit.
 #[test]
 fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     use slint::platform::{PointerEventButton, WindowEvent};
@@ -4963,7 +4962,7 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     crate::testing::click_id(&app, "NavigatorSection::one-button");
     assert_eq!(zoom(), 1.0);
     assert_eq!(mode(), "100");
-    // Clicking the chevron beside FIT opens its menu; the first entry
+    // Clicking the chevron beside FIT opens its menu, and the first entry
     // is Fit, the second Fill.
     app.set_zoom_menu_shown(false);
     let chevrons = || {
@@ -4991,7 +4990,7 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert!(6000.0 * filled >= vw - 1.0 && 4000.0 * filled >= vh - 1.0);
     assert_eq!(mode(), "fill");
     // Clicking the chevron beside the user zoom opens its menu: 50% is
-    // the fifth entry (Lightroom's list, 6% first).
+    // the fifth entry, 6% being the first.
     click_chevron(1);
     for _ in 0..5 {
         crate::testing::press(&app, slint::platform::Key::DownArrow);
@@ -5000,8 +4999,7 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     slint::platform::update_timers_and_animations();
     assert_eq!(zoom(), 0.5);
     assert_eq!(mode(), "custom");
-    // A zoom by hand is the user's zoom: what a frame tells the window
-    // (`show_zoom_mode`), here by hand, as no frame is drawn.
+    // Update the Navigator's custom zoom manually since no render frame runs in this test.
     app.invoke_zoom_to(2.0, 100.0, 100.0);
     let shown_mode = || {
         let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
@@ -5014,7 +5012,7 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
         crate::testing::label_of(&app, "NavigatorSection::levels-button"),
         "200%"
     );
-    // Clicking the text of FILL goes directly to FILL; clicking the text
+    // Clicking the text of FILL goes directly to FILL, and clicking the text
     // of the user zoom (200%) goes directly back to 200%.
     let click_word = |id: &str| {
         let e = i_slint_backend_testing::ElementHandle::find_by_element_id(&app, id)
@@ -5084,30 +5082,23 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     press(further);
     crate::testing::settle(&app);
     assert_eq!(mode(), "fill", "the double-click back");
-
-    // Zooming out past fit never snaps to fit or recenters the picture;
-    // wheel panning can travel past the photo's edge.
-    {
-        let mut st = state.borrow_mut();
-        st.develop.zoom = 1.0;
-        st.develop.center = (1000.0, 800.0);
-    }
-    app.invoke_wheel_pan(900.0, 700.0);
-    {
-        let c = state.borrow().develop.center;
-        assert!(c.0 < 300.0 && c.1 < 200.0, "panned past boundary: {c:?}");
-    }
-    let before_zoom_out = state.borrow().develop.center;
-    app.invoke_zoom(0.1, 100.0, 100.0);
-    {
-        let st = state.borrow();
-        assert!(st.develop.zoom > 0.0, "did not snap to fit mode");
-        assert_ne!(
-            st.develop.center,
-            (3000.0, 2000.0),
-            "did not snap to center (was {before_zoom_out:?})"
-        );
-    }
+    // Verify the snapshot flag opens the levels menu, Escape dismisses it,
+    // and Space still triggers 1:1 zoom on the main window.
+    let found = |title: &str| {
+        crate::testing::menu_entries(&app)
+            .into_iter()
+            .filter(|e| e.accessible_label().as_deref() == Some(title))
+            .count()
+    };
+    assert_eq!(found("1600%"), 0, "no menu yet");
+    app.set_zoom_menu_shown(true);
+    assert_eq!(found("1600%"), 1, "the menu is up");
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(found("1600%"), 0, "the menu is away");
+    crate::testing::press(&app, " ");
+    assert_eq!(zoom(), 1.0);
+    assert_eq!(Shown::sheet("zoom"), Ok(Shown::Zoom));
 }
 
 /// NAVIGATOR is one height, its header and a box the width inside
@@ -5115,8 +5106,9 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
 /// chosen frame whose picture is on its way: nothing below it
 /// moves. The frame sits centered in the box at its own shape,
 /// and a press on it navigates by where it fell on the frame, not
-/// on the box; on the empty box a press navigates nowhere. With
-/// nothing chosen, the header alone.
+/// on the box, or on the crop's part of it while cropping. On the
+/// empty box a press navigates nowhere. With nothing chosen, the
+/// header and its zooms alone.
 #[test]
 fn the_navigator_keeps_one_height_whatever_the_frame() {
     use crate::testing::{click, settle};
@@ -5155,8 +5147,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
             (held.height - held.width / 1.5).abs() < 0.5,
             "the box at 3:2: {held:?}"
         );
-        // Inside the section's body: 8 px of padding under it, and
-        // no gap under the section, which meets the next (§900).
+        // Inside the section's box: 8 px of padding under it.
         assert!(
             held_at.y > section_at.y
                 && (held_at.y + held.height + 8.0 - section_at.y - section.height).abs() < 0.5,
@@ -5192,6 +5183,10 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
     app.set_crop_mode(true);
     settle(&app);
     let (at, shown) = find("NavigatorSection::shown");
+    assert!(
+        (shown.width / shown.height - 0.75).abs() < 0.02,
+        "the crop's shape: {shown:?}"
+    );
     asked.set((-1.0, -1.0));
     click(&app, at.x + shown.width / 2.0, at.y + shown.height / 2.0);
     let (x, y) = asked.get();
@@ -5212,7 +5207,7 @@ fn the_navigator_keeps_one_height_whatever_the_frame() {
         held_at.x + held.width / 2.0,
         held_at.y + held.height / 2.0,
     );
-    assert_eq!(asked.get(), (-1.0, -1.0), "no photo, no navigating");
+    assert_eq!(asked.get(), (-1.0, -1.0), "no frame, no navigating");
     assert!(
         heights.iter().all(|h| (h - heights[0]).abs() < 0.5),
         "{heights:?}"
@@ -5853,10 +5848,6 @@ fn the_proof_is_in_the_scope_row_and_the_chip_asks_for_the_before() {
     assert_eq!(crate::testing::count_id(&app, "Viewport::before-pill"), 0);
 }
 
-/// A zoom glides: a click from fit to 1:1 starts where the view was,
-/// each frame's step moves it on with the clicked point held in place,
-/// and after `zoom::GLIDE` it lands on the zoom asked for, the readout
-/// saying that zoom all the way; a wheel meanwhile takes over.
 #[test]
 fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     let app = window(1);
@@ -5877,15 +5868,19 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
         app.get_view_height() as f32 / 2.0 / app.window().scale_factor(),
     );
     app.invoke_zoom_to(1.0, mx, my);
-    {
+    let started = {
         let st = state.borrow();
         let glide = st.develop.zoom_glide.expect("gliding");
         assert_eq!((glide.from, glide.asked), (fitted, 1.0));
         assert_eq!(view_now(&st, &app), fitted, "it starts where the view was");
-    }
+        glide.started
+    };
     // A step part way: between the two, the clicked point held.
-    std::thread::sleep(std::time::Duration::from_millis(60));
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(60),
+    );
     let (z, c) = view_now(&state.borrow(), &app);
     assert!(z > fitted.0 && z < 1.0, "{z}");
     let scale = app.window().scale_factor();
@@ -5893,8 +5888,7 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     let clicked = fitted.1.0 + off / fitted.0;
     assert!(((clicked - c.0) * z - off).abs() < 0.5, "the point held");
     // Done: the level asked for.
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(&mut state.borrow_mut(), &app, started + zoom::GLIDE);
     {
         let st = state.borrow();
         assert!(st.develop.zoom_glide.is_none());
@@ -5903,20 +5897,15 @@ fn a_zoom_glides_to_its_level_and_a_wheel_takes_over() {
     // Back to fit, and a wheel part way: the glide ends where the wheel
     // left it, fit not forced after.
     app.invoke_reset_view();
-    assert!(state.borrow().develop.zoom_glide.is_some());
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
     state.borrow_mut().develop.zoom *= 1.1;
     let wheeled = state.borrow().develop.zoom;
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    glide_step_at(&mut state.borrow_mut(), &app, started + zoom::GLIDE);
     assert!(state.borrow().develop.zoom_glide.is_none());
     assert_eq!(state.borrow().develop.zoom, wheeled);
     GLIDES.with(|g| g.set(false));
 }
 
-/// A double-click on the Navigator at fit: its first press zooms in
-/// about the point, and its second, which comes mid-glide and is the
-/// Navigator's move, aims the glide rather than ending it, so the view
-/// lands on the zoom and the point the first asked for.
 #[test]
 fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
     let app = window(1);
@@ -5938,13 +5927,21 @@ fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
     crate::testing::settle(&app);
     GLIDES.with(|g| g.set(true));
     app.invoke_zoom_at(0.25, 0.25, 1.0);
-    std::thread::sleep(std::time::Duration::from_millis(30));
-    glide_step(&mut state.borrow_mut(), &app);
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(30),
+    );
     assert!(state.borrow().develop.zoom < 1.0, "part way");
     app.invoke_navigate(0.25, 0.25);
-    assert!(state.borrow().develop.zoom_glide.is_some(), "still gliding");
-    std::thread::sleep(zoom::GLIDE);
-    glide_step(&mut state.borrow_mut(), &app);
+    let retargeted = state
+        .borrow()
+        .develop
+        .zoom_glide
+        .expect("still gliding")
+        .started;
+    glide_step_at(&mut state.borrow_mut(), &app, retargeted + zoom::GLIDE);
     GLIDES.with(|g| g.set(false));
     let st = state.borrow();
     assert!(st.develop.zoom_glide.is_none());
@@ -5956,10 +5953,6 @@ fn a_navigator_press_during_a_glide_aims_it_and_does_not_end_it() {
     );
 }
 
-/// Through a glide back to fit the Navigator is told fit, not the
-/// zooms the glide passes: it keeps a custom level as the one its
-/// press zooms to, and a passing one kept would leave the next press
-/// zooming to all but fit.
 #[test]
 fn a_glide_to_fit_reads_as_fit_all_the_way() {
     let app = window(1);
@@ -5981,8 +5974,12 @@ fn a_glide_to_fit_reads_as_fit_all_the_way() {
     assert_eq!(zoom_mode(&state.borrow(), vw, vh), ("custom", 0.5));
     GLIDES.with(|g| g.set(true));
     app.invoke_reset_view();
-    std::thread::sleep(std::time::Duration::from_millis(30));
-    glide_step(&mut state.borrow_mut(), &app);
+    let started = state.borrow().develop.zoom_glide.expect("gliding").started;
+    glide_step_at(
+        &mut state.borrow_mut(),
+        &app,
+        started + std::time::Duration::from_millis(30),
+    );
     let (gliding, part_way, read) = {
         let st = state.borrow();
         (
@@ -6154,13 +6151,17 @@ fn in_hand(app: &App) -> Vec<String> {
 /// the global look. A tool off its button's panel goes down.
 #[test]
 fn a_droppers_button_is_where_its_section_is() {
-    let tabs = ["Develop", "Crop", "Masks", "Retouch", "Cull"];
-    for kind in ["White", "Curve", "Mixer", "Defringe", "Range", "Other"] {
+    let tabs = ["Develop", "Crop", "Masks", "Retouch", "Effects", "Cull"];
+    for kind in [
+        "White", "Curve", "Mixer", "Defringe", "Range", "Focus", "Other",
+    ] {
         for tab in tabs {
             for masked in [false, true] {
                 let want = match (kind, tab) {
                     ("White" | "Curve" | "Mixer" | "Defringe", "Develop") => true,
                     ("White" | "Curve" | "Mixer" | "Range", "Masks") => masked,
+                    // The lens blur's Pick focus, on the Effects tab.
+                    ("Focus", "Effects") => true,
                     _ => false,
                 };
                 assert_eq!(

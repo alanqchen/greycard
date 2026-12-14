@@ -502,6 +502,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // moment the user sees. What it lists is held, and an open shows
     // that without walking the directory again.
     let warming = !cfg!(test) && crate::panel::assets::warm_profiles(&app);
+    // The film data read, on a thread nothing waits for: its section
+    // shows once it is.
+    if !cfg!(test) {
+        crate::panel::film::install(&app);
+    }
     // The Settings sheet's scale row: the setting, and the one this
     // window started at, which a change is told it waits for.
     {
@@ -657,6 +662,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_filter_attribute_open(attribute_open);
     app.set_filter_metadata_open(metadata_open);
     app.set_actual_pixels(remembered.actual_pixels);
+    app.set_keep_zoom(remembered.keep_zoom);
     app.set_camera_profiles_all(remembered.profiles_all_cameras);
     if remembered.curve_mode == PARAMETRIC {
         app.set_curve_mode(PARAMETRIC.into());
@@ -2335,8 +2341,10 @@ pub(crate) fn look_shown(
     tone: Option<&greycard_render::profile_tone::ProfileTone>,
     kind: greycard_render::finish::Source,
 ) -> Option<greycard_core::lut::Look> {
+    // A film's print takes the look's place.
     look.filter(|l| {
-        tone.is_none() || !kind.is_scene() || greycard_edit::look::over_profile_curve(l)
+        !kind.is_film()
+            && (tone.is_none() || !kind.is_scene() || greycard_edit::look::over_profile_curve(l))
     })
 }
 
@@ -2819,6 +2827,7 @@ fn merged(
         filter_columns,
         filter_tabs,
         actual_pixels,
+        keep_zoom,
         grid_wheel,
         masks_place,
         masks_popped,
@@ -2905,6 +2914,7 @@ fn merged(
     settings.filter_columns = filter_columns;
     settings.filter_tabs = filter_tabs;
     settings.actual_pixels = actual_pixels;
+    settings.keep_zoom = keep_zoom;
     settings.grid_wheel = grid_wheel;
     settings.masks_place = masks_place;
     settings.masks_popped = masks_popped;
@@ -3242,6 +3252,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         mat: false,
         // Written as the switch is flipped; the caller keeps the file's.
         actual_pixels: false,
+        // Written as the switch is flipped; the caller keeps the file's.
+        keep_zoom: false,
         collapsed: read_folds(app),
         section_orders: crate::panel::order::read(app),
         shares: crate::panel::shares::read(app),
@@ -3752,8 +3764,12 @@ mod tests {
             "a general one"
         );
         assert!(
-            look_shown(fitted, Some(&tone), Source::Display).is_some(),
+            look_shown(fitted.clone(), Some(&tone), Source::Display).is_some(),
             "a picture"
+        );
+        assert!(
+            look_shown(fitted, None, Source::Film).is_none(),
+            "a film's print"
         );
     }
 

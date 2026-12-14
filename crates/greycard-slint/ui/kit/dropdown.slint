@@ -1,16 +1,17 @@
-// Reusable compact dropdown trigger + checkable menu primitive.
+// A button naming a choice and the menu that changes it.
 
-import { Theme } from "../theme.slint";
 import { PopMenu, PopItem, PopLine } from "menu.slint";
+import { Theme } from "../theme.slint";
 
-/// One entry in a `DropdownButton` menu.
+/// One line of a `DropdownButton`'s menu: its key and its words.
 export struct MenuOption {
     key: string,
     label: string,
 }
 
-/// Compact dropdown trigger (`text ▾`) opening a checkable menu drawn
-/// in the window (`PopMenu`, §897).
+/// A button that says its choice (`text ▾`) and opens a menu of the
+/// choices, the one in force checked. The menu is drawn in the window
+/// (`PopMenu`).
 export component DropdownButton inherits Rectangle {
     in property <string> text;
     in property <string> current: "";

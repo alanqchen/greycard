@@ -519,6 +519,9 @@ fn right_at(app: &App, width: f32) {
 #[test]
 fn a_wider_panel_widens_the_labels_first() {
     let app = loupe();
+    // The vignette is the Effects tab's.
+    app.set_panel_tab("Effects".into());
+    settle(&app);
     let column = |app: &App| app.global::<crate::LabelColumn>().get_width();
     assert_eq!(column(&app), REST);
     let (label, track) = slider_parts(&app, ROUNDNESS_SLIDER);
@@ -538,7 +541,7 @@ fn a_wider_panel_widens_the_labels_first() {
             "at {panel}"
         );
         assert_eq!(
-            slider_parts(&app, "LightSection::exposure"),
+            slider_parts(&app, "GrainSection::size-slider"),
             (label, track),
             "at {panel}"
         );
@@ -578,6 +581,8 @@ fn a_wider_panel_widens_the_labels_first() {
 fn roundness_is_whole_from_a_324_px_panel() {
     const ROUNDNESS: f32 = 62.6;
     let app = loupe();
+    app.set_panel_tab("Effects".into());
+    settle(&app);
     let (label, _) = slider_parts(&app, ROUNDNESS_SLIDER);
     assert!(label - GAP >= ROUNDNESS, "whole at the default: {label}");
     right_at(&app, 320.0);
@@ -609,7 +614,7 @@ fn a_kept_width_sets_the_column_at_the_start() {
     assert_eq!(app.global::<crate::LabelColumn>().get_width(), MOST);
 }
 
-/// The vignette's Roundness slider's id.
+/// The vignette's Roundness slider's id, on the Effects tab.
 const ROUNDNESS_SLIDER: &str = "VignetteSection::roundness-slider";
 
 /// The export sheet keeps its own column, however wide the panel: 68 px
@@ -644,7 +649,7 @@ fn the_export_sheet_keeps_its_column() {
 }
 
 /// The theme holds the panes' widths, and they are the ones these
-/// tests expect (§916).
+/// tests expect (§937).
 #[test]
 fn the_theme_holds_the_panes_widths() {
     let app = loupe();
@@ -658,7 +663,7 @@ fn the_theme_holds_the_panes_widths() {
 }
 
 /// The left pane goes as narrow in Library's loupe and compare as in
-/// its grid and in Develop: one least for every view (§916).
+/// its grid and in Develop: one least for every view (§937).
 #[test]
 fn the_left_pane_has_one_least_in_every_view() {
     let app = loupe();
