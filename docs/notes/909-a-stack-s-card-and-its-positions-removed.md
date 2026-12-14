@@ -1,9 +1,8 @@
 # §909. A stack's card, and its positions removed (2026-12-08)
 
-**The card.** A cluster has a card, the hover card a lone pin has,
-held over the stack: a photo of it, its name, kind and when it was
-taken, "1 of N", and an arrow on either edge of the photo. It comes up
-two ways.
+**The card.** A cluster has a card held over the stack: a photo of
+it, its name, kind and when it was taken, "1 of N", and an arrow on
+either edge of the photo. It comes up two ways.
 
 - *A rest.* The pointer resting half a second on a stack puts its card
   up. It stays while the pointer is on the stack or on the card, and
@@ -45,6 +44,15 @@ middle, and with fewer than two left the card goes. A pinned card whose
 active photo was taken off goes as well, the active photo being one
 outside the stack now. A lone pin's card goes with its pin, rather than
 waiting for the pointer to move.
+
+**A lone pin's card is a stack's of one.** A lone pin's card first
+came up at once under the pointer and went as soon as it left, so it
+behaved unlike a stack's beside it. A lone pin is now a stack of one
+to the card: it comes after the same rest, stays while the pointer is
+on the pin or the card, and a second click on the pin, its photo the
+only one chosen, pins it up. It has no arrows and no "1 of N". A click
+on a pin that is one of several chosen makes it the only one, as
+before, and puts up no card: the second click pins it.
 
 **Where the card stands.** The map draws a cluster at its pins' middle;
 the card stands over the mean of its photos' positions, close enough at

@@ -95,21 +95,17 @@ export component MapSheet inherits Rectangle {
     in-out property <bool> lasso;
     callback lassoed(length, length, int, bool);
     in property <string> lasso-path;
+    /// The row of the pin under the pointer, -1 for none: the pointer
+    /// shows it can be clicked.
     in property <int> hover-row: -1;
-    /// Where the hovered pin stands on the map: its tail's tip.
-    in property <length> hover-x;
-    in property <length> hover-y;
-    /// The hovered pin's frame, as its strip cell has it, and when it
-    /// was taken.
-    in property <Thumb> hover-thumb;
-    in property <image> hover-picture;
-    /// A stack's card (§909): how many photos it holds (0 for none
-    /// shown), which it shows, 0-based, that photo's strip cell and when
-    /// it was taken, and where the stack stands on the map. Its arrows
-    /// step through the stack. Put up by a second click on a chosen
-    /// stack it is `stack-pinned`; else by a rest of the pointer on the
-    /// stack, and it stays while the pointer is on the stack
-    /// (`stack-hovered`) or the card: off both a moment, `stack-left`.
+    /// A pin's or a stack's card (§909): how many photos it holds
+    /// (0 for none shown, 1 for a lone pin), which it shows, 0-based,
+    /// that photo's strip cell and when it was taken, and where the pin
+    /// or stack stands on the map. A stack's arrows step through it.
+    /// Put up by a second click on a chosen pin or stack it is
+    /// `stack-pinned`; else by a rest of the pointer on it, and it
+    /// stays while the pointer is on it (`stack-hovered`) or the card:
+    /// off both a moment, `stack-left`.
     in property <int> stack-count;
     in property <int> stack-index;
     in property <Thumb> stack-thumb;
@@ -123,8 +119,6 @@ export component MapSheet inherits Rectangle {
     in property <bool> stack-hovered;
     callback stack-left();
     property <bool> stack-card-hovered;
-    in property <string> hover-when;
-    in property <string> hover-exposure;
 
     /// The map's size, as laid out: it is drawn at this size.
     callback resized(length, length);
@@ -292,31 +286,16 @@ export component MapSheet inherits Rectangle {
         fill: Theme.accent.transparentize(0.85);
     }
 
-    // The pin under the pointer: its frame's card over the pin, as a
-    // stack's is, not over the pointer, so it holds still while the
-    // pointer moves on the pin; under it near the map's head, and kept
-    // inside the map. The pin stands 56 px over its spot.
-    if root.hover-row >= 0 && !area.pressed && !root.pin-dragging && !root.consent-asked: MapFrameCard {
-        property <length> lift: 58px;
-        property <bool> room-above: root.hover-y - self.lift - self.height >= Theme.space-2;
-        x: max(Theme.space-2, min(root.hover-x - self.width / 2, root.width - self.width - Theme.space-2));
-        y: self.room-above ? root.hover-y - self.lift - self.height : root.hover-y + 6px;
-        below: !self.room-above;
-        caret-x: root.hover-x - self.x;
-        thumb: root.hover-thumb;
-        picture: root.hover-picture;
-        when: root.hover-when;
-        exposure: root.hover-exposure;
-    }
-
-    // A stack's card over it, the photo it shows and which of how many,
-    // with arrows to step through them; under it when there's no room
-    // above. The stack's picture stands some 62 px over its spot at the
-    // closest zoom.
-    if root.stack-count > 1 && !root.pin-dragging && !root.consent-asked: MapFrameCard {
+    // A pin's or a stack's card over it, the photo it shows and, for a
+    // stack, which of how many, with arrows to step through them; under
+    // it when there's no room above, and kept inside the map. Over the
+    // spot, not the pointer, so it holds still while the pointer moves
+    // on the pin. At the closest zoom a pin stands 56 px over its spot,
+    // a stack's picture some 62 px.
+    if root.stack-count > 0 && !root.pin-dragging && !root.consent-asked: MapFrameCard {
         init => { root.stack-card-hovered = false; }
         changed hovered => { root.stack-card-hovered = self.hovered; }
-        property <length> lift: 64px;
+        property <length> lift: root.stack-count > 1 ? 64px : 58px;
         property <bool> room-above: root.stack-y - self.lift - self.height >= Theme.space-2;
         x: max(Theme.space-2, min(root.stack-x - self.width / 2, root.width - self.width - Theme.space-2));
         y: self.room-above ? root.stack-y - self.lift - self.height : root.stack-y + 6px;
@@ -331,10 +310,11 @@ export component MapSheet inherits Rectangle {
         stepped(by) => { root.stack-stepped(by); }
     }
     // A card up from a hover goes a moment after the pointer is off the
-    // stack and the card: the moment to cross the gap between them.
+    // pin or stack and the card: the moment to cross the gap between
+    // them.
     Timer {
         interval: 300ms;
-        running: root.stack-count > 1 && !root.stack-pinned && !root.stack-hovered
+        running: root.stack-count > 0 && !root.stack-pinned && !root.stack-hovered
             && !root.stack-card-hovered;
         triggered => { root.stack-left(); }
     }

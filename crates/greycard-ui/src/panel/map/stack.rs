@@ -1,11 +1,13 @@
-//! A stack's card (§909, §910): the card a cluster of pins shows, with
-//! the photo it is on, "1 of N", and arrows through its photos.
+//! A pin's or a stack's card (§909): the card a lone pin or a
+//! cluster of pins shows, with the photo it is on and, for a stack,
+//! "1 of N" and arrows through its photos. A lone pin is a stack of
+//! one here: its card comes and goes as a stack's does.
 //!
-//! It comes up two ways. Resting the pointer on a stack a moment puts
-//! it up for as long as the pointer stays on the stack or on the card;
-//! leaving both puts it away a moment later. A click on a stack chooses
-//! its photos; a second click on the stack so chosen pins its card up,
-//! where it stays until a click anywhere else on the map or a zoom.
+//! It comes up two ways. Resting the pointer on a pin or a stack a
+//! moment puts it up for as long as the pointer stays on it or on the
+//! card; leaving both puts it away a moment later. A click chooses its
+//! photos; a second click on it so chosen pins its card up, where it
+//! stays until a click anywhere else on the map or a zoom.
 //!
 //! While the stack is the set, the card shows the active photo and its
 //! arrows make the next or the previous photo the active one, the set
@@ -61,12 +63,15 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
 }
 
-/// The rows of the stack at `x`, `y` on the map, in the list's order;
-/// none for a lone pin, the bare map, or a stack of faded pins alone.
+/// The rows of the pin or stack at `x`, `y` on the map, in the list's
+/// order; none for the bare map, a faded pin, or a stack of faded pins
+/// alone.
 fn rows_at(x: f64, y: f64) -> Option<Vec<i64>> {
     let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
-    let Some(Ok(Hit::Cluster(rows))) = hit else {
-        return None;
+    let rows = match hit {
+        Some(Ok(Hit::Pin(row))) if row < FADED => return Some(vec![row]),
+        Some(Ok(Hit::Cluster(rows))) => rows,
+        _ => return None,
     };
     let mut rows: Vec<i64> = rows.into_iter().filter(|&r| r < FADED).collect();
     rows.sort_unstable();
@@ -152,7 +157,7 @@ fn rested(app: &App, rows: &[i64]) {
 pub(super) fn clicked(state: &Rc<Shared>, app: &App, rows: Vec<i64>, adding: bool) {
     let mut rows: Vec<i64> = rows.into_iter().filter(|&r| r < FADED).collect();
     rows.sort_unstable();
-    if !adding && rows.len() > 1 && is_set(&state.borrow(), &rows) {
+    if !adding && !rows.is_empty() && is_set(&state.borrow(), &rows) {
         let up = LIVE.with(|l| {
             let mut l = l.borrow_mut();
             match l.stack.as_mut().filter(|s| s.rows == rows) {
@@ -174,16 +179,24 @@ pub(super) fn clicked(state: &Rc<Shared>, app: &App, rows: Vec<i64>, adding: boo
     if !keep {
         end(app);
     }
-    choose_rows(state, app, &rows, adding);
+    match rows[..] {
+        // A lone pin's photo clicked as the grid's would be.
+        [row] if !adding => app.invoke_frame_clicked(row as i32, false, false),
+        _ => choose_rows(state, app, &rows, adding),
+    }
 }
 
 /// Whether the stack of `rows` is the set: every photo of it chosen,
-/// and the active photo one of them.
+/// and the active photo one of them. A lone pin's is when its photo is
+/// the only one chosen.
 fn is_set(st: &State, rows: &[i64]) -> bool {
     let cells: Vec<usize> = rows
         .iter()
         .filter_map(|&r| st.views.shown.get(r as usize).copied())
         .collect();
+    if let [cell] = cells[..] {
+        return st.current == Some(cell) && crate::panel::browser::chosen_frames(st) == [cell];
+    }
     st.current.is_some_and(|c| cells.contains(&c))
         && cells.iter().all(|c| st.views.picked.contains(c))
 }
@@ -272,6 +285,9 @@ pub(super) fn end(app: &App) {
 /// set.
 fn active_in(st: &State, stack: &Stack) -> Option<usize> {
     let c = st.current?;
+    if let [row] = stack.rows[..] {
+        return (st.views.shown.get(row as usize) == Some(&c)).then_some(0);
+    }
     if st.views.picked.len() < 2 {
         return None;
     }
@@ -491,6 +507,36 @@ mod tests {
         clicked(&state, &app, vec![1, 2], false);
         assert!(LIVE.with(|l| l.borrow().stack.as_ref().is_some_and(|s| s.pinned)));
         assert!(app.get_map_stack_pinned());
+        settle(&app);
+        end(&app);
+    }
+
+    /// A lone pin is a stack of one: a click chooses its photo alone, a
+    /// second pins its card up, which stays off the pin until another
+    /// photo is the active one.
+    #[test]
+    fn a_second_click_on_a_chosen_pin_pins_its_card() {
+        let (app, state, _worker) = open(3);
+        clicked(&state, &app, vec![1], false);
+        assert_eq!(chosen_frames(&state.borrow()), [1]);
+        assert!(is_set(&state.borrow(), &[1]));
+        assert_eq!(app.get_map_stack_count(), 0, "no card from one click");
+        up(&[1], false);
+        clicked(&state, &app, vec![1], false);
+        assert!(app.get_map_stack_pinned());
+        assert_eq!(app.get_map_stack_count(), 1);
+        app.invoke_map_stack_left();
+        assert_eq!(app.get_map_stack_count(), 1, "pinned, it stays");
+        app.invoke_select(2);
+        show(&state.borrow(), &app);
+        assert_eq!(app.get_map_stack_count(), 0);
+        // One of several chosen: a click makes it the only one, no card.
+        {
+            let mut st = state.borrow_mut();
+            st.views.picked = vec![0, 1];
+            show_set(&mut st, &app);
+        }
+        assert!(!is_set(&state.borrow(), &[1]));
         settle(&app);
         end(&app);
     }

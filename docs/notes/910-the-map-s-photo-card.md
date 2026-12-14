@@ -42,7 +42,8 @@ already under it.
   the pointer as it moved on the pin. It now stands over the pin's
   spot, as a stack's card does, 58 px up to clear the 56 px pin, and
   is kept there as the map moves: the card is the pin's, and holds
-  still while the pointer is on it.
+  still while the pointer is on it. It is the stack's card with one
+  photo (§909).
 
 Everything but the arrows' plate is a theme token: raised, base,
 border-strong, text, text-secondary, radius-lg. Mockups of the

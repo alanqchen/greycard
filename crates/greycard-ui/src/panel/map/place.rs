@@ -146,7 +146,6 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             if app.get_map_hover_row() != row {
                 app.set_map_hover_row(row);
-                hover_spot(&app, row);
             }
             super::stack::hovered(&app, x, y);
         }
@@ -185,41 +184,6 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let words = at.filter(|_| phase == 1 || phase == 0).map(gps_words);
         app.set_frame_drag_readout(words.unwrap_or_default().into());
     });
-}
-
-/// The pin of `row` under the pointer (-1 none): its spot kept, and
-/// put in the map's pixels for its card to stand over, and its
-/// picture made for the card.
-fn hover_spot(app: &App, row: i32) {
-    let state = LIVE.with(|l| l.borrow().state.upgrade());
-    let at = state.filter(|_| row >= 0).and_then(|state| {
-        let st = state.borrow();
-        super::hover_picture(&st, app, None);
-        super::pins(&st, app)
-            .into_iter()
-            .find(|p| p.id == i64::from(row))
-            .map(|p| p.at)
-    });
-    LIVE.with(|l| l.borrow_mut().hover_at = at);
-    hover_moved(app);
-}
-
-/// The map drew a frame: the hovered pin's card kept over its pin.
-pub(super) fn hover_moved(app: &App) {
-    let at = LIVE.with(|l| {
-        let l = l.borrow();
-        let at = l.hover_at?;
-        l.view.as_ref()?.point_of(at).ok()
-    });
-    if let Some((x, y)) = at {
-        let (x, y) = (x as f32, y as f32);
-        if app.get_map_hover_x() != x {
-            app.set_map_hover_x(x);
-        }
-        if app.get_map_hover_y() != y {
-            app.set_map_hover_y(y);
-        }
-    }
 }
 
 /// A right click on the map over `hit` (§921), answering which menu
@@ -1007,10 +971,11 @@ mod tests {
         app.set_map_open(true);
         settle(&app);
         app.set_map_consent_asked(false);
-        app.set_map_hover_row(0);
+        app.set_map_stack_count(1);
+        app.set_map_stack_row(0);
         let card_at = |x: f32, y: f32| {
-            app.set_map_hover_x(x);
-            app.set_map_hover_y(y);
+            app.set_map_stack_x(x);
+            app.set_map_stack_y(y);
             settle(&app);
             crate::testing::all_by_id(&app, "MapFrameCard::card")
                 .into_iter()
@@ -1030,17 +995,17 @@ mod tests {
     fn a_pin_s_card_shows_its_photo_off_the_strip() {
         let (app, state, _worker) = open(2, 0);
         state.borrow_mut().views.thumb_base[1] = None;
-        app.set_map_hover_row(1);
-        super::super::hover_picture(&state.borrow(), &app, None);
-        assert_eq!(app.get_map_hover_picture().size().width, 0, "none yet");
+        app.set_map_stack_row(1);
+        super::super::stack_picture(&state.borrow(), &app, None);
+        assert_eq!(app.get_map_stack_picture().size().width, 0, "none yet");
         state.borrow_mut().views.thumb_base[1] = Some((3, 2, vec![200; 3 * 2 * 3]));
         super::super::thumb_came(&state.borrow(), &app, 1, 0, false);
-        let size = app.get_map_hover_picture().size();
+        let size = app.get_map_stack_picture().size();
         assert_eq!((size.width, size.height), (3, 2));
         // Its strip row carries no picture: the card's is its own.
-        app.set_map_hover_row(0);
+        app.set_map_stack_row(0);
         state.borrow_mut().views.thumb_base[0] = Some((4, 2, vec![200; 4 * 2 * 3]));
-        super::super::hover_picture(&state.borrow(), &app, None);
-        assert_eq!(app.get_map_hover_picture().size().width, 4);
+        super::super::stack_picture(&state.borrow(), &app, None);
+        assert_eq!(app.get_map_stack_picture().size().width, 4);
     }
 }
