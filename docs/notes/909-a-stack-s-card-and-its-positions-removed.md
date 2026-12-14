@@ -50,7 +50,9 @@ came up at once under the pointer and went as soon as it left, so it
 behaved unlike a stack's beside it. A lone pin is now a stack of one
 to the card: it comes after the same rest, stays while the pointer is
 on the pin or the card, and a second click on the pin, its photo the
-only one chosen, pins it up. It has no arrows and no "1 of N". A click
+only one chosen, pins it up. It has no arrows and no "1 of N", and
+like a stack's it takes the clicks on it, rather than the map under it
+taking them and putting a pinned card away. A click
 on a pin that is one of several chosen makes it the only one, as
 before, and puts up no card: the second click pins it.
 
