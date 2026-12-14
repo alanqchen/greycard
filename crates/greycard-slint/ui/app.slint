@@ -5751,6 +5751,8 @@ export component App inherits Window {
                     proof-name: root.proof-shown;
                     proof-changed => { root.proof-changed(); }
                     culling <=> root.culling;
+                    // Library's Loupe heads its panel with the card.
+                    card: root.shown-tab != "Cull";
                     file-name: root.file-name;
                     file-companion: root.file-companion;
                     shot-camera: root.shot-camera;

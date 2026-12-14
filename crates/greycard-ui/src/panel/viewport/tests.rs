@@ -197,6 +197,31 @@ fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
     assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 1);
 }
 
+/// Library's developed Loupe heads its panel with the photo's card:
+/// the scopes over it show no second one.
+#[test]
+fn the_developed_loupe_shows_one_photo_card() {
+    let app = window(1);
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_shot_exposure("1/250 s".into());
+    app.set_file_name("A.NEF".into());
+    app.set_culling(false);
+    app.set_panel_tab("Develop".into());
+    crate::testing::settle(&app);
+    assert_eq!(
+        crate::testing::count_id(&app, "PhotoCard::card"),
+        1,
+        "Develop's"
+    );
+    app.set_panel_tab("Cull".into());
+    crate::testing::settle(&app);
+    assert_eq!(
+        crate::testing::count_id(&app, "PhotoCard::card"),
+        1,
+        "the Loupe's alone"
+    );
+}
+
 #[test]
 fn the_proof_badge_is_hidden_with_the_proof_off() {
     let app = window(1);
