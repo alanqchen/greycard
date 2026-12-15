@@ -34,6 +34,7 @@ pub mod provider;
 mod secret;
 mod still;
 pub mod style;
+mod timing;
 mod usage;
 mod view;
 
@@ -47,8 +48,9 @@ pub use place::{Lookup, Place, place_at};
 pub use provider::{Provider, Theme, View};
 pub use secret::Secret;
 pub use still::{Picture, Still};
+pub use timing::Summary;
 pub use usage::{Counted, USAGE_TOKEN, Usage, maptiler_usage};
-pub use view::{Gpu, MapView, OnImages, OnTiles, RING, TileNews, Wake};
+pub use view::{Gpu, MapView, OnImages, OnTiles, Prepared, Pumped, RING, TileNews, Wake};
 
 /// A frame on the map: the library's id for it, the photo it shows,
 /// where it was taken, whether it is chosen, and whether it is drawn

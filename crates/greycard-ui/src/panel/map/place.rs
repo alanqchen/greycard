@@ -121,7 +121,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return 0;
             };
             let (x, y) = (f64::from(x), f64::from(y));
-            let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
+            let hit = LIVE.with(|l| l.borrow_mut().view.as_mut().map(|v| v.hit(x, y)));
             match hit {
                 Some(Ok(hit)) => menu_asked(&state, &app, hit, || map_position(x, y)),
                 Some(Err(e)) => {
@@ -254,8 +254,8 @@ fn menu_asked(
 /// cluster, the bare map).
 fn pin_at(x: f32, y: f32) -> i32 {
     let hit = LIVE.with(|l| {
-        let l = l.borrow();
-        l.view.as_ref().map(|v| v.hit(f64::from(x), f64::from(y)))
+        let mut l = l.borrow_mut();
+        l.view.as_mut().map(|v| v.hit(f64::from(x), f64::from(y)))
     });
     match hit {
         Some(Ok(greycard_map::Hit::Pin(row))) => row as i32,

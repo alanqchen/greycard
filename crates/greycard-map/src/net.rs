@@ -11,11 +11,11 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
-use mln_rs::Runtime;
 use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
-use mln_rs::mln_engine::storage::resource_transform::FinishedCallback;
+use mln_rs::mln_engine::storage::resource_transform::{FinishedCallback, Transformed};
 use mln_rs::mln_engine::storage::response::{Reason, ResourceError};
 use mln_rs::mln_engine::storage::{FileSource, Kind, OnlineFileSource};
+use mln_rs::{Context, ContextOptions};
 
 use crate::cache::{Cached, TileCache};
 use crate::common::Result;
@@ -31,10 +31,10 @@ pub struct Net {
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
     keyed: Arc<RwLock<Vec<Keyed>>>,
-    /// The tiles kept on disk, for every runtime made here (§928).
+    /// The tiles kept on disk, for every context made here (§928).
     cache: Arc<RwLock<Option<Arc<TileCache>>>>,
     /// The cache's own way to the network, behind the same status and
-    /// guard as a runtime's; made when first asked for.
+    /// guard as a context's; made when first asked for.
     online: Arc<OnceLock<Arc<OnlineFileSource>>>,
 }
 
@@ -56,7 +56,7 @@ enum Let {
     In,
 }
 
-/// The guard's rule, apart from the runtime so it can be tested: a URL
+/// The guard's rule, apart from the context so it can be tested: a URL
 /// goes out only to a host agreed to, and a keyed host's request goes
 /// out only over https, with its key added when the URL has none.
 fn guard(url: &str, hosts: &[String], keyed: &[Keyed]) -> Let {
@@ -156,30 +156,28 @@ impl Net {
         }
     }
 
-    /// A runtime whose requests go through this network, its tiles kept
-    /// in memory by mln-rs and on disk by the cache [`Net::use_cache`]
-    /// names (§928).
-    pub(crate) fn runtime(&self) -> Result<Runtime> {
-        // Our own status, so the runtime never follows the system's
+    /// A context whose maps' requests go through this network, their
+    /// tiles kept in memory by mln-rs and on disk by the cache
+    /// [`Net::use_cache`] names (§928).
+    pub(crate) fn context(&self) -> Result<Context> {
+        // Our own status, so the context never follows the system's
         // reachability: the map stays offline until the user agrees.
-        let runtime = Runtime::new(&mln_rs::RuntimeOptions {
+        let context = mln_rs::context(&ContextOptions {
             network_status: Some(Arc::clone(&self.status)),
-            ..mln_rs::RuntimeOptions::default()
+            ..ContextOptions::default()
         })?;
-        runtime.set_resource_transform(self.transform())?.wait()?;
+        context.set_resource_transform(self.transform());
         let online = Arc::clone(self.online.get_or_init(|| {
             let online = OnlineFileSource::new(Arc::clone(&self.status));
             online.set_resource_transform(Some(Arc::new(self.transform())));
             Arc::new(online)
         }));
-        runtime
-            .set_resource_provider(Cached {
-                cache: Arc::clone(&self.cache),
-                online: online as Arc<dyn FileSource>,
-                status: Arc::clone(&self.status),
-            })?
-            .wait()?;
-        Ok(runtime)
+        context.set_resource_provider(Cached {
+            cache: Arc::clone(&self.cache),
+            online: online as Arc<dyn FileSource>,
+            status: Arc::clone(&self.status),
+        });
+        Ok(context)
     }
 
     /// The guard as a resource transform: every http(s) request passes
@@ -192,7 +190,10 @@ impl Net {
             let hosts = hosts.read().map(|h| h.clone()).unwrap_or_default();
             let keyed = keyed.read().map(|k| k.clone()).unwrap_or_default();
             match guard(url, &hosts, &keyed) {
-                Let::Out(url) => done(Ok(url)),
+                Let::Out(url) => done(Ok(Transformed {
+                    url: Some(url),
+                    headers: Vec::new(),
+                })),
                 Let::In => {
                     // Only the host is kept: a URL can carry a key.
                     let host = host_of(url).unwrap_or("?").to_string();
@@ -212,7 +213,7 @@ impl Net {
     }
 
     /// The tile cache at `path`, holding at most `most` bytes, or none
-    /// for `None`: for the runtimes made here, those made already
+    /// for `None`: for the contexts made here, those made already
     /// included.
     pub fn use_cache(&self, at: Option<(PathBuf, u64)>) {
         let Ok(mut cache) = self.cache.write() else {
@@ -407,13 +408,13 @@ mod tests {
     }
 
     #[test]
-    fn a_runtime_keeps_its_tiles_in_the_cache_file_named() {
+    fn a_context_keeps_its_tiles_in_the_cache_file_named() {
         let dir = std::env::temp_dir().join(format!("greycard-map-cache-{}", std::process::id()));
         greycard_core::testing::remove_dir_retry(&dir);
         let file = dir.join("deeper").join("cache.db");
         let net = Net::new();
         net.use_cache(Some((file.clone(), 1 << 20)));
-        drop(net.runtime().unwrap());
+        drop(net.context().unwrap());
         assert!(file.exists(), "{}", file.display());
         assert_eq!(net.cache_used(), 0);
         net.clear_cache().unwrap();

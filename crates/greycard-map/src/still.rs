@@ -1,13 +1,13 @@
 //! A map drawn once into a picture: a static mln-rs map with an
-//! offscreen session on a device of its own, which renders when asked
+//! offscreen target on a device of its own, which renders when asked
 //! and waits until everything it shows has loaded. The Metadata panel's
 //! small map is one; the tests draw with it.
 
 use mln_rs::mln_engine::map::MapMode;
 use mln_rs::mln_style::size::Size;
-use mln_rs::{AttachOptions, Map, MapOptions, RenderSession, RenderTarget, Runtime};
+use mln_rs::{BuiltinSourcesExt, Context, Map, MapOptions, MapTarget};
 
-use crate::common::{Result, hit, jump, load};
+use crate::common::{Error, Result, hit, jump, prepare};
 use crate::provider::Style;
 use crate::style::{FRAMES, Palette, pins_geojson};
 use crate::{Camera, Hit, Net, Pin};
@@ -29,62 +29,54 @@ impl Picture {
     }
 }
 
-/// A static map, its runtime and its offscreen session.
+/// A static map and its context. It waits on its own loads, so it
+/// lives off the window's thread.
 pub struct Still {
-    // Dropped in this order: the session before the map, the map
-    // before the runtime.
-    session: RenderSession,
     map: Map,
-    _runtime: Runtime,
+    context: Context,
 }
 
 impl Still {
     /// A map of `width` by `height` logical pixels at `pixel_ratio`,
     /// drawing `style` (JSON), asking the network only as `net` allows.
     pub fn new(width: u32, height: u32, pixel_ratio: f32, style: &str, net: &Net) -> Result<Still> {
-        let runtime = net.runtime()?;
-        let mut options = MapOptions::default();
-        options.map.size = Size::new(width, height);
-        options.map.pixel_ratio = pixel_ratio;
-        options.map.map_mode = MapMode::Static;
-        let (map, created) = runtime.create_map(options)?;
-        created.wait()?;
-        map.set_style_json(style)?.wait()?;
-        let target = RenderTarget::Offscreen {
+        let context = net.context()?;
+        let options = MapOptions {
+            size: Size::new(width, height),
+            pixel_ratio,
+            map_mode: MapMode::Static,
+            ..MapOptions::default()
+        };
+        let mut map = context.create_map(options)?;
+        map.set_style_json(style)?;
+        map.set_target(MapTarget::Offscreen {
             size: Size::new(width, height),
             device: None,
-        };
-        let (session, attached) = map.attach(target, AttachOptions::default())?;
-        attached.wait()?;
-        Ok(Still {
-            session,
-            map,
-            _runtime: runtime,
-        })
+        })?;
+        Ok(Still { map, context })
     }
 
     /// Draws `style` in place of the map's, as [`crate::MapView::set_style`].
-    pub fn set_style(&self, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
-        load(&self.map, style, palette, mix, false)
+    pub fn set_style(&mut self, style: &Style, palette: &Palette, mix: bool) -> Result<()> {
+        let json = prepare(&self.context, style, palette, mix, false)?;
+        self.map.set_style_json(&json)?;
+        Ok(())
     }
 
     /// The frames the map shows, replacing those it showed.
-    pub fn set_pins(&self, pins: &[Pin]) -> Result<()> {
-        self.map
-            .set_geojson_source_data(FRAMES, pins_geojson(pins).to_string())?
-            .wait()?;
+    pub fn set_pins(&mut self, pins: &[Pin]) -> Result<()> {
+        self.map.set_geojson_source_data(FRAMES, geojson(pins)?)?;
         Ok(())
     }
 
     /// Looks at `camera`, north up and flat.
-    pub fn jump(&self, camera: Camera) -> Result<()> {
-        jump(&self.map, camera)
+    pub fn jump(&mut self, camera: Camera) -> Result<()> {
+        jump(&mut self.map, camera)
     }
 
     /// Draws the map once everything it shows has loaded.
-    pub fn render(&self) -> Result<Picture> {
-        self.map.request_still_image()?.wait()?;
-        let image = self.session.read_texture()?.wait()?;
+    pub fn render(&mut self) -> Result<Picture> {
+        let image = self.map.render_still()?;
         Ok(Picture {
             width: image.size.width,
             height: image.size.height,
@@ -94,7 +86,13 @@ impl Still {
 
     /// What the last picture drew at `x`, `y` (logical pixels from its
     /// top left): the topmost pin or cluster there.
-    pub fn hit(&self, x: f64, y: f64) -> Result<Hit> {
-        hit(&self.session, x, y)
+    pub fn hit(&mut self, x: f64, y: f64) -> Result<Hit> {
+        hit(&mut self.map, x, y)
     }
+}
+
+/// `pins` as the frames' source's data.
+pub(crate) fn geojson(pins: &[Pin]) -> Result<mln_rs::geojson::GeoJson> {
+    mln_rs::parse_geojson(&pins_geojson(pins).to_string())
+        .map_err(|e| Error(format!("the pins: {e}")))
 }

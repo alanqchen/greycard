@@ -35,7 +35,9 @@ fn pin(id: i64, lat: f64, lon: f64, selected: bool) -> Pin {
 
 #[test]
 fn a_pin_is_drawn_where_its_frame_was_taken_and_answers_a_click() {
-    let Some(map) = still(256, 256) else { return };
+    let Some(mut map) = still(256, 256) else {
+        return;
+    };
     map.jump(Camera {
         lat: 0.0,
         lon: 0.0,
@@ -60,7 +62,9 @@ fn a_pin_is_drawn_where_its_frame_was_taken_and_answers_a_click() {
 
 #[test]
 fn pins_close_together_gather_into_a_cluster_of_them_all() {
-    let Some(map) = still(256, 256) else { return };
+    let Some(mut map) = still(256, 256) else {
+        return;
+    };
     map.jump(Camera {
         lat: 47.6553,
         lon: -122.3035,
@@ -96,7 +100,7 @@ fn style_naming_hosts() -> String {
 #[test]
 fn offline_the_map_asks_the_network_for_nothing() {
     let net = Net::new();
-    let Some(map) = still_on(128, 128, &net) else {
+    let Some(mut map) = still_on(128, 128, &net) else {
         return;
     };
     map.set_style(
@@ -123,7 +127,7 @@ fn online_a_host_not_agreed_to_is_refused() {
     let net = Net::new();
     net.set_online(true);
     net.set_hosts(&["tiles.openfreemap.org"]);
-    let Some(map) = still_on(128, 128, &net) else {
+    let Some(mut map) = still_on(128, 128, &net) else {
         return;
     };
     map.set_style(
@@ -145,13 +149,16 @@ fn the_free_views_draw_online() {
     use greycard_map::{Provider, Theme, View};
     let free = Provider::free();
     for view in View::ALL {
+        // Terrain isn't one of its views.
+        let Some(style) = free.style(view, Theme::Dark) else {
+            continue;
+        };
         let net = Net::new();
         net.set_online(true);
         net.set_hosts(&free.hosts_for(view));
-        let Some(map) = still_on(256, 256, &net) else {
+        let Some(mut map) = still_on(256, 256, &net) else {
             return;
         };
-        let style = free.style(view, Theme::Dark).unwrap();
         map.set_style(&style, &Palette::DARK, free.mix).unwrap();
         map.jump(Camera {
             lat: 47.6553,
