@@ -1118,6 +1118,32 @@ fn compare_on_developed_leaves_its_tiles_to_the_reducer() {
     );
 }
 
+/// Launched into the Loupe with the strip put away, no rows were ever
+/// on screen: Compare on Developed's tiles are near all the same, with
+/// the rows about the open frame, or the pool would make no edit's
+/// picture for them. Outside it, nothing is near until rows are.
+#[test]
+fn compare_on_developed_s_tiles_are_near_before_any_rows_are_shown() {
+    let app = window(6);
+    let (state, _worker) = state_for(&app, folder(6));
+    let mut st = state.borrow_mut();
+    assert_eq!(st.views.near_rows, None);
+    st.current = Some(1);
+    enter_cull(&mut st, &app, 2);
+    assert_eq!(
+        crate::panel::browser::near_cells(&st),
+        None,
+        "on the camera's"
+    );
+    st.culling.show_developed = true;
+    cull_refresh(&mut st);
+    let tiles = developed_tiles(&st);
+    assert_eq!(tiles.len(), 2);
+    let near = crate::panel::browser::near_cells(&st).expect("the tiles near");
+    assert!(tiles.iter().all(|t| near.contains(t)), "{near:?}");
+    assert!(near.contains(&1), "{near:?}");
+}
+
 /// The loupe's want of the frame on screen is marked so, and so never
 /// waits at the gate on the buffers a file's length, and so are its two
 /// neighbors', the next an arrow shows; farther reads ahead are not.

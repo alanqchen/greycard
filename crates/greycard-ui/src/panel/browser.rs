@@ -1970,15 +1970,26 @@ pub(super) fn seed_near(st: &State, worker: &Worker, row: Option<usize>) -> Opti
 /// ([`crate::thumbpool::near_rows`]), as the list stands now: by row,
 /// so a filter's hidden cells between two rows are never near. Compare
 /// on Developed's tiles are near wherever they stand, a pinned frame
-/// far off among them. None before any rows were on screen.
+/// far off among them. Before any rows were on screen (a launch into
+/// the Loupe with the strip put away), none, unless Compare on
+/// Developed shows tiles: then those and the rows about the open one,
+/// as [`seed_near`] has them, since the pool makes no edit's picture
+/// until it is told what is near.
 pub(crate) fn near_cells(st: &State) -> Option<std::collections::HashSet<usize>> {
-    let (first, last) = st.views.near_rows?;
-    Some(
-        crate::thumbpool::near_rows(first, last, st.views.shown.len())
-            .map(|row| st.views.shown[row])
-            .chain(crate::panel::cull::developed_tiles(st))
-            .collect(),
-    )
+    let tiles = crate::panel::cull::developed_tiles(st);
+    let len = st.views.shown.len();
+    let rows = match st.views.near_rows {
+        Some((first, last)) => crate::thumbpool::near_rows(first, last, len),
+        None if tiles.is_empty() => return None,
+        None => {
+            let at = st
+                .current
+                .and_then(|c| st.views.shown.iter().position(|&s| s == c))
+                .unwrap_or(0);
+            crate::thumbpool::near_rows(at.saturating_sub(SEED_ROWS), at + SEED_ROWS, len)
+        }
+    };
+    Some(rows.map(|row| st.views.shown[row]).chain(tiles).collect())
 }
 
 /// The browser's list again: the filter over the flags, the strip's
