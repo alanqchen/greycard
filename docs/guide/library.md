@@ -437,7 +437,7 @@ choose how the filmstrip lays out its photos and what each one shows.
 - **Photo badges** hides or shows the icons on a photo's top right
   corner (edits, crops, denoising, collections, and location), in every
   layout.
-- **Divider lines** toggles the 1 px divider between adjacent
+- **Divider lines** shows or hides the thin line between neighboring
   thumbnails.
 
 With the ratings line hidden, or under Photos only, a photo's rating

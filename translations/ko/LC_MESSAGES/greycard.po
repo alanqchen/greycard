@@ -4128,7 +4128,7 @@ msgid "Each tile adapts to its photo's aspect ratio."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Draws a 1 px divider between adjacent thumbnails."
+msgid "Shows a divider between thumbnails."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
