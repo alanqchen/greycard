@@ -1538,8 +1538,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
-- [ ] In-window menus (§907): a menu opened from inside another popover
-      would draw offset by that popover's place; none is today
+- [ ] In-window menus (§947): a menu opened while a popover it is not
+      in stands topmost would be placed from that popover's corner; none
+      does today
 - [ ] In-window menus (§907): Esc closes every level where the system's
       menus close one; `MenuState.cards` is not cleared when menus shut
 - [ ] Find a lens's matches brought into the panel's view when they

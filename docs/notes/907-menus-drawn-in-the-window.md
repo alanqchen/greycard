@@ -79,8 +79,8 @@ report `absolute-position` from the popup's corner, which for a popup
 covering the window is the window's, so every card is placed in window
 coordinates and kept inside the window. A submenu opens to the right of
 its parent row when it fits within `MenuFit.window-width`, and to the
-left of its parent menu otherwise. A menu inside a popover would be
-placed from the popover's corner. None is today.
+left of its parent menu otherwise. A menu inside a popover is placed
+from the popover's corner, which §947 adds.
 
 **A text field's menu.** `TextField` puts a `TouchArea` around its
 `TextInput`. The text lets a right press go by, so the area takes it

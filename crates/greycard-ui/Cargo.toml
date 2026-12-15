@@ -48,6 +48,10 @@ greycard-engine = { path = "../greycard-engine" }
 greycard-viewport = { path = "../greycard-viewport" }
 # winit's window behind Slint's, for the monitor the window opens on.
 slint.workspace = true
+# Slint's core, for where a popover stands in the window: a menu
+# opened from inside one is placed from its corner (`panel::pop_menu`),
+# and a test reads where an open menu stands.
+i-slint-core = { version = "1.19", default-features = false }
 bytemuck.workspace = true
 # greycard-render's half and lcms2, feature for feature.
 half = { workspace = true, features = ["bytemuck"] }
@@ -107,9 +111,6 @@ winresource.workspace = true
 # software renderer draws the window for a capture of a state only a
 # test can set (`testing::drawing_backend`).
 i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
-# Slint's core, for where an open menu stands in the window, which
-# the testing backend's element places (the menu's own) leave out.
-i-slint-core = { version = "1.19", default-features = false }
 # Slint's own list of the generic families its text asks for, which
 # `i18n::face` mirrors and a test holds it to.
 i-slint-common = { version = "1.19", features = ["shared-fontique"] }
