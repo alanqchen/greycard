@@ -148,6 +148,16 @@ fn a_dense_city_zoomed_and_panned() {
         Ok(style) => style,
         Err(e) => panic!("the style: {}", greycard_map::redact(&e.to_string())),
     };
+    eprintln!("the style's layers: {:?}", style.layer_kinds());
+    // `GREYCARD_MAP_DROP=symbol,fill-extrusion` leaves those layers out,
+    // to see what each kind costs.
+    let style = match std::env::var("GREYCARD_MAP_DROP") {
+        Ok(kinds) => {
+            eprintln!("drawn without: {kinds}");
+            style.without(&kinds.split(',').collect::<Vec<_>>())
+        }
+        Err(_) => style,
+    };
     map.set_style(&style).unwrap();
     let seen = drive(&mut map, &wakes, Duration::from_secs(6), |_, _| {});
     eprintln!("settling: {} frames taken", seen.frames);

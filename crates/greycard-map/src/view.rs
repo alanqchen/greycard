@@ -458,6 +458,46 @@ impl Drop for MapView {
 /// A style document made by [`MapView::prepare_style`], ready to draw.
 pub struct Prepared(String);
 
+impl Prepared {
+    /// Each layer's type and how many the style has of it, most first:
+    /// what a style asks the map to draw, for a log or a measurement.
+    pub fn layer_kinds(&self) -> Vec<(String, usize)> {
+        let mut kinds: Vec<(String, usize)> = Vec::new();
+        for kind in self.layers().iter().filter_map(|l| l["type"].as_str()) {
+            match kinds.iter_mut().find(|(k, _)| k == kind) {
+                Some((_, n)) => *n += 1,
+                None => kinds.push((kind.to_string(), 1)),
+            }
+        }
+        kinds.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        kinds
+    }
+
+    /// The style without its layers of the types `kinds` ("symbol",
+    /// "fill-extrusion"), apart from the frames' own: to measure what a
+    /// kind of layer costs.
+    #[must_use]
+    pub fn without(&self, kinds: &[&str]) -> Prepared {
+        let Ok(mut style) = serde_json::from_str::<serde_json::Value>(&self.0) else {
+            return Prepared(self.0.clone());
+        };
+        if let Some(layers) = style["layers"].as_array_mut() {
+            layers.retain(|l| {
+                l["source"].as_str() == Some(FRAMES)
+                    || !l["type"].as_str().is_some_and(|t| kinds.contains(&t))
+            });
+        }
+        Prepared(style.to_string())
+    }
+
+    fn layers(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str::<serde_json::Value>(&self.0)
+            .ok()
+            .and_then(|s| s["layers"].as_array().cloned())
+            .unwrap_or_default()
+    }
+}
+
 /// What the map's thread starts from.
 struct Start {
     context: Context,
