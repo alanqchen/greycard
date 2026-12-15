@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use greycard_map::provider::Style;
 use greycard_map::style::Palette;
-use greycard_map::{Camera, Gpu, MapView, Net, Provider};
+use greycard_map::{Camera, Gpu, Keys, MapView, Net, Provider, Theme, View};
 
 fn gpu() -> Option<Gpu> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
@@ -95,10 +95,34 @@ fn a_dense_city_zoomed_and_panned() {
         eprintln!("skipped: no device to draw on");
         return;
     };
-    let free = Provider::free();
+    // OpenFreeMap's style with 3D buildings, or with
+    // `GREYCARD_MAP_BENCH=maptiler` MapTiler's streets, the heavier of
+    // the two, with the key the app keeps in the credential store.
     let net = Net::new();
     net.set_online(true);
-    net.set_hosts(&["tiles.openfreemap.org"]);
+    let (style, mix) = if std::env::var("GREYCARD_MAP_BENCH").as_deref() == Ok("maptiler") {
+        let provider = Provider::maptiler();
+        let keys = Keys::system();
+        if !keys.has(provider.id) {
+            eprintln!("skipped: no MapTiler key kept on this machine");
+            return;
+        }
+        let hosts: Vec<&str> = provider.hosts.iter().map(|h| h.host.as_str()).collect();
+        net.set_hosts(&hosts);
+        net.use_key(&keys, &provider);
+        eprintln!("drawing MapTiler's streets");
+        (
+            provider.style(View::Street, Theme::Dark).unwrap(),
+            provider.mix,
+        )
+    } else {
+        net.set_hosts(&["tiles.openfreemap.org"]);
+        eprintln!("drawing OpenFreeMap's liberty");
+        (
+            Style::Url("https://tiles.openfreemap.org/styles/liberty".into()),
+            Provider::free().mix,
+        )
+    };
     let (tx, wakes) = mpsc::channel();
     let wake = std::sync::Arc::new(move || {
         let _ = tx.send(());
@@ -112,12 +136,9 @@ fn a_dense_city_zoomed_and_panned() {
     })
     .unwrap();
     // A style with 3D buildings, as MapTiler's streets have.
-    map.set_style(
-        &Style::Url("https://tiles.openfreemap.org/styles/liberty".into()),
-        &Palette::DARK,
-        free.mix,
-    )
-    .unwrap();
+    if let Err(e) = map.set_style(&style, &Palette::DARK, mix) {
+        panic!("the style: {}", greycard_map::redact(&e.to_string()));
+    }
     let seen = drive(&mut map, &wakes, Duration::from_secs(6), |_, _| {});
     eprintln!("settling: {} frames taken", seen.frames);
 
