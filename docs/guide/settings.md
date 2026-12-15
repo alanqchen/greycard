@@ -194,8 +194,8 @@ Mac) held, a double-click opens it in the other one.
 ### Back to Library
 
 Which view Library shows when you come back to it from Develop:
-**Last view**, the default, is the grid, Loupe or Compare you left it
-in. **Grid** always opens the grid.
+**Last view**, the default, is the grid, Loupe, Compare, or lightbox
+you left it in. **Grid** always opens the grid.
 
 ### Culling
 

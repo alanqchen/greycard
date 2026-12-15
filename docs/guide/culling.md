@@ -139,9 +139,9 @@ The toolbar is over all of them, with the filter, **Sort**, and the
 **Rejects** menu. **/** or **Ctrl+F** opens the grid with its filter
 bar.
 
-**G** or **Esc** goes back to the grid, and **E** there comes back to
-the Loupe or Compare as you left it, on the frame you were on;
-greycard remembers the frame for the next session too. **D** or
+**G** or **Esc** goes back to the grid. From there **E** opens the
+Loupe on one frame, and **C** opens Compare, on the frame you were
+on; greycard remembers the frame for the next session too. **D** or
 **Enter** goes to Develop on that frame, on the tab you were on
 before, and **Develop** on the module strip does too. **Library** on
 the strip, or **Ctrl+1**, comes back from Develop to the view you left
@@ -180,10 +180,11 @@ screen, so they stay in place as you switch
 ([The histogram and the scopes](scopes-and-color.md#the-histogram-and-the-scopes)).
 
 In Compare on **Developed**, each frame is drawn from the picture
-greycard keeps of its edit. A frame with no edit, or one whose picture
-is not made yet, is developed as it would open in Develop, and the
-camera's JPEG stands in until it is. At 1:1 every frame is drawn from
-the camera's JPEG: the developed picture is only the size of the view.
+greycard keeps of its edit, made in the background as the grid's
+are; the camera's JPEG stands in until it is. A frame with no edit
+shows the camera's JPEG, as its thumbnail does. At 1:1 every frame is
+drawn from the camera's JPEG: the developed picture is only the size
+of the view.
 
 ### In the Loupe and Compare
 
@@ -210,9 +211,9 @@ greycard has indexed the folder.
   at a glance where the focus landed
   ([Focus peaking](scopes-and-color.md#focus-peaking)).
 - Select two to four frames in the grid (**Ctrl**-click or
-  **Shift**-click) and press **E** or **Enter** to open them side by
-  side.
-- **C** in the grid, the Loupe, and the lightbox opens Compare with
+  **Shift**-click) and press **C** to open them side by side, the
+  open one pinned. **E** opens the Loupe on the open one alone.
+- **C** (or **R**) in the grid, the Loupe, and the lightbox opens Compare with
   the open frame pinned on the left, and **E** in Compare goes back to
   the Loupe. With other frames chosen, they go beside it in the order
   of the grid, as many as four tiles hold. With none, the frame after

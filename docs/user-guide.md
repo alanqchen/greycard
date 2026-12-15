@@ -267,9 +267,7 @@ again. In the Loupe, the mouse's buttons step the frames instead.
 | Ctrl+2 or Ctrl+Alt+2 | Develop, on the open frame |
 | I | Info: the frame's metadata, and back |
 | L | The lightbox, and back |
-| C | In Library, Compare with the open frame pinned. In Compare, unpin it or pin it again |
-| \ | In Compare, open the pinned photo or the one beside it |
-| Shift held | In Compare, zoom and pan the open photo alone |
+| V | In Compare, two or four frames side by side |
 | Enter | Open the frame chosen in the grid or the lightbox; from the Loupe, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
 | Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
@@ -285,6 +283,9 @@ again. In the Loupe, the mouse's buttons step the frames instead.
 
 **Ctrl+wheel** over the grid changes the tile size as **+** and **−**
 do.
+
+In Compare, zoom or pan with **Shift** held to move the open frame
+alone; the other tiles keep their view.
 
 With a repair or a mask's shape in hand, **Space** or **Shift** held
 with a drag moves the picture; a tap of **Space** still zooms.
@@ -314,8 +315,8 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| C or R | In Develop, crop, and Done |
-| V | In Compare, two or four frames side by side. In Develop, black and white on and off |
+| C or R | Crop, and Done; in Library, Compare with the open photo pinned, and in Compare, unpin or pin it |
+| V | In Develop, black and white on and off |
 | H or Q | Retouch: heal, clone, and fill, and back |
 | Shift+E | Effects: vignette, grain, bloom, halation, diffusion, and lens blur, and back |
 | Shift+F | Film: the negative and the paper it is printed on, and back |
@@ -327,7 +328,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+[ Ctrl+] | Brush opacity, less and more |
 | O | Show the mask; in the crop, the next guide over it |
 | Shift+O | In the crop, turn the golden spiral or the triangles |
-| \ | Show the frame as it was, and back |
+| \ | Show the frame as it was, and back; in Compare, open the pinned photo or the one beside it |
 | Y | Show the Original beside the edit, and back |
 | Shift+Y | Side by side or split |
 | ↑ ↓ ← →, + − | Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for more, Ctrl on the slider for less, and Shift on a drag for finer |
