@@ -656,6 +656,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_one_section(remembered.one_section);
     app.set_quiet_arrows(remembered.quiet_arrows);
     app.set_filter_bar(remembered.filter_bar);
+    crate::panel::strip_look::show(&app, remembered.strip_look);
     let (text_open, attribute_open, metadata_open) =
         crate::panel::filter_columns::tabs_from(&remembered.filter_tabs);
     app.set_filter_text_open(text_open);
@@ -2902,6 +2903,7 @@ fn merged(
         left_width: _,
         right_width: _,
         strip_photo: _,
+        strip_look,
         filter: _,
         last_grid: _,
         sync_shift: _,
@@ -2916,6 +2918,7 @@ fn merged(
     settings.actual_pixels = actual_pixels;
     settings.keep_zoom = keep_zoom;
     settings.grid_wheel = grid_wheel;
+    settings.strip_look = strip_look;
     settings.masks_place = masks_place;
     settings.masks_popped = masks_popped;
     settings.info_expanded = info_expanded;
@@ -3295,6 +3298,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         left_width: crate::panel::sizes::left(app),
         right_width: crate::panel::sizes::right(app),
         strip_photo: crate::panel::sizes::strip(app),
+        // Written as a choice is made; the caller keeps the file's.
+        strip_look: Default::default(),
         // Kept apart, both: culling's switch as it is flipped, and the
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.

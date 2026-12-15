@@ -3884,6 +3884,63 @@ msgid "Last view"
 msgstr "시작 보기"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "FILMSTRIP"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Even tiles"
+msgstr "시간 이동"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Fitted"
+msgstr "맞춤"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Shaped tiles"
+msgstr "모양"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each photo in a tile as wide as it is"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Photos side by side at their own shape, with no names or rating controls"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "File names"
+msgstr "파일 이름 없음"
+
+#. The filmstrip's menu: the line under a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "등급 및 정리"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Status marks"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "선별"
 
@@ -4420,6 +4477,11 @@ msgstr "로그"
 msgid "Counts every key on your MapTiler account."
 msgstr ""
 
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "Hide filmstrip"
+msgstr "필름 스트립 숨기기"
+
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
@@ -4452,11 +4514,6 @@ msgstr "{name}을(를) 사진 {n}장에 적용"
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n}세트"
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "필름 스트립 숨기기"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -12216,6 +12273,10 @@ msgstr "확인 중..."
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#, fuzzy
+#~ msgid "Tiles"
+#~ msgstr "타일 크기"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십"
@@ -12864,9 +12925,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Soft proof (in the grid, a stack: below)"
 #~ msgstr "소프트 교정 (격자에서는 스택: 아래 참조)"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "등급 및 정리"
 
 #~ msgid "Set a rating, or clear it"
 #~ msgstr "등급 지정 또는 지우기"
@@ -14191,9 +14249,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "This file goes:"
 #~ msgstr "다음 파일이 제거됩니다:"
-
-#~ msgid "Shapes"
-#~ msgstr "모양"
 
 #, fuzzy
 #~ msgid "Retouch never copies; camera profiles only to the same camera."

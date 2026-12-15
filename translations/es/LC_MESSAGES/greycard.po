@@ -3920,6 +3920,63 @@ msgid "Last view"
 msgstr "Vista inicial"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "FILMSTRIP"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Even tiles"
+msgstr "con hora desplazada"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Fitted"
+msgstr "encajado"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Shaped tiles"
+msgstr "Formas"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each photo in a tile as wide as it is"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Photos side by side at their own shape, with no names or rating controls"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "File names"
+msgstr "sin nombre de archivo"
+
+#. The filmstrip's menu: the line under a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "Valoración y orden"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Status marks"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "CRIBA"
 
@@ -4457,6 +4514,11 @@ msgstr "Registro"
 msgid "Counts every key on your MapTiler account."
 msgstr ""
 
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "Hide filmstrip"
+msgstr "Ocultar la tira"
+
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
@@ -4490,11 +4552,6 @@ msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} conjunto"
 msgstr[1] "{n} conjuntos"
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "Ocultar la tira"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -12577,6 +12634,10 @@ msgstr "Comprobando..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
 
+#, fuzzy
+#~ msgid "Tiles"
+#~ msgstr "Tamaño de miniatura"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "En la cola de exportación; se muestra como se exportará. Edítela desde su "
@@ -13281,9 +13342,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Soft proof (in the grid, a stack: below)"
 #~ msgstr "Prueba en pantalla (en la cuadrícula, una pila: abajo)"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "Valoración y orden"
 
 #~ msgid "Set a rating, or clear it"
 #~ msgstr "Poner una valoración, o quitarla"
@@ -14729,9 +14787,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "This file goes:"
 #~ msgstr "Se elimina este archivo:"
-
-#~ msgid "Shapes"
-#~ msgstr "Formas"
 
 #, fuzzy
 #~ msgid "Retouch never copies; camera profiles only to the same camera."

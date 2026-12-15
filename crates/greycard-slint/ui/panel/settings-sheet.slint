@@ -36,6 +36,7 @@ import { Theme } from "../theme.slint";
 import { BindRow, CacheLine, ModelLine } from "../structs.slint";
 import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
+import { StripLook, StripTiling } from "../stores/strip-look.slint";
 import { MapLink } from "map-consent.slint";
 import { DropdownButton, PopoverCard } from "../kit/mod.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane, Meter, Heading, Rule, IconChoice, TextField } from "../controls.slint";
@@ -135,6 +136,9 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
+    // The filmstrip's rows (§944), likewise.
+    property <length> strip-label-w: max(root.label-w, strip-names-toggle.label-preferred,
+        strip-ratings-toggle.label-preferred, strip-marks-toggle.label-preferred);
     // Settings: where a double-click on a photo in Library opens it
     property <string> double-click-label: @tr("Double-click opens");
     // Settings: the view Library comes back to from another module
@@ -983,6 +987,53 @@ export component SettingsSheet inherits Rectangle {
                                         current <=> root.library-return;
                                         selected => { root.library-return-changed(); }
                                     }
+                                }
+                            }
+                            Rule { }
+                            Heading { text: @tr("FILMSTRIP"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    // Settings: how the filmstrip lays out its photos
+                                    strip-layout-words := Text { accessible-role: none; text: @tr("Layout"); width: root.strip-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    strip-layout-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: strip-layout-words.text;
+                                        options: ["Even tiles", "Shaped tiles", "Fitted"];
+                                        // Settings: the filmstrip's three layouts
+                                        labels: [@tr("Even tiles"), @tr("Shaped tiles"), @tr("Fitted")];
+                                        tips: [@tr("Every photo in a tile of the same width"), @tr("Each photo in a tile as wide as it is"), @tr("Photos side by side at their own shape, with no names or rating controls")];
+                                        current: StripLook.fitted ? "Fitted" : StripLook.tiling == StripTiling.even ? "Even tiles" : "Shaped tiles";
+                                        picks: false;
+                                        selected(c) => {
+                                            StripLook.tiling = c == "Fitted" ? StripTiling.fitted : c == "Even tiles" ? StripTiling.even : StripTiling.shaped;
+                                            StripLook.chosen();
+                                        }
+                                    }
+                                }
+                                // The tiles' two lines: fitted photos have
+                                // neither, and the choices wait for tiles.
+                                strip-names-toggle := Toggle {
+                                    label: @tr("File names");
+                                    column: root.strip-label-w + Theme.space-2;
+                                    enabled: !StripLook.fitted;
+                                    checked <=> StripLook.names;
+                                    toggled => { StripLook.chosen(); }
+                                }
+                                strip-ratings-toggle := Toggle {
+                                    label: @tr("Ratings and flags");
+                                    column: root.strip-label-w + Theme.space-2;
+                                    enabled: !StripLook.fitted;
+                                    checked <=> StripLook.ratings;
+                                    toggled => { StripLook.chosen(); }
+                                }
+                                strip-marks-toggle := Toggle {
+                                    label: @tr("Status marks");
+                                    column: root.strip-label-w + Theme.space-2;
+                                    checked <=> StripLook.marks;
+                                    toggled => { StripLook.chosen(); }
                                 }
                             }
                             Rule { }

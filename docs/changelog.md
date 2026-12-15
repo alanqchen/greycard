@@ -7,6 +7,8 @@ design note behind it.
 
 ### Interface
 
+- The filmstrip has three layouts, on a right-click of its bar and in Settings › Library: **Shaped tiles**, as before with a thin line between them in place of the gap, **Even tiles**, every photo in a tile of one width, and **Fitted**, the photos side by side at their own shapes. A tile's file name and its ratings and flags can each be hidden, which makes the filmstrip shorter, and so can the status marks
+  ([§944](https://github.com/jessolmstead/greycard/blob/master/docs/notes/944-the-filmstrip-in-tiles-or-fitted.md)).
 - Dropdowns and right-click menus are drawn inside the window in greycard's own style, the same on Linux, macOS, and Windows
   ([§907](https://github.com/jessolmstead/greycard/blob/master/docs/notes/907-menus-drawn-in-the-window.md)).
 - The zoom controls sit in the Navigator as Fit, Fill, and a level, zoom changes glide, and the Navigator shows its preview in Cull

@@ -96,8 +96,10 @@ In the grid:
   On a narrow window the largest size is held to two frames across.
   greycard remembers the size. To type one, or to stop the wheel
   resizing, see [Settings](settings.md#cell-size).
-- A color label tints the whole cell in the grid. In the filmstrip it
-  shows as a thin colored line under the thumbnail.
+- A color label tints the whole cell, in the grid and the filmstrip.
+  A filmstrip cell with no lines (see
+  [The filmstrip's layout](#the-filmstrips-layout)) shows it as a thin
+  colored line under the thumbnail.
 - A frame greycard can't read says **Unreadable**.
 - A version of a frame has a cell of its own right after the frame's,
   with its name on a tag at the top left. See
@@ -136,7 +138,9 @@ left.
 ### What a thumbnail shows
 
 A thumbnail is the same in the grid and the filmstrip, three lines
-deep:
+deep. The filmstrip can hide its two lines of text, or drop the tiles
+for the photos alone (see
+[The filmstrip's layout](#the-filmstrips-layout)).
 
 - **Above the picture,** the file's name without its extension, cut
   short to the cell (rest the pointer on it to see it whole, when it
@@ -409,6 +413,33 @@ On a narrow bar a single button stands in for them, showing the marks
 the photos share (a dash where they differ or have none). Click it for
 the same flags, stars and labels, with **No label**; it stays open so
 you can set several in a row.
+
+### The filmstrip's layout
+
+**Right-click** the filmstrip's bar, anywhere but on its buttons, to
+choose how the filmstrip lays out its photos and what each one shows.
+[Settings](settings.md#filmstrip) has the same choices.
+
+- **Shaped tiles**, the default, gives each photo a tile as wide as
+  it is, with the file's name above it and the stars and flag below.
+  A narrow photo's tile stays wide enough for its name and stars.
+- **Even tiles** puts every photo in a tile of the same width, so the
+  row reads evenly. It shows a few photos fewer.
+- **Fitted** puts the photos side by side at their own shapes with a
+  hairline between them, and nothing above or below. It shows the
+  most photos in the least room.
+- **File names** and **Ratings and flags** hide or show a tile's two
+  lines. Each one hidden makes the filmstrip shorter and the picture
+  above it taller. Under Fitted they are greyed out, and they come
+  back as you left them when you choose tiles again.
+- **Status marks** hides or shows the small marks at a photo's top
+  right corner, in either layout.
+
+With the ratings line hidden, or under Fitted, a photo's rating and
+flag show on its bottom left corner as a count and a star, **4★**, to
+read and not to click. Set them with the keys, the right-click menu or
+the middle of the filmstrip's bar. A stack's button moves to the
+photo's bottom right corner.
 
 ### The filmstrip's filter
 

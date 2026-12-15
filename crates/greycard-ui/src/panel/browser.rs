@@ -1841,8 +1841,9 @@ pub(crate) fn grid_layout(app: &App) {
 pub(crate) fn strip_layout(app: &App) {
     app.set_strip_photo_default(strip::PHOTO);
     app.set_strip_photo_least(strip::LEAST_PHOTO);
-    app.set_strip_ring(strip::RING);
-    app.set_strip_pad(strip::PAD);
+    let look = app.global::<crate::StripLook>();
+    look.set_tile_ring(strip::RING);
+    look.set_divider(strip::DIVIDER);
     // A drag on the strip's edge, or a window that holds it lower: the
     // layout's number moves on so the cells ask again, and the strip
     // is held still about the selected frame as it is under new
@@ -1866,12 +1867,13 @@ pub(crate) fn strip_layout(app: &App) {
             .and_then(|app| {
                 let layout = cells::strip_layout(&app);
                 let (x, width) = layout.place(row)?;
-                let (inset, photo) = layout.photo(row)?;
+                let (inset, photo, high) = layout.photo(row)?;
                 Some(StripPlace {
                     x,
                     width,
                     inset,
                     photo,
+                    high,
                 })
             })
             .unwrap_or_default()
@@ -1879,7 +1881,7 @@ pub(crate) fn strip_layout(app: &App) {
     let weak = app.as_weak();
     app.on_strip_length(move |_| {
         weak.upgrade()
-            .map_or(2.0 * strip::PAD, |app| cells::strip_layout(&app).length())
+            .map_or(0.0, |app| cells::strip_layout(&app).length())
     });
     // Asked as a binding is read, so maybe under a borrow of the state:
     // nothing to say then, rather than a panic.

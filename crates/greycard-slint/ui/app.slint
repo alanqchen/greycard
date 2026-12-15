@@ -33,6 +33,8 @@ export { MapDrop } from "panel/map-marks.slint";
 import { MapDrop, MapPin, MapPhotoPin } from "panel/map-marks.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
+export { StripLook, StripTiling } from "stores/strip-look.slint";
+import { StripLook } from "stores/strip-look.slint";
 export { MenuState } from "kit/menu.slint";
 import { MenuState } from "kit/menu.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
@@ -447,15 +449,19 @@ export component App inherits Window {
     /// needs.
     callback strip-sized();
     changed strip-photo => { root.strip-sized(); }
-    in property <length> strip-ring: 2px;
-    in property <length> strip-pad: 12px;
-    property <length> strip-top-pad: 6px;
-    property <length> strip-foot: max(root.strip-pad, ScrollBars.band - 2px);
-    /// A cell's height: the picture in its ring and the lines above and
-    /// below it (16 px each, 2 px clear of it): the name above, the
-    /// stars, flag and stack below.
+    /// Over the cells: room for an open stack's band to reach.
+    property <length> strip-top-pad: 4px;
+    property <length> strip-foot: max(Theme.space-3, ScrollBars.band - 2px);
+    /// A cell's height: the picture and what the strip's look puts
+    /// round it (§944), its ring and its lines.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
-    property <length> strip-cell-rest: 2 * root.strip-ring + 36px;
+    property <length> strip-cell-rest: StripLook.rest;
+    /// From the strip's top to its pictures'.
+    out property <length> strip-photo-top: root.strip-top-pad + StripLook.photo-top;
+    // Another look is another layout of the row: laid out and held
+    // still as under another height.
+    property <int> strip-look: StripLook.layout;
+    changed strip-look => { root.strip-sized(); }
     /// The strip's cells, each its picture's shape: where a row's cell
     /// is along the row, how long the row is, the rows a scroll shows,
     /// and the scroll that shows a row, asked of the arithmetic in
@@ -4071,6 +4077,7 @@ export component App inherits Window {
     changed height => { root.ceilings(); }
     changed strip-photo-default => { root.ceilings(); }
     changed strip-foot => { root.ceilings(); }
+    changed strip-cell-rest => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
     /// nothing queued, which has nothing to list (§932).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
@@ -7346,7 +7353,6 @@ export component App inherits Window {
             meta-stars: root.meta-stars;
             shape: root.grid-shape;
             strip-photo: root.strip-photo;
-            strip-ring: root.strip-ring;
             strip-pad: root.strip-top-pad;
             cell-h: root.strip-cell-h;
             strip-place(r, s) => { return root.strip-place(r, s); }

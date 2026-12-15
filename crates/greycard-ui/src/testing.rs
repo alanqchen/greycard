@@ -1043,9 +1043,7 @@ pub(crate) fn strip_cell(app: &App, i: usize) -> (f32, f32) {
     (
         app.get_foot_l() + left + width / 2.0 - app.get_strip_scroll(),
         height - app.get_edge_b() - app.get_strip_h()
-            + 6.0
-            + 18.0
-            + crate::strip::RING
+            + app.get_strip_photo_top()
             + app.get_strip_photo() / 2.0,
     )
 }

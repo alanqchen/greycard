@@ -3880,6 +3880,63 @@ msgid "Last view"
 msgstr "啟動檢視"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "FILMSTRIP"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Even tiles"
+msgstr "拍攝時間已調整"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Fitted"
+msgstr "符合視窗"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Shaped tiles"
+msgstr "形狀"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each photo in a tile as wide as it is"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Photos side by side at their own shape, with no names or rating controls"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "File names"
+msgstr "沒有檔名"
+
+#. The filmstrip's menu: the line under a tile's photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "星等與排序"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Status marks"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "挑片"
 
@@ -4414,6 +4471,11 @@ msgstr "記錄檔"
 msgid "Counts every key on your MapTiler account."
 msgstr ""
 
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "Hide filmstrip"
+msgstr "隱藏底片列"
+
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
@@ -4446,11 +4508,6 @@ msgstr "{name} 已套用到 {n} 張相片"
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} 組"
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "隱藏底片列"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -12081,6 +12138,10 @@ msgstr "正在檢查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
+#, fuzzy
+#~ msgid "Tiles"
+#~ msgstr "圖塊大小"
+
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
 
@@ -12711,9 +12772,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Soft proof (in the grid, a stack: below)"
 #~ msgstr "螢幕校樣（在格點中為堆疊：見下文）"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "星等與排序"
 
 #~ msgid "Set a rating, or clear it"
 #~ msgstr "設定星等，或清除星等"
@@ -13967,9 +14025,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "This file goes:"
 #~ msgstr "此檔案將被移除："
-
-#~ msgid "Shapes"
-#~ msgstr "形狀"
 
 #, fuzzy
 #~ msgid "Retouch never copies; camera profiles only to the same camera."

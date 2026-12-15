@@ -4,7 +4,8 @@
 
 import { Theme } from "../theme.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
-import { CellFit, CellFlag, CellStars, FrameDrag, KindPill, MarkFit, NameTip, ScrollBand, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { CellFit, CellFlag, CellStars, FrameDrag, KindPill, MarkFit, NameTip, ScrollBand, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
+import { StripLook } from "../stores/strip-look.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -85,12 +86,12 @@ export component Filmstrip inherits Rectangle {
     /// name, when it was taken, its size where known. The bool is only
     /// the hover's, so each rest asks again.
     pure callback cell-info(int, bool) -> string;
-    /// The pictures' height, and the ring each is inset by inside its
-    /// frame; a frame narrower than its cell sits at the place's inset.
+    /// The row's height, a picture's unless it is wider than its tile;
+    /// a frame narrower than its cell sits at the place's inset. What
+    /// is round the picture is the look's (§944, `StripLook`).
     in property <length> strip-photo;
-    in property <length> strip-ring;
     in property <length> strip-pad;
-    /// A cell's height: the picture in its ring and the name's line.
+    /// A cell's height: the picture, its ring and its lines.
     in property <length> cell-h;
     /// The padding under the cells, where the scroll bar runs: the
     /// pad, or more for a thumb too wide for it.
@@ -163,29 +164,34 @@ export component Filmstrip inherits Rectangle {
             changed content-x => { root.strip-report(); }
             // The first layout, and a new width.
             changed width => { root.strip-relay(); }
-            // Each cell where its row puts it, its picture's shape at
-            // the row's height or the floor its name needs: the picture
-            // in the ring, centered when the cell is wider, the name
-            // under the ring across the cell, a gap between cells.
+            // Each cell where its row puts it: a tile, its picture in
+            // the ring and centered in it, the name's line above and
+            // the rating's below, a line drawn before the next; or
+            // fitted, the picture alone and the strip's ground for a
+            // divider before the next.
             // An open stack's band, as the grid draws one: a ground
-            // under each member's cell, reaching half the gap to its
-            // neighbors so the run reads as one, its ends rounded.
-            // Under the cells, a walk of its own.
+            // under each member's tile and across the dividers inside
+            // the run so it reads as one, its ends rounded. Fitted
+            // cells have no ground to show one on, so the run wears a
+            // line over it. Under the cells, a walk of its own.
             for c in root.cells: Rectangle {
                 property <StripPlace> p: root.strip-place(c.row, root.shape);
                 property <bool> first: c.thumb.stack-place == 1;
                 property <bool> last: c.thumb.stack-place == c.thumb.stack;
-                property <length> reach: 4px;
+                property <bool> line: StripLook.fitted;
+                // How far the band stands over and under its tiles.
+                property <length> reach: self.line ? 0px : 2px;
+                property <length> round: self.line ? 0px : Theme.radius-md;
                 visible: c.thumb.stack > 1 && c.thumb.stack-open;
-                x: self.p.x - self.reach;
-                y: root.strip-pad - self.reach;
-                width: self.p.width + 2 * self.reach;
-                height: root.cell-h + 2 * self.reach;
-                background: Theme.border;
-                border-top-left-radius: self.first ? Theme.radius-md : 0;
-                border-bottom-left-radius: self.first ? Theme.radius-md : 0;
-                border-top-right-radius: self.last ? Theme.radius-md : 0;
-                border-bottom-right-radius: self.last ? Theme.radius-md : 0;
+                x: self.p.x;
+                y: self.line ? root.strip-pad - 3px : root.strip-pad - self.reach;
+                width: self.p.width + (self.last ? 0px : StripLook.divider);
+                height: self.line ? 2px : root.cell-h + 2 * self.reach;
+                background: self.line ? Theme.text-muted : Theme.border;
+                border-top-left-radius: self.first ? self.round : 0;
+                border-bottom-left-radius: self.first ? self.round : 0;
+                border-top-right-radius: self.last ? self.round : 0;
+                border-bottom-right-radius: self.last ? self.round : 0;
             }
             for c in root.cells: cell := Rectangle {
                 property <int> i: c.row;
@@ -206,7 +212,7 @@ export component Filmstrip inherits Rectangle {
                 // round its smaller pictures is not.
                 property <bool> on: i == root.selected;
                 property <bool> in-set: on || t.chosen;
-                property <length> ring: root.strip-ring;
+                property <length> ring: StripLook.ring;
                 // To a screen reader an item of the strip named by its
                 // file, chosen or not, whose press picks it as a click
                 // does.
@@ -220,12 +226,16 @@ export component Filmstrip inherits Rectangle {
                     root.focus-keys();
                     root.frame-clicked(i, false, false);
                 }
-                property <length> photo-h: root.strip-photo;
+                // The picture, the row's height unless it is wider than
+                // its tile, and then centered in the row's height.
+                property <length> photo-h: self.p.high;
                 property <length> photo-w: self.p.photo;
-                property <length> rail-h: 16px;
-                property <length> rail-gap: 2px;
-                property <length> frame-y: self.rail-h + self.rail-gap;
-                property <length> bot-y: self.frame-y + self.photo-h + 2 * self.ring + self.rail-gap;
+                property <length> rail-h: StripLook.line;
+                property <length> frame-y: StripLook.name-h + (root.strip-photo - self.photo-h) / 2;
+                // Under the row's height and the ring: the rating's
+                // line, or a label's band on a cell with no plate.
+                property <length> under-y: StripLook.name-h + root.strip-photo + 2 * self.ring;
+                property <length> bot-y: self.under-y + StripLook.line-gap;
                 property <length> rail-glyph: clamp(root.strip-photo / 8.5, 10px, 12px);
                 // The lines above and below run the cell's width, in from
                 // its edges, whatever the picture's.
@@ -235,18 +245,35 @@ export component Filmstrip inherits Rectangle {
                 property <length> pic-x: self.p.inset + self.ring;
                 property <length> pic-y: self.frame-y + self.ring;
                 // A labeled frame's whole cell tinted toward its label,
-                // as the grid's plate is.
-                background: t.label == 0 ? transparent : Theme.plate-tint(Theme.surface, t.label);
-                border-radius: Theme.radius-sm;
+                // as the grid's plate is, where the cell has a line to
+                // make it a plate; else a band under the picture.
+                background: t.label == 0 || !StripLook.plate ? transparent : Theme.plate-tint(Theme.surface, t.label);
+                border-radius: StripLook.fitted ? 0px : Theme.radius-sm;
+                if t.label != 0 && !StripLook.plate: Rectangle {
+                    x: cell.pic-x;
+                    y: cell.under-y;
+                    width: photo-w;
+                    height: StripLook.band;
+                    background: Theme.label-color(t.label);
+                    // Said by the cell's marks.
+                    accessible-role: none;
+                }
+                // The divider before the next tile, a line down the gap.
+                if !StripLook.fitted && i < root.thumbs.length - 1: Rectangle {
+                    x: parent.width;
+                    width: StripLook.divider;
+                    height: parent.height;
+                    background: Theme.border;
+                }
                 // The ring and the hover's ground hug the picture.
                 frame := Rectangle {
                     x: cell.p.inset;
                     y: cell.frame-y;
                     width: photo-w + 2 * ring;
                     height: photo-h + 2 * ring;
-                    border-radius: Theme.radius-sm;
+                    border-radius: StripLook.fitted ? 0px : Theme.radius-sm;
                     background: tt.has-hover && !in-set ? Theme.hover : transparent;
-                    border-width: in-set ? 2px : 0;
+                    border-width: in-set && !StripLook.fitted ? 2px : 0;
                     border-color: on ? Theme.accent-text : Theme.selection-ring;
                     animate background { duration: Theme.quick; }
                     // The picture, inset by the ring alone.
@@ -277,38 +304,51 @@ export component Filmstrip inherits Rectangle {
                             vertical-alignment: center;
                         }
                     }
+                    // A fitted picture has no room round it: its ring, and
+                    // the pointer's, are drawn over its edge.
+                    if StripLook.fitted && (in-set || tt.has-hover): Rectangle {
+                        border-width: 2px;
+                        border-color: on ? Theme.accent-text : in-set ? Theme.selection-ring : Theme.border-strong;
+                    }
                 }
                 // The top line: the file's name without its extension,
                 // cut short to the cell, and its kind at its right,
                 // "NEF", or "NEF + JPG" for a raw with the camera's JPEG
                 // beside it.
-                strip-jpeg := KindPill {
-                    visible: t.kind != "";
-                    kind: t.kind;
-                    paired: t.paired;
-                    flat: true;
-                    lit: on;
-                    glyph: 9px;
-                    x: cell.line-x + cell.line-w - self.width;
-                    y: (cell.rail-h - self.height) / 2;
-                }
-                name-text := Text {
-                    // Said by the cell, which it names.
-                    accessible-role: none;
+                if StripLook.names-on: Rectangle {
                     x: cell.line-x;
                     y: 0;
-                    width: max(0px, cell.line-w - (t.kind != "" ? strip-jpeg.width + 3px : 0px));
+                    width: cell.line-w;
                     height: cell.rail-h;
-                    text: t.stem;
-                    color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
-                    font-size: 10px;
-                    vertical-alignment: center;
-                    overflow: elide;
+                    strip-jpeg := KindPill {
+                        visible: t.kind != "";
+                        kind: t.kind;
+                        paired: t.paired;
+                        flat: true;
+                        lit: on;
+                        glyph: 9px;
+                        x: parent.width - self.width;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    name-text := Text {
+                        // Said by the cell, which it names.
+                        accessible-role: none;
+                        x: 0;
+                        y: 0;
+                        width: max(0px, parent.width - (t.kind != "" ? strip-jpeg.width + 3px : 0px));
+                        height: parent.height;
+                        text: t.stem;
+                        color: in-set || t.label > 0 ? Theme.text : Theme.text-secondary;
+                        font-size: 10px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
                 }
                 // On the picture's corners, to read and not to click: a
                 // version's name at its top left, the status marks at its
                 // top right.
                 marks := ThumbMarks {
+                    visible: StripLook.marks && self.any;
                     x: cell.pic-x + photo-w - self.width - 2px;
                     y: cell.pic-y + 2px;
                     edited: t.edited;
@@ -558,57 +598,100 @@ export component Filmstrip inherits Rectangle {
                 // it is its own: the stars at the left, and the flag and
                 // the stack's control at the right, set by a click under
                 // the pointer as the frame menu sets them.
-                property <bool> live: tt.has-hover || strip-stars.hovered || strip-flag.hovered;
-                // Where the two flags the pointer shows start, and whether
-                // five stars fit before them at the smallest they are
-                // drawn: on a narrow cell beside a stack's control they
-                // may not, and then the flags give way under the pointer
-                // (the frame menu and the keys still set them).
-                property <length> flags-at: strip-stack.x - (t.stack > 1 ? 4px : 0px) - 2 * 9px - 4px;
-                property <length> stars-room: self.flags-at - 3px - self.line-x;
-                property <bool> flags-fit: CellFit.stars-fit(self.stars-room, root.meta-stars);
-                strip-stars := CellStars {
+                if StripLook.ratings-on: Rectangle {
                     x: cell.line-x;
-                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
-                    rating: t.rating;
-                    stars: root.meta-stars;
-                    live: cell.live;
-                    menu-up: root.menu-shown();
-                    // Never under the flags the pointer shows both of:
-                    // smaller on a narrow cell with a stack's control.
-                    glyph: min(9px, CellFit.stars-glyph(cell.stars-room, root.meta-stars));
-                    rated(n) => {
-                        root.focus-keys();
-                        root.cell-meta(i, "rating", n);
+                    y: cell.bot-y;
+                    width: cell.line-w;
+                    height: cell.rail-h;
+                    property <bool> live: tt.has-hover || strip-stars.hovered || strip-flag.hovered;
+                    // Where the two flags the pointer shows start, and
+                    // whether five stars fit before them at the smallest
+                    // they are drawn: on a narrow cell beside a stack's
+                    // control they may not, and then the flags give way
+                    // under the pointer (the frame menu and the keys
+                    // still set them).
+                    property <length> flags-at: strip-stack.x - (t.stack > 1 ? 4px : 0px) - 2 * 9px - 4px;
+                    property <length> stars-room: self.flags-at - 3px;
+                    property <bool> flags-fit: CellFit.stars-fit(self.stars-room, root.meta-stars);
+                    strip-stars := CellStars {
+                        x: 0;
+                        y: (parent.height - self.height) / 2;
+                        rating: t.rating;
+                        stars: root.meta-stars;
+                        live: parent.live;
+                        menu-up: root.menu-shown();
+                        // Never under the flags the pointer shows both
+                        // of: smaller on a narrow cell with a stack's
+                        // control.
+                        glyph: min(9px, CellFit.stars-glyph(parent.stars-room, root.meta-stars));
+                        rated(n) => {
+                            root.focus-keys();
+                            root.cell-meta(i, "rating", n);
+                        }
+                    }
+                    // An open stack's control on its top member alone;
+                    // the others say their place.
+                    strip-stack := ThumbStack {
+                        flat: true;
+                        top-only: true;
+                        glyph: 8.5px;
+                        x: parent.width - self.width;
+                        y: (parent.height - self.height) / 2;
+                        count: t.stack;
+                        place: t.stack-place;
+                        open: t.stack-open;
+                        clicked => {
+                            root.focus-keys();
+                            root.stack-clicked(i);
+                        }
+                    }
+                    strip-flag := CellFlag {
+                        x: strip-stack.x - self.width - (t.stack > 1 ? 4px : 0px);
+                        y: (parent.height - self.height) / 2;
+                        visible: parent.flags-fit || !parent.live;
+                        flag: t.flag;
+                        live: parent.live && parent.flags-fit;
+                        menu-up: root.menu-shown();
+                        glyph: 9px;
+                        flagged(f) => {
+                            root.focus-keys();
+                            root.cell-meta(i, "flag", f);
+                        }
                     }
                 }
-                // An open stack's control on its top member alone; the
-                // others say their place.
-                strip-stack := ThumbStack {
-                    flat: true;
-                    top-only: true;
-                    glyph: 8.5px;
-                    x: cell.line-x + cell.line-w - self.width;
-                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
-                    count: t.stack;
-                    place: t.stack-place;
-                    open: t.stack-open;
-                    clicked => {
-                        root.focus-keys();
-                        root.stack-clicked(i);
+                // With no bottom line, what it held is on the picture's
+                // foot: the stack's control at the right, and at the
+                // left the rating and the flag to read, a count for the
+                // stars so the pill fits the narrowest picture. They
+                // are set by the keys, the frame menu and the bar's
+                // marks. The pill gives way where both do not fit.
+                if !StripLook.ratings-on && (t.stack > 1 || t.rating > 0 || t.flag > 0): Rectangle {
+                    x: cell.pic-x;
+                    y: cell.pic-y;
+                    width: photo-w;
+                    height: photo-h;
+                    over-stack := ThumbStack {
+                        glyph: 8.5px;
+                        x: parent.width - self.width - 2px;
+                        y: parent.height - self.height - 2px;
+                        count: t.stack;
+                        place: t.stack-place;
+                        open: t.stack-open;
+                        clicked => {
+                            root.focus-keys();
+                            root.stack-clicked(i);
+                        }
                     }
-                }
-                strip-flag := CellFlag {
-                    x: strip-stack.x - self.width - (t.stack > 1 ? 4px : 0px);
-                    y: cell.bot-y + (cell.rail-h - self.height) / 2;
-                    visible: cell.flags-fit || !cell.live;
-                    flag: t.flag;
-                    live: cell.live && cell.flags-fit;
-                    menu-up: root.menu-shown();
-                    glyph: 9px;
-                    flagged(f) => {
-                        root.focus-keys();
-                        root.cell-meta(i, "flag", f);
+                    over-marks := ThumbBadges {
+                        visible: (t.rating > 0 || t.flag > 0)
+                            && self.width + 4px + (t.stack > 1 ? over-stack.width + 3px : 0px) <= parent.width;
+                        x: 2px;
+                        y: parent.height - self.height - 2px;
+                        rating: t.rating;
+                        flag: t.flag;
+                        stars: root.meta-stars;
+                        counted: true;
+                        glyph: 8.5px;
                     }
                 }
             }

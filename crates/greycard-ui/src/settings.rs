@@ -179,6 +179,13 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
+    /// The strip's layout and what its cells carry (§944). Written as
+    /// a choice is made, and only when it is not the default.
+    #[serde(
+        deserialize_with = "strip_look_leniently",
+        skip_serializing_if = "StripLook::is_default"
+    )]
+    pub(crate) strip_look: StripLook,
     /// Whether a rating, flag or label key in culling moves the
     /// selection on to the next frame. Off by default: the key and
     /// the arrow are two presses until a culler asks for one.
@@ -675,6 +682,74 @@ where
     }
 }
 
+/// The filmstrip's look (§944): its layout, tiles of one width, tiles
+/// as wide as their pictures, or pictures fitted side by side; a
+/// tile's line for the name and its line for the rating, which fitted
+/// pictures have neither of and leave as chosen; and the status marks
+/// on the picture. Shaped tiles with everything shown by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub(crate) struct StripLook {
+    pub(crate) layout: crate::strip::Tiling,
+    pub(crate) names: bool,
+    pub(crate) ratings: bool,
+    pub(crate) marks: bool,
+}
+
+impl Default for StripLook {
+    fn default() -> Self {
+        StripLook {
+            layout: crate::strip::Tiling::default(),
+            names: true,
+            ratings: true,
+            marks: true,
+        }
+    }
+}
+
+impl StripLook {
+    fn is_default(&self) -> bool {
+        *self == StripLook::default()
+    }
+}
+
+/// The strip's look from a file edited by hand: a layout that is no
+/// layout's name and a switch that is missing or no switch read as
+/// their defaults, and anything but an object as the default look.
+fn strip_look_leniently<'de, D>(d: D) -> Result<StripLook, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let default = StripLook::default();
+    let serde_json::Value::Object(map) = serde_json::Value::deserialize(d)? else {
+        tracing::warn!("settings: strip_look is not a group of switches; the default");
+        return Ok(default);
+    };
+    let switch = |key: &str, default: bool| match map.get(key) {
+        Some(serde_json::Value::Bool(b)) => *b,
+        None => default,
+        Some(other) => {
+            tracing::warn!("settings: strip_look.{key}: {other} is not a switch");
+            default
+        }
+    };
+    let layout = match map.get("layout") {
+        None => default.layout,
+        Some(value) => value
+            .as_str()
+            .and_then(crate::strip::Tiling::named)
+            .unwrap_or_else(|| {
+                tracing::warn!("settings: strip_look.layout: {value} is no layout");
+                default.layout
+            }),
+    };
+    Ok(StripLook {
+        layout,
+        names: switch("names", default.names),
+        ratings: switch("ratings", default.ratings),
+        marks: switch("marks", default.marks),
+    })
+}
+
 /// A pane's size: a positive number, else none, so a hand edit never
 /// sets the whole file aside.
 fn size_leniently<'de, D>(d: D) -> Result<Option<f32>, D::Error>
@@ -994,6 +1069,7 @@ impl Default for Settings {
             left_width: None,
             right_width: None,
             strip_photo: None,
+            strip_look: StripLook::default(),
             cull_move_on: false,
             meta_preset_onto: String::new(),
             loupe_cull: false,
@@ -1646,6 +1722,12 @@ mod tests {
             left_width: Some(300.0),
             right_width: Some(420.0),
             strip_photo: Some(150.0),
+            strip_look: StripLook {
+                layout: crate::strip::Tiling::Fitted,
+                names: false,
+                ratings: true,
+                marks: false,
+            },
             cull_move_on: true,
             meta_preset_onto: "active".into(),
             loupe_cull: true,
@@ -2159,6 +2241,50 @@ mod tests {
             let read: Settings = serde_json::from_str(text).expect(text);
             assert_eq!(read.ui_scale, 150, "{text}");
             assert!(read.grid_wheel, "{text}");
+        }
+    }
+
+    /// The strip's look: not written at its default, and a switch of
+    /// the wrong kind reads as its default and costs the file nothing.
+    #[test]
+    fn the_strips_look_is_read_leniently() {
+        let read: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(read.strip_look, StripLook::default());
+        let written = serde_json::to_string(&read).unwrap();
+        assert!(!written.contains("strip_look"), "{written}");
+        let fitted = StripLook {
+            layout: crate::strip::Tiling::Fitted,
+            ..StripLook::default()
+        };
+        let read: Settings =
+            serde_json::from_str(r#"{"strip_look": {"layout": "fitted"}}"#).unwrap();
+        assert_eq!(read.strip_look, fitted);
+        let read: Settings = serde_json::from_str(r#"{"strip_look": {"layout": "even"}}"#).unwrap();
+        assert_eq!(read.strip_look.layout, crate::strip::Tiling::Even);
+        let read: Settings =
+            serde_json::from_str(r#"{"strip_look": {"layout": "fitted"}}"#).unwrap();
+        let again: Settings = serde_json::from_str(&serde_json::to_string(&read).unwrap()).unwrap();
+        assert_eq!(again.strip_look, fitted);
+        let read: Settings = serde_json::from_str(
+            r#"{"ui_scale": 150, "strip_look": {"layout": "wide", "names": false, "marks": 0}}"#,
+        )
+        .unwrap();
+        assert_eq!(read.ui_scale, 150);
+        assert_eq!(
+            read.strip_look,
+            StripLook {
+                names: false,
+                ..StripLook::default()
+            }
+        );
+        for text in [
+            r#"{"ui_scale": 150, "strip_look": "fitted"}"#,
+            r#"{"ui_scale": 150, "strip_look": null}"#,
+            r#"{"ui_scale": 150, "strip_look": [true]}"#,
+        ] {
+            let read: Settings = serde_json::from_str(text).expect(text);
+            assert_eq!(read.ui_scale, 150, "{text}");
+            assert_eq!(read.strip_look, StripLook::default(), "{text}");
         }
     }
 

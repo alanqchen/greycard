@@ -203,6 +203,19 @@ Which view Library shows when you come back to it from Develop or
 another module: **Last view**, the default, is the grid, loupe or
 compare you left it in. **Grid** always opens the grid.
 
+### Filmstrip
+
+How the filmstrip lays out its photos, and what each one shows. A
+right-click on the filmstrip's bar has the same choices. See
+[The filmstrip's layout](library.md#the-filmstrips-layout).
+
+| Row | Default | What it does |
+|---|---|---|
+| **Layout** | Shaped tiles | **Shaped tiles** gives each photo a tile as wide as it is. **Even tiles** puts every photo in a tile of the same width. **Fitted** puts them side by side at their own shapes, with no names or rating controls. |
+| **File names** | On | The line above a tile's photo: its name and kind. Greyed out under Fitted. |
+| **Ratings and flags** | On | The line below a tile's photo: its stars, flag and stack button. Hidden, the rating and flag show on the photo's corner. Greyed out under Fitted. |
+| **Status marks** | On | The small marks at a photo's top right corner. |
+
 ### Culling
 
 #### Advance to next photo after rating, flag, or label

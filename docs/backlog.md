@@ -1505,6 +1505,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### The interface
 
+- [ ] The filmstrip's look (§944): the bar's menu shuts after each
+      choice, so hiding both lines is two right-clicks
+- [ ] The filmstrip's look (§944): a right-click on the bar's source,
+      count's marks or filter does not open the menu, only the bar's
+      bare room does
+- [ ] The filmstrip's look (§944): with no bottom line a rating's
+      pill gives way to a stack's control on a picture too narrow for
+      both, and every member of an open stack carries the control
+- [ ] The filmstrip's look (§944): a fitted strip's reveal brings a
+      frame flush with the strip's edge, with nothing of its neighbor
+      showing
 - [ ] The Navigator's zooms (§913): Fill is no mode. Space, Z, and a
       click on the picture go back to Fit with Fill chosen, and a
       resize or full screen at Fill overwrites the custom level
