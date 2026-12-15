@@ -123,6 +123,11 @@ pub struct Rights {
     pub label: Option<String>,
     /// The EXIF GPS directory's position, from the frame's sidecar.
     pub position: Option<Position>,
+    /// Which place fields hold a name looked up from the position rather
+    /// than typed, in [`Rights::with_frame`]'s order (sublocation, city,
+    /// state, country). An export that leaves out the position leaves
+    /// these out too ([`Rights::without_place_looked_up`]).
+    pub place_looked_up: [bool; 4],
 }
 
 /// Where a frame was taken, as a sidecar says it: whole units, so a
@@ -288,6 +293,7 @@ pub static NO_RIGHTS: Rights = Rights {
     rating: None,
     label: None,
     position: None,
+    place_looked_up: [false; 4],
 };
 
 impl Rights {
@@ -331,6 +337,30 @@ impl Rights {
         self
     }
 
+    /// These with the place fields that were looked up marked, in
+    /// [`Rights::with_frame`]'s order.
+    pub fn with_place_looked_up(mut self, looked_up: [bool; 4]) -> Self {
+        self.place_looked_up = looked_up;
+        self
+    }
+
+    /// These without the looked-up place names, for an export that
+    /// leaves out the position. Typed names stay.
+    pub fn without_place_looked_up(mut self) -> Self {
+        let [sublocation, city, state, country] = std::mem::take(&mut self.place_looked_up);
+        for (looked_up, field) in [
+            (sublocation, &mut self.sublocation),
+            (city, &mut self.city),
+            (state, &mut self.state),
+            (country, &mut self.country),
+        ] {
+            if looked_up {
+                *field = None;
+            }
+        }
+        self
+    }
+
     /// These with the position the frame's sidecar holds, if any.
     pub fn with_position(mut self, position: Option<Position>) -> Self {
         self.position = position;
@@ -341,6 +371,15 @@ impl Rights {
     /// frame's words over the settings' author and copyright.
     pub fn over(self, under: &Rights) -> Rights {
         let or = |a: Option<String>, b: &Option<String>| a.or_else(|| b.clone());
+        // Each place field's mark comes from the side that gave its value.
+        let place = [&self.sublocation, &self.city, &self.state, &self.country];
+        let place_looked_up = std::array::from_fn(|i| {
+            if place[i].is_some() {
+                self.place_looked_up[i]
+            } else {
+                under.place_looked_up[i]
+            }
+        });
         Rights {
             author: or(self.author, &under.author),
             copyright: or(self.copyright, &under.copyright),
@@ -358,6 +397,7 @@ impl Rights {
             rating: self.rating.or(under.rating),
             label: or(self.label, &under.label),
             position: self.position.or(under.position),
+            place_looked_up,
         }
     }
 

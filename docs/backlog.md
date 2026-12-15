@@ -1153,9 +1153,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
       1:1, would make the pill true of every tile (§934)
-- [ ] A position taken off on the map (Remove, or a pin dragged onto the
-      strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§926)
 - [ ] The map opening on the chosen photo when its position is outside
       the view kept from the last run, at the same zoom (§926)
 - [ ] The map's faded pins tested against an indexed folder: the test

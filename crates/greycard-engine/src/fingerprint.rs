@@ -196,6 +196,7 @@ fn rights(h: &mut Fields, what: &str, r: &Rights) {
         rating,
         label,
         position,
+        place_looked_up,
     } = r;
     h.text(what, "");
     for (name, v) in [
@@ -215,6 +216,13 @@ fn rights(h: &mut Fields, what: &str, r: &Rights) {
         }
     }
     h.num("rating", rating.map_or(u64::MAX, u64::from));
+    // Hashed only when a place name was looked up, so photos without
+    // one keep the fingerprint they had before (§946).
+    if place_looked_up.iter().any(|&l| l) {
+        for l in place_looked_up {
+            h.num("place looked up", u64::from(*l));
+        }
+    }
     // Only when there are any, so a frame with none keeps the
     // fingerprint it had before exports carried keywords.
     if !keywords.is_empty() {
@@ -341,6 +349,23 @@ mod tests {
             ..meta.clone()
         };
         assert_eq!(said_of(&rejected), said_of(&meta), "a reject is not said");
+        // A looked-up city and a typed one differ here, since an export
+        // without the position drops only the looked-up one (§946).
+        let typed = Meta {
+            city: "Bergen".into(),
+            ..meta.clone()
+        };
+        let mut looked_up = meta.clone();
+        looked_up.set_found(greycard_edit::meta::Found {
+            city: "Bergen".into(),
+            ..Default::default()
+        });
+        assert_eq!(said_of(&looked_up).city, said_of(&typed).city);
+        assert_ne!(
+            of(&s, &frame(&source, &looked_up)),
+            of(&s, &frame(&source, &typed)),
+            "looked up or typed"
+        );
         assert_eq!(of(&s, &frame(&source, &rejected)), base, "nor printed");
         // A sidecar's position, and a move of it.
         let placed = |lat: f64| Frame {

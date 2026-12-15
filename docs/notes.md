@@ -957,3 +957,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§943. A variant Apple compiles wrong](notes/943-a-variant-apple-compiles-wrong.md) (2026-12-14)
 - [§944. The filmstrip in tiles or fitted](notes/944-the-filmstrip-in-tiles-or-fitted.md) (2026-12-14)
 - [§945. mln-rs 0.0.26, and the map on a thread of its own](notes/945-mln-rs-0-0-26-and-the-map-on-a-thread-of-its-own.md) (2026-12-14)
+- [§946. Looked-up place names stored apart from typed ones](notes/946-looked-up-place-names-stored-apart.md) (2026-12-15)

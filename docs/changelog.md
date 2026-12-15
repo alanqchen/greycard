@@ -348,10 +348,14 @@ shares, and a dozen changes from contributors.
   a double-click zooms in close. A click on the bare map clears the selection
   ([§915](https://github.com/jessolmstead/greycard/blob/master/docs/notes/915-the-map-workspace-as-built.md)).
 - With a MapTiler key, a photo dropped on the map, or its pin moved, gets its place names
-  (location, city, state, country) filled in, in the same undo as the move; names you typed
-  stay. LOCATION's **Fill in from position** fills photos placed before. Settings › Map says
-  which providers can
+  (location, city, state, country) filled in, in the same undo as the move. LOCATION's
+  **Fill in from position** fills photos placed before. Settings › Map says which providers can
   ([§924](https://github.com/jessolmstead/greycard/blob/master/docs/notes/924-place-names-from-maptiler.md)).
+- A looked-up place name shows dimmed and follows the pin. Move the pin and it changes, remove
+  the position and it goes. A name you type stays. Clear a field to keep it blank, and the
+  **Reset** button beside it brings the looked-up name back. An export with **Remove location**
+  leaves the looked-up names out
+  ([§946](https://github.com/jessolmstead/greycard/blob/master/docs/notes/946-looked-up-place-names-stored-apart.md)).
 - A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor map. The
   view switcher offers only the views your provider has
   ([§925](https://github.com/jessolmstead/greycard/blob/master/docs/notes/925-terrain-and-the-place-shown-once.md)).

@@ -79,6 +79,8 @@ component MetaRow inherits VerticalLayout {
     /// shown (`panel/words.rs`); `edited` once the field is done with.
     callback typed(string, string);
     callback edited(string, string);
+    /// Reset to the looked-up name (§946).
+    callback reset(string);
     callback focus-keys();
     spacing: 3px;
     changed field => {
@@ -98,28 +100,41 @@ component MetaRow inherits VerticalLayout {
             accessible-role: none;
         }
     }
-    input := TextField {
-        lets-go: true;
-        panel-box: true;
-        font-size: Theme.font-sm;
-        height: Theme.control-height - 4px;
-        read-only: !root.field.editable;
-        enabled: root.enabled;
-        mixed: root.field.mixed;
-        // METADATA: an empty field's mark, or the chosen photos differing
-        placeholder-text: root.field.mixed ? @tr("Mixed") : "\u{2014}";
-        name: root.field.label;
-        edited(v) => { root.typed(root.field.key, v); }
-        committed(v) => { root.edited(root.field.key, v); }
-        // Done with, the field shows what its frames hold: a commit
-        // that came after a click on another frame has gone to the
-        // frames it was typed for, and this row is the new ones'.
-        focus-left => {
-            input.text = root.field.value;
-            input.reset-dirty();
+    HorizontalLayout {
+        spacing: Theme.space-1;
+        input := TextField {
+            lets-go: true;
+            panel-box: true;
+            font-size: Theme.font-sm;
+            height: Theme.control-height - 4px;
+            read-only: !root.field.editable;
+            enabled: root.enabled;
+            mixed: root.field.mixed;
+            quiet: root.field.automatic;
+            // METADATA: an empty field's mark, or the chosen photos differing
+            placeholder-text: root.field.mixed ? @tr("Mixed") : "\u{2014}";
+            name: root.field.label;
+            edited(v) => { root.typed(root.field.key, v); }
+            committed(v) => { root.edited(root.field.key, v); }
+            // Done with, the field shows what its frames hold: a commit
+            // that came after a click on another frame has gone to the
+            // frames it was typed for, and this row is the new ones'.
+            focus-left => {
+                input.text = root.field.value;
+                input.reset-dirty();
+            }
+            accepted => { root.focus-keys(); }
+            escaped => { root.focus-keys(); }
         }
-        accepted => { root.focus-keys(); }
-        escaped => { root.focus-keys(); }
+        // A typed or cleared place field over a looked-up name: back to
+        // that name (§946).
+        if root.field.resettable && root.enabled: IconButton {
+            icon: @image-url("../icons/undo.svg");
+            // METADATA: back to the place name looked up from the position
+            label: @tr("Reset");
+            focusable: true;
+            clicked => { root.reset(root.field.key); }
+        }
     }
 }
 
@@ -148,6 +163,7 @@ export component MetaSection inherits Section {
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
     callback meta-field-typed(string, string);
+    callback meta-field-reset(string);
     /// Map, on the chosen frames and where they were taken.
     callback show-on-map();
     /// The small map at the Location group's foot (§3.10): "map" with
@@ -310,6 +326,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     // Keywords promoted right under Caption, using the same soft-filled
@@ -506,6 +523,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.meta-fields.length > 2: MetaRow {
@@ -513,6 +531,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.meta-fields.length > 4: MetaRow {
@@ -520,6 +539,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     // Collapsible Location sub-group (Location, City, State / Province,
@@ -572,6 +592,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 6: MetaRow {
@@ -579,6 +600,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 7: MetaRow {
@@ -586,6 +608,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.location-open && root.meta-fields.length > 8: MetaRow {
@@ -593,6 +616,7 @@ export component MetaSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     // Where it was taken, to read and copy: typed into in Map's
@@ -704,6 +728,7 @@ export component LocationSection inherits Section {
     /// go on the rest.
     in property <bool> several-chosen;
     callback meta-field-typed(string, string);
+    callback meta-field-reset(string);
     callback meta-field-edited(string, string);
     callback focus-keys();
     /// The chosen frames' position: none, the camera's again, or the
@@ -729,6 +754,7 @@ export component LocationSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     // Wrapped at a narrow panel, each button's words whole (§933).
@@ -757,6 +783,7 @@ export component LocationSection inherits Section {
         enabled: root.frame-meta-on;
         typed(k, v) => { root.meta-field-typed(k, v); }
         edited(k, v) => { root.meta-field-edited(k, v); }
+        reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
     if root.places-on: HorizontalLayout {

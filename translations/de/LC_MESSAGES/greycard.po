@@ -602,6 +602,7 @@ msgstr " nach {}"
 msgid "Add, import or save"
 msgstr ""
 
+#. METADATA: back to the place name looked up from the position
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
 msgstr "Reset"
@@ -9747,10 +9748,11 @@ msgstr "Einstellungen"
 msgid "Can't reach {name}"
 msgstr " Nicht erreichbar: {names}."
 
-#. LOCATION: Fill in from position found every field filled already
+#. LOCATION: Fill in from position found every chosen photo looked up already
 #: crates/greycard-ui/src/panel/map/places.rs
-msgid "Every place field is filled in already"
-msgstr ""
+#, fuzzy
+msgid "Place names are already looked up"
+msgstr "die Abgelehnten ließen sich nicht verschieben: {why}"
 
 #. LOCATION: the place names being asked of the provider, for {n} places
 #: crates/greycard-ui/src/panel/map/places.rs
@@ -9788,6 +9790,13 @@ msgid "Filled in the place for {n} photo"
 msgid_plural "Filled in the place for {n} photos"
 msgstr[0] "Das {n} Bild im Ordner der Abgelehnten löschen?"
 msgstr[1] "Die {n} Bilder im Ordner der Abgelehnten löschen?"
+
+#. LOCATION: place names found for {n} photos whose place fields are all typed or cleared, so none changed; Reset on a field shows the name found
+#: crates/greycard-ui/src/panel/map/places.rs
+msgid "Place names found for {n} photo: use Reset on a field to switch"
+msgid_plural "Place names found for {n} photos: use Reset on a field to switch"
+msgstr[0] ""
+msgstr[1] ""
 
 #. Settings › Map: a key saved
 #: crates/greycard-ui/src/panel/map/settings.rs

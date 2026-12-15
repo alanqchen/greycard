@@ -5,21 +5,26 @@
 //! given a position by hand (a drop on the map, a dragged pin, a typed
 //! or copied position), and with LOCATION's Fill in from position.
 //!
-//! Only the fields a frame has empty are filled, and on a move the
-//! names looked up for where it was: what was typed, or came with the
-//! file, stays. A lookup is asked for once a place: positions within
-//! about ten metres share an answer, kept in a small file in the cache
-//! folder, with the provider's credit in it as its terms ask of a
-//! database built from its answers. The frames are written together,
-//! as one undo step, once every answer is in; a position's names join
-//! the position's own step, so one undo takes back both.
+//! Looked-up names are stored apart from the four place fields (§946),
+//! in the meta's `place_found`, together with the position they belong
+//! to. A field shows its typed text, or the looked-up name when nothing
+//! is typed and the photo hasn't moved. So this module never has to tell
+//! our names from typed ones, and moving or removing a position drops
+//! its names (`Meta::set_position`).
+//!
+//! Lookups are made once per place. Positions within about ten metres
+//! share an answer, cached in a small file in the cache folder with the
+//! provider's credit, which its terms require for a store of answers.
+//! The names are written once every answer is in, as one undo step. A
+//! placement's names join the placement's own step, so one undo takes
+//! back both.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use greycard_edit::meta::{Change, Preset};
+use greycard_edit::meta::{Change, Found, Position, Text};
 use greycard_map::{Gps, Lookup, Place, Provider, Secret};
 use serde::{Deserialize, Serialize};
 use slint::ComponentHandle;
@@ -152,76 +157,63 @@ pub(super) fn show_ready(app: &App) {
     app.set_map_places_on(on);
 }
 
-/// A frame to fill: its cell, where it is to be looked up, and for each
-/// field (the place within the city, the city, the state, the country)
-/// what it must still read for the name found to be written in: empty,
-/// or the name looked up for where the frame was before; None keeps it.
+/// A photo to look up: its cell, its coordinates, and the meta's
+/// position (the camera's or one set by hand) the names will belong to.
 struct Wanted {
     cell: usize,
     at: Gps,
-    expect: [Option<String>; 4],
+    of: Position,
 }
 
-/// A frame's place fields, in [`Wanted::expect`]'s order.
-fn fields(meta: &greycard_edit::meta::Meta) -> [&str; 4] {
-    [
-        meta.sublocation.trim(),
-        meta.city.trim(),
-        meta.state.trim(),
-        meta.country.trim(),
-    ]
-}
-
-fn fields_of(st: &State, c: usize) -> Option<[String; 4]> {
-    let meta = &st.sidecars.get(st.cells.get(c)?.file)?.meta;
-    Some(fields(meta).map(str::to_string))
-}
-
-/// The chosen frames with a position and an empty place field, for
-/// LOCATION's button.
-fn wanted_of(st: &State) -> Vec<Wanted> {
-    chosen_frames(st)
-        .into_iter()
-        .filter_map(|c| {
-            let at = known_position(st, c)?;
-            let now = fields_of(st, c)?;
-            let expect = now.map(|v| v.is_empty().then(String::new));
-            expect.iter().any(Option::is_some).then_some(Wanted {
+/// The photos among `cells` worth a lookup: they have a position and no
+/// names for it yet. A photo whose four fields are all typed or cleared
+/// would show none of the answer, so it is skipped to save the user's
+/// quota unless the user `asked` for the lookup. Asking stores the
+/// names behind the typed text, which makes Reset available.
+fn wanted_of(st: &State, cells: &[usize], asked: bool) -> Vec<Wanted> {
+    cells
+        .iter()
+        .filter_map(|&c| {
+            let meta = &st.sidecars.get(st.cells.get(c)?.file)?.meta;
+            let shows = asked || PLACE.iter().any(|&f| meta.is_automatic(f));
+            if meta.found().is_some() || !shows {
+                return None;
+            }
+            Some(Wanted {
                 cell: c,
-                at,
-                expect,
+                at: known_position(st, c)?,
+                of: meta.position,
             })
         })
         .collect()
 }
 
-/// What `w` writes from `names` into a frame whose fields read `now`:
-/// each field that still reads what was expected, where the name
-/// found differs. None when that writes nothing.
-fn filling(w: &Wanted, now: &[String; 4], names: &Names) -> Option<Preset> {
-    let found = [
+/// The four place fields, in the order [`Names`] holds them.
+const PLACE: [Text; 4] = [Text::Sublocation, Text::City, Text::State, Text::Country];
+
+/// `names` as stored for the position `of`, or none when the provider
+/// had no name at all for the place.
+fn found(of: Position, names: &Names) -> Option<Found> {
+    let any = [
         &names.sublocation,
         &names.city,
         &names.state,
         &names.country,
-    ];
-    let pick = |i: usize| {
-        let expect = w.expect[i].as_deref()?;
-        (now[i] == expect && *found[i] != now[i]).then(|| found[i].clone())
-    };
-    let p = Preset {
-        sublocation: pick(0),
-        city: pick(1),
-        state: pick(2),
-        country: pick(3),
-        ..Preset::default()
-    };
-    (p.sublocation.is_some() || p.city.is_some() || p.state.is_some() || p.country.is_some())
-        .then_some(p)
+    ]
+    .iter()
+    .any(|n| !n.is_empty());
+    any.then(|| Found {
+        of,
+        sublocation: names.sublocation.clone(),
+        city: names.city.clone(),
+        state: names.state.clone(),
+        country: names.country.clone(),
+        credit: CREDIT.to_string(),
+    })
 }
 
-/// LOCATION's Fill in from position: the chosen frames' empty place
-/// fields looked up and filled.
+/// LOCATION's Fill in from position: look up the chosen photos that
+/// don't have names yet.
 pub(super) fn fill(state: &Rc<Shared>, app: &App) {
     if OUT.with(std::cell::Cell::get) {
         return;
@@ -229,62 +221,35 @@ pub(super) fn fill(state: &Rc<Shared>, app: &App) {
     if asker().is_none() {
         return;
     }
-    // Every chosen frame's sidecar in hand, so its fields are its own
-    // and not a row's stand-in.
-    {
+    // Load every chosen photo's sidecar, so we read its own fields and
+    // not a row's stand-in.
+    let cells = {
         let mut st = state.borrow_mut();
         let cells = chosen_frames(&st);
         crate::rows::writable_frames(&mut st, app, &cells);
-    }
-    let wanted = wanted_of(&state.borrow());
+        cells
+    };
+    let wanted = wanted_of(&state.borrow(), &cells, true);
     if wanted.is_empty() {
-        // LOCATION: Fill in from position found every field filled already
-        app.set_status(tr!("Every place field is filled in already").into());
+        // LOCATION: Fill in from position found every chosen photo looked up already
+        app.set_status(tr!("Place names are already looked up").into());
         return;
     }
     look_up(app, wanted, None);
 }
 
-/// Frames just given a position by hand (`was` holding each one's
-/// position before), their place names looked up for where they are
-/// now, when the provider chosen names places. A field is written where
-/// it is empty, or still reads the name looked up for where the frame
-/// was: what was typed, or came with the file, stays. The names join
-/// the position's undo step (`step`) while it is the last one.
-pub(crate) fn names_follow(st: &State, app: &App, was: &[(usize, Option<Gps>)], step: Option<u64>) {
+/// Look up place names for `cells` after they were given a position by
+/// hand, if the chosen provider names places. The names join the
+/// position's undo step (`step`) while it is still the latest.
+pub(crate) fn names_follow(st: &State, app: &App, cells: &[usize], step: Option<u64>) {
     if asker().is_none() {
         return;
     }
-    let wanted = following(st, was, &language());
+    let wanted = wanted_of(st, cells, false);
     if wanted.is_empty() {
         return;
     }
     look_up(app, wanted, Some(step));
-}
-
-/// [`names_follow`]'s frames, the names asked in `language`.
-fn following(st: &State, was: &[(usize, Option<Gps>)], language: &str) -> Vec<Wanted> {
-    was.iter()
-        .filter_map(|&(c, before)| {
-            let at = known_position(st, c)?;
-            let now = fields_of(st, c)?;
-            let old = before
-                .filter(|&b| cell(b, language) != cell(at, language))
-                .and_then(|b| with_cache(|k| k.places.get(&cell(b, language)).cloned()));
-            let looked = old.map(|n| [n.sublocation, n.city, n.state, n.country]);
-            let expect: [Option<String>; 4] = std::array::from_fn(|i| {
-                let ours = looked
-                    .as_ref()
-                    .is_some_and(|o| !o[i].is_empty() && o[i] == now[i]);
-                (now[i].is_empty() || ours).then(|| now[i].clone())
-            });
-            expect.iter().any(Option::is_some).then_some(Wanted {
-                cell: c,
-                at,
-                expect,
-            })
-        })
-        .collect()
 }
 
 /// How many lookups are out, for LOCATION's busy word.
@@ -362,10 +327,10 @@ fn look_up(app: &App, wanted: Vec<Wanted>, joining: Option<Option<u64>>) {
     });
 }
 
-/// The answers kept written into `wanted`, as one undo step (joined to
-/// the position's, for a position's lookup, while it is the last), and
-/// the status line told what came of it. A frame moved again since it
-/// was asked about is left to the lookup that move asked for.
+/// Store the cached answers on `wanted` as one undo step, joined to the
+/// placement's step while it is still the latest, and report on the
+/// status line. A photo that moved again since the lookup started is
+/// skipped. The lookup for its new position will fill it.
 fn apply(
     state: &Rc<Shared>,
     app: &App,
@@ -375,38 +340,51 @@ fn apply(
     joining: Option<Option<u64>>,
 ) {
     let mut st = state.borrow_mut();
-    // Frames that fill alike written together.
-    let mut alike: HashMap<[Option<String>; 4], (Preset, Vec<usize>)> = HashMap::new();
+    // Photos with the same answer are written together. The answer is
+    // set by the cell, and `of` tells a camera position from a hand-set
+    // one at the same point.
+    let mut alike: HashMap<(String, String), (Found, Vec<usize>)> = HashMap::new();
+    // Photos where a field shows one of the names. On the others every
+    // field is typed or cleared, so the names only sit behind them.
+    let mut shown = 0;
     for w in wanted {
-        let here = cell(w.at, language);
-        if known_position(&st, w.cell).map(|at| cell(at, language)) != Some(here.clone()) {
-            continue;
-        }
-        let Some(now) = fields_of(&st, w.cell) else {
+        let Some(meta) = st
+            .cells
+            .get(w.cell)
+            .and_then(|c| st.sidecars.get(c.file))
+            .map(|s| &s.meta)
+            .filter(|m| m.position == w.of && m.found().is_none())
+        else {
             continue;
         };
-        let names = with_cache(|c| c.places.get(&here).cloned());
-        if let Some(p) = names.and_then(|n| filling(w, &now, &n)) {
-            let k = [
-                p.sublocation.clone(),
-                p.city.clone(),
-                p.state.clone(),
-                p.country.clone(),
-            ];
-            alike
-                .entry(k)
-                .or_insert_with(|| (p, Vec::new()))
-                .1
-                .push(w.cell);
+        if known_position(&st, w.cell) != Some(w.at) {
+            continue;
         }
+        let here = cell(w.at, language);
+        let names = with_cache(|c| c.places.get(&here).cloned());
+        let Some(found) = names.and_then(|n| found(w.of, &n)) else {
+            continue;
+        };
+        if PLACE
+            .iter()
+            .any(|&f| meta.is_automatic(f) && !found.name(f).is_empty())
+        {
+            shown += 1;
+        }
+        let of = serde_json::to_string(&w.of).unwrap_or_default();
+        alike
+            .entry((here, of))
+            .or_insert_with(|| (found, Vec::new()))
+            .1
+            .push(w.cell);
     }
     let filled: usize = alike.values().map(|(_, cells)| cells.len()).sum();
     if filled > 0 {
         let tags = &st.culling.tags;
         let on_top = matches!(joining, Some(Some(id)) if tags.last_id() == Some(id));
         let mark = tags.undo_len() - usize::from(on_top);
-        for (preset, cells) in alike.into_values() {
-            crate::panel::browser::set_meta(&mut st, app, &cells, Change::Preset(Box::new(preset)));
+        for (found, cells) in alike.into_values() {
+            crate::panel::browser::set_meta(&mut st, app, &cells, Change::Found(Box::new(found)));
         }
         st.culling.tags.join_since(mark);
         crate::panel::words::show_frame_words(&st, app);
@@ -424,9 +402,16 @@ fn apply(
             // LOCATION: the provider has no place names at these positions
             tr!("No place names found for these positions")
         }
-        _ => {
+        _ if shown > 0 => {
             // LOCATION: place names written into {n} photos' empty fields
-            tr!("Filled in the place for {n} photo" | "Filled in the place for {n} photos" % filled)
+            tr!("Filled in the place for {n} photo" | "Filled in the place for {n} photos" % shown)
+        }
+        _ => {
+            // LOCATION: place names found for {n} photos whose place fields are all typed or cleared, so none changed; Reset on a field shows the name found
+            tr!(
+                "Place names found for {n} photo: use Reset on a field to switch"
+                    | "Place names found for {n} photos: use Reset on a field to switch" % filled
+            )
         }
     };
     app.set_status(said.into());
@@ -446,7 +431,6 @@ mod tests {
     use super::*;
     use crate::panel::browser::{set_meta, show_set};
     use crate::testing::{folder, state_for, window};
-    use greycard_edit::meta::Position;
 
     const HERE: Gps = Gps {
         lat: 48.8584,
@@ -478,9 +462,11 @@ mod tests {
     }
 
     /// Three frames placed, two of them somewhere the cache knows and
-    /// one where it doesn't; the first has its city typed already.
+    /// one where it doesn't. The first has its city typed already. The
+    /// names are stored apart from the typed text and shown where
+    /// nothing is typed.
     #[test]
-    fn a_fill_writes_only_empty_fields_as_one_undo_step() {
+    fn a_fill_keeps_the_names_apart_from_what_was_typed_as_one_undo_step() {
         let app = window(3);
         let (state, _worker) = state_for(&app, folder(3));
         app.invoke_select(0);
@@ -496,22 +482,58 @@ mod tests {
         }
         with_cache(|c| c.places.insert(cell(HERE, "en"), paris()));
         let before = state.borrow().culling.tags.undo_len();
-        let wanted = wanted_of(&state.borrow());
+        let wanted = {
+            let st = state.borrow();
+            wanted_of(&st, &chosen_frames(&st), true)
+        };
         assert_eq!(wanted.len(), 3);
         apply(&state, &app, &wanted, "en", None, None);
         let st = state.borrow();
-        assert_eq!(st.sidecars[0].meta.city, "Typed", "typed stays");
-        assert_eq!(st.sidecars[0].meta.country, "France");
-        assert_eq!(st.sidecars[1].meta.city, "Paris");
-        assert_eq!(st.sidecars[1].meta.sublocation, "Gros-Caillou");
-        assert_eq!(st.sidecars[2].meta.city, "", "nothing known there");
+        let m = |i: usize| &st.sidecars[i].meta;
+        assert_eq!(m(0).shown(Text::City), "Typed", "typed stays");
+        assert_eq!(m(0).shown(Text::Country), "France");
+        assert_eq!(m(1).shown(Text::City), "Paris");
+        assert_eq!(m(1).shown(Text::Sublocation), "Gros-Caillou");
+        assert_eq!(m(1).city, "", "nothing typed into the field");
+        assert_eq!(m(1).found().map(|f| f.credit.as_str()), Some(CREDIT));
+        assert_eq!(m(2).shown(Text::City), "", "nothing known there");
+        assert_eq!(m(2).place_found, None);
         assert_eq!(st.culling.tags.undo_len(), before + 1, "one undo step");
         assert_eq!(app.get_status(), "Filled in the place for 2 photos");
+        // Looked up already: nothing left to ask for.
+        assert_eq!(wanted_of(&st, &[0, 1], true).len(), 0);
+        drop(st);
+        // Every field typed or cleared: no lookup, since none would show.
+        {
+            let mut st = state.borrow_mut();
+            let m = &mut st.sidecars[2].meta;
+            for f in PLACE {
+                m.set_text(f, "Mine");
+            }
+            assert!(wanted_of(&st, &[2], false).is_empty());
+            // Fill in from position still asks, so Reset has a name.
+            assert_eq!(wanted_of(&st, &[2], true).len(), 1);
+            st.sidecars[2].meta.set_text(Text::City, "");
+            assert_eq!(wanted_of(&st, &[2], false).len(), 1, "an empty field again");
+            st.sidecars[2].meta.set_text(Text::City, "Mine");
+            st.sidecars[2].meta.position = Position::Set(HERE);
+        }
+        // Found for a photo with every field typed: nothing changes on
+        // screen, so the status line points at Reset.
+        let wanted = wanted_of(&state.borrow(), &[2], true);
+        apply(&state, &app, &wanted, "en", None, None);
+        assert_eq!(
+            app.get_status(),
+            "Place names found for 1 photo: use Reset on a field to switch"
+        );
+        let st = state.borrow();
+        assert_eq!(st.sidecars[2].meta.shown(Text::City), "Mine");
+        assert!(st.sidecars[2].meta.can_reset(Text::City));
     }
 
-    /// A pin moved from Paris to Sydney: the names looked up for Paris
-    /// follow it, the one typed stays, and one undo takes back the move
-    /// and the names together.
+    /// A pin moved from Paris to Sydney. Paris's names go at once, the
+    /// typed field stays, and Sydney's names arrive with the answer. One
+    /// undo reverts the move and brings Paris's names back.
     #[test]
     fn a_moved_pins_names_follow_it_and_undo_with_it() {
         let app = window(1);
@@ -525,37 +547,81 @@ mod tests {
             let mut st = state.borrow_mut();
             let m = &mut st.sidecars[0].meta;
             m.position = Position::Set(HERE);
-            m.sublocation = "Gros-Caillou".into();
-            m.city = "Paris".into();
+            m.set_found(found(Position::Set(HERE), &paris()).unwrap());
             m.state = "My own words".into();
         }
-        let (before, steps) = {
+        let steps = {
             let mut st = state.borrow_mut();
-            let was = vec![(0, known_position(&st, 0))];
             let steps = st.culling.tags.undo_len();
             set_meta(&mut st, &app, &[0], Change::Position(Position::Set(AWAY)));
-            (was, steps)
+            steps
         };
+        {
+            let st = state.borrow();
+            let m = &st.sidecars[0].meta;
+            assert_eq!(m.shown(Text::City), "", "Paris's names went with the pin");
+            assert_eq!(m.place_found, None);
+        }
         let step = state.borrow().culling.tags.last_id();
-        let wanted = following(&state.borrow(), &before, "en");
+        let wanted = wanted_of(&state.borrow(), &[0], false);
         apply(&state, &app, &wanted, "en", None, Some(step));
         {
             let st = state.borrow();
             let m = &st.sidecars[0].meta;
-            assert_eq!(m.sublocation, "", "Paris's district is not Sydney's");
-            assert_eq!(m.city, "Sydney");
-            assert_eq!(m.state, "My own words", "typed stays");
-            assert_eq!(m.country, "Australia", "an empty field is filled");
+            assert_eq!(m.shown(Text::Sublocation), "", "Sydney has none");
+            assert_eq!(m.shown(Text::City), "Sydney");
+            assert_eq!(m.shown(Text::State), "My own words", "typed stays");
+            assert_eq!(m.shown(Text::Country), "Australia");
             assert_eq!(st.culling.tags.undo_len(), steps + 1, "one step");
         }
         let undone = state.borrow_mut().culling.tags.undo().unwrap();
         assert_eq!(undone.len(), 1);
         let back = &undone[0].before;
         assert_eq!(back.position, Position::Set(HERE));
-        assert_eq!(
-            back.texts[2..].to_vec(),
-            ["Gros-Caillou", "Paris", "My own words", ""]
+        assert_eq!(back.found.as_ref().map(|f| f.city.as_str()), Some("Paris"));
+        assert_eq!(back.texts[2..].to_vec(), ["", "", "My own words", ""]);
+    }
+
+    /// Deleting a pin drops its names in the same step and keeps typed
+    /// text. Undo brings back the position and the names together.
+    #[test]
+    fn a_deleted_pins_names_go_with_it_and_come_back_on_undo() {
+        let app = window(1);
+        let (state, _worker) = state_for(&app, folder(1));
+        app.invoke_select(0);
+        {
+            let mut st = state.borrow_mut();
+            let m = &mut st.sidecars[0].meta;
+            m.position = Position::Set(HERE);
+            m.set_found(found(Position::Set(HERE), &paris()).unwrap());
+            m.country = "Mine".into();
+        }
+        let steps = state.borrow().culling.tags.undo_len();
+        set_meta(
+            &mut state.borrow_mut(),
+            &app,
+            &[0],
+            Change::Position(Position::Removed),
         );
+        {
+            let st = state.borrow();
+            let m = &st.sidecars[0].meta;
+            assert_eq!(m.place_found, None, "nothing of where it was is kept");
+            assert_eq!(m.shown(Text::City), "");
+            assert_eq!(m.shown(Text::Country), "Mine");
+            assert_eq!(st.culling.tags.undo_len(), steps + 1);
+            assert!(
+                wanted_of(&st, &[0], true).is_empty(),
+                "no position to look up"
+            );
+        }
+        let undone = state.borrow_mut().culling.tags.undo().unwrap();
+        let mut m = state.borrow().sidecars[0].meta.clone();
+        undone[0].before.clone().put(&mut m);
+        assert_eq!(m.position, Position::Set(HERE));
+        assert_eq!(m.shown(Text::City), "Paris");
+        assert_eq!(m.shown(Text::Country), "Mine");
+        assert_eq!(m.city, "", "still the lookup's, not typed");
     }
 
     /// A frame moved again before its answer came is left to the
@@ -567,41 +633,20 @@ mod tests {
         app.invoke_select(0);
         with_cache(|c| c.places.insert(cell(HERE, "en"), paris()));
         state.borrow_mut().sidecars[0].meta.position = Position::Set(HERE);
-        let wanted = following(&state.borrow(), &[(0, None)], "en");
+        let wanted = wanted_of(&state.borrow(), &[0], false);
         state.borrow_mut().sidecars[0].meta.position = Position::Set(AWAY);
         apply(&state, &app, &wanted, "en", None, Some(None));
-        assert_eq!(state.borrow().sidecars[0].meta.city, "");
+        let st = state.borrow();
+        assert_eq!(st.sidecars[0].meta.shown(Text::City), "");
+        assert_eq!(st.sidecars[0].meta.place_found, None);
     }
 
+    /// An answer with no names stores nothing.
     #[test]
-    fn only_fields_still_as_expected_are_written() {
-        let w = Wanted {
-            cell: 0,
-            at: HERE,
-            expect: [
-                None,
-                Some(String::new()),
-                Some("Lyon".into()),
-                Some(String::new()),
-            ],
-        };
-        let now = [
-            "Mine".to_string(),
-            String::new(),
-            "Lyon".into(),
-            "Typed since".into(),
-        ];
-        let p = filling(&w, &now, &paris()).unwrap();
-        assert_eq!(p.sublocation, None, "kept");
-        assert_eq!(p.city.as_deref(), Some("Paris"), "was empty");
-        assert_eq!(p.state.as_deref(), Some("Île-de-France"), "was ours");
-        assert_eq!(p.country, None, "changed since");
-        let empty = [String::new(), String::new(), String::new(), String::new()];
-        let all = Wanted {
-            expect: std::array::from_fn(|_| Some(String::new())),
-            ..w
-        };
-        assert!(filling(&all, &empty, &Names::default()).is_none());
+    fn an_answer_with_no_name_is_not_kept() {
+        assert_eq!(found(Position::Camera, &Names::default()), None);
+        let f = found(Position::Camera, &sydney()).unwrap();
+        assert_eq!((f.of, f.city.as_str()), (Position::Camera, "Sydney"));
     }
 
     #[test]

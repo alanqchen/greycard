@@ -4258,24 +4258,10 @@ pub fn gps_of_path(path: &Path) -> Option<Gps> {
 
 fn read_gps(path: &Path) -> Option<Gps> {
     disk_call();
-    let probed = std::panic::catch_unwind(|| {
-        if greycard_core::picture::is_picture_path(path) {
-            greycard_core::picture::probe_path(path)
-        } else {
-            greycard_core::decode::probe_ends_path(path)
-        }
-    });
-    match probed {
-        Ok(Ok(p)) => p.gps,
-        Ok(Err(e)) => {
-            log::warn!("{}: its GPS: {e}", path.display());
-            None
-        }
-        Err(_) => {
-            log::warn!("{}: its GPS: the decoder panicked", path.display());
-            None
-        }
-    }
+    greycard_edit_io::on_disk::camera_gps(path)
+        .inspect_err(|e| log::warn!("{}: its GPS: {e}", path.display()))
+        .ok()
+        .flatten()
 }
 
 /// A position read into a row that had not had it read.
@@ -4779,6 +4765,10 @@ fn summary_of(
                 greycard_core::decode::orientation_path(raw)
                     .inspect_err(|e| log::warn!("{}: orientation: {e}", raw.display()))
                     .ok()
+            },
+            || {
+                disk_call();
+                greycard_edit_io::on_disk::camera_point(raw, true)
             },
             |turn| {
                 disk_call();

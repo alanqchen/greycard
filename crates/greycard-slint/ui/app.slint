@@ -3337,6 +3337,8 @@ export component App inherits Window {
     in property <[MetaField]> meta-fields;
     callback meta-field-edited(string, string);
     callback meta-field-typed(string, string);
+    /// A place field reset to its looked-up name (§946).
+    callback meta-field-reset(string);
     /// The jobs list (§756): Rust's rows, the count running, a failure
     /// among them, the share of the running work done (-1 for none),
     /// and the list shown by Window › Jobs.
@@ -6127,6 +6129,7 @@ export component App inherits Window {
                                     places-asked => { root.map-places-asked(); }
                                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                                    meta-field-reset(k) => { root.meta-field-reset(k); }
                                     presets: MetaPresetState.names;
                                     preset-applied(n) => { MetaPresetState.applied(n); }
                                     presets-edit => { MetaPresetState.asked(); }
@@ -7222,6 +7225,7 @@ export component App inherits Window {
                                 places-asked => { root.map-places-asked(); }
                                 meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                                 meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                                meta-field-reset(k) => { root.meta-field-reset(k); }
                                 presets: MetaPresetState.names;
                                 preset-applied(n) => { MetaPresetState.applied(n); }
                                 presets-edit => { MetaPresetState.asked(); }
@@ -7825,6 +7829,7 @@ export component App inherits Window {
                     several-chosen: root.set-count > 1;
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                    meta-field-reset(k) => { root.meta-field-reset(k); }
                     focus-keys => { keys.focus(); }
                     position-removed => { root.position-removed(); }
                     position-camera => { root.position-camera(); }
@@ -7863,6 +7868,7 @@ export component App inherits Window {
                     location-asked => { root.tool-chosen("location"); }
                     meta-field-edited(k, v) => { root.meta-field-edited(k, v); }
                     meta-field-typed(k, v) => { root.meta-field-typed(k, v); }
+                    meta-field-reset(k) => { root.meta-field-reset(k); }
                     presets: MetaPresetState.names;
                     preset-applied(n) => { MetaPresetState.applied(n); }
                     presets-edit => { MetaPresetState.asked(); }

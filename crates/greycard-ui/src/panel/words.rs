@@ -212,6 +212,19 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             value: value.into(),
             mixed,
             editable,
+            automatic: false,
+            resettable: false,
+        }
+    };
+    // A place field (§946) shows each photo's shown value. It is dimmed
+    // when every photo shows a looked-up name, and offers Reset when any
+    // photo has a typed or cleared value over one.
+    let place = |key: &str, label: String, field: Text| {
+        let (value, mixed) = shared_of(&|m| m.shown(field).to_string());
+        crate::MetaField {
+            automatic: !mixed && !value.is_empty() && metas(true).all(|m| m.is_automatic(field)),
+            resettable: metas(true).any(|m| m.can_reset(field)),
+            ..row(key, label, (value, mixed), true)
         }
     };
     let one = files.len() <= 1;
@@ -254,30 +267,10 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
         ),
         row("file", crate::tr!("File Name"), file, false),
         row("captured", crate::tr!("Captured"), captured, false),
-        row(
-            "sublocation",
-            crate::tr!("Location"),
-            shared_of(&|m| m.sublocation.clone()),
-            true,
-        ),
-        row(
-            "city",
-            crate::tr!("City"),
-            shared_of(&|m| m.city.clone()),
-            true,
-        ),
-        row(
-            "state",
-            crate::tr!("State / Province"),
-            shared_of(&|m| m.state.clone()),
-            true,
-        ),
-        row(
-            "country",
-            crate::tr!("Country"),
-            shared_of(&|m| m.country.clone()),
-            true,
-        ),
+        place("sublocation", crate::tr!("Location"), Text::Sublocation),
+        place("city", crate::tr!("City"), Text::City),
+        place("state", crate::tr!("State / Province"), Text::State),
+        place("country", crate::tr!("Country"), Text::Country),
         // METADATA: where the photo was taken, the camera's GPS or a
         // position put on it by hand
         row("gps", crate::tr!("GPS"), gps_shared(st, &files), true),
@@ -389,6 +382,17 @@ fn send_pending(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
     for (keys, change) in pending {
         meta_on_keys(state, app, worker, keys, change);
     }
+}
+
+/// The place field a row's key names.
+fn place_of(key: &str) -> Option<Text> {
+    Some(match key {
+        "sublocation" => Text::Sublocation,
+        "city" => Text::City,
+        "state" => Text::State,
+        "country" => Text::Country,
+        _ => return None,
+    })
 }
 
 /// A row's text as the change it makes: that field alone, as a
@@ -742,6 +746,31 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 Some(t) => t.1 = text.into(),
                 None => words.typed.push((key.into(), text.into())),
             }
+        });
+    }
+    // Reset a place field to its looked-up name (§946) on every photo the
+    // rows show.
+    {
+        let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
+        app.on_meta_field_reset(move |key| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let Some(field) = place_of(&key) else {
+                return;
+            };
+            let keys = {
+                let st = state.borrow();
+                let mut words = st.views.words.borrow_mut();
+                words.typed.retain(|(k, _)| k.as_str() != key.as_str());
+                if words.shown_for.is_empty() {
+                    drop(words);
+                    chosen_keys(&st)
+                } else {
+                    words.shown_for.clone()
+                }
+            };
+            meta_on_keys(&state, &app, &worker, keys, Change::Automatic(field));
         });
     }
     // A row done with (Enter, the focus gone): that field alone, on

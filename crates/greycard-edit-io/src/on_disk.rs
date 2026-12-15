@@ -40,6 +40,42 @@ fn turn_words(quarters: i32) -> &'static str {
 /// header read, or says nothing (`|_, _| None`).
 pub type FrameShape = fn(&Path, u8) -> Option<f32>;
 
+/// Reads the camera's GPS from the EXIF of `frame` without decoding
+/// pixels. Returns `Ok(None)` if the file has no GPS, or `Err` if it
+/// cannot be read.
+pub fn camera_gps(frame: &Path) -> std::result::Result<Option<greycard_core::geo::Gps>, String> {
+    let probed = std::panic::catch_unwind(|| {
+        if greycard_core::picture::is_picture_path(frame) {
+            greycard_core::picture::probe_path(frame)
+        } else {
+            greycard_core::decode::probe_ends_path(frame)
+        }
+    });
+    match probed {
+        Ok(Ok(p)) => Ok(p.gps),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(_) => Err("the decoder panicked".to_owned()),
+    }
+}
+
+/// Wraps [`camera_gps`] as an [`xmp::CameraPoint`], and logs a read
+/// failure when `say` is true.
+pub fn camera_point(frame: &Path, say: bool) -> xmp::CameraPoint {
+    match camera_gps(frame) {
+        Ok(Some(at)) => xmp::CameraPoint::At(at),
+        Ok(None) => xmp::CameraPoint::Nowhere,
+        Err(e) => {
+            said(
+                say,
+                module_path!(),
+                log::Level::Warn,
+                format!("{}: its GPS: {e}", file_name(frame)),
+            );
+            xmp::CameraPoint::Unread
+        }
+    }
+}
+
 /// The shape of the frame at `frame` under the frame's turn `turn`, as
 /// its file's header says it (no pixel decoded): width over height, the
 /// camera's tag and the turn applied. None when the file will not say.
@@ -595,6 +631,15 @@ fn load(
                     )
                 })
                 .ok()
+        },
+        // The camera's GPS, to compare with a point in the XMP (§946).
+        // A read that doesn't open the photo passes `Unread`.
+        || {
+            if opens {
+                camera_point(f, say)
+            } else {
+                xmp::CameraPoint::Unread
+            }
         },
         |turn| shape(f, turn),
         say,

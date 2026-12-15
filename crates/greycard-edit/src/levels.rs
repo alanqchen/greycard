@@ -250,10 +250,16 @@ pub const FORK_LEVELS: &[Level] = &[
 /// [`fork_floor`] reads it off the meta, as [`CREDIT`].
 pub const POSITION: u32 = FORK_BASE + 3;
 
+/// Looked-up place names, or a cleared place field (§946). Not part of
+/// a state, so [`fork_floor`] reads it off the meta, as for
+/// [`POSITION`]. A build without it would drop both on a write and show
+/// the photo without its place names.
+pub const PLACE: u32 = FORK_BASE + 4;
+
 /// The highest of this fork's levels.
 pub const FORK_KNOWN: u32 = {
     let states = FORK_BASE + FORK_LEVELS.len() as u32;
-    if states > POSITION { states } else { POSITION }
+    if states > PLACE { states } else { PLACE }
 };
 
 /// Whether this build knows a file's write floor: upstream's levels up
@@ -266,7 +272,9 @@ pub const fn knows(floor: u32) -> bool {
 /// and whose written states are `edits`: the highest fork level either
 /// holds, else [`VERSION`].
 pub fn fork_floor<'a>(meta: &crate::meta::Meta, edits: impl IntoIterator<Item = &'a Edit>) -> u32 {
-    let mut floor = if !meta.position.is_camera() {
+    let mut floor = if meta.place_found.is_some() || !meta.place_blank.is_none() {
+        PLACE
+    } else if !meta.position.is_camera() {
         POSITION
     } else if !meta.credit.is_empty() {
         CREDIT
@@ -462,7 +470,14 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(fork_floor(&placed, [&amount, &ca_off]), POSITION);
-        assert_eq!(POSITION, FORK_KNOWN);
+        let mut named = placed.clone();
+        named.position = crate::meta::Position::Camera;
+        named.place_found = Some(crate::meta::Found::default());
+        assert_eq!(fork_floor(&named, [&amount, &ca_off]), PLACE);
+        let mut blank = crate::meta::Meta::default();
+        blank.place_blank.city = true;
+        assert_eq!(fork_floor(&blank, [&Edit::default()]), PLACE);
+        assert_eq!(PLACE, FORK_KNOWN);
         assert_eq!(write_floor([&ca_off]), VERSION, "not upstream's");
         assert!(knows(KNOWN) && knows(FORK_KNOWN) && knows(CREDIT));
         assert!(!knows(KNOWN + 1) && !knows(FORK_KNOWN + 1));

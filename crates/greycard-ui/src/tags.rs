@@ -43,6 +43,10 @@ pub struct Tags {
     pub credit: greycard_edit::meta::Credit,
     /// A position set or removed by hand (§759).
     pub position: greycard_edit::meta::Position,
+    /// Cleared place fields and looked-up place names (§946), so undoing
+    /// a removed position brings its names back.
+    pub blank: greycard_edit::meta::Blank,
+    pub found: Option<greycard_edit::meta::Found>,
 }
 
 impl Tags {
@@ -56,10 +60,17 @@ impl Tags {
             time_shift: meta.time_shift,
             credit: meta.credit.clone(),
             position: meta.position,
+            blank: meta.place_blank,
+            found: meta.place_found.clone(),
         }
     }
 
     pub fn put(self, meta: &mut Meta) {
+        // Restore the texts with no lookup in place, so `put_text` neither
+        // marks a field cleared nor leaves one automatic. The stored marks
+        // and names are restored after.
+        meta.place_found = None;
+        meta.place_blank = Default::default();
         meta.rating = self.rating;
         meta.flag = self.flag;
         meta.label = self.label;
@@ -70,6 +81,8 @@ impl Tags {
         meta.set_time_shift(self.time_shift);
         meta.credit = self.credit;
         meta.position = self.position;
+        meta.place_blank = self.blank;
+        meta.place_found = self.found;
     }
 }
 
@@ -101,6 +114,8 @@ pub fn notice(change: &Change) -> String {
         Change::Position(greycard_edit::meta::Position::Set(_)) => tr!("Position"),
         Change::Position(greycard_edit::meta::Position::Removed) => tr!("No position"),
         Change::Position(greycard_edit::meta::Position::Camera) => tr!("Camera's position"),
+        // Looked-up names stored, or a place field reset to them (§946).
+        Change::Found(_) | Change::Automatic(_) => text_notice(Text::City, false),
     }
 }
 
@@ -215,7 +230,7 @@ pub fn hidden_by_filter(change: &Change, who: &str, many: bool, filter: &str) ->
         // No filter reads the caption or the location, so neither can
         // take a frame out of the list: the notice's own word, should
         // one ever do so.
-        Change::Text(..) => notice(change),
+        Change::Text(..) | Change::Found(_) | Change::Automatic(_) => notice(change),
         Change::TimeShift(_) | Change::ClearTimeShift => tr!("moved in time"),
         // In 'N frames given a metadata preset and hidden by the filter'
         Change::Preset(_) => tr!("given a metadata preset"),
@@ -268,6 +283,23 @@ pub fn between(from: &Tags, to: &Tags) -> Option<Change> {
             .map(|w| Change::RemoveKeyword(w.clone()))
     } else if let Some(i) = (0..Text::ALL.len()).find(|&i| from.texts[i] != to.texts[i]) {
         Some(Change::Text(Text::ALL[i], to.texts[i].clone()))
+    } else if from.position != to.position {
+        Some(Change::Position(to.position))
+    } else if let Some(field) = Text::ALL
+        .into_iter()
+        .find(|&t| from.blank.has(t) != to.blank.has(t))
+    {
+        // A place field cleared, or reset to its looked-up name (§946).
+        Some(if to.blank.has(field) {
+            Change::Text(field, String::new())
+        } else {
+            Change::Automatic(field)
+        })
+    } else if from.found != to.found {
+        Some(match &to.found {
+            Some(found) => Change::Found(Box::new(found.clone())),
+            None => Change::Text(Text::City, String::new()),
+        })
     } else if from.time_shift != to.time_shift {
         Some(match to.time_shift {
             0 => Change::ClearTimeShift,
@@ -693,6 +725,8 @@ mod tests {
             time_shift: 0,
             credit: Default::default(),
             position: Default::default(),
+            blank: Default::default(),
+            found: None,
         }
     }
 
@@ -804,6 +838,33 @@ mod tests {
         );
         assert_eq!(between(&three, &none), Some(Change::Rating(0)));
         assert_eq!(between(&three, &pick), Some(Change::Flag(Flag::Pick)));
+        // Place changes that leave the texts alone still get a word.
+        let mut cleared = pick.clone();
+        cleared.blank = greycard_edit::meta::Blank {
+            city: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            between(&pick, &cleared),
+            Some(Change::Text(Text::City, String::new()))
+        );
+        assert_eq!(
+            between(&cleared, &pick),
+            Some(Change::Automatic(Text::City))
+        );
+        let mut found = pick.clone();
+        found.found = Some(Default::default());
+        assert!(matches!(between(&pick, &found), Some(Change::Found(_))));
+        assert_eq!(
+            between(&found, &pick),
+            Some(Change::Text(Text::City, String::new()))
+        );
+        let mut removed = found.clone();
+        removed.position = greycard_edit::meta::Position::Removed;
+        assert_eq!(
+            between(&found, &removed),
+            Some(Change::Position(greycard_edit::meta::Position::Removed))
+        );
         assert_eq!(between(&pick, &pick), None);
         assert_eq!(
             step_notice(true, &[between(&three, &none)]),

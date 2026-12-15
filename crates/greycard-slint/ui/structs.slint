@@ -729,13 +729,17 @@ export struct SectionAdd {
 
 /// One row of the METADATA section, as Lightroom lays them (§768): its
 /// key, the label over it, the chosen photos' value, whether they
-/// differ, and whether it can be typed into.
+/// differ, and whether it can be typed into. For a place field (§946):
+/// whether the value is a looked-up name, and whether a reset would
+/// bring one back.
 export struct MetaField {
     key: string,
     label: string,
     value: string,
     mixed: bool,
     editable: bool,
+    automatic: bool,
+    resettable: bool,
 }
 
 /// One figure of a `Tally`: what a job holds or would do, as a number

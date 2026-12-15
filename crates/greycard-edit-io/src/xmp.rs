@@ -405,6 +405,52 @@ fn is_hierarchical(ns: Option<&str>, name: &str) -> bool {
     ns == Some(LR) && name == HIERARCHICAL
 }
 
+/// The camera's EXIF GPS, used to tell a camera point copied into an
+/// XMP apart from a position set by hand (§946).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CameraPoint {
+    /// The camera recorded this point.
+    At(Gps),
+    /// The camera recorded no GPS.
+    Nowhere,
+    /// Unknown, because the file was not read or could not be read.
+    Unread,
+}
+
+/// The largest difference, in degrees, at which an XMP point still
+/// counts as the camera's. This is about a metre. Other tools rewrite
+/// the camera's point in their own notation, may round it, and may
+/// leave out the altitude, so altitude is not compared.
+const CAMERA_NEAR: f64 = 1e-5;
+
+/// The difference between two longitudes in degrees, the short way
+/// round, so 179.9 and -179.9 are 0.2 apart.
+fn lon_apart(a: f64, b: f64) -> f64 {
+    let d = (a - b).abs();
+    d.min(360.0 - d)
+}
+
+/// Whether `at` is the camera's point `own`, within [`CAMERA_NEAR`].
+fn near_camera(own: Gps, at: Gps) -> bool {
+    (own.lat - at.lat).abs() <= CAMERA_NEAR && lon_apart(own.lon, at.lon) <= CAMERA_NEAR
+}
+
+/// Whether two positions are the same point to a packet's precision:
+/// both set, within a ten-millionth of a degree and a millimetre.
+fn same_point(a: Position, b: Position) -> bool {
+    let (Position::Set(a), Position::Set(b)) = (a, b) else {
+        return false;
+    };
+    let near = |x: f64, y: f64, by: f64| (x - y).abs() <= by;
+    near(a.lat, b.lat, 1e-7)
+        && lon_apart(a.lon, b.lon) <= 1e-7
+        && match (a.alt, b.alt) {
+            (None, None) => true,
+            (Some(x), Some(y)) => near(x, y, 1e-3),
+            _ => false,
+        }
+}
+
 /// The scalar a property should be written as, or None when the meta
 /// says nothing under it. `when` is the capture time to write to the
 /// three dates, in EXIF's form, when they are to be written at all
@@ -431,7 +477,8 @@ fn scalar_value(prop: Prop, meta: &Meta, turn: Option<Turn>, when: Option<&str>)
         Prop::Label => (meta.label != Label::None).then(|| meta.label.name().to_string()),
         Prop::Sublocation | Prop::City | Prop::State | Prop::Country => prop
             .place()
-            .map(|t| meta.text(t))
+            // The shown name (§946), looked up where nothing is typed.
+            .map(|t| meta.shown(t))
             .filter(|t| !t.is_empty())
             .map(str::to_string),
         Prop::Flag => match meta.flag {
@@ -615,8 +662,16 @@ impl Packet {
 
     /// This packet's word laid over `base`: the fields it carried
     /// replace `base`'s, and the ones it was silent about keep
-    /// theirs.
+    /// theirs. A point in the packet counts as set by hand. Use
+    /// [`Packet::over_camera`] to compare it with the camera's GPS.
     pub fn over(&self, base: &Meta) -> Meta {
+        self.over_camera(base, || CameraPoint::Nowhere)
+    }
+
+    /// Like [`Packet::over`], but `camera` provides the camera's EXIF
+    /// GPS. It is called only when the packet has a point and `base`
+    /// has no position set by hand.
+    pub fn over_camera(&self, base: &Meta, camera: impl FnOnce() -> CameraPoint) -> Meta {
         let mut out = base.clone();
         if self.has(Prop::Rating) {
             out.rating = self.meta.rating;
@@ -657,16 +712,40 @@ impl Packet {
             out.credit.email.clone_from(&c.email);
             out.credit.website.clone_from(&c.website);
         }
+        // The point is read before the place names (§946). A point that
+        // moves the photo drops the old looked-up names, and the packet's
+        // own names then count as typed. A point we wrote reads back
+        // slightly off after rounding, so a near match is not a move.
+        // The camera's own point is not a move either. Other tools such
+        // as Lightroom copy it into the XMP. The position then stays the
+        // camera's, and the names looked up for it are kept. A position
+        // removed here also stays removed, since the camera's point
+        // coming back is not a new position. When the camera's GPS is
+        // unknown, the point is taken as before, except that names
+        // already looked up for the camera's position are kept. Those
+        // names mean the camera has a GPS, so the point is most likely a
+        // copy of it.
+        if self.has(Prop::GpsLatitude) && self.has(Prop::GpsLongitude) {
+            let moves = match (out.position, self.meta.position) {
+                (Position::Camera | Position::Removed, Position::Set(at)) => match camera() {
+                    CameraPoint::At(own) => !near_camera(own, at),
+                    CameraPoint::Nowhere => true,
+                    CameraPoint::Unread => out.found().is_none(),
+                },
+                (from, to) => !same_point(from, to),
+            };
+            if moves {
+                out.set_position(self.meta.position);
+            }
+        }
+        // The looked-up name we wrote, read back, stays automatic
+        // (`Meta::put_text`).
         for prop in Prop::PLACE {
             if self.has(prop)
                 && let Some(field) = prop.place()
             {
                 out.put_text(field, self.meta.text(field));
             }
-        }
-        // A point, from both coordinates.
-        if self.has(Prop::GpsLatitude) && self.has(Prop::GpsLongitude) {
-            out.position = self.meta.position;
         }
         out
     }
@@ -2186,23 +2265,27 @@ pub fn adopt(
     sidecar: &mut greycard_edit::Sidecar,
     camera: impl FnOnce() -> Option<Orientation>,
 ) -> Adoption {
+    let point = || crate::on_disk::camera_point(frame, true);
     let shape = |turn| crate::on_disk::frame_shape(frame, turn);
-    adopt_said(frame, sidecar, camera, shape, true)
+    adopt_said(frame, sidecar, camera, point, shape, true)
 }
 
 /// [`adopt`], with `say` whether an XMP that will not read or parse is
 /// said in the log: not for a reader that only looks ahead
 /// (`on_disk::peek_sidecar`), whose frame's own read says it. The
 /// frame's shape is said by `shape`, the reader's (see
-/// `on_disk::FrameShape`).
+/// `on_disk::FrameShape`). `point` provides the camera's EXIF GPS and
+/// is called only when the packet has a point and the sidecar has no
+/// position set by hand (§946).
 pub fn adopt_said(
     frame: &Path,
     sidecar: &mut greycard_edit::Sidecar,
     camera: impl FnOnce() -> Option<Orientation>,
+    point: impl FnOnce() -> CameraPoint,
     shape: impl FnMut(u8) -> Option<f32>,
     say: bool,
 ) -> Adoption {
-    adopt_beside_said(&beside(frame), sidecar, camera, shape, say)
+    adopt_beside_said(&beside(frame), sidecar, camera, point, shape, say)
 }
 
 /// [`adopt`] from what [`beside`] found, for a caller that has it.
@@ -2227,9 +2310,10 @@ pub fn adopt_beside(
     found: &Beside,
     sidecar: &mut greycard_edit::Sidecar,
     camera: impl FnOnce() -> Option<Orientation>,
+    point: impl FnOnce() -> CameraPoint,
     shape: impl FnMut(u8) -> Option<f32>,
 ) -> Adoption {
-    adopt_beside_said(found, sidecar, camera, shape, true)
+    adopt_beside_said(found, sidecar, camera, point, shape, true)
 }
 
 /// [`adopt_beside`], with `say` as [`adopt_said`] has it.
@@ -2237,10 +2321,11 @@ fn adopt_beside_said(
     found: &Beside,
     sidecar: &mut greycard_edit::Sidecar,
     camera: impl FnOnce() -> Option<Orientation>,
+    point: impl FnOnce() -> CameraPoint,
     shape: impl FnMut(u8) -> Option<f32>,
     say: bool,
 ) -> Adoption {
-    let mut took = adopt_own(found.own.as_deref(), sidecar, camera, shape, say);
+    let mut took = adopt_own(found.own.as_deref(), sidecar, camera, point, shape, say);
     if let Some(shared) = &found.shared {
         took.rated |= shared.packet.has(Prop::Rating);
         let now = shared.culled();
@@ -2354,6 +2439,7 @@ fn adopt_own(
     path: Option<&Path>,
     sidecar: &mut greycard_edit::Sidecar,
     camera: impl FnOnce() -> Option<Orientation>,
+    point: impl FnOnce() -> CameraPoint,
     mut shape: impl FnMut(u8) -> Option<f32>,
     say: bool,
 ) -> Adoption {
@@ -2442,7 +2528,7 @@ fn adopt_own(
     }
     sidecar.xmp = Some(mark);
     took.rated = packet.has(Prop::Rating);
-    let merged = packet.over(&sidecar.meta);
+    let merged = packet.over_camera(&sidecar.meta, point);
     if merged != sidecar.meta {
         sidecar.meta = merged;
         took.meta = true;
@@ -4390,6 +4476,132 @@ mod tests {
             "{g:?}"
         );
         assert_eq!(g.alt, Some(56.0));
+    }
+
+    /// A looked-up name (§946) is written to the XMP for other tools, and
+    /// reading it back leaves it automatic. A name another tool changed
+    /// becomes typed. A point another tool moved drops the looked-up
+    /// names, and the packet's own names become typed.
+    #[test]
+    fn a_name_looked_up_is_written_and_said_back_is_not_typed() {
+        use greycard_edit::meta::{Found, Text};
+        let at = Position::Set(Gps::new(38.7139, -9.1394, Some(12.5)).unwrap());
+        let mut meta = Meta {
+            position: at,
+            ..Meta::default()
+        };
+        assert!(meta.set_found(Found {
+            of: at,
+            sublocation: "Alfama".into(),
+            city: "Lisbon".into(),
+            country: "Portugal".into(),
+            ..Found::default()
+        }));
+        meta.set_text(Text::Sublocation, "");
+        meta.set_text(Text::State, "Lisboa");
+        let xml = fresh(&meta, None);
+        assert!(
+            xml.contains("<photoshop:City>Lisbon</photoshop:City>"),
+            "{xml}"
+        );
+        assert!(xml.contains("<photoshop:State>Lisboa</photoshop:State>"));
+        assert!(!xml.contains("Alfama"), "kept empty:\n{xml}");
+
+        let back = read(&xml).unwrap().over(&meta);
+        assert_eq!(back, meta, "nothing moves, the point neither");
+        assert_eq!(back.city, "", "not typed");
+
+        // Another tool changed the city: typed. The rest stay automatic.
+        let edited = xml.replace(">Lisbon<", ">Lisboa<");
+        let back = read(&edited).unwrap().over(&meta);
+        assert_eq!(
+            (back.city.as_str(), back.shown(Text::City)),
+            ("Lisboa", "Lisboa")
+        );
+        assert!(back.is_automatic(Text::Country));
+        assert_eq!(back.position, at);
+
+        // Another tool moved the point: only the packet's names remain.
+        let moved = xml.replace("38,42.834000N", "38,40.000000N");
+        assert_ne!(moved, xml);
+        let back = read(&moved).unwrap().over(&meta);
+        assert_ne!(back.position, at);
+        assert_eq!(back.place_found, None);
+        assert_eq!(
+            (back.city.as_str(), back.country.as_str()),
+            ("Lisbon", "Portugal")
+        );
+    }
+
+    #[test]
+    fn the_cameras_own_point_copied_into_a_packet_is_not_a_move() {
+        use greycard_edit::meta::{Found, Text};
+        let own = Gps::new(38.7139, -9.1394, Some(12.5)).unwrap();
+        // Simulates another tool copying the camera's GPS (rounded,
+        // without altitude) alongside the place names we wrote.
+        let copied = Meta {
+            position: Position::Set(Gps::new(38.713_904, -9.139_396, None).unwrap()),
+            city: "Lisbon".into(),
+            country: "Portugal".into(),
+            ..Meta::default()
+        };
+        let packet = read(&fresh(&copied, None)).unwrap();
+        let mut meta = Meta::default();
+        assert!(meta.set_found(Found {
+            of: Position::Camera,
+            city: "Lisbon".into(),
+            country: "Portugal".into(),
+            ..Found::default()
+        }));
+
+        let back = packet.over_camera(&meta, || CameraPoint::At(own));
+        assert_eq!(back, meta, "still the camera's, names still looked up");
+        assert!(back.is_automatic(Text::City));
+
+        // With the camera's GPS unknown, the looked-up names protect the
+        // position. Without them the point is taken as set by hand.
+        assert_eq!(packet.over_camera(&meta, || CameraPoint::Unread), meta);
+        let bare = packet.over_camera(&Meta::default(), || CameraPoint::Unread);
+        assert_eq!(bare.position, copied.position);
+
+        // A position removed here stays removed when the camera's point
+        // comes back, and a different point sets it again.
+        let removed = Meta {
+            position: Position::Removed,
+            ..Meta::default()
+        };
+        let back = packet.over_camera(&removed, || CameraPoint::At(own));
+        assert_eq!(back.position, Position::Removed);
+        let back = packet.over_camera(&removed, || CameraPoint::Nowhere);
+        assert_eq!(back.position, copied.position);
+
+        // Either side of the date line is still the same point.
+        let east = Gps::new(10.0, 179.999_999, None).unwrap();
+        let west = Gps::new(10.0, -179.999_999, None).unwrap();
+        assert!(near_camera(east, west));
+        assert!(!same_point(Position::Set(east), Position::Set(west)));
+        assert!(lon_apart(179.999_999, -179.999_999) < 3e-6);
+
+        // A camera with no GPS, or with a different point, makes the
+        // XMP point a hand-set position.
+        for camera in [
+            CameraPoint::Nowhere,
+            CameraPoint::At(Gps::new(38.72, -9.1394, None).unwrap()),
+        ] {
+            let back = packet.over_camera(&meta, || camera);
+            assert_eq!(back.position, copied.position, "{camera:?}");
+            assert_eq!(back.place_found, None);
+            assert_eq!(back.city, "Lisbon", "typed now");
+        }
+
+        // The camera's GPS is not read when the position is already
+        // set by hand.
+        let set = Meta {
+            position: Position::Set(own),
+            ..Meta::default()
+        };
+        let back = packet.over_camera(&set, || panic!("not asked"));
+        assert_eq!(back.position, copied.position);
     }
 
     /// Another tool's GPS, in either of XMP's forms (minutes with a

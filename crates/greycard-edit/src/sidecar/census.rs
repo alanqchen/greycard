@@ -31,7 +31,7 @@ use serde_json::Value;
 use super::*;
 use crate::levels::{FILE_LEVELS, KNOWN};
 use crate::line::{HeadAt, LineOut, Snapshot, SnapshotOut, Step, StepOut};
-use crate::meta::{CopyrightStatus, Credit, Flag, Label, Laid, Set, Times};
+use crate::meta::{Blank, CopyrightStatus, Credit, Flag, Found, Label, Laid, Set, Times};
 use crate::sync::Revision;
 use crate::xmp::{Adopted, Culled};
 use greycard_core::geo::Gps;
@@ -261,6 +261,28 @@ fn census() -> Vec<(&'static str, &'static str)> {
             time_shift,
             credit,
             position,
+            place_blank,
+            place_found,
+        }
+    ));
+    all.extend(fields!(
+        "Blank",
+        Blank {
+            sublocation,
+            city,
+            state,
+            country,
+        }
+    ));
+    all.extend(fields!(
+        "Found",
+        Found {
+            of as "at",
+            sublocation,
+            city,
+            state,
+            country,
+            credit,
         }
     ));
     all.extend(fields!(
@@ -519,6 +541,19 @@ const LATER: &[(&str, &str, Since)] = &[
         "PublicDomain",
         Since::Fork(crate::levels::CREDIT),
     ),
+    // This fork: looked-up place names and cleared place fields (§946).
+    ("Meta", "place_blank", Since::Fork(crate::levels::PLACE)),
+    ("Meta", "place_found", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "sublocation", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "city", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "state", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "country", Since::Fork(crate::levels::PLACE)),
+    ("Found", "at", Since::Fork(crate::levels::PLACE)),
+    ("Found", "sublocation", Since::Fork(crate::levels::PLACE)),
+    ("Found", "city", Since::Fork(crate::levels::PLACE)),
+    ("Found", "state", Since::Fork(crate::levels::PLACE)),
+    ("Found", "country", Since::Fork(crate::levels::PLACE)),
+    ("Found", "credit", Since::Fork(crate::levels::PLACE)),
     // When each was set. `fork_floor` reads the meta, not its times, so
     // a credit or position cleared is written at the floor its other
     // fields give, and an older build drops the time.
@@ -574,7 +609,12 @@ fn every_later_level_is_a_file_level() {
         }
         if let Since::Fork(n) = since {
             assert!(
-                [crate::levels::CREDIT, crate::levels::POSITION].contains(n),
+                [
+                    crate::levels::CREDIT,
+                    crate::levels::POSITION,
+                    crate::levels::PLACE
+                ]
+                .contains(n),
                 "{t}.{k}: fork level {n} is not one fork_floor reads off the meta"
             );
         }
@@ -635,7 +675,13 @@ fn full() -> Value {
                  "state": "Vestland", "country": "Norway", "time_shift": 60,
                  "credit": {"creator": ["A"], "copyright": "C", "status": "Copyrighted",
                             "rights_url": "https://r", "email": "a@b", "website": "https://w"},
-                 "position": {"lat": 60.39, "lon": 5.32, "alt": 12.0}},
+                 "position": {"lat": 60.39, "lon": 5.32, "alt": 12.0},
+                 "place_blank": {"sublocation": true, "city": true, "state": true,
+                                 "country": true},
+                 "place_found": {"at": {"lat": 60.39, "lon": 5.32, "alt": 12.0},
+                                 "sublocation": "Bryggen", "city": "Bergen",
+                                 "state": "Vestland", "country": "Norway",
+                                 "credit": "© A"}},
         "meta_at": meta_at,
         "turn": 1,
         "xmp": {"file": "a.xmp", "len": 3, "hash": "h", "place": true},
