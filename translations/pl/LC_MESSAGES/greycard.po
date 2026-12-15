@@ -1562,11 +1562,11 @@ msgstr "Pobierz barwę"
 msgid "FILM"
 msgstr ""
 
-#. Film: the negative stock
+#. Film: the menu of negative stocks
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
-msgid "Negative"
-msgstr "Względna"
+msgid "Film stock"
+msgstr "Taśma filmowa"
 
 #. Film: the paper the negative is printed on
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -4243,6 +4243,11 @@ msgstr "{} nie jest folderem"
 #: crates/greycard-ui/src/import.rs
 msgid "reading {}"
 msgstr "odczyt: {}"
+
+#: crates/greycard-ui/src/import.rs
+#, fuzzy
+msgid "the date sequence counter could not be read or saved"
+msgstr "nie udało się rozpocząć usuwania; nic nie usunięto"
 
 #: crates/greycard-ui/src/import.rs
 msgid "import stopped: {done} of {n} frame imported"
@@ -10853,6 +10858,10 @@ msgstr "Sprawdzanie..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
+
+#, fuzzy
+#~ msgid "Negative"
+#~ msgstr "Względna"
 
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Obrazy JPEG z aparatu"
