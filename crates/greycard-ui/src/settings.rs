@@ -817,9 +817,15 @@ fn holds_folders(dir: &std::path::Path) -> bool {
     })
 }
 
+/// Actions renamed since a build that stored rebinds under the old
+/// name, old to new: V's was "compare" while it opened Compare.
+const KEYS_RENAMED: [(&str, &str); 1] = [("compare", "black-white")];
+
 /// The `keys` of a file edited by hand: each string kept, anything
 /// else logged and left out, so one bad value never costs the rest of
-/// the file its settings.
+/// the file its settings. An action stored under its old name
+/// ([`KEYS_RENAMED`]) is read under its new one, unless the file has
+/// that too.
 fn keys_leniently<'de, D>(d: D) -> Result<std::collections::BTreeMap<String, String>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -841,6 +847,11 @@ where
         }
         serde_json::Value::Null => {}
         other => tracing::warn!("settings: keys is {other}, not a map of chords; left out"),
+    }
+    for (old, new) in KEYS_RENAMED {
+        if let Some(chord) = out.remove(old) {
+            out.entry(new.to_string()).or_insert(chord);
+        }
     }
     Ok(out)
 }
@@ -1874,6 +1885,32 @@ mod tests {
             assert_eq!(read.ui_scale, 150, "{text}");
             assert!(read.keys.values().all(|c| c == "Ctrl+U"), "{text}");
         }
+    }
+
+    /// V rebound under its action's old name, "compare", keeps its
+    /// chord under "black-white", and is written under that; a file
+    /// with both keeps the new name's.
+    #[test]
+    fn a_key_rebound_under_an_old_name_is_kept() {
+        let read: Settings = serde_json::from_str(r#"{"keys": {"compare": "Shift+B"}}"#).unwrap();
+        let map = crate::keys::Keymap::from_saved(&read.keys);
+        let mut want = crate::keys::Keymap::default();
+        assert!(want.set("black-white", "Shift+B"));
+        assert_eq!(map, want);
+        let text = serde_json::to_string(&Settings {
+            keys: map.saved(),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert!(
+            text.contains(r#""keys":{"black-white":"Shift+B"}"#),
+            "{text}"
+        );
+        let read: Settings =
+            serde_json::from_str(r#"{"keys": {"compare": "Shift+B", "black-white": "Shift+N"}}"#)
+                .unwrap();
+        assert_eq!(read.keys.len(), 1);
+        assert_eq!(read.keys["black-white"], "Shift+N");
     }
 
     /// The sheet's category: a file without one opens at the first; a
