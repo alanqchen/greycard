@@ -1,11 +1,14 @@
 # §948. The Export menu in the top bar (2026-12-15)
 
 Export was reachable from the File menu, a frame's right-click menu
-and two keys. The top bar now has an Export button left of the export
+and two keys. The top bar now has an Export button right of the export
 queue's (§937), and under it a menu: the two export commands, two
 quick JPEG exports, and the saved presets. This section is about how
 the menu is built and how its exports run. The design it follows was
-reviewed as mockups first.
+reviewed as mockups first, with the button left of the queue's. It
+went right of it instead, so the jobs and the queue, the exports
+running and the exports waiting, sit together, and the action ends
+the group before the divider.
 
 ## The menu is a `PopMenu`
 

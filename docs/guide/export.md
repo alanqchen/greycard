@@ -29,7 +29,7 @@ clear in hand.
 
 ### The Export button
 
-The **Export** button in the top bar, left of the export queue's,
+The **Export** button in the top bar, right of the export queue's,
 opens a menu. Its title says how many frames are selected. The button
 is dimmed when no export can start: with no frame selected, with the
 Export sheet open, or while a frame is developing or an export is
