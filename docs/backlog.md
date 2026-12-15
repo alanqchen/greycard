@@ -370,6 +370,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] While cropping at Free, the crop's current ratio shown and the
       nearest common one named, and more named ratios in the Aspect
       list, such as the golden ratio (discussion 588)
+- [ ] The negative conversion moved into the Film tab as a section
+      of its own, named for what it does, once PR 627 is merged
 
 ### Library, sidecars, culling, and search
 
@@ -553,6 +555,21 @@ Requests nobody has agreed to yet. A line here is not a promise.
       everything on the card (issue 645)
 - [ ] A collection that holds other collections as well as frames of
       its own, a tree as folders are (discussion 598)
+- [ ] Keywords, title, and description read from the XMP embedded in a
+      DNG or JPEG, as from a sidecar (issue 558)
+- [ ] The window opened before the startup folder is read, and a
+      sleeping drive waited for in the background with a banner
+      (issue 565; the launch's look is bounded since issue 641)
+- [ ] Keys that nudge exposure in 0.1 EV steps from the Loupe and Cull,
+      for quick fixes while culling, as Lightroom does with + and -
+      (issue 566)
+- [ ] A folder renamed from its row under FOLDERS, with its frames,
+      sidecars, and catalog rows carried along (issue 99)
+- [ ] A GPS position written into a frame's XMP sidecar by another tool
+      (GeoSetter, digiKam) read and carried into exports, as the
+      camera's own GPS is (issue 574)
+- [ ] The filters editable from Cull and the Loupe, not only from the
+      Library grid (discussion 602)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -657,6 +674,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       `--filter`, and the refused term is quoted (§884)
 - [ ] A short-side size in the export beside Long edge, for 1080p and
       2160p (pixls 61420, 2026-12-14)
+- [ ] Edit in with the unedited original as a second layer, as
+      PhotoLab's export to Affinity does (issue 593)
 
 ### Speed and memory
 
@@ -917,6 +936,15 @@ Requests nobody has agreed to yet. A line here is not a promise.
       through the window, with or beside the Mac's menu bar (issue 647)
 - [ ] Why V does nothing in Cull on Developed told to the user; new
       words (issue 643)
+- [ ] A key and a button that switch the canvas between the chosen
+      color and White, for checking an edit against a white page
+      (issue 569)
+- [ ] Cull as a mode of its own beside Library and Loupe, with the
+      grid's double-click opening whichever the user picks (discussion
+      602; PR 638 reworks this)
+- [ ] A text label under each icon on the left and right strips
+      (discussion 602)
+- [ ] A shorter top bar (discussion 602; PR 638 cuts it to 40 px)
 
 ## Leftovers
 
@@ -1334,6 +1362,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       outcome hangs on the film pack's state), and the neighbors'
       `same_base` in the browser is another hand-kept list: `lift`,
       `own_render`, and the display curve are not compared (issue 634)
+- [ ] A share that answers the launch's look and then hangs in the
+      listing still holds the start; the launch's listing off the
+      main thread, as a folder opened later is (issue 641)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1559,6 +1590,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The indexer's serve loop holds seven pieces of state for
       passes put by, walks kept, and looks owed: one record a job
       if a fourth lifecycle comes (issue 231's reviews)
+- [ ] The FXC guard trusts a counted loop whatever its step or size:
+      a step that is not constant, a body that moves the counter, or
+      a count FXC gives up on for size all pass, and a dynamic read of
+      a vector component is not looked at. The two shaders' fix is
+      unproven until a Windows machine without DXC runs the GPU tests
+      (issue 600)
 
 ### The interface
 
