@@ -203,19 +203,6 @@ Which view Library shows when you come back to it from Develop or
 another module: **Last view**, the default, is the grid, loupe or
 compare you left it in. **Grid** always opens the grid.
 
-### Filmstrip
-
-How the filmstrip lays out its photos, and what each one shows. A
-right-click on the filmstrip's bar has the same choices. See
-[The filmstrip's layout](library.md#the-filmstrips-layout).
-
-| Row | Default | What it does |
-|---|---|---|
-| **Layout** | Shaped tiles | **Shaped tiles** gives each photo a tile as wide as it is. **Even tiles** puts every photo in a tile of the same width. **Fitted** puts them side by side at their own shapes, with no names or rating controls. |
-| **File names** | On | The line above a tile's photo: its name and kind. Greyed out under Fitted. |
-| **Ratings and flags** | On | The line below a tile's photo: its stars, flag and stack button. Hidden, the rating and flag show on the photo's corner. Greyed out under Fitted. |
-| **Status marks** | On | The small marks at a photo's top right corner. |
-
 ### Culling
 
 #### Advance to next photo after rating, flag, or label
@@ -306,6 +293,21 @@ on a network share can't be watched for changes, so greycard looks it
 over this often instead. Turn the switch off, or type 0 minutes, and a
 share is looked over only when greycard starts. Folders on your own
 drives are watched and need no rescan.
+
+## Filmstrip
+
+How the filmstrip lays out its photos, and what each thumbnail shows. A
+right-click on the filmstrip's bar, on empty strip space, or on a
+thumbnail (under **Filmstrip**) has the same choices. See
+[The filmstrip's layout](library.md#the-filmstrips-layout).
+
+| Row | Default | What it does |
+|---|---|---|
+| **Layout** | Flexible tiles | **Flexible tiles** adapts each tile to its photo's aspect ratio. **Fixed tiles** puts every photo in a tile of the same width. **Photos only** puts photos side by side at their own aspect ratio, with no text rows. |
+| **Divider lines** | On | Draws a 1 px divider between adjacent thumbnails. |
+| **File names** | On | The line above a tile's photo: its name and kind. Greyed out under Photos only. |
+| **Ratings and flags** | On | The line below a tile's photo: its stars, flag and stack button. When off, ratings and flags appear as a badge on the photo's bottom left corner. Greyed out under Photos only. |
+| **Photo badges** | On | Icons on a photo's top right corner for edits, crops, denoising, collections, and location. |
 
 ## Editing
 

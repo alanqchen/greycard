@@ -44,16 +44,20 @@ fn the_row_is_laid_out_in_the_windows_look() {
         names: false,
         ratings: true,
         marks: false,
+        dividers: false,
     };
     show(&app, kept);
-    assert_eq!(look(&app), strip::Look::new(Tiling::Even, false, true));
+    assert_eq!(
+        look(&app),
+        strip::Look::new(Tiling::Even, false, true).with_dividers(false)
+    );
     assert_eq!(chosen(&app), kept);
     let kept = settings::StripLook {
         layout: Tiling::Fitted,
         ..kept
     };
     show(&app, kept);
-    assert_eq!(look(&app), strip::Look::fitted());
+    assert_eq!(look(&app), strip::Look::fitted().with_dividers(false));
     // The lines chosen are kept for the tiles' return.
     assert_eq!(chosen(&app), kept);
 }
@@ -132,6 +136,10 @@ fn a_cell_draws_the_lines_its_look_has() {
     assert_eq!(lefts(&app), placed(&app));
     assert_eq!(lefts(&app)[0], (app.get_edge_l(), 137.0));
     assert_eq!(lefts(&app)[1].0 - lefts(&app)[0].0, 137.0 + strip::DIVIDER);
+    look.set_dividers(false);
+    settle();
+    assert_eq!(lefts(&app), placed(&app));
+    assert_eq!(lefts(&app)[1].0 - lefts(&app)[0].0, 137.0);
 }
 
 /// With no bottom line a rating and a flag are read on the picture,
@@ -260,12 +268,13 @@ fn the_bars_menu_chooses_the_look() {
     assert_eq!(
         said(&entries),
         vec![
-            row("Even tiles", false, true),
-            row("Shaped tiles", true, true),
-            row("Fitted", false, true),
+            row("Fixed tiles", false, true),
+            row("Flexible tiles", true, true),
+            row("Photos only", false, true),
             row("File names", true, true),
             row("Ratings and flags", true, true),
-            row("Status marks", true, true),
+            row("Photo badges", true, true),
+            row("Divider lines", true, true),
             row("Hide filmstrip", false, true),
         ]
     );
@@ -292,12 +301,13 @@ fn the_bars_menu_chooses_the_look() {
     assert_eq!(
         said(&entries),
         vec![
-            row("Even tiles", false, true),
-            row("Shaped tiles", false, true),
-            row("Fitted", true, true),
+            row("Fixed tiles", false, true),
+            row("Flexible tiles", false, true),
+            row("Photos only", true, true),
             row("File names", true, false),
             row("Ratings and flags", false, false),
-            row("Status marks", true, true),
+            row("Photo badges", true, true),
+            row("Divider lines", true, true),
             row("Hide filmstrip", false, true),
         ]
     );
@@ -305,4 +315,39 @@ fn the_bars_menu_chooses_the_look() {
     settle();
     assert!(!look.get_marks());
     assert!(look.get_fitted());
+    let entries = open(&app);
+    entries[6].invoke_accessible_default_action();
+    settle();
+    assert!(!look.get_dividers());
+    assert_eq!(
+        super::look(&app),
+        strip::Look::fitted().with_dividers(false)
+    );
+}
+
+/// Right-clicking a filmstrip thumbnail includes the Filmstrip submenu
+/// in the frame menu so layout and display options are reachable there.
+#[test]
+fn a_thumbnail_right_click_offers_the_filmstrip_submenu() {
+    let app = strip(4);
+    let (_state, _worker) = state_for(&app, folder(4));
+    settle();
+    let cell = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
+        .next()
+        .expect("a filmstrip cell");
+    let (at, size) = (cell.absolute_position(), cell.size());
+    crate::testing::click_with(
+        &app,
+        PointerEventButton::Right,
+        at.x + size.width / 2.0,
+        at.y + size.height / 2.0,
+    );
+    let labels: Vec<String> = crate::testing::menu_entries(&app)
+        .iter()
+        .map(|e| e.accessible_label().unwrap_or_default().to_string())
+        .collect();
+    assert!(
+        labels.iter().any(|l| l == "Filmstrip"),
+        "expected Filmstrip submenu in {labels:?}"
+    );
 }

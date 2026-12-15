@@ -42,6 +42,7 @@ pub(crate) fn look(app: &App) -> strip::Look {
         look.get_names(),
         look.get_ratings(),
     )
+    .with_dividers(look.get_dividers())
 }
 
 /// The look the last run left, onto the window.
@@ -51,6 +52,7 @@ pub(crate) fn show(app: &App, kept: settings::StripLook) {
     look.set_names(kept.names);
     look.set_ratings(kept.ratings);
     look.set_marks(kept.marks);
+    look.set_dividers(kept.dividers);
 }
 
 /// The window's choices, for the settings file: a tile's lines as
@@ -62,6 +64,7 @@ fn chosen(app: &App) -> settings::StripLook {
         names: look.get_names(),
         ratings: look.get_ratings(),
         marks: look.get_marks(),
+        dividers: look.get_dividers(),
     }
 }
 

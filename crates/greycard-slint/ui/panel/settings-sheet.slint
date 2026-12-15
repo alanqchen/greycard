@@ -136,7 +136,7 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's rows (§944), likewise.
+    // The filmstrip's Display toggles (§944), sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-names-toggle.label-preferred,
         strip-ratings-toggle.label-preferred, strip-marks-toggle.label-preferred);
     // Settings: where a double-click on a photo in Library opens it
@@ -405,11 +405,11 @@ export component SettingsSheet inherits Rectangle {
     callback dir-clicked(int);
     /// A web page asked for: the host opens it in the browser.
     callback link-clicked(string);
-    property <[string]> categories: ["Interface", "Library", "Editing", "Export", "Models", "Map", "Keys", "About"];
+    property <[string]> categories: ["Interface", "Library", "Filmstrip", "Editing", "Export", "Models", "Map", "Keys", "About"];
     /// The categories in words, by index: the names above are what is
     /// kept and compared.
     // Settings: the category names on the sheet's left
-    property <[string]> category-words: [@tr("Interface"), @tr("Library"), @tr("Editing"), @tr("Export"), @tr("Models"), @tr("Map"), @tr("Keys"), @tr("About")];
+    property <[string]> category-words: [@tr("Interface"), @tr("Library"), @tr("Filmstrip"), @tr("Editing"), @tr("Export"), @tr("Models"), @tr("Map"), @tr("Keys"), @tr("About")];
     property <length> column-w: 132px;
     property <length> pane-w: 456px;
     /// The focus goes to the column: a row left focused in the category
@@ -426,12 +426,13 @@ export component SettingsSheet inherits Rectangle {
     function step(by: int, wrap: bool) {
         let n = root.categories.length;
         let at = root.category == "Library" ? 1
-            : root.category == "Editing" ? 2
-            : root.category == "Export" ? 3
-            : root.category == "Models" ? 4
-            : root.category == "Map" ? 5
-            : root.category == "Keys" ? 6
-            : root.category == "About" ? 7
+            : root.category == "Filmstrip" ? 2
+            : root.category == "Editing" ? 3
+            : root.category == "Export" ? 4
+            : root.category == "Models" ? 5
+            : root.category == "Map" ? 6
+            : root.category == "Keys" ? 7
+            : root.category == "About" ? 8
             : 0;
         let next = wrap ? Math.mod(at + by + n, n) : Math.clamp(at + by, 0, n - 1);
         root.choose(root.categories[next]);
@@ -450,12 +451,14 @@ export component SettingsSheet inherits Rectangle {
         // bottom edge only and the column stays under the pointer.
         property <length> tallest: min(
             max(column.preferred-height, interface.preferred-height, library.preferred-height,
-                editing.preferred-height, export.preferred-height, models.preferred-height, map.preferred-height, keys.preferred-height,
+                filmstrip.preferred-height, editing.preferred-height, export.preferred-height,
+                models.preferred-height, map.preferred-height, keys.preferred-height,
                 about.preferred-height)
                 + done-row.preferred-height,
             root.height - 2 * Theme.space-5);
         height: min(
             max(column.preferred-height, root.category == "Library" ? library.preferred-height
+                : root.category == "Filmstrip" ? filmstrip.preferred-height
                 : root.category == "Editing" ? editing.preferred-height
                 : root.category == "Export" ? export.preferred-height
                 : root.category == "Models" ? models.preferred-height
@@ -609,6 +612,7 @@ export component SettingsSheet inherits Rectangle {
                         min-height: 80px;
                         content-width: root.pane-w;
                         content-height: root.category == "Library" ? library.preferred-height
+                            : root.category == "Filmstrip" ? filmstrip.preferred-height
                             : root.category == "Editing" ? editing.preferred-height
                             : root.category == "Export" ? export.preferred-height
                             : root.category == "Models" ? models.preferred-height
@@ -990,53 +994,6 @@ export component SettingsSheet inherits Rectangle {
                                 }
                             }
                             Rule { }
-                            Heading { text: @tr("FILMSTRIP"); }
-                            VerticalLayout {
-                                padding-left: root.indent;
-                                spacing: root.row-gap;
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    // Settings: how the filmstrip lays out its photos
-                                    strip-layout-words := Text { accessible-role: none; text: @tr("Layout"); width: root.strip-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    strip-layout-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: strip-layout-words.text;
-                                        options: ["Even tiles", "Shaped tiles", "Fitted"];
-                                        // Settings: the filmstrip's three layouts
-                                        labels: [@tr("Even tiles"), @tr("Shaped tiles"), @tr("Fitted")];
-                                        tips: [@tr("Every photo in a tile of the same width"), @tr("Each photo in a tile as wide as it is"), @tr("Photos side by side at their own shape, with no names or rating controls")];
-                                        current: StripLook.fitted ? "Fitted" : StripLook.tiling == StripTiling.even ? "Even tiles" : "Shaped tiles";
-                                        picks: false;
-                                        selected(c) => {
-                                            StripLook.tiling = c == "Fitted" ? StripTiling.fitted : c == "Even tiles" ? StripTiling.even : StripTiling.shaped;
-                                            StripLook.chosen();
-                                        }
-                                    }
-                                }
-                                // The tiles' two lines: fitted photos have
-                                // neither, and the choices wait for tiles.
-                                strip-names-toggle := Toggle {
-                                    label: @tr("File names");
-                                    column: root.strip-label-w + Theme.space-2;
-                                    enabled: !StripLook.fitted;
-                                    checked <=> StripLook.names;
-                                    toggled => { StripLook.chosen(); }
-                                }
-                                strip-ratings-toggle := Toggle {
-                                    label: @tr("Ratings and flags");
-                                    column: root.strip-label-w + Theme.space-2;
-                                    enabled: !StripLook.fitted;
-                                    checked <=> StripLook.ratings;
-                                    toggled => { StripLook.chosen(); }
-                                }
-                                strip-marks-toggle := Toggle {
-                                    label: @tr("Status marks");
-                                    column: root.strip-label-w + Theme.space-2;
-                                    checked <=> StripLook.marks;
-                                    toggled => { StripLook.chosen(); }
-                                }
-                            }
-                            Rule { }
                             Heading { text: @tr("CULLING"); }
                             VerticalLayout {
                                 padding-left: root.indent;
@@ -1295,6 +1252,114 @@ export component SettingsSheet inherits Rectangle {
                                         }
                                         // Network folders: after the minutes field
                                         Text { text: @tr("minutes, 0 for never"); color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
+                                    }
+                                }
+                            }
+                        }
+                        filmstrip := VerticalLayout {
+                            visible: root.category == "Filmstrip";
+                            x: 0;
+                            y: 0;
+                            width: root.pane-w;
+                            height: self.preferred-height;
+                            padding: Theme.space-5;
+                            padding-right: Theme.space-5 + Theme.scrollbar-band;
+                            padding-bottom: Theme.space-2;
+                            spacing: root.section-gap;
+                            filmstrip-heading := Heading { text: @tr("LAYOUT"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    strip-layout-row := Segmented {
+                                        height: Theme.input-height;
+                                        // Settings: how the filmstrip lays out its photos
+                                        name: @tr("Layout");
+                                        options: ["Fixed tiles", "Flexible tiles", "Photos only"];
+                                        // Settings: the filmstrip's three layouts
+                                        labels: [@tr("Fixed tiles"), @tr("Flexible tiles"), @tr("Photos only")];
+                                        tips: [
+                                            @tr("Every photo in a tile of the same width"),
+                                            @tr("Each tile adapts to its photo's aspect ratio"),
+                                            @tr("Photos side by side at their own aspect ratio, with no text rows"),
+                                        ];
+                                        current: StripLook.fitted ? "Photos only" : StripLook.tiling == StripTiling.even ? "Fixed tiles" : "Flexible tiles";
+                                        picks: false;
+                                        selected(c) => {
+                                            StripLook.tiling = c == "Photos only" ? StripTiling.fitted : c == "Fixed tiles" ? StripTiling.even : StripTiling.shaped;
+                                            StripLook.chosen();
+                                        }
+                                    }
+                                    Text {
+                                        text: StripLook.fitted
+                                            ? @tr("Photos side by side at their own aspect ratio, with no text rows.")
+                                            : StripLook.tiling == StripTiling.even
+                                            ? @tr("Every photo in a tile of the same width.")
+                                            : @tr("Each tile adapts to its photo's aspect ratio.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    strip-dividers-toggle := Toggle {
+                                        label: @tr("Divider lines");
+                                        checked <=> StripLook.dividers;
+                                        toggled => { StripLook.chosen(); }
+                                    }
+                                    Text {
+                                        text: @tr("Draws a 1 px divider between adjacent thumbnails.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                            Rule { }
+                            Heading { text: @tr("THUMBNAILS"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                // The tiles' two lines: Photos only has
+                                // neither, and the choices wait for tiles.
+                                strip-names-toggle := Toggle {
+                                    label: @tr("File names");
+                                    column: root.strip-label-w + Theme.space-2;
+                                    enabled: !StripLook.fitted;
+                                    checked <=> StripLook.names;
+                                    toggled => { StripLook.chosen(); }
+                                }
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    strip-ratings-toggle := Toggle {
+                                        label: @tr("Ratings and flags");
+                                        column: root.strip-label-w + Theme.space-2;
+                                        enabled: !StripLook.fitted;
+                                        checked <=> StripLook.ratings;
+                                        toggled => { StripLook.chosen(); }
+                                    }
+                                    Text {
+                                        text: @tr("When off, ratings and flags appear as a badge on the photo.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    strip-marks-toggle := Toggle {
+                                        label: @tr("Photo badges");
+                                        column: root.strip-label-w + Theme.space-2;
+                                        checked <=> StripLook.marks;
+                                        toggled => { StripLook.chosen(); }
+                                    }
+                                    Text {
+                                        text: @tr("Icons for edits, crops, denoising, collections, and location.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
                                     }
                                 }
                             }

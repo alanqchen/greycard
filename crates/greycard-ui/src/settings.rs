@@ -428,9 +428,10 @@ pub(crate) struct Settings {
 
 /// The Settings sheet's categories, top to bottom, by the names the
 /// sheet shows.
-pub(crate) const CATEGORIES: [&str; 8] = [
+pub(crate) const CATEGORIES: [&str; 9] = [
     "Interface",
     "Library",
+    "Filmstrip",
     "Editing",
     "Export",
     "Models",
@@ -693,6 +694,7 @@ pub(crate) struct StripLook {
     pub(crate) names: bool,
     pub(crate) ratings: bool,
     pub(crate) marks: bool,
+    pub(crate) dividers: bool,
 }
 
 impl Default for StripLook {
@@ -702,6 +704,7 @@ impl Default for StripLook {
             names: true,
             ratings: true,
             marks: true,
+            dividers: true,
         }
     }
 }
@@ -747,6 +750,7 @@ where
         names: switch("names", default.names),
         ratings: switch("ratings", default.ratings),
         marks: switch("marks", default.marks),
+        dividers: switch("dividers", default.dividers),
     })
 }
 
@@ -1727,6 +1731,7 @@ mod tests {
                 names: false,
                 ratings: true,
                 marks: false,
+                dividers: false,
             },
             cull_move_on: true,
             meta_preset_onto: "active".into(),
@@ -2266,7 +2271,7 @@ mod tests {
         let again: Settings = serde_json::from_str(&serde_json::to_string(&read).unwrap()).unwrap();
         assert_eq!(again.strip_look, fitted);
         let read: Settings = serde_json::from_str(
-            r#"{"ui_scale": 150, "strip_look": {"layout": "wide", "names": false, "marks": 0}}"#,
+            r#"{"ui_scale": 150, "strip_look": {"layout": "wide", "names": false, "marks": 0, "dividers": false}}"#,
         )
         .unwrap();
         assert_eq!(read.ui_scale, 150);
@@ -2274,6 +2279,7 @@ mod tests {
             read.strip_look,
             StripLook {
                 names: false,
+                dividers: false,
                 ..StripLook::default()
             }
         );

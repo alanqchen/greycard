@@ -93,6 +93,8 @@ pub struct Look {
     pub names: bool,
     /// A tile's line below it: the stars, the flag, the stack.
     pub ratings: bool,
+    /// Whether the 1 px divider separates adjacent frames.
+    pub dividers: bool,
 }
 
 impl Default for Look {
@@ -110,7 +112,14 @@ impl Look {
             tiling,
             names: tiles && names,
             ratings: tiles && ratings,
+            dividers: true,
         }
+    }
+
+    /// This look with divider lines turned on or off.
+    pub const fn with_dividers(mut self, dividers: bool) -> Self {
+        self.dividers = dividers;
+        self
     }
 
     /// The strip as it starts: shaped tiles with both lines.
@@ -137,9 +146,9 @@ impl Look {
         if self.is_fitted() { 0.0 } else { PAD }
     }
 
-    /// The gap between two cells, the divider's.
+    /// The gap between two cells: the divider's width when shown, else 0.
     pub const fn gap(self) -> f32 {
-        DIVIDER
+        if self.dividers { DIVIDER } else { 0.0 }
     }
 
     /// The room round a picture for its ring: a fitted picture's ring
@@ -713,6 +722,18 @@ mod tests {
         assert_eq!(fitted.place(sel).unwrap().0 - to, 300.0);
         let back = held(&fitted, &tiles, to, view, sel);
         assert_eq!(back, scroll);
+    }
+
+    #[test]
+    fn turning_dividers_off_removes_the_gap_between_cells() {
+        for base in [TILES, SHAPED, FITTED] {
+            let flush = base.with_dividers(false);
+            assert_eq!(flush.gap(), 0.0);
+            let l = Layout::new(4, PHOTO, flush, |_| LANDSCAPE);
+            let (x0, w0) = l.place(0).unwrap();
+            let (x1, _) = l.place(1).unwrap();
+            assert_eq!(x1, x0 + w0);
+        }
     }
 
     #[test]

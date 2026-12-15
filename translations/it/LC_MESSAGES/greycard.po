@@ -2165,6 +2165,52 @@ msgstr "{}: {}..."
 msgid "All archives..."
 msgstr "Tutti gli archivi..."
 
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Fixed tiles"
+msgstr "Forme"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "File"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Photos only"
+msgstr "Titolo della foto"
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "nessun nome file"
+
+#. The filmstrip's menu: the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "Valutazione e ordinamento"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Photo badges"
+msgstr "Titolo della foto"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "Nascondi pellicola"
+
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -3920,63 +3966,6 @@ msgid "Last view"
 msgstr "Vista iniziale"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "FILMSTRIP"
-msgstr ""
-
-#. Settings: how the filmstrip lays out its photos
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Layout"
-msgstr ""
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Even tiles"
-msgstr "ora spostata"
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Fitted"
-msgstr "adattata"
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Shaped tiles"
-msgstr "Forme"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Each photo in a tile as wide as it is"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Every photo in a tile of the same width"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Photos side by side at their own shape, with no names or rating controls"
-msgstr ""
-
-#. The filmstrip's menu: the line over a tile's photo
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "File names"
-msgstr "nessun nome file"
-
-#. The filmstrip's menu: the line under a tile's photo
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Ratings and flags"
-msgstr "Valutazione e ordinamento"
-
-#. The filmstrip's menu: the badges on a photo's corner
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Status marks"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "CERNITA"
 
@@ -4141,6 +4130,51 @@ msgstr "Riscansiona ogni"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "minutes, 0 for never"
 msgstr "minuti, 0 per mai"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Draws a 1 px divider between adjacent thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "When off, ratings and flags appear as a badge on the photo."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
@@ -4513,11 +4547,6 @@ msgstr "Log"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Counts every key on your MapTiler account."
 msgstr ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "Nascondi pellicola"
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -12657,6 +12686,14 @@ msgstr "Verifica..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la pagina della release è aperta nel browser: {url}"
+
+#, fuzzy
+#~ msgid "Even tiles"
+#~ msgstr "ora spostata"
+
+#, fuzzy
+#~ msgid "Fitted"
+#~ msgstr "adattata"
 
 #, fuzzy
 #~ msgid "Tiles"

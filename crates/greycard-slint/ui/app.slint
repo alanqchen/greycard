@@ -4026,8 +4026,10 @@ export component App inherits Window {
             root.archive-rejects-asked(at);
         }
     }
-    function frame-menu-at(row: int, x: length, y: length) {
+    property <bool> frame-menu-from-strip: false;
+    function frame-menu-at(row: int, x: length, y: length, from-strip: bool) {
         if (root.sheet-open()) { return; }
+        root.frame-menu-from-strip = from-strip;
         root.frame-menu-asked(row);
         frame-menu.open(x, y);
     }
@@ -5633,7 +5635,7 @@ export component App inherits Window {
                     // halves being one size at one zoom and pan.
                     ctrl-click-menu: root.ctrl-click-menu;
                     menu-shown => { return root.menu-shown(); }
-                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y); }
+                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, false); }
                     middle(e, x, y) => { view.middle-event(e, x, y, false); }
                 }
             }
@@ -5790,7 +5792,7 @@ export component App inherits Window {
                     focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
                     plate-hidden: root.all-hidden();
                     ctrl-click-menu: root.ctrl-click-menu;
-                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y); }
+                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, false); }
                     menu-shown => { return root.menu-shown(); }
                 }
             }
@@ -7338,7 +7340,7 @@ export component App inherits Window {
                 if (phase >= 2) { root.frame-drag = false; }
                 root.frame-drag-told(phase);
             }
-            frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
+            frame-menu(r, x, y) => { root.frame-menu-at(r, x, y, true); }
             drag-count(r) => { return root.frame-drag-count(r); }
             frame-dropped-on-folder(src, dst) => { root.frame-dropped-on-folder(src, dst); }
             frame-dropped-on-root(src, p) => { root.frame-dropped-on-root(src, p); }
@@ -7366,6 +7368,8 @@ export component App inherits Window {
             bar-drag(a, b, c, d) => { return root.bar-drag(a, b, c, d); }
             bar-awake <=> root.strip-bar-awake;
             focus-keys => { keys.focus(); }
+            menu-done => { root.menu-done(); }
+            collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); }
         }
         }
         Rectangle { height: root.edge-b; }
@@ -7506,7 +7510,7 @@ export component App inherits Window {
         frame-middle-clicked(r) => {
             if (!root.sheet-open()) { root.frame-sync-asked(r); }
         }
-        frame-menu(r, x, y) => { root.frame-menu-at(r, x, y); }
+        frame-menu(r, x, y) => { root.frame-menu-at(r, x, y, false); }
         stack-clicked(r) => { root.stack-badge(r); }
         cell-meta(r, k, v) => { root.cell-meta(r, k, v); }
         picture-tip(r) => { return root.picture-tip(r); }
@@ -9090,6 +9094,9 @@ export component App inherits Window {
     frame-menu := FrameMenu {
         x: 0;
         y: 0;
+        from-strip: root.frame-menu-from-strip;
+        strip-look-changed => { StripLook.chosen(); root.menu-done(); }
+        collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); root.menu-done(); }
         count: root.menu-count;
         paste-from: root.clip-from;
         paste-count: root.menu-paste-count;

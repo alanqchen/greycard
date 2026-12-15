@@ -416,29 +416,34 @@ you can set several in a row.
 
 ### The filmstrip's layout
 
-**Right-click** the filmstrip's bar, anywhere but on its buttons, to
+**Right-click** the filmstrip's bar (anywhere but on its buttons),
+empty space in the strip, or a thumbnail (under **Filmstrip**) to
 choose how the filmstrip lays out its photos and what each one shows.
-[Settings](settings.md#filmstrip) has the same choices.
+[Settings › Filmstrip](settings.md#filmstrip) has the same choices.
 
-- **Shaped tiles**, the default, gives each photo a tile as wide as
-  it is, with the file's name above it and the stars and flag below.
-  A narrow photo's tile stays wide enough for its name and stars.
-- **Even tiles** puts every photo in a tile of the same width, so the
+- **Flexible tiles**, the default, gives each photo a tile that adapts
+  to its aspect ratio, with the file's name above it and the stars and
+  flag below. A narrow photo's tile stays wide enough for its name and
+  stars.
+- **Fixed tiles** puts every photo in a tile of the same width, so the
   row reads evenly. It shows a few photos fewer.
-- **Fitted** puts the photos side by side at their own shapes with a
-  hairline between them, and nothing above or below. It shows the
-  most photos in the least room.
+- **Photos only** puts the photos side by side at their own aspect
+  ratio with nothing above or below. It shows the most photos in the
+  least room.
 - **File names** and **Ratings and flags** hide or show a tile's two
   lines. Each one hidden makes the filmstrip shorter and the picture
-  above it taller. Under Fitted they are greyed out, and they come
+  above it taller. Under Photos only they are greyed out, and they come
   back as you left them when you choose tiles again.
-- **Status marks** hides or shows the small marks at a photo's top
-  right corner, in either layout.
+- **Photo badges** hides or shows the icons on a photo's top right
+  corner (edits, crops, denoising, collections, and location), in every
+  layout.
+- **Divider lines** toggles the 1 px divider between adjacent
+  thumbnails.
 
-With the ratings line hidden, or under Fitted, a photo's rating and
-flag show on its bottom left corner as a count and a star, **4★**, to
-read and not to click. Set them with the keys, the right-click menu or
-the middle of the filmstrip's bar. A stack's button moves to the
+With the ratings line hidden, or under Photos only, a photo's rating
+and flag show on its bottom left corner as a count and a star, **4★**,
+to read and not to click. Set them with the keys, the right-click menu
+or the middle of the filmstrip's bar. A stack's button moves to the
 photo's bottom right corner.
 
 ### The filmstrip's filter

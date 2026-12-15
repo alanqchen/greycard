@@ -60,7 +60,7 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 38] = [
+const LEAST: [(&str, [usize; 3]); 39] = [
     ("Cull", [71, 24, 6]),
     ("the Crop tab", [69, 1, 0]),
     ("the Develop tab", [89, 24, 6]),
@@ -92,6 +92,7 @@ const LEAST: [(&str, [usize; 3]); 38] = [
     ("the settings sheet, About", [94, 25, 6]),
     ("the settings sheet, Editing", [90, 26, 8]),
     ("the settings sheet, Export", [91, 24, 8]),
+    ("the settings sheet, Filmstrip", [91, 28, 7]),
     ("the settings sheet, Interface", [91, 28, 14]),
     ("the settings sheet, Keys", [138, 24, 6]),
     ("the settings sheet, Library", [90, 29, 12]),

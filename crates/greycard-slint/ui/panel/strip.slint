@@ -3,9 +3,10 @@
 // foot.
 
 import { Theme } from "../theme.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { StripPlace, Thumb, ThumbCell } from "../structs.slint";
 import { CellFit, CellFlag, CellStars, FrameDrag, KindPill, MarkFit, NameTip, ScrollBand, ThumbBadges, ThumbMarks, ThumbStack, ThumbTag } from "../controls.slint";
-import { StripLook } from "../stores/strip-look.slint";
+import { StripLook, StripTiling } from "../stores/strip-look.slint";
 
 export component Filmstrip inherits Rectangle {
     /// The name of the file under the pointer, for the strip's bar to
@@ -112,6 +113,8 @@ export component Filmstrip inherits Rectangle {
     callback strip-renew();
     callback strip-report();
     callback focus-keys();
+    callback menu-done();
+    callback collapse-strip();
     /// The scroll bar's thumb, asked of the grid's arithmetic along
     /// the strip's width, and whether it is awake after a scroll.
     pure callback bar-length(length, length) -> length;
@@ -140,6 +143,13 @@ export component Filmstrip inherits Rectangle {
     // reject. Dragging is the Flickable's own, and it
     // cancels the thumbnail's click once it takes over.
     TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down
+                && (e.button == PointerEventButton.right
+                    || (root.ctrl-click-menu && e.button == PointerEventButton.left && e.modifiers.meta))) {
+                strip-look-menu.open(self.mouse-x, self.mouse-y);
+            }
+        }
         scroll-event(e) => {
             // Only the vertical wheel: one with a sideways
             // component is the Flickable's, which has the
@@ -147,6 +157,58 @@ export component Filmstrip inherits Rectangle {
             if (e.delta-y == 0px) { return reject; }
             root.strip-scroll(e.delta-y);
             return accept;
+        }
+        strip-look-menu := PopMenu {
+            PopItem {
+                text: @tr("Fixed tiles");
+                checkable: true;
+                checked: StripLook.tiling == StripTiling.even;
+                activated => { StripLook.tiling = StripTiling.even; StripLook.chosen(); root.menu-done(); }
+            }
+            PopItem {
+                text: @tr("Flexible tiles");
+                checkable: true;
+                checked: StripLook.tiling == StripTiling.shaped;
+                activated => { StripLook.tiling = StripTiling.shaped; StripLook.chosen(); root.menu-done(); }
+            }
+            PopItem {
+                text: @tr("Photos only");
+                checkable: true;
+                checked: StripLook.fitted;
+                activated => { StripLook.tiling = StripTiling.fitted; StripLook.chosen(); root.menu-done(); }
+            }
+            PopLine { }
+            PopItem {
+                text: @tr("File names");
+                checkable: true;
+                enabled: !StripLook.fitted;
+                checked: StripLook.names;
+                activated => { StripLook.names = !StripLook.names; StripLook.chosen(); root.menu-done(); }
+            }
+            PopItem {
+                text: @tr("Ratings and flags");
+                checkable: true;
+                enabled: !StripLook.fitted;
+                checked: StripLook.ratings;
+                activated => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); root.menu-done(); }
+            }
+            PopItem {
+                text: @tr("Photo badges");
+                checkable: true;
+                checked: StripLook.marks;
+                activated => { StripLook.marks = !StripLook.marks; StripLook.chosen(); root.menu-done(); }
+            }
+            PopItem {
+                text: @tr("Divider lines");
+                checkable: true;
+                checked: StripLook.dividers;
+                activated => { StripLook.dividers = !StripLook.dividers; StripLook.chosen(); root.menu-done(); }
+            }
+            PopLine { }
+            PopItem {
+                text: @tr("Hide filmstrip");
+                activated => { root.collapse-strip(); }
+            }
         }
         strip := Flickable {
             content-width: max(self.width, root.strip-length(root.shape));
@@ -185,7 +247,7 @@ export component Filmstrip inherits Rectangle {
                 visible: c.thumb.stack > 1 && c.thumb.stack-open;
                 x: self.p.x;
                 y: self.line ? root.strip-pad - 3px : root.strip-pad - self.reach;
-                width: self.p.width + (self.last ? 0px : StripLook.divider);
+                width: self.p.width + (self.last ? 0px : StripLook.gap);
                 height: self.line ? 2px : root.cell-h + 2 * self.reach;
                 background: self.line ? Theme.text-muted : Theme.border;
                 border-top-left-radius: self.first ? self.round : 0;
@@ -259,9 +321,9 @@ export component Filmstrip inherits Rectangle {
                     accessible-role: none;
                 }
                 // The divider before the next tile, a line down the gap.
-                if !StripLook.fitted && i < root.thumbs.length - 1: Rectangle {
+                if StripLook.dividers && !StripLook.fitted && i < root.thumbs.length - 1: Rectangle {
                     x: parent.width;
-                    width: StripLook.divider;
+                    width: StripLook.gap;
                     height: parent.height;
                     background: Theme.border;
                 }
@@ -671,7 +733,7 @@ export component Filmstrip inherits Rectangle {
                     width: photo-w;
                     height: photo-h;
                     over-stack := ThumbStack {
-                        glyph: 8.5px;
+                        glyph: min(MarkFit.glyph(photo-h), 12px);
                         x: parent.width - self.width - 2px;
                         y: parent.height - self.height - 2px;
                         count: t.stack;
@@ -691,7 +753,7 @@ export component Filmstrip inherits Rectangle {
                         flag: t.flag;
                         stars: root.meta-stars;
                         counted: true;
-                        glyph: 8.5px;
+                        glyph: min(MarkFit.glyph(photo-h), 12px);
                     }
                 }
             }

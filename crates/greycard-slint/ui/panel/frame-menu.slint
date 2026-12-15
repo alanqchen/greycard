@@ -1,5 +1,6 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { CollectionChoice, CollectionHeld } from "../structs.slint";
+import { StripLook, StripTiling } from "../stores/strip-look.slint";
 import { MenuFit } from "../theme.slint";
 
 // The frame menu: what a right-click over a frame in the strip, the
@@ -173,6 +174,11 @@ export component FrameMenu inherits Rectangle {
     callback merge-pano();
     /// Merge to Focus stack, the same.
     callback merge-focus();
+    /// Whether the menu was opened over a filmstrip thumbnail, so it
+    /// also offers the Filmstrip appearance submenu.
+    in property <bool> from-strip;
+    callback strip-look-changed();
+    callback collapse-strip();
     /// Delete...: the delete sheet over the selection, as the Delete
     /// key opens it. Not in the export queue's view, where the key
     /// takes frames out of the queue, which Remove from queue... is.
@@ -473,6 +479,60 @@ export component FrameMenu inherits Rectangle {
             if root.archive-cut: PopItem {
                 text: @tr("All archives...");
                 activated => { root.archive-all(); }
+            }
+        }
+        if root.from-strip: PopLine { }
+        if root.from-strip: PopSub {
+            text: @tr("Filmstrip");
+            PopItem {
+                text: @tr("Fixed tiles");
+                checkable: true;
+                checked: StripLook.tiling == StripTiling.even;
+                activated => { StripLook.tiling = StripTiling.even; root.strip-look-changed(); }
+            }
+            PopItem {
+                text: @tr("Flexible tiles");
+                checkable: true;
+                checked: StripLook.tiling == StripTiling.shaped;
+                activated => { StripLook.tiling = StripTiling.shaped; root.strip-look-changed(); }
+            }
+            PopItem {
+                text: @tr("Photos only");
+                checkable: true;
+                checked: StripLook.fitted;
+                activated => { StripLook.tiling = StripTiling.fitted; root.strip-look-changed(); }
+            }
+            PopLine { }
+            PopItem {
+                text: @tr("File names");
+                checkable: true;
+                enabled: !StripLook.fitted;
+                checked: StripLook.names;
+                activated => { StripLook.names = !StripLook.names; root.strip-look-changed(); }
+            }
+            PopItem {
+                text: @tr("Ratings and flags");
+                checkable: true;
+                enabled: !StripLook.fitted;
+                checked: StripLook.ratings;
+                activated => { StripLook.ratings = !StripLook.ratings; root.strip-look-changed(); }
+            }
+            PopItem {
+                text: @tr("Photo badges");
+                checkable: true;
+                checked: StripLook.marks;
+                activated => { StripLook.marks = !StripLook.marks; root.strip-look-changed(); }
+            }
+            PopItem {
+                text: @tr("Divider lines");
+                checkable: true;
+                checked: StripLook.dividers;
+                activated => { StripLook.dividers = !StripLook.dividers; root.strip-look-changed(); }
+            }
+            PopLine { }
+            PopItem {
+                text: @tr("Hide filmstrip");
+                activated => { root.collapse-strip(); }
             }
         }
         // Last, after a separator, as a destructive entry goes.

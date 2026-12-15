@@ -64,21 +64,21 @@ export component StripBar inherits Rectangle {
         look-menu := PopMenu {
             look-even := PopItem {
                 // The filmstrip's menu: every photo in a tile of one width
-                text: @tr("Even tiles");
+                text: @tr("Fixed tiles");
                 checkable: true;
                 checked: StripLook.tiling == StripTiling.even;
                 activated => { root.look-tiling(StripTiling.even); }
             }
             look-shaped := PopItem {
                 // The filmstrip's menu: each photo in a tile as wide as it is
-                text: @tr("Shaped tiles");
+                text: @tr("Flexible tiles");
                 checkable: true;
                 checked: StripLook.tiling == StripTiling.shaped;
                 activated => { root.look-tiling(StripTiling.shaped); }
             }
             look-fitted := PopItem {
                 // The filmstrip's menu: photos side by side at their own shape
-                text: @tr("Fitted");
+                text: @tr("Photos only");
                 checkable: true;
                 checked: StripLook.fitted;
                 activated => { root.look-tiling(StripTiling.fitted); }
@@ -102,10 +102,17 @@ export component StripBar inherits Rectangle {
             }
             look-marks := PopItem {
                 // The filmstrip's menu: the badges on a photo's corner
-                text: @tr("Status marks");
+                text: @tr("Photo badges");
                 checkable: true;
                 checked: StripLook.marks;
                 activated => { StripLook.marks = !StripLook.marks; root.look-chosen(); }
+            }
+            look-dividers := PopItem {
+                // The filmstrip's menu: the 1 px divider line between thumbnails
+                text: @tr("Divider lines");
+                checkable: true;
+                checked: StripLook.dividers;
+                activated => { StripLook.dividers = !StripLook.dividers; root.look-chosen(); }
             }
             PopLine { }
             PopItem {

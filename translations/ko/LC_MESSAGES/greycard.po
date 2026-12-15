@@ -2145,6 +2145,52 @@ msgstr "{0}: {1}..."
 msgid "All archives..."
 msgstr "모든 아카이브..."
 
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Fixed tiles"
+msgstr "모양"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "파일"
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Photos only"
+msgstr "사진 제목"
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "파일 이름 없음"
+
+#. The filmstrip's menu: the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "등급 및 정리"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Photo badges"
+msgstr "사진 제목"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "필름 스트립 숨기기"
+
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
 msgid "Folder {}"
@@ -3884,63 +3930,6 @@ msgid "Last view"
 msgstr "시작 보기"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "FILMSTRIP"
-msgstr ""
-
-#. Settings: how the filmstrip lays out its photos
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Layout"
-msgstr ""
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Even tiles"
-msgstr "시간 이동"
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Fitted"
-msgstr "맞춤"
-
-#. Settings: the filmstrip's three layouts
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Shaped tiles"
-msgstr "모양"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Each photo in a tile as wide as it is"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Every photo in a tile of the same width"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid ""
-"Photos side by side at their own shape, with no names or rating controls"
-msgstr ""
-
-#. The filmstrip's menu: the line over a tile's photo
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "File names"
-msgstr "파일 이름 없음"
-
-#. The filmstrip's menu: the line under a tile's photo
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Ratings and flags"
-msgstr "등급 및 정리"
-
-#. The filmstrip's menu: the badges on a photo's corner
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Status marks"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "선별"
 
@@ -4104,6 +4093,51 @@ msgstr "다시 검색 간격"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "minutes, 0 for never"
 msgstr "분, 0이면 안 함"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Draws a 1 px divider between adjacent thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "When off, ratings and flags appear as a badge on the photo."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
@@ -4476,11 +4510,6 @@ msgstr "로그"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Counts every key on your MapTiler account."
 msgstr ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "필름 스트립 숨기기"
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -12272,6 +12301,14 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Even tiles"
+#~ msgstr "시간 이동"
+
+#, fuzzy
+#~ msgid "Fitted"
+#~ msgstr "맞춤"
 
 #, fuzzy
 #~ msgid "Tiles"
