@@ -7,9 +7,11 @@
 //! zoom's new tiles) never holds up the window. The window's calls here
 //! are asks sent to that thread, which takes in every ask waiting
 //! before it draws: a run of scroll notches made during one slow frame
-//! is one zoom on the next. It draws into a ring of [`RING`] textures
-//! made here on the window's device and lent it, so a frame never
-//! leaves the GPU, and wakes the window when one is finished.
+//! is one zoom on the next. It draws a frame only once the window has
+//! taken the last, so it draws no faster than the window shows. It
+//! draws into a ring of [`RING`] textures made here on the window's
+//! device and lent it, so a frame never leaves the GPU, and wakes the
+//! window when one is finished.
 //!
 //! The window takes the newest finished frame in [`MapView::pump`] and
 //! keeps showing its texture until the next one comes, so the frame
@@ -239,14 +241,17 @@ impl MapView {
     /// The newest frame the map's thread finished, to show in place of
     /// the last (`None` where none has since), and its news told.
     pub fn pump(&mut self) -> Option<wgpu::Texture> {
-        let (ready, news, wanted) = {
+        let (taken, ready, news, wanted) = {
             let mut out = locked(&self.out);
             out.woken = false;
-            let ready = out.ready.take().filter(|r| r.ring == self.ring);
+            let taken = out.ready.take();
+            let taken_any = taken.is_some();
+            let ready = taken.filter(|r| r.ring == self.ring);
             if let Some(r) = &ready {
                 out.shown = Some(r.id);
             }
             (
+                taken_any,
                 ready,
                 std::mem::take(&mut out.news),
                 std::mem::take(&mut out.wanted),
@@ -259,6 +264,11 @@ impl MapView {
             for news in news {
                 on(news);
             }
+        }
+        // The map's thread waits for a frame to be taken before it draws
+        // the next: told it was, it draws what changed meanwhile.
+        if taken {
+            let _ = self.asks.send(Ask::Wake);
         }
         let ready = ready?;
         look(&mut self.mirror, ready.center, ready.zoom);
@@ -648,6 +658,14 @@ impl Drawer {
     /// A frame drawn if the map changed, the newest finished left for the
     /// window, and when to draw again while the map moves on its own.
     fn draw(&mut self) -> Option<Instant> {
+        // No frame drawn while the last waits for the window: one the
+        // window would never show costs the GPU, which the window shares,
+        // as much as one it does. The window's pump wakes this thread as
+        // it takes the frame, and the asks taken in meanwhile are drawn
+        // as one.
+        if locked(&self.out).ready.is_some() {
+            return None;
+        }
         self.tidy();
         let start = Instant::now();
         let result = match self.map.render(DemandMode::IfChanged) {

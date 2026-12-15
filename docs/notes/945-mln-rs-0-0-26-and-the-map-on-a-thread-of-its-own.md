@@ -35,7 +35,12 @@ window's calls on `MapView` are asks sent to that thread: a camera
 move, the pins, a pin's picture, a new ring at a new size. Each round
 the thread takes in every ask waiting, then draws a frame if the map
 changed, so the scroll notches made during one slow frame are one zoom
-on the next frame, not a frame each. The map's workers wake the thread
+on the next frame, not a frame each. It draws a frame only once the
+window has taken the last one. Drawing on every ask, it drew about 290
+frames a second while panning on ACH-FN, against the window's 110 or
+so: frames nobody saw, which cost the GPU the window shares as much
+as the ones shown, and over New York's 3D buildings the window fell to
+about 60 frames a second with it. The map's workers wake the thread
 when they finish something. While the map moves on its own (a glide,
 a fade, labels waiting to be placed) the thread draws again when the
 map says it is due. A finished frame is left for the window, which is
