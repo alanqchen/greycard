@@ -1701,33 +1701,3 @@ fn a_step_beside_a_kept_frame_goes_past_it() {
     assert_eq!(nearest_beside(&shown, 8, 8), Some(2), "else before");
     assert_eq!(nearest_beside(&[8], 8, 8), None);
 }
-
-/// Compare on Developed's tile of a frame never edited is its default
-/// edit developed, not the camera's JPEG. The same want with the
-/// camera's alone, or of a frame read ahead, is the camera's.
-#[test]
-fn a_developed_compare_tile_of_a_frame_never_edited_is_developed() {
-    let dir = greycard_engine::testing::scratch_dir("cull-compare-developed");
-    let raw = dir.join("A.dng");
-    greycard_engine::testing::linear_dng(&raw, 96, 64, "Greycard", "Test Body");
-    let jpeg = dir.join("A.JPG");
-    image::RgbImage::from_pixel(60, 40, image::Rgb([200, 120, 40]))
-        .save(&jpeg)
-        .unwrap();
-    let shown = |want: Want| {
-        let got = std::cell::RefCell::new(Vec::new());
-        fetch(&want, None, &|l| got.borrow_mut().push(l));
-        match &got.into_inner()[..] {
-            [Loaded::Ok { preview, .. }] => preview.edited,
-            _ => panic!("no picture"),
-        }
-    };
-    let want = || Want::for_loupe(0, raw.clone(), 1000).with_picture(Some(jpeg.clone()));
-    assert!(shown(want().make_edit(true)), "the default edit's");
-    assert!(!shown(want()), "read ahead: the camera's");
-    assert!(
-        !shown(want().make_edit(true).camera_only(true)),
-        "on the camera's JPEG"
-    );
-    greycard_render::testing::remove_dir_retry(&dir);
-}

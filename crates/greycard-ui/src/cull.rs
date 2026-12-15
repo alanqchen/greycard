@@ -129,9 +129,6 @@ pub struct Preview {
     /// never taken for the JPEG's every pixel, so 1:1 still opens the
     /// camera's full JPEG for focus.
     pub edited: bool,
-    /// `reduced::picture_of` was already attempted for this preview and
-    /// fell back to the camera's JPEG, so it is not retried every refresh.
-    pub edit_tried: bool,
     /// Decoded from the camera's JPEG beside the raw rather than the
     /// preview inside it: the camera's finished picture, full size.
     pub companion: bool,
@@ -163,7 +160,6 @@ impl Preview {
             full,
             local: false,
             edited: false,
-            edit_tried: false,
             companion: false,
             camera_only: false,
             developed: false,
@@ -566,11 +562,6 @@ pub struct Want {
     /// wait at the gate on the buffers a file's length
     /// ([`Want::on_screen`]). The loupe's farther reads ahead are not.
     pub shown: bool,
-    /// A tile of Compare on Developed: with no picture of the frame's
-    /// edit kept, one is developed here from its sidecar, the default
-    /// edit for a frame never edited, and the camera's stands in only
-    /// when that fails (`reduced::picture_of`).
-    pub make_edit: bool,
 }
 
 impl Want {
@@ -589,7 +580,6 @@ impl Want {
             develop: false,
             whole: false,
             shown: false,
-            make_edit: false,
         }
     }
 
@@ -608,12 +598,6 @@ impl Want {
     /// ([`Want::whole`]).
     pub fn whole(self, whole: bool) -> Self {
         Self { whole, ..self }
-    }
-
-    /// The same want, its edit's picture developed here when none is
-    /// kept, when `make_edit` ([`Want::make_edit`]).
-    pub fn make_edit(self, make_edit: bool) -> Self {
-        Self { make_edit, ..self }
     }
 
     /// The same want, of a frame on screen now when `shown`.
@@ -675,7 +659,6 @@ impl Want {
             && self.picture == other.picture
             && self.develop == other.develop
             && self.whole == other.whole
-            && self.make_edit == other.make_edit
     }
 
     /// Whether a thread on `in_flight` will deliver what this want
@@ -1093,23 +1076,6 @@ pub fn fetch(
         });
         return;
     }
-    if want.size > 0 && want.make_edit && !want.camera {
-        match greycard_engine::reduced::picture_of(&want.path, want.version.as_deref()) {
-            Ok(made) => {
-                deliver(Loaded::Ok {
-                    file: want.file,
-                    frame: want.frame(),
-                    size: want.size,
-                    preview: Arc::new(Preview::edited(made.big)),
-                });
-                return;
-            }
-            Err(why) => tracing::info!(
-                "compare {}: its edit's picture not made ({why}), falling back to camera JPEG",
-                want.frame().said()
-            ),
-        }
-    }
     let fallback = if want.develop {
         Fallback::Develop(previews)
     } else {
@@ -1123,7 +1089,6 @@ pub fn fetch(
         Ok(((mut preview, picture, orientation), companion)) => {
             preview.companion = companion;
             preview.camera_only = want.camera;
-            preview.edit_tried = want.make_edit && !want.camera;
             deliver(Loaded::Ok {
                 file: want.file,
                 frame: want.frame(),

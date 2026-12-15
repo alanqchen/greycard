@@ -124,6 +124,9 @@ pub(crate) struct Cull {
     /// held, by cell: each one's zoom and its center as a fraction of
     /// its frame. The others follow the open one.
     pub(crate) held_views: HashMap<usize, (f32, (f32, f32))>,
+    /// Compare on Developed's tiles as last told to the worker
+    /// (`ask_tile_edits`).
+    pub(crate) edit_tiles: Vec<usize>,
     /// The open frame's view at the last draw, its center as a fraction
     /// of its frame: what a move since is measured from.
     pub(crate) drawn_view: Option<(usize, f32, (f32, f32))>,
@@ -318,6 +321,7 @@ impl Cull {
             pin_anchor: 0,
             others: Vec::new(),
             held_views: HashMap::new(),
+            edit_tiles: Vec::new(),
             drawn_view: None,
         }
     }
@@ -431,7 +435,12 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
     // finds it no longer the pick.
     crate::rows::pick_over(st, app);
     st.culling.prefetch.want(Vec::new());
-    crate::panel::browser::previews_ahead(st, worker);
+    // Compare on Developed's tiles are near no longer.
+    if cull.edit_tiles.is_empty() {
+        crate::panel::browser::previews_ahead(st, worker);
+    } else {
+        crate::panel::browser::send_near(st, worker);
+    }
     app.set_culling(false);
     app.set_compare_developed(false);
     app.set_panel_tab(cull.tab_kept.clone());
@@ -1182,9 +1191,6 @@ pub(crate) fn cull_refresh(st: &mut State) {
         .and_then(|p| cull::row_of_shown(&st.views.shown, p.beside))
         .unwrap_or(row);
     let rows = cull.rows(&st.views.shown);
-    // Compare's tiles on Developed are developed when no picture of
-    // their edit is kept. The frames read ahead are not.
-    let tiles: Vec<usize> = rows.iter().map(|&r| st.views.shown[r]).collect();
     let whole = cull.whole(c, &st.views.shown);
     let mut order: Vec<usize> = rows.clone();
     for r in cull::order(row, count, cull.reach, cull.forward) {
@@ -1281,10 +1287,10 @@ pub(crate) fn cull_refresh(st: &mut State) {
     // already failed them.
     for &f in &frames {
         let camera = !cull.shows_edit(f);
-        let make_edit = cull.edits && cull.compare > 1 && tiles.contains(&f);
-        let had = cull.cache.get(f).is_some_and(|p| {
-            !p.local && p.fits(camera) && (!make_edit || p.edited || p.edit_tried)
-        });
+        let had = cull
+            .cache
+            .get(f)
+            .is_some_and(|p| !p.local && p.fits(camera));
         if had || !cull.wants_file(f) || !plan(f).file {
             continue;
         }
@@ -1293,7 +1299,6 @@ pub(crate) fn cull_refresh(st: &mut State) {
                 .of_version(version_of(f))
                 .with_picture(picture_of(f))
                 .camera_only(camera)
-                .make_edit(make_edit)
                 .shown(whole.contains(&f) || next.contains(&f)),
         );
     }
@@ -1306,6 +1311,51 @@ pub(crate) fn cull_refresh(st: &mut State) {
         .map(|w| w.file)
         .collect();
     st.culling.prefetch.want(wants);
+    ask_tile_edits(st);
+}
+
+/// The tiles of Compare on Developed, by cell: the frames whose edit's
+/// pictures the reducer makes wherever they stand in the list
+/// (`browser::near_cells`). None elsewhere.
+pub(crate) fn developed_tiles(st: &State) -> Vec<usize> {
+    match st.culling.cull.as_ref() {
+        Some(cull) if cull.edits && cull.compare > 1 => cull
+            .rows(&st.views.shown)
+            .iter()
+            .map(|&r| st.views.shown[r])
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Compare on Developed's tiles changed: the worker told they are near,
+/// and each new one's picture asked for again, so the thumbnail pool's
+/// reduced develop makes the pictures of an edit not kept, as it does
+/// for the grid's, with its memory, its hold, its network roots, and
+/// the fills kept. A tile shows the camera's JPEG meanwhile, and the
+/// edit's when it is kept (`edited::kept`); a frame never edited keeps
+/// the camera's, as its thumbnail does.
+fn ask_tile_edits(st: &mut State) {
+    let tiles = developed_tiles(st);
+    let Some(cull) = st.culling.cull.as_mut() else {
+        return;
+    };
+    if cull.edit_tiles == tiles {
+        return;
+    }
+    let new: Vec<usize> = tiles
+        .iter()
+        .copied()
+        .filter(|t| !cull.edit_tiles.contains(t))
+        .collect();
+    cull.edit_tiles = tiles;
+    let Some(worker) = crate::WORKER.with(|w| w.borrow().clone()) else {
+        return;
+    };
+    crate::panel::browser::send_near(st, &worker);
+    for c in new {
+        crate::rows::ask_shown(st, &worker, c);
+    }
 }
 
 /// The camera's JPEG beside the raw at `path`, which the loupe and the

@@ -1069,14 +1069,17 @@ fn a_raw_with_a_companion_is_culled_on_the_jpeg_beside_it() {
     assert_eq!(full.picture.as_ref(), Some(&jpeg));
 }
 
-/// Compare on Developed asks for its tiles' edits to be developed where
-/// none is kept, and for nothing read ahead. On the camera's JPEG, it
-/// asks for none.
+/// Compare on Developed leaves its tiles' edits to the reducer: each
+/// tile is near for the thumbnail pool however far it stands from the
+/// rows on screen, its file is asked for the edit's picture or the
+/// camera's in its place, and nothing is developed on the loupe's own
+/// threads. On the camera's JPEG no tile is near.
 #[test]
-fn compare_on_developed_develops_its_tiles_alone() {
+fn compare_on_developed_leaves_its_tiles_to_the_reducer() {
     let app = window(6);
     let (state, _worker) = state_for(&app, folder(6));
     let mut st = state.borrow_mut();
+    st.views.near_rows = Some((5, 5));
     st.current = Some(1);
     st.culling.show_developed = true;
     enter_cull(&mut st, &app, 2);
@@ -1088,57 +1091,30 @@ fn compare_on_developed_develops_its_tiles_alone() {
             .collect()
     };
     assert_eq!(tiles.len(), 2);
-    let made = |st: &State| -> Vec<usize> {
-        let mut made: Vec<usize> = st
-            .culling
-            .prefetch
-            .asked()
-            .iter()
-            .filter(|w| w.make_edit)
-            .map(|w| w.file)
-            .collect();
-        made.sort();
-        made
-    };
-    let mut want = tiles.clone();
-    want.sort();
-    assert_eq!(made(&st), want);
-    // A read-ahead frame cached as a camera JPEG is still asked to
-    // develop once it enters the Compare tiles, and a failed develop
-    // (edit_tried) is not retried.
-    let ahead = 3;
-    assert!(!tiles.contains(&ahead));
-    let preview = Arc::new(cull::Preview::new(
-        16,
-        12,
-        vec![0; 16 * 12 * 4],
-        (16, 12),
-        false,
-    ));
-    st.culling
-        .cull
-        .as_mut()
-        .unwrap()
-        .cache
-        .insert(ahead, preview);
-    cull_select(&mut st, &app, ahead);
-    assert!(
-        made(&st).contains(&ahead),
-        "stepping onto a read-ahead camera JPEG asks to develop it"
-    );
-    let tried = Arc::new(cull::Preview {
-        edit_tried: true,
-        ..cull::Preview::new(16, 12, vec![0; 16 * 12 * 4], (16, 12), false)
-    });
-    st.culling.cull.as_mut().unwrap().cache.insert(ahead, tried);
-    cull_refresh(&mut st);
-    assert!(
-        !made(&st).contains(&ahead),
-        "a tile whose develop already fell back is not retried"
-    );
+    assert_eq!(developed_tiles(&st), tiles);
+    assert_eq!(st.culling.cull.as_ref().unwrap().edit_tiles, tiles);
+    let near = crate::panel::browser::near_cells(&st).expect("rows on screen");
+    assert!(tiles.iter().all(|t| near.contains(t)), "{near:?}");
+    let far = (0..4)
+        .find(|c| !tiles.contains(c))
+        .expect("a frame far off");
+    assert!(!near.contains(&far), "{near:?}");
+    let asked = st.culling.prefetch.asked();
+    for t in &tiles {
+        assert!(
+            asked.iter().any(|w| w.file == *t && !w.camera),
+            "{t}: {asked:?}"
+        );
+    }
     st.culling.show_developed = false;
     cull_refresh(&mut st);
-    assert!(made(&st).is_empty(), "on the camera's JPEG");
+    assert!(developed_tiles(&st).is_empty());
+    assert!(st.culling.cull.as_ref().unwrap().edit_tiles.is_empty());
+    let near = crate::panel::browser::near_cells(&st).unwrap();
+    assert!(
+        tiles.iter().all(|t| *t >= 4 || !near.contains(t)),
+        "{near:?}"
+    );
 }
 
 /// The loupe's want of the frame on screen is marked so, and so never

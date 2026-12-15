@@ -1968,13 +1968,15 @@ pub(super) fn seed_near(st: &State, worker: &Worker, row: Option<usize>) -> Opti
 
 /// The cells of the rows near those last on screen
 /// ([`crate::thumbpool::near_rows`]), as the list stands now: by row,
-/// so a filter's hidden cells between two rows are never near. None
-/// before any rows were on screen.
+/// so a filter's hidden cells between two rows are never near. Compare
+/// on Developed's tiles are near wherever they stand, a pinned frame
+/// far off among them. None before any rows were on screen.
 pub(crate) fn near_cells(st: &State) -> Option<std::collections::HashSet<usize>> {
     let (first, last) = st.views.near_rows?;
     Some(
         crate::thumbpool::near_rows(first, last, st.views.shown.len())
             .map(|row| st.views.shown[row])
+            .chain(crate::panel::cull::developed_tiles(st))
             .collect(),
     )
 }
