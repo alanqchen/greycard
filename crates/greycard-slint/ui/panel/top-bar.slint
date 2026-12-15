@@ -248,22 +248,6 @@ export component TopBar inherits Rectangle {
             lit: jobs-list.is-open;
             clicked => { jobs-list.show(); }
         }
-        // Export: its menu under the bar (§948). No key on its card:
-        // Ctrl+Shift+E opens the dialog, not this menu.
-        export-button := StripIcon {
-            y: (parent.height - self.height) / 2;
-            entry: {
-                id: "export",
-                name: @tr("Export"),
-                key: "",
-                icon: @image-url("../icons/share.svg"),
-            };
-            spoken: root.export-title;
-            card-below: true;
-            enabled: root.export-enabled;
-            lit: export-menu.shown;
-            chosen => { root.export-show(); }
-        }
         // The export queue, a click opening the Export module (§932).
         Rectangle {
             y: (parent.height - self.height) / 2;
@@ -289,7 +273,23 @@ export component TopBar inherits Rectangle {
                 text: root.queue-sets;
             }
         }
-        // The queue apart from the update and help.
+        // Export: its menu under the bar (§948). No key on its card:
+        // Ctrl+Shift+E opens the dialog, not this menu.
+        export-button := StripIcon {
+            y: (parent.height - self.height) / 2;
+            entry: {
+                id: "export",
+                name: @tr("Export"),
+                key: "",
+                icon: @image-url("../icons/share.svg"),
+            };
+            spoken: root.export-title;
+            card-below: true;
+            enabled: root.export-enabled;
+            lit: export-menu.shown;
+            chosen => { root.export-show(); }
+        }
+        // Export apart from the update and help.
         Rectangle {
             width: Theme.space-2 * 2 + 1px;
             Rectangle {
@@ -544,7 +544,7 @@ export component TopBar inherits Rectangle {
             detail: root.export-last-detail;
             place: root.export-last-place;
             hint: root.export-last-key;
-            icon: @image-url("../icons/rotate-ccw.svg");
+            icon: @image-url("../icons/rotate-cw-clock.svg");
             icon-size: 16px;
             activated => { root.export-picked("last", false); }
         }

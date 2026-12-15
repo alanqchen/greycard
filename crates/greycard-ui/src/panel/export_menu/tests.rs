@@ -178,7 +178,7 @@ fn set_over(app: &App, state: &Rc<Shared>) {
     slint::platform::update_timers_and_animations();
 }
 
-/// The button sits left of the export queue's, says Export with no
+/// The button sits right of the export queue's, says Export with no
 /// key, and is dimmed exactly when Ctrl+Shift+E would open nothing:
 /// nothing selected, the dialog open, a develop running, an export or
 /// a queue's run under way. Culling does not dim it. Dimmed, a click
@@ -190,7 +190,10 @@ fn the_button_is_dimmed_when_no_export_can_start() {
     settle(&app);
     let (at, size) = crate::testing::by_id(&app, "TopBar::export-button");
     let (queue, queue_size) = crate::testing::by_id(&app, "TopBar::queue-button");
-    assert!(at.x + size.width <= queue.x, "left of the export queue");
+    assert!(
+        queue.x + queue_size.width <= at.x,
+        "right of the export queue"
+    );
     assert_eq!(size, queue_size, "a strip's icon");
     assert_eq!(crate::testing::words_of(&button(&app)), text("Export"));
     assert_eq!(
