@@ -172,7 +172,7 @@ export component Filmstrip inherits Rectangle {
                 activated => { StripLook.tiling = StripTiling.shaped; StripLook.chosen(); root.menu-done(); }
             }
             PopItem {
-                text: @tr("Photos only");
+                text: @tr("Edge-to-edge");
                 checkable: true;
                 checked: StripLook.fitted;
                 activated => { StripLook.tiling = StripTiling.fitted; StripLook.chosen(); root.menu-done(); }
@@ -182,14 +182,14 @@ export component Filmstrip inherits Rectangle {
                 text: @tr("File names");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.names;
+                checked: StripLook.names-on;
                 activated => { StripLook.names = !StripLook.names; StripLook.chosen(); root.menu-done(); }
             }
             PopItem {
                 text: @tr("Ratings and flags");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.ratings;
+                checked: StripLook.ratings-on;
                 activated => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); root.menu-done(); }
             }
             PopItem {
@@ -233,27 +233,24 @@ export component Filmstrip inherits Rectangle {
             // divider before the next.
             // An open stack's band, as the grid draws one: a ground
             // under each member's tile and across the dividers inside
-            // the run so it reads as one, its ends rounded. Fitted
-            // cells have no ground to show one on, so the run wears a
-            // line over it. Under the cells, a walk of its own.
+            // the run so it reads as one, its ends rounded. Under the
+            // cells, a walk of its own. Fitted cells have no ground to
+            // show one on, so their run wears a line over it, drawn
+            // after the cells.
             for c in root.cells: Rectangle {
                 property <StripPlace> p: root.strip-place(c.row, root.shape);
                 property <bool> first: c.thumb.stack-place == 1;
                 property <bool> last: c.thumb.stack-place == c.thumb.stack;
-                property <bool> line: StripLook.fitted;
-                // How far the band stands over and under its tiles.
-                property <length> reach: self.line ? 0px : 2px;
-                property <length> round: self.line ? 0px : Theme.radius-md;
-                visible: c.thumb.stack > 1 && c.thumb.stack-open;
+                visible: !StripLook.fitted && c.thumb.stack > 1 && c.thumb.stack-open;
                 x: self.p.x;
-                y: self.line ? root.strip-pad - 3px : root.strip-pad - self.reach;
+                y: root.strip-pad - 2px;
                 width: self.p.width + (self.last ? 0px : StripLook.gap);
-                height: self.line ? 2px : root.cell-h + 2 * self.reach;
-                background: self.line ? Theme.text-muted : Theme.border;
-                border-top-left-radius: self.first ? self.round : 0;
-                border-bottom-left-radius: self.first ? self.round : 0;
-                border-top-right-radius: self.last ? self.round : 0;
-                border-bottom-right-radius: self.last ? self.round : 0;
+                height: root.cell-h + 4px;
+                background: Theme.border;
+                border-top-left-radius: self.first ? Theme.radius-md : 0;
+                border-bottom-left-radius: self.first ? Theme.radius-md : 0;
+                border-top-right-radius: self.last ? Theme.radius-md : 0;
+                border-bottom-right-radius: self.last ? Theme.radius-md : 0;
             }
             for c in root.cells: cell := Rectangle {
                 property <int> i: c.row;
@@ -755,6 +752,20 @@ export component Filmstrip inherits Rectangle {
                         counted: true;
                         glyph: min(MarkFit.glyph(photo-h), 12px);
                     }
+                }
+            }
+            // A fitted open stack's line, over its pictures' top edge:
+            // a fitted strip has no room above its cells to hold it.
+            if StripLook.fitted: Rectangle {
+                for c in root.cells: Rectangle {
+                    property <StripPlace> p: root.strip-place(c.row, root.shape);
+                    property <bool> last: c.thumb.stack-place == c.thumb.stack;
+                    visible: c.thumb.stack > 1 && c.thumb.stack-open;
+                    x: self.p.x;
+                    y: root.strip-pad;
+                    width: self.p.width + (self.last ? 0px : StripLook.gap);
+                    height: 2px;
+                    background: Theme.text-muted;
                 }
             }
         }

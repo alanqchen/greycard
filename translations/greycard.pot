@@ -2108,7 +2108,7 @@ msgstr ""
 
 #. Settings: the filmstrip's three layouts
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Photos only"
+msgid "Edge-to-edge"
 msgstr ""
 
 #. The filmstrip's menu: the line over a tile's photo

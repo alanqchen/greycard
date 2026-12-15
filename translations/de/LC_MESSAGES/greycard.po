@@ -2166,9 +2166,8 @@ msgstr "Datei"
 
 #. Settings: the filmstrip's three layouts
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-msgid "Photos only"
-msgstr "Bildtitel"
+msgid "Edge-to-edge"
+msgstr ""
 
 #. The filmstrip's menu: the line over a tile's photo
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -12641,6 +12640,10 @@ msgstr "Wird geprüft..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#, fuzzy
+#~ msgid "Photos only"
+#~ msgstr "Bildtitel"
 
 #, fuzzy
 #~ msgid "Even tiles"

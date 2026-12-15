@@ -64,7 +64,8 @@ fn the_row_is_laid_out_in_the_windows_look() {
 
 /// The strip is as tall as its look needs: each line put away gives
 /// its 18 px to the viewport, a cell with no line takes 3 for a
-/// label's band, and a fitted picture has no ring's room round it.
+/// label's band, and a fitted picture has no ring's room round it and
+/// starts right under the bar.
 #[test]
 fn the_strip_is_as_tall_as_its_look_needs() {
     let app = strip(4);
@@ -80,12 +81,12 @@ fn the_strip_is_as_tall_as_its_look_needs() {
     assert_eq!(app.get_strip_h(), all - 36.0 + 3.0);
     assert_eq!(app.get_strip_photo_top(), 4.0 + strip::RING);
     lay(&app, Tiling::Fitted);
-    assert_eq!(app.get_strip_h(), 4.0 + strip::PHOTO + 3.0 + foot);
-    assert_eq!(app.get_strip_photo_top(), 4.0);
+    assert_eq!(app.get_strip_h(), strip::PHOTO + 3.0 + foot);
+    assert_eq!(app.get_strip_photo_top(), 0.0);
     // The lines chosen add nothing to a fitted strip.
     look.set_names(true);
     look.set_ratings(true);
-    assert_eq!(app.get_strip_h(), 4.0 + strip::PHOTO + 3.0 + foot);
+    assert_eq!(app.get_strip_h(), strip::PHOTO + 3.0 + foot);
     lay(&app, Tiling::Shaped);
     assert_eq!(app.get_strip_h(), all);
 }
@@ -270,7 +271,7 @@ fn the_bars_menu_chooses_the_look() {
         vec![
             row("Fixed tiles", false, true),
             row("Flexible tiles", true, true),
-            row("Photos only", false, true),
+            row("Edge-to-edge", false, true),
             row("File names", true, true),
             row("Ratings and flags", true, true),
             row("Photo badges", true, true),
@@ -303,8 +304,10 @@ fn the_bars_menu_chooses_the_look() {
         vec![
             row("Fixed tiles", false, true),
             row("Flexible tiles", false, true),
-            row("Photos only", true, true),
-            row("File names", true, false),
+            row("Edge-to-edge", true, true),
+            // Edge-to-edge has no lines: off and greyed, whatever the
+            // tiles' choice.
+            row("File names", false, false),
             row("Ratings and flags", false, false),
             row("Photo badges", true, true),
             row("Divider lines", true, true),
@@ -323,6 +326,14 @@ fn the_bars_menu_chooses_the_look() {
         super::look(&app),
         strip::Look::fitted().with_dividers(false)
     );
+    // Back in tiles the lines are as they were chosen: the name's on,
+    // the rating's still off.
+    let entries = open(&app);
+    entries[1].invoke_accessible_default_action();
+    settle();
+    let entries = open(&app);
+    assert_eq!(said(&entries)[3], row("File names", true, true));
+    assert_eq!(said(&entries)[4], row("Ratings and flags", false, true));
 }
 
 /// Right-clicking a filmstrip thumbnail includes the Filmstrip submenu

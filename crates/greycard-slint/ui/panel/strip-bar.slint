@@ -78,7 +78,7 @@ export component StripBar inherits Rectangle {
             }
             look-fitted := PopItem {
                 // The filmstrip's menu: photos side by side at their own shape
-                text: @tr("Photos only");
+                text: @tr("Edge-to-edge");
                 checkable: true;
                 checked: StripLook.fitted;
                 activated => { root.look-tiling(StripTiling.fitted); }
@@ -89,7 +89,7 @@ export component StripBar inherits Rectangle {
                 text: @tr("File names");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.names;
+                checked: StripLook.names-on;
                 activated => { StripLook.names = !StripLook.names; root.look-chosen(); }
             }
             look-ratings := PopItem {
@@ -97,7 +97,7 @@ export component StripBar inherits Rectangle {
                 text: @tr("Ratings and flags");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.ratings;
+                checked: StripLook.ratings-on;
                 activated => { StripLook.ratings = !StripLook.ratings; root.look-chosen(); }
             }
             look-marks := PopItem {

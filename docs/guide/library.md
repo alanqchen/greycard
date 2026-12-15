@@ -427,20 +427,20 @@ choose how the filmstrip lays out its photos and what each one shows.
   stars.
 - **Fixed tiles** puts every photo in a tile of the same width, so the
   row reads evenly. It shows a few photos fewer.
-- **Photos only** puts the photos side by side at their own aspect
+- **Edge-to-edge** puts the photos side by side at their own aspect
   ratio with nothing above or below. It shows the most photos in the
   least room.
 - **File names** and **Ratings and flags** hide or show a tile's two
   lines. Each one hidden makes the filmstrip shorter and the picture
-  above it taller. Under Photos only they are greyed out, and they come
-  back as you left them when you choose tiles again.
+  above it taller. Under Edge-to-edge they show as off and greyed out,
+  and they come back as you left them when you choose tiles again.
 - **Photo badges** hides or shows the icons on a photo's top right
   corner (edits, crops, denoising, collections, and location), in every
   layout.
 - **Divider lines** shows or hides the thin line between neighboring
   thumbnails.
 
-With the ratings line hidden, or under Photos only, a photo's rating
+With the ratings line hidden, or under Edge-to-edge, a photo's rating
 and flag show on its bottom left corner as a count and a star, **4★**,
 to read and not to click. Set them with the keys, the right-click menu
 or the middle of the filmstrip's bar. A stack's button moves to the

@@ -2159,9 +2159,8 @@ msgstr "파일"
 
 #. Settings: the filmstrip's three layouts
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-msgid "Photos only"
-msgstr "사진 제목"
+msgid "Edge-to-edge"
+msgstr ""
 
 #. The filmstrip's menu: the line over a tile's photo
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -12301,6 +12300,10 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Photos only"
+#~ msgstr "사진 제목"
 
 #, fuzzy
 #~ msgid "Even tiles"

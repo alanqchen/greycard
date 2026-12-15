@@ -449,8 +449,10 @@ export component App inherits Window {
     /// needs.
     callback strip-sized();
     changed strip-photo => { root.strip-sized(); }
-    /// Over the cells: room for an open stack's band to reach.
-    property <length> strip-top-pad: 4px;
+    /// Over the cells: room for an open stack's band to reach. A
+    /// fitted strip draws its stack line on the pictures and starts
+    /// right under the bar.
+    property <length> strip-top-pad: StripLook.fitted ? 0px : 4px;
     property <length> strip-foot: max(Theme.space-3, ScrollBars.band - 2px);
     /// A cell's height: the picture and what the strip's look puts
     /// round it (§944), its ring and its lines.
@@ -4080,6 +4082,7 @@ export component App inherits Window {
     changed strip-photo-default => { root.ceilings(); }
     changed strip-foot => { root.ceilings(); }
     changed strip-cell-rest => { root.ceilings(); }
+    changed strip-top-pad => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
     /// nothing queued, which has nothing to list (§932).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;

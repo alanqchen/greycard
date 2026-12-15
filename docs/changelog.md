@@ -7,7 +7,7 @@ design note behind it.
 
 ### Interface
 
-- The filmstrip has three layouts, from a right-click on the filmstrip bar, empty strip space, a thumbnail's **Filmstrip** submenu, or Settings › Filmstrip: **Flexible tiles**, **Fixed tiles**, and **Photos only**. A tile's file names and ratings and flags can each be hidden, making the filmstrip shorter, and so can the photo badges and the lines between thumbnails
+- The filmstrip has three layouts, from a right-click on the filmstrip bar, empty strip space, a thumbnail's **Filmstrip** submenu, or Settings › Filmstrip: **Flexible tiles**, **Fixed tiles**, and **Edge-to-edge**. A tile's file names and ratings and flags can each be hidden, making the filmstrip shorter, and so can the photo badges and the lines between thumbnails
   ([§944](https://github.com/jessolmstead/greycard/blob/master/docs/notes/944-the-filmstrip-in-tiles-or-fitted.md)).
 - Dropdowns and right-click menus are drawn inside the window in greycard's own style, the same on Linux, macOS, and Windows
   ([§907](https://github.com/jessolmstead/greycard/blob/master/docs/notes/907-menus-drawn-in-the-window.md)).

@@ -497,7 +497,7 @@ export component FrameMenu inherits Rectangle {
                 activated => { StripLook.tiling = StripTiling.shaped; root.strip-look-changed(); }
             }
             PopItem {
-                text: @tr("Photos only");
+                text: @tr("Edge-to-edge");
                 checkable: true;
                 checked: StripLook.fitted;
                 activated => { StripLook.tiling = StripTiling.fitted; root.strip-look-changed(); }
@@ -507,14 +507,14 @@ export component FrameMenu inherits Rectangle {
                 text: @tr("File names");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.names;
+                checked: StripLook.names-on;
                 activated => { StripLook.names = !StripLook.names; root.strip-look-changed(); }
             }
             PopItem {
                 text: @tr("Ratings and flags");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.ratings;
+                checked: StripLook.ratings-on;
                 activated => { StripLook.ratings = !StripLook.ratings; root.strip-look-changed(); }
             }
             PopItem {

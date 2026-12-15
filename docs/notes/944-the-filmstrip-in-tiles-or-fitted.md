@@ -31,9 +31,10 @@ flexible tiles'. A row of one width reads evenly and a late shape moves
 nothing, at the cost of room: a picture narrower than 4:3 has 141 px
 where a flexible tile gives it 124.
 
-**Photos only** (`Tiling::Fitted`). Every cell is its picture's shape at the row's height and
+**Edge-to-edge** (`Tiling::Fitted`). Every cell is its picture's shape at the row's height and
 nothing else, with the strip's ground for a 1 px divider between one
-and the next and no pad at the row's ends. A fitted cell has neither
+and the next and no pad at the row's ends or above it: the pictures
+start right under the strip's bar. A fitted cell has neither
 line. The strip is 110 px tall at the default where tiles with both
 lines are 147.
 
@@ -48,9 +49,12 @@ The first names were Even tiles, Shaped tiles, Fitted and Status
 marks. In use they did not say what they did: "shaped" and "even" read
 as the same thing, and "status" named nothing a user could point at.
 The new names say what changes: a tile's width is fixed or follows the
-photo, the third layout shows the photos alone, and the marks are the
+photo, the third layout runs the photos edge to edge, and the marks are the
 badges on a photo. The code keeps the first names, and so does the
-settings file, so a file written before still reads.
+settings file, so a file written before still reads. The third layout
+was first renamed Photos only, which said less than it showed: a
+rating and a flag still sit on each picture. Edge-to-edge names what
+sets it apart, photos touching each other and the bar.
 
 ## What moves when a line is away
 
@@ -72,18 +76,19 @@ picture, which the strip gives 3 px of room for.
 
 A fitted picture has no room round it for a ring. The selection's
 ring, and a faint one under the pointer, are drawn over the picture's
-edge. An open stack's run wears a line over it where the tiles' band
-would be.
+edge. An open stack's run wears a line along its pictures' top edge, drawn
+over them, since there is no room above the row to hold it.
 
 ## The menu
 
-The menu lists Flexible tiles, Fixed tiles and Photos only, then
+The menu lists Flexible tiles, Fixed tiles and Edge-to-edge, then
 Divider lines, then File names, Ratings and flags, and Photo badges.
 It opens from a right-click on the strip's bar (with Hide filmstrip
 under it) and on the strip's empty space, and a thumbnail's own frame
 menu has it as a Filmstrip submenu, since a right-click on the strip
-mostly lands on a photo. Under Photos only the two lines stay listed,
-greyed and checked as they were chosen. The menu
+mostly lands on a photo. Under Edge-to-edge the two lines stay listed,
+greyed and unchecked, since the layout has neither whatever was
+chosen. The menu
 keeps one length in every layout, and going back to tiles brings back
 the lines as they were. Settings has the same rows in a category of
 its own, Filmstrip, after Library: Layout and Divider lines, then the
@@ -142,6 +147,6 @@ On a folder of paintings, few of them as wide as a landscape, at 1500
 wide and the default height, in a `--snapshot`: ten frames whole and
 part of an eleventh before. Flexible tiles show the same ten and most
 of the eleventh, fixed tiles nine and part of a tenth, flexible tiles
-with both lines away thirteen and most of a fourteenth, and photos
-only fourteen and part of a fifteenth. The strip is 2 px shorter in tiles with both
-lines, 35 px shorter with neither, and 39 px shorter with photos only.
+with both lines away thirteen and most of a fourteenth, and edge to
+edge fourteen and part of a fifteenth. The strip is 2 px shorter in tiles with both
+lines, 35 px shorter with neither, and 39 px shorter edge to edge.

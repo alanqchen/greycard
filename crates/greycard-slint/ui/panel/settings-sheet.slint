@@ -1276,18 +1276,18 @@ export component SettingsSheet inherits Rectangle {
                                         height: Theme.input-height;
                                         // Settings: how the filmstrip lays out its photos
                                         name: @tr("Layout");
-                                        options: ["Fixed tiles", "Flexible tiles", "Photos only"];
+                                        options: ["Fixed tiles", "Flexible tiles", "Edge-to-edge"];
                                         // Settings: the filmstrip's three layouts
-                                        labels: [@tr("Fixed tiles"), @tr("Flexible tiles"), @tr("Photos only")];
+                                        labels: [@tr("Fixed tiles"), @tr("Flexible tiles"), @tr("Edge-to-edge")];
                                         tips: [
                                             @tr("Every photo in a tile of the same width"),
                                             @tr("Each tile adapts to its photo's aspect ratio"),
                                             @tr("Photos side by side at their own aspect ratio, with no text rows"),
                                         ];
-                                        current: StripLook.fitted ? "Photos only" : StripLook.tiling == StripTiling.even ? "Fixed tiles" : "Flexible tiles";
+                                        current: StripLook.fitted ? "Edge-to-edge" : StripLook.tiling == StripTiling.even ? "Fixed tiles" : "Flexible tiles";
                                         picks: false;
                                         selected(c) => {
-                                            StripLook.tiling = c == "Photos only" ? StripTiling.fitted : c == "Fixed tiles" ? StripTiling.even : StripTiling.shaped;
+                                            StripLook.tiling = c == "Edge-to-edge" ? StripTiling.fitted : c == "Fixed tiles" ? StripTiling.even : StripTiling.shaped;
                                             StripLook.chosen();
                                         }
                                     }
@@ -1322,14 +1322,16 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
-                                // The tiles' two lines: Photos only has
-                                // neither, and the choices wait for tiles.
+                                // The tiles' two lines: Edge-to-edge has
+                                // neither, so they read off and greyed, and
+                                // the choices come back with the tiles.
                                 strip-names-toggle := Toggle {
                                     label: @tr("File names");
                                     column: root.strip-label-w + Theme.space-2;
                                     enabled: !StripLook.fitted;
-                                    checked <=> StripLook.names;
-                                    toggled => { StripLook.chosen(); }
+                                    follows: true;
+                                    checked: StripLook.names-on;
+                                    toggled => { StripLook.names = !StripLook.names; StripLook.chosen(); }
                                 }
                                 VerticalLayout {
                                     spacing: Theme.space-1;
@@ -1337,8 +1339,9 @@ export component SettingsSheet inherits Rectangle {
                                         label: @tr("Ratings and flags");
                                         column: root.strip-label-w + Theme.space-2;
                                         enabled: !StripLook.fitted;
-                                        checked <=> StripLook.ratings;
-                                        toggled => { StripLook.chosen(); }
+                                        follows: true;
+                                        checked: StripLook.ratings-on;
+                                        toggled => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); }
                                     }
                                     Text {
                                         text: @tr("When off, ratings and flags appear as a badge on the photo.");
