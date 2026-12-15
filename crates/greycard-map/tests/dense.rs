@@ -25,17 +25,54 @@ fn gpu() -> Option<Gpu> {
     })
 }
 
+/// What the window saw of a drive: the frames it took, and the gaps
+/// between them, which are the stutter a user sees while the map moves.
+struct Seen {
+    frames: usize,
+    gaps: Vec<Duration>,
+}
+
+impl std::fmt::Display for Seen {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut gaps = self.gaps.clone();
+        gaps.sort_unstable();
+        let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+        let at = |q: f64| gaps[((gaps.len() - 1) as f64 * q).round() as usize];
+        let over = |limit: u64| {
+            gaps.iter()
+                .filter(|g| **g > Duration::from_millis(limit))
+                .count()
+        };
+        write!(
+            f,
+            "{} frames taken; gaps between them: median {:.1} ms, p99 {:.1} ms, max {:.1} ms, \
+             {} over 16 ms, {} over 33 ms, {} over 50 ms",
+            self.frames,
+            ms(at(0.5)),
+            ms(at(0.99)),
+            ms(at(1.0)),
+            over(16),
+            over(33),
+            over(50)
+        )
+    }
+}
+
 /// Pumps on each wake for `time`, calling `step` every 8 ms with how
-/// far through it is, and says how many frames the window took.
+/// far through it is.
 fn drive(
     map: &mut MapView,
     wakes: &mpsc::Receiver<()>,
     time: Duration,
     mut step: impl FnMut(&mut MapView, f64),
-) -> usize {
+) -> Seen {
     let start = Instant::now();
     let mut next = start;
-    let mut frames = 0;
+    let mut last = start;
+    let mut seen = Seen {
+        frames: 0,
+        gaps: vec![Duration::ZERO],
+    };
     while start.elapsed() < time {
         if Instant::now() >= next {
             step(map, start.elapsed().as_secs_f64() / time.as_secs_f64());
@@ -43,10 +80,12 @@ fn drive(
         }
         let _ = wakes.recv_timeout(next.saturating_duration_since(Instant::now()));
         if map.pump().is_some() {
-            frames += 1;
+            seen.frames += 1;
+            seen.gaps.push(last.elapsed());
+            last = Instant::now();
         }
     }
-    frames
+    seen
 }
 
 #[test]
@@ -88,17 +127,17 @@ fn a_dense_city_zoomed_and_panned() {
     );
     let style = done.recv().unwrap().unwrap();
     map.set_style(&style).unwrap();
-    let frames = drive(&mut map, &wakes, Duration::from_secs(6), |_, _| {});
-    eprintln!("settling: {frames} frames taken");
+    let seen = drive(&mut map, &wakes, Duration::from_secs(6), |_, _| {});
+    eprintln!("settling: {} frames taken", seen.frames);
 
     // Zoomed out and back in, a quarter level every 8 ms, three times.
     let mut at = 14.0;
-    let frames = drive(&mut map, &wakes, Duration::from_secs(18), |map, t| {
+    let seen = drive(&mut map, &wakes, Duration::from_secs(18), |map, t| {
         let want = 14.0 - 3.0 * (t * 3.0 * std::f64::consts::TAU).sin();
         map.zoom_at(1280.0, 650.0, want - at).unwrap();
         at = want;
     });
-    eprintln!("zooming: {frames} frames taken, {} a second", frames / 18);
+    eprintln!("zooming: {seen}");
 
     // Panned up and down Manhattan at zoom 15.5.
     map.jump(Camera {
@@ -107,7 +146,7 @@ fn a_dense_city_zoomed_and_panned() {
         zoom: 15.5,
     })
     .unwrap();
-    let frames = drive(&mut map, &wakes, Duration::from_secs(18), |map, t| {
+    let seen = drive(&mut map, &wakes, Duration::from_secs(18), |map, t| {
         let way = if ((t * 6.0) as u32).is_multiple_of(2) {
             1.0
         } else {
@@ -115,6 +154,6 @@ fn a_dense_city_zoomed_and_panned() {
         };
         map.pan(12.0 * way, 24.0 * way).unwrap();
     });
-    eprintln!("panning: {frames} frames taken, {} a second", frames / 18);
+    eprintln!("panning: {seen}");
     assert!(net.refused().is_empty(), "{:?}", net.refused());
 }
