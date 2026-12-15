@@ -664,3 +664,70 @@ fn a_dropdown_in_a_popover_opens_its_menu_under_its_button() {
     assert!(rows(&app).is_empty());
     assert_eq!(WindowInner::from_pub(app.window()).active_popups().len(), 1);
 }
+
+#[test]
+fn metadata_presets_dropdown_opens_under_section_header() {
+    use slint::Model;
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.set_library_right_away(false);
+    app.set_grid_open(true);
+    app.invoke_select(0);
+    settle(&app);
+
+    let find_presets_btn = |app: &App| {
+        ElementHandle::find_by_accessible_label(app, &text("Presets"))
+            .find(|e| {
+                e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+                    && e.size().width > 0.0
+                    && e.size().height > 0.0
+            })
+            .expect("Metadata Presets button")
+    };
+
+    for collapsed in [false, true] {
+        app.set_collapsed_metadata(collapsed);
+        wait(200);
+        settle(&app);
+        let btn = find_presets_btn(&app);
+        let (btn_at, btn_size) = (btn.absolute_position(), btn.size());
+        btn.invoke_accessible_default_action();
+        settle(&app);
+        // When collapsed, fold-box clips the menu's declaring element so
+        // ElementHandle skips its popup; read the card's window rect from
+        // MenuState.cards[0] (and cross-check via ElementHandle when open).
+        let card = app
+            .global::<crate::MenuState>()
+            .get_cards()
+            .row_data(0)
+            .expect("root menu card recorded");
+        if !collapsed {
+            let [(card_at, card_size)] = cards(&app)[..] else {
+                panic!("one menu up");
+            };
+            assert!((card.x - card_at.x).abs() < 0.5 && (card.y - card_at.y).abs() < 0.5);
+            assert!(
+                (card.width - card_size.width).abs() < 0.5
+                    && (card.height - card_size.height).abs() < 0.5
+            );
+        }
+        assert!(
+            card.x < btn_at.x + btn_size.width && card.x + card.width > btn_at.x,
+            "horizontally aligned with Presets button (collapsed={collapsed}): card ({}, {}, {}, {}), button {btn_at:?} {btn_size:?}",
+            card.x,
+            card.y,
+            card.width,
+            card.height
+        );
+        assert!(
+            (card.y - (btn_at.y + btn_size.height)).abs() < 12.0,
+            "anchored under Presets button (collapsed={collapsed}): card y={}, button {btn_at:?} {btn_size:?}",
+            card.y
+        );
+        press(&app, Key::Escape);
+        settle(&app);
+        assert!(rows(&app).is_empty());
+    }
+}

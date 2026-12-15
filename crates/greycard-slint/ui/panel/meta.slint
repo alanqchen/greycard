@@ -184,7 +184,14 @@ export component MetaSection inherits Section {
     body-spacing: Theme.space-2;
     action: root.frame-meta-on ? @tr("Presets") : "";
     action-menu: true;
-    action-clicked => { header-presets-menu.open(max(0px, root.width - 180px), 28px); }
+    action-clicked => {
+        // Anchor to the section header rather than the menu's own
+        // position in the body (which sits below the header and is
+        // parked off-screen when collapsed).
+        header-presets-menu.open(
+            root.absolute-position.x + max(0px, root.width - 180px) - header-presets-menu.absolute-position.x,
+            root.absolute-position.y + Theme.section-head - header-presets-menu.absolute-position.y);
+    }
     /// Whether the Location sub-group (Location, City, State / Province,
     /// Country) is shown open.
     property <bool> location-open: !root.collapsed-meta-location && !root.location-elsewhere;
