@@ -505,12 +505,15 @@ fn run(
         };
         waking.store(false, Ordering::SeqCst);
         let mut quit = false;
+        drawer.round = Round::default();
         for ask in first.into_iter().chain(rx.try_iter()) {
             if matches!(ask, Ask::Quit) {
                 quit = true;
                 break;
             }
+            let (name, start) = (ask.name(), Instant::now());
             drawer.take(ask);
+            drawer.round.asked(name, start.elapsed());
         }
         if quit {
             break;
@@ -533,7 +536,51 @@ struct Drawer {
     /// Tiles were failing at the last news.
     failing: bool,
     timing: crate::timing::Timing,
+    /// The asks taken in since the last frame.
+    round: Round,
+    /// The slowest frames since the last summary, and what went into
+    /// each, for the log.
+    slowest: Vec<(Duration, String)>,
 }
+
+/// The asks one round took in before its frame: how many, how long they
+/// took together, and the one that took longest.
+#[derive(Default)]
+struct Round {
+    asks: u32,
+    took: Duration,
+    worst: Option<(&'static str, Duration)>,
+}
+
+impl Round {
+    fn asked(&mut self, name: &'static str, took: Duration) {
+        self.asks += 1;
+        self.took += took;
+        if self.worst.is_none_or(|(_, t)| took > t) {
+            self.worst = Some((name, took));
+        }
+    }
+}
+
+impl Ask {
+    fn name(&self) -> &'static str {
+        match self {
+            Ask::Wake => "wake",
+            Ask::Ring { .. } => "ring",
+            Ask::Style(..) => "style",
+            Ask::Image(..) => "image",
+            Ask::Pins(_) => "pins",
+            Ask::Jump(_) => "jump",
+            Ask::Glide(..) => "glide",
+            Ask::Delta(_) => "delta",
+            Ask::Hit(..) => "hit",
+            Ask::Quit => "quit",
+        }
+    }
+}
+
+/// Slow frames kept for a summary's lines, at the most.
+const SLOWEST: usize = 6;
 
 impl Drawer {
     fn new(
@@ -581,6 +628,8 @@ impl Drawer {
             wake,
             failing: false,
             timing: crate::timing::Timing::default(),
+            round: Round::default(),
+            slowest: Vec::new(),
         })
     }
 
@@ -666,7 +715,9 @@ impl Drawer {
         if locked(&self.out).ready.is_some() {
             return None;
         }
+        let start = Instant::now();
         self.tidy();
+        let tidied = start.elapsed();
         let start = Instant::now();
         let result = match self.map.render(DemandMode::IfChanged) {
             Ok(r) => r,
@@ -675,13 +726,23 @@ impl Drawer {
                 return None;
             }
         };
+        let took = start.elapsed();
+        let events = self.map.drain_events();
         if result.disposition == FrameDisposition::Rendered {
-            self.timing.add(start.elapsed());
+            self.timing.add(took);
+            if took > crate::timing::SLOW {
+                let what = self.slow(took, tidied, &events);
+                self.slowest.push((took, what));
+                self.slowest.sort_by_key(|a| std::cmp::Reverse(a.0));
+                self.slowest.truncate(SLOWEST);
+            }
             if let Some(summary) = self.timing.summary() {
                 tracing::info!("map: frames on the map's thread: {summary}");
+                for (_, what) in self.slowest.drain(..) {
+                    tracing::info!("map: a slow frame: {what}");
+                }
             }
         }
-        let events = self.map.drain_events();
         let (news, wanted) = self.news(&events);
         let ready = match self.map.acquire_frame() {
             Ok(Some(frame)) => {
@@ -722,6 +783,62 @@ impl Drawer {
         } else {
             self.map.repaint_at()
         }
+    }
+
+    /// What went into a frame that took `took` to draw, for the log:
+    /// mln-rs's own count of its work, the tiles that came, and the asks
+    /// taken in before it.
+    fn slow(&self, took: Duration, tidied: Duration, events: &[MapEvent]) -> String {
+        let ms = |d: Duration| d.as_secs_f64() * 1000.0;
+        let tiles = events
+            .iter()
+            .filter(|e| matches!(e, MapEvent::TileAction { .. }))
+            .count();
+        let glyphs = events
+            .iter()
+            .filter(|e| matches!(e, MapEvent::GlyphsLoaded { .. }))
+            .count();
+        let status = events.iter().rev().find_map(|e| match e {
+            MapEvent::RenderFrameFinished(status) => Some(status),
+            _ => None,
+        });
+        let drawn = status.map_or_else(String::new, |s| {
+            let r = &s.rendering_stats;
+            format!(
+                ", encoding {:.1} ms, rendering {:.1} ms, {} draws, placement {}, \
+                 uploads: vertex {} kB, index {} kB, uniform {} kB, texture {} kB in {}, \
+                 {} textures made",
+                r.encoding_time * 1000.0,
+                r.rendering_time * 1000.0,
+                r.num_draw_calls,
+                if s.placement_changed {
+                    "changed"
+                } else {
+                    "same"
+                },
+                r.vertex_update_bytes / 1024,
+                r.index_update_bytes / 1024,
+                r.uniform_update_bytes / 1024,
+                r.texture_update_bytes / 1024,
+                r.num_texture_updates,
+                r.num_created_textures,
+            )
+        });
+        let asks = self.round.worst.map_or_else(String::new, |(name, t)| {
+            format!(
+                ", {} asks in {:.1} ms (longest {name}, {:.1} ms)",
+                self.round.asks,
+                ms(self.round.took),
+                ms(t)
+            )
+        });
+        format!(
+            "{:.1} ms at zoom {:.1}, {tiles} tile events, {glyphs} glyph ranges, \
+             frames given back in {:.1} ms{drawn}{asks}",
+            ms(took),
+            self.map.camera().zoom,
+            ms(tidied),
+        )
     }
 
     /// The frames the window neither shows nor has yet to take, given

@@ -17,14 +17,19 @@ pub struct Timing {
     since: Option<Instant>,
 }
 
+/// A frame slower than this misses a 60 Hz display's refresh.
+pub const SLOW: Duration = Duration::from_millis(16);
+
 /// A summary of frames' times: how many, the middle one, the one
-/// slower than 95 in 100, and the slowest.
+/// slower than 95 in 100, the slowest, and how many were too slow for
+/// a 60 Hz display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Summary {
     pub frames: usize,
     pub median: Duration,
     pub p95: Duration,
     pub max: Duration,
+    pub slow: usize,
 }
 
 impl std::fmt::Display for Summary {
@@ -32,11 +37,12 @@ impl std::fmt::Display for Summary {
         let ms = |d: Duration| d.as_secs_f64() * 1000.0;
         write!(
             f,
-            "{} frames, median {:.1} ms, p95 {:.1} ms, max {:.1} ms",
+            "{} frames, median {:.1} ms, p95 {:.1} ms, max {:.1} ms, {} over 16 ms",
             self.frames,
             ms(self.median),
             ms(self.p95),
-            ms(self.max)
+            ms(self.max),
+            self.slow
         )
     }
 }
@@ -70,6 +76,7 @@ fn summarize(took: &mut [Duration]) -> Option<Summary> {
         median: at(0.5),
         p95: at(0.95),
         max: *took.last()?,
+        slow: took.iter().filter(|t| **t > SLOW).count(),
     })
 }
 
@@ -85,6 +92,7 @@ mod tests {
         assert_eq!(s.median, Duration::from_millis(51));
         assert_eq!(s.p95, Duration::from_millis(95));
         assert_eq!(s.max, Duration::from_millis(100));
+        assert_eq!(s.slow, 84);
         assert!(Timing::default().summary().is_none());
     }
 }
