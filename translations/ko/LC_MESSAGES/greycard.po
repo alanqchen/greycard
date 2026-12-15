@@ -304,6 +304,16 @@ msgstr "삭제..."
 msgid "View"
 msgstr "보기"
 
+#. Menu bar: View, back through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr "뒤로"
+
+#. Menu bar: View, forward through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
@@ -2517,11 +2527,6 @@ msgstr "책, 인쇄, 슬라이드쇼, 웹 페이지를 컬렉션으로"
 msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] "사진 {n}장에는 이미 적용되어 있었습니다"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "뒤로"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -5557,9 +5562,8 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Navigate back or forward through recent folders"
-msgstr "격자에서 방문한 폴더 사이를 뒤로 또는 앞으로 이동"
+msgid "Go back or forward"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11242,6 +11246,16 @@ msgstr ""
 "그 색은 거의 회색입니다(크로마 {chroma}, 하한 {floor} 미만): 포함하려면 '크로"
 "마'를 낮추십시오"
 
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go back to"
+msgstr "동기화할 대상이 없습니다"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go forward to"
+msgstr "그곳에는 읽을 것이 없습니다"
+
 #: crates/greycard-ui/src/panel/words.rs
 #, fuzzy
 msgid "File Name"
@@ -12215,6 +12229,10 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "격자에서 방문한 폴더 사이를 뒤로 또는 앞으로 이동"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

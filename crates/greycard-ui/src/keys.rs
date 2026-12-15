@@ -214,14 +214,14 @@ pub(crate) const TABLE: &[Group] = &[
                 "Home, End",
                 marked::tr!("Jump to first or last photo (hold Shift to extend selection)"),
             ),
-            // The mouse's back and forward side buttons over the grid
-            // (`panel::visited`). Not Cmd+[ and Cmd+] on a Mac as well:
-            // Ctrl+[ and Ctrl+] are the brush's opacity.
+            // Back and forward through the screens shown, in every
+            // module (`panel::visited`). Not Cmd+[ and Cmd+] on a Mac as
+            // well: Ctrl+[ and Ctrl+] are the brush's opacity.
             pair(
                 ["visit-back", "visit-forward"],
                 &["Alt+Left", "Alt+Right"],
                 "Alt+← →",
-                marked::tr!("Navigate back or forward through recent folders"),
+                marked::tr!("Go back or forward"),
             ),
             act("select-all", &["Ctrl+A"], marked::tr!("Select all photos")),
         ],

@@ -2322,22 +2322,24 @@ fn alt(app: &App, key: impl Into<SharedString>) {
 fn visits_of(app: &App) -> Rc<RefCell<Vec<bool>>> {
     let visits = Rc::new(RefCell::new(Vec::new()));
     let asked = visits.clone();
-    app.on_visit_folder(move |back| asked.borrow_mut().push(back));
+    app.on_visit(move |back| asked.borrow_mut().push(back));
     visits
 }
 
-/// Alt+← and Alt+→ are the mouse's side buttons: in the grid and
-/// the lightbox, once for a held key, and nobody's in the Loupe,
-/// under a sheet, or in the filter's words. The plain arrows still
-/// step the frames.
+/// Alt+← and Alt+→ go back and forward in every module: in Develop,
+/// the grid and the lightbox, once for a held key, and nobody's under
+/// a sheet or in the filter's words. The plain arrows still step the
+/// frames.
 #[test]
-fn alt_and_the_arrows_go_back_and_forward_in_the_grid() {
+fn alt_and_the_arrows_go_back_and_forward_in_every_module() {
     let (app, _state, _worker) = develop_window();
     let visits = visits_of(&app);
     let left = SharedString::from(Key::LeftArrow);
     let right = SharedString::from(Key::RightArrow);
+    assert_eq!(app.get_workspace(), "develop");
     alt(&app, left.clone());
-    assert!(visits.borrow().is_empty(), "not in the Loupe");
+    assert_eq!(*visits.borrow(), [true], "in Develop");
+    visits.borrow_mut().clear();
 
     press(&app, "g");
     assert!(app.get_grid_open());

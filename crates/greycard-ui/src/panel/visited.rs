@@ -1,6 +1,12 @@
-//! The mouse's back and forward buttons over the grid, and Alt+← and
-//! Alt+→ there: the places the browser has listed, kept as a web
-//! browser keeps the pages visited.
+//! Back and forward (the top bar's buttons, Alt+← and Alt+→, a
+//! mouse's side buttons): the screens the window has shown, kept as a
+//! web browser keeps the pages visited.
+//!
+//! A screen is a place, a module, and the module's view: Library's
+//! grid of a folder, its Loupe, Develop on the same folder. Every one
+//! shown is a stop, in the order shown, a screen come back to kept
+//! again as a browser keeps a page visited twice. What is not a
+//! screen makes no stop: a tool, another photo, a filter, a sheet.
 //!
 //! A place is a folder, all the roots, or a collection. Every list the
 //! browser takes lands through `recent::opened`, which hands the place
@@ -15,16 +21,35 @@
 //! the frame current when it was left, and back or forward opens it on
 //! that frame when its list still has it. The history is the window's,
 //! for the session.
+//!
+//! The screen is the window's to say (`screen`, from its own flags),
+//! and is read with the next event after it changes or a list lands
+//! ([`settle`]), when every flag of the change is in: a change made of
+//! several (a folder opened from the Loupe, which is the grid of the
+//! new folder) is one stop. While a list asked for is still being read
+//! the screen is not read at all ([`Visited::held`]): the way into the
+//! Export module from Develop shows Library's grid until the queue's
+//! frames are in, and that grid was never gone to.
+//!
+//! A step to a stop in the place open changes no list and looks at no
+//! disk: the screen is asked for by its name (`show-screen`), by the
+//! ways the module strip and the view switch go. One to another place
+//! opens the place first, and the screen when its list lands. The
+//! photo a stop keeps is gone to only with its list: a step that
+//! changes no list leaves the photo on screen where it is. A screen
+//! that cannot be shown (the Loupe of a folder since emptied) is
+//! whatever its way shows in its place, and the history takes that.
 
 use std::fmt;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use slint::ComponentHandle;
 
 use crate::roots::View;
 use crate::worker::Worker;
-use crate::{App, Shared, State};
+use crate::{App, Shared, State, tr};
 
 /// The most places either stack holds; the oldest go first.
 const KEPT: usize = 100;
@@ -53,14 +78,128 @@ impl fmt::Display for Place {
     }
 }
 
-/// A place on a stack, with the frame current when it was left: its
-/// file, as the selection keeps files (§156), not a row the filter and
-/// the sort move. None when no frame was current.
+/// A module, by the window's name for it (`workspace`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Module {
+    #[default]
+    Library,
+    Develop,
+    Map,
+    Export,
+}
+
+/// A view of a module that has views: Library's four, and the Export
+/// module's grid, Loupe and lightbox.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Show {
+    #[default]
+    Grid,
+    Loupe,
+    Compare,
+    Lightbox,
+}
+
+/// What the window shows of a place: the module, and its view where it
+/// has views.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Screen {
+    pub(crate) module: Module,
+    pub(crate) view: Option<Show>,
+}
+
+impl Default for Screen {
+    fn default() -> Self {
+        Screen {
+            module: Module::Library,
+            view: Some(Show::Grid),
+        }
+    }
+}
+
+impl Screen {
+    /// The window's `screen`, "library/grid" or "develop/"; a name not
+    /// known is Library's grid.
+    pub(crate) fn named(name: &str) -> Screen {
+        let (module, view) = name.split_once('/').unwrap_or((name, ""));
+        let module = match module {
+            "develop" => Module::Develop,
+            "map" => Module::Map,
+            "export" => Module::Export,
+            _ => Module::Library,
+        };
+        let view = match view {
+            "grid" => Some(Show::Grid),
+            "loupe" => Some(Show::Loupe),
+            "compare" => Some(Show::Compare),
+            "lightbox" => Some(Show::Lightbox),
+            _ => None,
+        };
+        let view = match module {
+            Module::Library | Module::Export => Some(view.unwrap_or_default()),
+            Module::Develop | Module::Map => None,
+        };
+        Screen { module, view }
+    }
+
+    fn module_name(self) -> &'static str {
+        match self.module {
+            Module::Library => "library",
+            Module::Develop => "develop",
+            Module::Map => "map",
+            Module::Export => "export",
+        }
+    }
+
+    fn view_name(self) -> &'static str {
+        match self.view {
+            Some(Show::Grid) => "grid",
+            Some(Show::Loupe) => "loupe",
+            Some(Show::Compare) => "compare",
+            Some(Show::Lightbox) => "lightbox",
+            None => "",
+        }
+    }
+}
+
+impl fmt::Display for Screen {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.view {
+            Some(_) => write!(f, "{} {}", self.module_name(), self.view_name()),
+            None => write!(f, "{}", self.module_name()),
+        }
+    }
+}
+
+/// What Compare was showing, for a stop in it to show again: the
+/// photos chosen, which it is fitted to as it opens, or a set of its
+/// own. By what the set is of, never by rows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Compared {
+    /// The photos chosen, or the one open and those after it.
+    #[default]
+    Chosen,
+    /// A file and its versions (Compare versions).
+    Versions(PathBuf),
+    /// A stack's photos, by the stack's id.
+    Stack(String),
+}
+
+/// A screen on a stack, with what it was left on: the frame current,
+/// by its file, as the selection keeps files (§156), not a row the
+/// filter and the sort move (none when no frame was current), and what
+/// Compare was showing. A thing a stop keeps is shown again by the way
+/// a hand shows it, which says for itself what happens when it is gone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Stop {
     place: Place,
+    screen: Screen,
     frame: Option<PathBuf>,
+    compared: Compared,
 }
+
+/// How long a list asked for holds the screen unread: past it the read
+/// is taken for lost, and the screen is read as it stands.
+const HELD: Duration = Duration::from_secs(20);
 
 /// A press's place asked for and not landed yet: where it is on the
 /// stack it was taken from, counted from the nearest, and the places
@@ -89,6 +228,22 @@ pub(crate) struct Visited {
     asked: Option<Asked>,
     /// A press's look at the disk is out; a press meanwhile is dropped.
     looking: bool,
+    /// The screen of the place here, as last read, and what Compare
+    /// was showing then.
+    at: Screen,
+    compared: Compared,
+    /// `at` is to be taken from the window, not compared with it: at
+    /// the start, after a place landed, and after a step, whose screen
+    /// is whatever its way showed.
+    unread: bool,
+    /// A list was asked for and has not landed: when it was asked.
+    opening: Option<Instant>,
+    /// The screen to ask for when the list on its way lands, and what
+    /// its Compare showed: a step's, whose place or whose list was
+    /// another.
+    then: Option<(Screen, Compared)>,
+    /// The step last taken, until its screen is read: back or forward.
+    stepped: Option<bool>,
 }
 
 /// What the window knows of a candidate before any look at the disk.
@@ -97,6 +252,9 @@ enum Check {
     Gone(&'static str),
     /// A folder on the disk, looked at off the window's thread.
     Look(PathBuf),
+    /// The place of the candidate so many nearer: its answer, with no
+    /// look of its own, since a place's stops are often many.
+    As(usize),
 }
 
 /// A candidate's answer.
@@ -116,6 +274,7 @@ impl Visited {
     /// asked for moves the stacks that far; any other is a new open.
     /// The place left goes on a stack with `left`.
     pub(crate) fn landed(&mut self, place: Option<Place>, left: Option<PathBuf>) {
+        self.opening = None;
         let Some(place) = place else {
             self.shown = false;
             return;
@@ -126,11 +285,22 @@ impl Visited {
         }
         let frame = left.filter(|_| self.shown);
         self.shown = true;
-        let here = self.here.take().map(|place| Stop { place, frame });
+        let (screen, compared) = (self.at, self.compared.clone());
+        let here = self.here.take().map(|place| Stop {
+            place,
+            screen,
+            frame,
+            compared,
+        });
+        // The screen of the place landed is read with the next event,
+        // and taken as it is: the stop for the place left is made here.
+        self.unread = true;
+        self.stepped = None;
         if let Some(asked) = self.asked.take()
             && let Some(at) = self.on_the_way(&asked, &place)
         {
-            self.way_taken(asked.back, at, &asked.gone, here);
+            let to = self.way_taken(asked.back, at, &asked.gone, here);
+            self.then = to.map(|stop| (stop.screen, stop.compared));
             self.here = Some(place);
             // A press past this one is still out: what it asked for
             // is nearer now by the places taken.
@@ -153,6 +323,7 @@ impl Visited {
             push(&mut self.back, here);
         }
         self.forward.clear();
+        self.then = None;
         self.here = Some(place);
     }
 
@@ -161,6 +332,71 @@ impl Visited {
     /// way.
     pub(crate) fn opened_by_hand(&mut self) {
         self.asked = None;
+    }
+
+    /// A list's read was sent (`roots::open_listing`, `send_view`): the
+    /// screen is not read until it lands.
+    pub(crate) fn reading(&mut self) {
+        self.opening = Some(Instant::now());
+    }
+
+    /// A list asked for is still out, and the screen is not to be read:
+    /// what shows meanwhile is on the way to what was asked for.
+    fn held(&self) -> bool {
+        self.opening.is_some_and(|since| since.elapsed() < HELD)
+    }
+
+    /// The window shows `screen`, `frame` current: read with the next
+    /// event after it changed or a list landed. A screen of the place
+    /// here other than the one last read is a new stop, the one before
+    /// it behind it and nothing ahead. After a place landed or a step
+    /// was taken the screen is only taken, the stacks having moved for
+    /// it already; a step that showed the screen it left (its own could
+    /// not be shown) is taken back.
+    pub(crate) fn shows(&mut self, screen: Screen, frame: Option<PathBuf>, compared: Compared) {
+        if self.held() {
+            return;
+        }
+        self.opening = None;
+        let was_compared = std::mem::replace(&mut self.compared, compared);
+        if std::mem::take(&mut self.unread) {
+            self.at = screen;
+            if let Some(back) = self.stepped.take() {
+                let here = self.here.clone();
+                let (_, onto) = self.stacks(back);
+                if onto
+                    .last()
+                    .is_some_and(|s| Some(&s.place) == here.as_ref() && s.screen == screen)
+                {
+                    onto.pop();
+                }
+            }
+            return;
+        }
+        if screen == self.at {
+            return;
+        }
+        let was = std::mem::replace(&mut self.at, screen);
+        let Some(place) = self.here.clone() else {
+            return;
+        };
+        self.asked = None;
+        let frame = frame.filter(|_| self.shown);
+        push(
+            &mut self.back,
+            Stop {
+                place,
+                screen: was,
+                frame,
+                compared: was_compared,
+            },
+        );
+        self.forward.clear();
+    }
+
+    /// Whether there is a stop to go back to, and one to go forward to.
+    pub(crate) fn ways(&self) -> (bool, bool) {
+        (!self.back.is_empty(), !self.forward.is_empty())
     }
 
     /// How far down the asked stack `place` is, when a press asked for
@@ -187,19 +423,27 @@ impl Visited {
     /// it taken from the stack, and the place left given to the other
     /// with those passed over that are not gone, the nearest to the
     /// place landed on top, as a browser's back of several steps. Each
-    /// keeps its frame.
-    fn way_taken(&mut self, back: bool, at: usize, gone: &[usize], here: Option<Stop>) {
+    /// keeps its frame. The stop landed on is handed back.
+    fn way_taken(
+        &mut self,
+        back: bool,
+        at: usize,
+        gone: &[usize],
+        here: Option<Stop>,
+    ) -> Option<Stop> {
         let (from, onto) = self.stacks(back);
         let n = from.len();
-        let passed: Vec<Stop> = from.drain(n - 1 - at..).rev().collect();
+        let mut passed: Vec<Stop> = from.drain(n - 1 - at..).rev().collect();
+        let to = passed.pop();
         if let Some(here) = here {
             push(onto, here);
         }
-        for (d, place) in passed.into_iter().enumerate().take(at) {
+        for (d, place) in passed.into_iter().enumerate() {
             if !gone.contains(&d) {
                 push(onto, place);
             }
         }
+        to
     }
 
     /// The places at `gone` (from the nearest) taken off a stack.
@@ -279,7 +523,8 @@ fn open(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, place: &Place, frame
 /// the disk.
 fn check(st: &State, place: &Place) -> Check {
     match place {
-        _ if st.views.visited.here.as_ref() == Some(place) => Check::Gone("the place open"),
+        // The place open: a screen of it, shown with no list read.
+        _ if st.views.visited.here.as_ref() == Some(place) => Check::There,
         // An offline root's folders are listed from the index.
         Place::Folder(dir)
             if st
@@ -329,7 +574,42 @@ fn known(checks: &[Check]) -> Vec<Option<Answer>> {
                 looks += 1;
                 None
             }
+            // Known when the candidate it names is.
+            Check::As(_) => None,
         });
+    }
+    out
+}
+
+/// The answers so far with each candidate that is another's place
+/// given that one's answer, once it has one.
+#[cfg(not(test))]
+fn shared(checks: &[Check], got: &mut [Option<Answer>]) {
+    for i in 0..got.len() {
+        if let Check::As(nearer) = checks[i]
+            && got[i].is_none()
+        {
+            got[i] = got[i - nearer];
+        }
+    }
+}
+
+/// The checks of `stops`, nearest first: a stop in the place of one
+/// nearer shares that one's look.
+fn checks(st: &State, stops: &[&Stop]) -> Vec<Check> {
+    let mut out: Vec<Check> = Vec::with_capacity(stops.len());
+    for (i, stop) in stops.iter().enumerate() {
+        let check = match check(st, &stop.place) {
+            Check::Look(dir) => match (0..i)
+                .rev()
+                .find(|&j| stops[j].place == stop.place && matches!(out[j], Check::Look(_)))
+            {
+                Some(j) => Check::As(i - j),
+                None => Check::Look(dir),
+            },
+            known => known,
+        };
+        out.push(check);
     }
     out
 }
@@ -361,6 +641,7 @@ fn answer(checks: &[Check]) -> Vec<Answer> {
     drop(tx);
     let mut out = Vec::new();
     loop {
+        shared(checks, &mut got);
         while let Some(Some(a)) = got.get(out.len()) {
             out.push(*a);
             if *a == Answer::There {
@@ -385,10 +666,11 @@ fn answer(checks: &[Check]) -> Vec<Answer> {
 #[cfg(test)]
 fn answer(checks: &[Check]) -> Vec<Answer> {
     let got = known(checks);
-    let mut out = Vec::new();
-    for (c, a) in checks.iter().zip(got) {
+    let mut out: Vec<Answer> = Vec::new();
+    for (i, (c, a)) in checks.iter().zip(got).enumerate() {
         let a = a.unwrap_or_else(|| match c {
             Check::Look(dir) => said(crate::roots::answer_of(dir, crate::roots::ROOT_WAIT)),
+            Check::As(nearer) => out[i - nearer],
             _ => Answer::Silent,
         });
         out.push(a);
@@ -420,6 +702,26 @@ struct Press {
 /// out is dropped.
 pub(crate) fn go(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, back: bool) {
     let way = if back { "back" } else { "forward" };
+    // From the screen on show, whatever the last read made of it.
+    settle(state, app, worker);
+    let near = {
+        let st = state.borrow();
+        let visited = &st.views.visited;
+        let stack = if back {
+            &visited.back
+        } else {
+            &visited.forward
+        };
+        !visited.looking
+            && visited.asked.is_none()
+            && stack
+                .last()
+                .is_some_and(|s| Some(&s.place) == visited.here.as_ref())
+    };
+    if near {
+        step(state, app, worker, back, 0, &[]);
+        return;
+    }
     let (press, checks) = {
         let mut st = state.borrow_mut();
         let visited = &st.views.visited;
@@ -440,12 +742,8 @@ pub(crate) fn go(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, back: bool)
             tracing::info!("visited: nothing to go {way} to");
             return;
         }
-        let checks: Vec<Check> = stack
-            .iter()
-            .rev()
-            .skip(start)
-            .map(|s| check(&st, &s.place))
-            .collect();
+        let stops: Vec<&Stop> = stack.iter().rev().skip(start).collect();
+        let checks = checks(&st, &stops);
         st.views.visited.looking = true;
         let press = Press {
             back,
@@ -540,7 +838,13 @@ fn arrive(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, press: Press, answ
                 }
             }
         }
-        let Some((at, Stop { place: to, frame })) = found else {
+        let Some((
+            at,
+            Stop {
+                place: to, frame, ..
+            },
+        )) = found
+        else {
             // A press past one still out leaves that one be: only the
             // places this press found gone, all beyond it, are dropped,
             // so its place stays where it was asked for.
@@ -554,8 +858,21 @@ fn arrive(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, press: Press, answ
             }
             visited.drop_gone(press.back, &new);
             tracing::info!("visited: nothing further to go {way} to");
+            // The button was lit for a place found gone, or one not
+            // answering: said, since the press showed nothing.
+            app.set_status(nowhere(press.back).into());
+            let (back, forward) = visited.ways();
+            app.set_visit_back_on(back);
+            app.set_visit_forward_on(forward);
             return;
         };
+        // A stop in the place open, past places gone: its screen, with
+        // no list to read.
+        if visited.here.as_ref() == Some(&to) {
+            drop(st);
+            step(state, app, worker, press.back, at, &gone);
+            return;
+        }
         tracing::info!("visited: {way} to {to}");
         (
             Asked {
@@ -574,11 +891,180 @@ fn arrive(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, press: Press, answ
     state.borrow_mut().views.visited.asked = Some(asked);
 }
 
+/// The status line for a press that found nowhere to go.
+fn nowhere(back: bool) -> String {
+    if back {
+        tr!("nothing to go back to")
+    } else {
+        tr!("nothing to go forward to")
+    }
+}
+
+/// The window's screen, as the history keeps one.
+fn screen_of(app: &App) -> Screen {
+    Screen::named(app.get_screen().as_str())
+}
+
+/// What Compare shows now: a set of its own, or the photos chosen.
+fn compared_of(st: &State) -> Compared {
+    let Some(cull) = &st.culling.cull else {
+        return Compared::Chosen;
+    };
+    match (&cull.versions_of, &cull.stack_of) {
+        (Some(file), _) => Compared::Versions(file.clone()),
+        (None, Some(id)) => Compared::Stack(id.clone()),
+        (None, None) => Compared::Chosen,
+    }
+}
+
+/// `screen` asked for by its name, the module's way and then the
+/// view's (`show-screen`), and Compare on the set it was left on, by
+/// the photo menu's own Compare versions or Compare stack on a photo of
+/// the set. With the set gone (the versions deleted, the stack undone)
+/// that way says so and Compare is the photos chosen, or the Loupe.
+fn show(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, screen: Screen, compared: &Compared) {
+    app.invoke_show_screen(screen.module_name().into(), screen.view_name().into());
+    if screen.view != Some(Show::Compare) || screen_of(app).module != screen.module {
+        return;
+    }
+    let Ok(mut st) = state.try_borrow_mut() else {
+        return;
+    };
+    if compared_of(&st) == *compared {
+        return;
+    }
+    let cell = match compared {
+        Compared::Chosen => return,
+        Compared::Versions(file) => st.find_cell(&crate::versions::Key::of(file.clone(), None)),
+        Compared::Stack(id) => crate::panel::stacks::first_of(&st, id),
+    };
+    let Some(row) = cell.and_then(|c| crate::panel::browser::row_of(&st, c)) else {
+        return;
+    };
+    if st.current != cell {
+        crate::panel::browser::open_row(&mut st, app, worker, row as i32, false);
+    }
+    match compared {
+        Compared::Versions(_) => crate::panel::versions::compare(&mut st, app, worker, false),
+        Compared::Stack(_) => crate::panel::stacks::compare(&mut st, app, worker, false),
+        Compared::Chosen => {}
+    }
+}
+
+/// A step to the stop `at` down the stack, which is in the place open:
+/// the stacks moved for it at once, there being no list to wait for,
+/// and its screen asked for. The photo on screen stays. A screen whose
+/// way reads a list (in or out of the Export module) is asked for again
+/// when the list lands.
+fn step(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, back: bool, at: usize, gone: &[usize]) {
+    let way = if back { "back" } else { "forward" };
+    let to = {
+        let mut st = state.borrow_mut();
+        let frame = frame_of(&st);
+        let visited = &mut st.views.visited;
+        let frame = frame.filter(|_| visited.shown);
+        let (screen, compared) = (visited.at, visited.compared.clone());
+        let here = visited.here.clone().map(|place| Stop {
+            place,
+            screen,
+            frame,
+            compared,
+        });
+        visited.asked = None;
+        let Some(to) = visited.way_taken(back, at, gone, here) else {
+            return;
+        };
+        visited.unread = true;
+        visited.stepped = Some(back);
+        (to.screen, to.compared)
+    };
+    tracing::info!("visited: {way} to {}", to.0);
+    show(state, app, worker, to.0, &to.1);
+    {
+        let mut st = state.borrow_mut();
+        let visited = &mut st.views.visited;
+        visited.then = (visited.held() && screen_of(app) != to.0).then_some(to);
+    }
+    settle(state, app, worker);
+}
+
+/// The screen read, and the buttons told what ways there are: with the
+/// next event after the screen changed or a list landed
+/// (`screen-changed`), and before a step. A list landed with a screen
+/// to show on it has that asked for first.
+pub(crate) fn settle(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
+    let then = {
+        let Ok(mut st) = state.try_borrow_mut() else {
+            // Heard inside a call that holds the state: read with the
+            // next event instead.
+            app.set_screen_tick(app.get_screen_tick().wrapping_add(1));
+            return;
+        };
+        let visited = &mut st.views.visited;
+        if visited.held() {
+            None
+        } else {
+            visited.then.take()
+        }
+    };
+    if let Some((screen, compared)) = then
+        && screen_of(app) != screen
+    {
+        show(state, app, worker, screen, &compared);
+    }
+    let Ok(mut st) = state.try_borrow_mut() else {
+        return;
+    };
+    let (frame, compared) = (frame_of(&st), compared_of(&st));
+    st.views.visited.shows(screen_of(app), frame, compared);
+    let (back, forward) = st.views.visited.ways();
+    drop(st);
+    if app.get_visit_back_on() != back {
+        app.set_visit_back_on(back);
+    }
+    if app.get_visit_forward_on() != forward {
+        app.set_visit_forward_on(forward);
+    }
+}
+
+/// The screens behind and ahead, nearest last, and the one read.
+#[cfg(test)]
+pub(crate) fn screens(st: &State) -> (Vec<Screen>, Vec<Screen>, Screen) {
+    let v = &st.views.visited;
+    let of = |stack: &[Stop]| stack.iter().map(|s| s.screen).collect();
+    (of(&v.back), of(&v.forward), v.at)
+}
+
+/// A test's list given a place, as a folder landed gives one: the
+/// screens of a list a test set up by hand are stops then.
+#[cfg(test)]
+pub(crate) fn placed(st: &mut State, dir: &str) {
+    st.views.visited.here = Some(Place::Folder(PathBuf::from(dir)));
+    st.views.visited.shown = true;
+}
+
+/// A list landed (`recent::opened`), or Compare took a set of its own:
+/// the screen read with the next event, when the flags that change
+/// with it are in.
+pub(crate) fn heard(app: &App) {
+    app.set_screen_tick(app.get_screen_tick().wrapping_add(1));
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
-    let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
-    app.on_visit_folder(move |back| {
+    let (state, worker) = (state.clone(), worker.clone());
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        let worker = worker.clone();
+        app.on_visit(move |back| {
+            if let Some(app) = app_weak.upgrade() {
+                go(&state, &app, &worker, back);
+            }
+        });
+    }
+    let app_weak = app.as_weak();
+    app.on_screen_changed(move || {
         if let Some(app) = app_weak.upgrade() {
-            go(&state, &app, &worker, back);
+            settle(&state, &app, &worker);
         }
     });
 }
@@ -604,7 +1090,7 @@ mod tests {
     }
 
     fn press(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, back: bool) {
-        app.invoke_visit_folder(back);
+        app.invoke_visit(back);
         land_sent(state, app, worker);
     }
 
@@ -620,7 +1106,9 @@ mod tests {
     fn stop(name: &str) -> Stop {
         Stop {
             place: folder(name),
+            screen: Screen::default(),
             frame: None,
+            compared: Compared::Chosen,
         }
     }
 
@@ -759,7 +1247,7 @@ mod tests {
         let (_state, _worker) = state_for(&app, crate::testing::folder(3));
         let visits = Rc::new(std::cell::RefCell::new(Vec::new()));
         let asked = visits.clone();
-        app.on_visit_folder(move |back| asked.borrow_mut().push(back));
+        app.on_visit(move |back| asked.borrow_mut().push(back));
         let steps = Rc::new(std::cell::Cell::new(0));
         let stepped = steps.clone();
         app.on_grid_step(move |_, _, _, _| stepped.set(stepped.get() + 1));
@@ -978,8 +1466,8 @@ mod tests {
             open_dir(&state, &app, &worker, f);
         }
         crate::roots::tests::NOT_ANSWERING.with(|n| n.borrow_mut().push(x.clone()));
-        app.invoke_visit_folder(true);
-        app.invoke_visit_folder(true);
+        app.invoke_visit(true);
+        app.invoke_visit(true);
         land_sent(&state, &app, &worker);
         crate::roots::tests::NOT_ANSWERING.with(|n| n.borrow_mut().clear());
         assert_eq!(open_now(&state), Some(a.clone()));
@@ -1089,7 +1577,9 @@ mod tests {
     fn left(place: &str, frame: Option<&str>) -> Stop {
         Stop {
             place: folder(place),
+            screen: Screen::default(),
             frame: frame.map(PathBuf::from),
+            compared: Compared::Chosen,
         }
     }
 
@@ -1313,6 +1803,330 @@ mod tests {
             Some(files[5].clone()),
             "the collection on its photo"
         );
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A turn of the event loop: the window's change handlers, which is
+    /// when the screen is read.
+    fn turn() {
+        for _ in 0..4 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
+    fn screen(module: Module, view: Option<Show>) -> Screen {
+        Screen { module, view }
+    }
+
+    const GRID: Screen = Screen {
+        module: Module::Library,
+        view: Some(Show::Grid),
+    };
+    const DEVELOP: Screen = Screen {
+        module: Module::Develop,
+        view: None,
+    };
+
+    fn screens(stack: &[Stop]) -> Vec<Screen> {
+        stack.iter().map(|s| s.screen).collect()
+    }
+
+    /// A folder of `n` frames open in Library's grid, the screen read.
+    fn in_grid(tag: &str, n: usize) -> (PathBuf, Vec<PathBuf>, App, Rc<Shared>, Rc<Worker>) {
+        let dir = scratch_dir(tag);
+        let dir = dunce::canonicalize(&dir).unwrap();
+        let files = shoot_of(&dir.join("a"), n);
+        let app = window(0);
+        let (state, worker) = state_for(&app, Vec::new());
+        state.borrow_mut().launch.setup_ran = true;
+        app.set_grid_open(true);
+        open_dir(&state, &app, &worker, &dir.join("a"));
+        turn();
+        (dir, files, app, state, worker)
+    }
+
+    #[test]
+    fn a_screen_is_named_as_the_window_names_it() {
+        assert_eq!(Screen::named("library/grid"), GRID);
+        assert_eq!(
+            Screen::named("library/lightbox"),
+            screen(Module::Library, Some(Show::Lightbox))
+        );
+        assert_eq!(
+            Screen::named("export/loupe"),
+            screen(Module::Export, Some(Show::Loupe))
+        );
+        assert_eq!(Screen::named("develop/"), DEVELOP);
+        assert_eq!(Screen::named("map/"), screen(Module::Map, None));
+        // A module with no views has none whatever the window says.
+        assert_eq!(Screen::named("develop/grid"), DEVELOP);
+        for s in [GRID, DEVELOP, screen(Module::Export, Some(Show::Compare))] {
+            let name = format!("{}/{}", s.module_name(), s.view_name());
+            assert_eq!(Screen::named(&name), s);
+        }
+    }
+
+    /// A module gone to, and a view, are each a stop behind, in the
+    /// order shown, a screen come back to by hand kept again; the place
+    /// is the one open throughout.
+    #[test]
+    fn a_module_and_a_view_are_each_a_stop() {
+        let (dir, _, app, state, _worker) = in_grid("visited-screens", 2);
+        assert!(state.borrow().views.visited.back.is_empty());
+        app.invoke_workspace_asked("develop".into());
+        turn();
+        app.invoke_workspace_asked("library".into());
+        turn();
+        app.invoke_library_view_to("loupe".into());
+        turn();
+        app.invoke_library_view_to("grid".into());
+        turn();
+        let st = state.borrow();
+        let v = &st.views.visited;
+        assert_eq!(
+            screens(&v.back),
+            vec![
+                GRID,
+                DEVELOP,
+                GRID,
+                screen(Module::Library, Some(Show::Loupe))
+            ]
+        );
+        assert_eq!(places(&v.back), vec![Place::Folder(dir.join("a")); 4]);
+        assert!(v.forward.is_empty());
+        assert_eq!(v.at, GRID);
+        assert!(app.get_visit_back_on() && !app.get_visit_forward_on());
+        drop(st);
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// Back to a screen of the folder open shows it with no list read,
+    /// and forward shows the one left; the photo on screen stays.
+    #[test]
+    fn a_step_in_the_place_open_reads_no_list_and_keeps_the_photo() {
+        let (dir, files, app, state, worker) = in_grid("visited-step", 3);
+        pick(&state, &app, &files[0]);
+        app.invoke_workspace_asked("develop".into());
+        turn();
+        pick(&state, &app, &files[2]);
+        turn();
+        assert_eq!(
+            state.borrow().views.visited.back.len(),
+            1,
+            "a photo is no stop"
+        );
+        app.invoke_visit(true);
+        assert_eq!(crate::roots::sent_reads(), 0, "no list read");
+        turn();
+        assert_eq!(app.get_screen(), "library/grid");
+        assert_eq!(current(&state), Some(files[2].clone()), "the photo stays");
+        {
+            let st = state.borrow();
+            let v = &st.views.visited;
+            assert!(v.back.is_empty());
+            assert_eq!(screens(&v.forward), vec![DEVELOP]);
+        }
+        assert!(!app.get_visit_back_on() && app.get_visit_forward_on());
+        press(&state, &app, &worker, false);
+        turn();
+        assert_eq!(app.get_screen(), "develop/");
+        {
+            let st = state.borrow();
+            let v = &st.views.visited;
+            assert_eq!(screens(&v.back), vec![GRID]);
+            assert!(v.forward.is_empty());
+        }
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A folder opened from Develop: one stop, Develop on the folder
+    /// left, and back opens that folder in Develop again, on the photo
+    /// it was left on.
+    #[test]
+    fn back_to_another_place_shows_its_screen_when_its_list_lands() {
+        let (dir, files, app, state, worker) = in_grid("visited-place-screen", 3);
+        shoot_of(&dir.join("b"), 2);
+        app.invoke_workspace_asked("develop".into());
+        turn();
+        pick(&state, &app, &files[1]);
+        open_dir(&state, &app, &worker, &dir.join("b"));
+        turn();
+        // The grid, as a hand would go to it from the folder's photo.
+        app.invoke_workspace_asked("library".into());
+        app.invoke_library_view_to("grid".into());
+        turn();
+        {
+            let st = state.borrow();
+            let v = &st.views.visited;
+            assert_eq!(screens(&v.back), vec![GRID, DEVELOP, DEVELOP]);
+            assert_eq!(
+                places(&v.back),
+                vec![
+                    Place::Folder(dir.join("a")),
+                    Place::Folder(dir.join("a")),
+                    Place::Folder(dir.join("b"))
+                ]
+            );
+        }
+        // Back: Develop on b, no list read; back again: a, in Develop.
+        press(&state, &app, &worker, true);
+        turn();
+        assert_eq!(app.get_screen(), "develop/");
+        assert_eq!(open_now(&state), Some(dir.join("b")));
+        press(&state, &app, &worker, true);
+        turn();
+        assert_eq!(open_now(&state), Some(dir.join("a")));
+        assert_eq!(app.get_screen(), "develop/");
+        assert_eq!(current(&state), Some(files[1].clone()), "on the photo left");
+        {
+            let st = state.borrow();
+            let v = &st.views.visited;
+            assert_eq!(screens(&v.back), vec![GRID]);
+            assert_eq!(screens(&v.forward), vec![GRID, DEVELOP]);
+        }
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// A list asked for holds the screen unread: what shows on the way
+    /// is no stop, and the place landed is one stop, on the screen the
+    /// ask was made from.
+    #[test]
+    fn a_screen_on_the_way_to_a_list_is_no_stop() {
+        let mut v = Visited {
+            here: Some(folder("a")),
+            shown: true,
+            at: DEVELOP,
+            ..Default::default()
+        };
+        v.reading();
+        // The grid shown while b is read.
+        v.shows(GRID, None, Compared::Chosen);
+        assert!(v.back.is_empty(), "held");
+        v.landed(Some(folder("b")), None);
+        v.shows(GRID, None, Compared::Chosen);
+        assert_eq!(screens(&v.back), vec![DEVELOP]);
+        assert_eq!(places(&v.back), vec![folder("a")]);
+        assert_eq!(v.at, GRID);
+        // A list that is no place, landed: the screen it shows is a
+        // stop of the place still here.
+        v.reading();
+        v.shows(
+            screen(Module::Library, Some(Show::Loupe)),
+            None,
+            Compared::Chosen,
+        );
+        v.landed(None, None);
+        let queue = screen(Module::Export, Some(Show::Grid));
+        v.shows(queue, None, Compared::Chosen);
+        assert_eq!(screens(&v.back), vec![DEVELOP, GRID]);
+        assert_eq!(v.at, queue);
+    }
+
+    /// A step whose screen could not be shown leaves the screen it was
+    /// taken from: that screen is not kept ahead of itself.
+    #[test]
+    fn a_step_that_shows_nothing_new_is_taken_back() {
+        let loupe = screen(Module::Library, Some(Show::Loupe));
+        let mut v = Visited {
+            here: Some(folder("a")),
+            shown: true,
+            at: GRID,
+            back: vec![Stop {
+                place: folder("a"),
+                screen: loupe,
+                frame: None,
+                compared: Compared::Chosen,
+            }],
+            ..Default::default()
+        };
+        let here = Stop {
+            place: folder("a"),
+            screen: GRID,
+            frame: None,
+            compared: Compared::Chosen,
+        };
+        let to = v.way_taken(true, 0, &[], Some(here));
+        assert_eq!(to.map(|s| s.screen), Some(loupe));
+        v.unread = true;
+        v.stepped = Some(true);
+        // Nothing to cull: the grid still.
+        v.shows(GRID, None, Compared::Chosen);
+        assert!(v.back.is_empty() && v.forward.is_empty());
+        assert_eq!(v.at, GRID);
+    }
+
+    /// The stops of one folder share one look at it, so a place with
+    /// many stops is passed in one.
+    #[test]
+    fn the_stops_of_a_place_share_its_look() {
+        let app = window(0);
+        let (state, _worker) = state_for(&app, Vec::new());
+        let st = state.borrow();
+        let stops = [
+            stop("/gone/a"),
+            stop("/gone/a"),
+            stop("/gone/b"),
+            stop("/gone/a"),
+        ];
+        let stops: Vec<&Stop> = stops.iter().collect();
+        let checks = checks(&st, &stops);
+        assert!(matches!(checks[0], Check::Look(_)));
+        assert!(matches!(checks[1], Check::As(1)));
+        assert!(matches!(checks[2], Check::Look(_)));
+        assert!(matches!(checks[3], Check::As(3)));
+        assert_eq!(
+            answer(&checks),
+            vec![Answer::Gone("not there"); 4],
+            "each stop answered, two looks"
+        );
+    }
+
+    /// The lightbox is a view of Library's: a stop going in, and back
+    /// leaves it for the grid.
+    #[test]
+    fn the_lightbox_is_a_view() {
+        let (dir, _, app, state, worker) = in_grid("visited-lightbox", 2);
+        app.invoke_lightbox_enter();
+        turn();
+        assert_eq!(app.get_screen(), "library/lightbox");
+        assert_eq!(screens(&state.borrow().views.visited.back), vec![GRID]);
+        press(&state, &app, &worker, true);
+        turn();
+        assert!(!app.get_lightbox());
+        assert_eq!(app.get_screen(), "library/grid");
+        press(&state, &app, &worker, false);
+        turn();
+        assert!(app.get_lightbox());
+        crate::testing::remove_scratch(state, &dir);
+    }
+
+    /// The top bar's two buttons: each dimmed with nothing its way, and
+    /// a click goes that way.
+    #[test]
+    fn the_top_bar_s_buttons_go_back_and_forward() {
+        let (dir, _, app, state, _worker) = in_grid("visited-buttons", 2);
+        app.window()
+            .set_size(slint::LogicalSize::new(1400.0, 900.0));
+        let on = |id: &str| crate::testing::all_by_id(&app, id)[0].accessible_enabled();
+        turn();
+        assert_eq!(on("TopBar::back-button"), Some(false));
+        assert_eq!(on("TopBar::forward-button"), Some(false));
+        // Dimmed, a click is nothing.
+        crate::testing::click_id(&app, "TopBar::back-button");
+        turn();
+        assert_eq!(app.get_screen(), "library/grid");
+        app.invoke_workspace_asked("develop".into());
+        turn();
+        assert_eq!(on("TopBar::back-button"), Some(true));
+        crate::testing::click_id(&app, "TopBar::back-button");
+        turn();
+        assert_eq!(app.get_screen(), "library/grid");
+        assert_eq!(on("TopBar::back-button"), Some(false));
+        assert_eq!(on("TopBar::forward-button"), Some(true));
+        crate::testing::click_id(&app, "TopBar::forward-button");
+        turn();
+        assert_eq!(app.get_screen(), "develop/");
         crate::testing::remove_scratch(state, &dir);
     }
 }

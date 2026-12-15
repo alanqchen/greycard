@@ -306,6 +306,16 @@ msgstr "Löschen..."
 msgid "View"
 msgstr "Ansichten"
 
+#. Menu bar: View, back through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr "Zurück"
+
+#. Menu bar: View, forward through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
@@ -2530,11 +2540,6 @@ msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] "das {n} Bild hatte diese schon"
 msgstr[1] "die {n} Bilder hatten diese schon"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Zurück"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -5593,9 +5598,8 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Navigate back or forward through recent folders"
-msgstr "Im Raster zurück oder vor durch die besuchten Ordner"
+msgid "Go back or forward"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11528,6 +11532,16 @@ msgstr ""
 "diese Farbe ist fast grau (Chroma {chroma}, unter der Schwelle {floor}): "
 "Chroma senken, um sie einzuschließen"
 
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go back to"
+msgstr "nichts, worauf synchronisiert werden kann"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go forward to"
+msgstr "dort nichts zu messen"
+
 #: crates/greycard-ui/src/panel/words.rs
 #, fuzzy
 msgid "File Name"
@@ -12555,6 +12569,10 @@ msgstr "Wird geprüft..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "Im Raster zurück oder vor durch die besuchten Ordner"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

@@ -291,6 +291,16 @@ msgstr ""
 msgid "View"
 msgstr ""
 
+#. Menu bar: View, back through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr ""
+
+#. Menu bar: View, forward through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
@@ -2458,11 +2468,6 @@ msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] ""
 msgstr[1] ""
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr ""
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -5350,7 +5355,7 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Navigate back or forward through recent folders"
+msgid "Go back or forward"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -10789,6 +10794,14 @@ msgstr ""
 msgid ""
 "That color is too close to grey (chroma {chroma}, minimum {floor}). Lower "
 "Chroma to include it."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/visited.rs
+msgid "nothing to go back to"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/visited.rs
+msgid "nothing to go forward to"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/words.rs

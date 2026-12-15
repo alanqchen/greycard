@@ -271,6 +271,7 @@ fn send_view(
     crate::panel::saves::finish_leaving(&mut st, crate::sidecars::LEAVE_WRITE_WAIT);
     crate::sidecars::retry_leaving(&mut st, crate::sidecars::LEAVE_WRITE_WAIT);
     st.views.view_generation += 1;
+    st.views.visited.reading();
     // The frame on screen stays on screen when it is in the new list;
     // else the last one open, as a folder's open does.
     let screen = |st: &State| {
@@ -355,6 +356,7 @@ pub(crate) fn open_listing(
     // A view of the roots still being read is dropped by the
     // generation, and nothing is loading any more.
     st.views.view_generation += 1;
+    st.views.visited.reading();
     loading_done(&mut st, app);
     let (source, what) = match listing {
         Listing::Folder(dir) => {

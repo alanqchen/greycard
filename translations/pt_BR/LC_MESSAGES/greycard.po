@@ -306,6 +306,16 @@ msgstr "Excluir..."
 msgid "View"
 msgstr "Visões"
 
+#. Menu bar: View, back through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr "Voltar"
+
+#. Menu bar: View, forward through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
@@ -2540,11 +2550,6 @@ msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] "a {n} foto já tinha isso"
 msgstr[1] "as {n} fotos já tinham isso"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Voltar"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -5621,9 +5626,8 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Navigate back or forward through recent folders"
-msgstr "Na grade, voltar ou avançar pelas pastas visitadas"
+msgid "Go back or forward"
+msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11517,6 +11521,16 @@ msgstr ""
 "essa cor é quase cinza (croma {chroma}, abaixo do piso {floor}): reduza "
 "Croma para incluí-la"
 
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go back to"
+msgstr "nada para sincronizar"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go forward to"
+msgstr "nada para medir ali"
+
 #: crates/greycard-ui/src/panel/words.rs
 #, fuzzy
 msgid "File Name"
@@ -12535,6 +12549,10 @@ msgstr "Verificando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "Na grade, voltar ou avançar pelas pastas visitadas"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

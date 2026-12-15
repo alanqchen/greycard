@@ -307,6 +307,16 @@ msgstr "Supprimer..."
 msgid "View"
 msgstr "Vues"
 
+#. Menu bar: View, back through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr "Retour"
+
+#. Menu bar: View, forward through the screens shown
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
+msgstr ""
+
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
 msgid "Library"
@@ -2542,11 +2552,6 @@ msgid "Overwrite {n} photo that already has edits"
 msgid_plural "Overwrite {n} photos that already have edits"
 msgstr[0] "la {n} photo avait déjà ces réglages"
 msgstr[1] "les {n} photos avaient déjà ces réglages"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Retour"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
@@ -5631,10 +5636,8 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Navigate back or forward through recent folders"
+msgid "Go back or forward"
 msgstr ""
-"Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -11630,6 +11633,16 @@ msgstr ""
 "cette couleur est presque grise (chrominance {chroma}, sous le seuil "
 "{floor}) : baissez Chrominance pour l'inclure"
 
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go back to"
+msgstr "aucune photo de destination pour la synchronisation"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+msgid "nothing to go forward to"
+msgstr "rien à mesurer ici"
+
 #: crates/greycard-ui/src/panel/words.rs
 #, fuzzy
 msgid "File Name"
@@ -12674,6 +12687,11 @@ msgstr "Vérification..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr ""
+#~ "Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

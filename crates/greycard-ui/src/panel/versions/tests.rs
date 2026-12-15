@@ -1481,6 +1481,47 @@ fn compare_versions_is_offered_on_a_file_with_versions_and_its_versions() {
     assert!(!app.get_menu_compare());
 }
 
+/// Compare versions left for Develop and gone back to is Compare
+/// versions again, on the file it was of, whatever photo was open
+/// meanwhile.
+#[test]
+fn back_to_compare_versions_compares_them_again() {
+    let turn = || {
+        for _ in 0..4 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+            slint::platform::update_timers_and_animations();
+        }
+    };
+    let app = window(4);
+    let (state, worker) = state_for(&app, folder(4));
+    version_of(&state, &app, &worker, 1, "Warm");
+    // Cells: 0, 1, 1 Warm, 2, 3.
+    crate::panel::visited::placed(&mut state.borrow_mut(), "/photos");
+    turn();
+    app.invoke_select(0);
+    app.invoke_frame_menu_asked(1);
+    app.invoke_version_compare_asked();
+    turn();
+    assert_eq!(app.get_screen(), "library/compare");
+    assert_eq!(compared(&state.borrow()), [1, 2]);
+    app.invoke_workspace_asked("develop".into());
+    turn();
+    app.invoke_select(3);
+    turn();
+    assert_eq!(app.get_screen(), "develop/");
+    app.invoke_visit(true);
+    turn();
+    assert_eq!(app.get_screen(), "library/compare");
+    {
+        let st = state.borrow();
+        assert_eq!(compared(&st), [1, 2], "the file and its version");
+        assert!(st.culling.cull.as_ref().unwrap().versions_of.is_some());
+    }
+    app.invoke_visit(false);
+    turn();
+    assert_eq!(app.get_screen(), "develop/");
+}
+
 /// Compare versions shows the file and its versions and no other
 /// frame: from a file with one version, two up on the two, the file
 /// in focus; from a version of a file with two, the last file of the

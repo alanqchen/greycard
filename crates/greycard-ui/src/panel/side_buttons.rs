@@ -5,14 +5,15 @@
 //! of ours sees a side button everywhere: over the picture the viewport
 //! has it, over the strip a cell, over a pane a slider. We read the
 //! window's own events instead, before Slint routes them, and ask the
-//! window (`side-button`) whether the press is its: in Cull a step to
-//! the frame before or after, as the arrows step. A press taken goes no
-//! further, nor does its release; one not taken goes on to Slint as
-//! before, so the grid's side buttons still go to the folders visited.
+//! window (`side-button`) whether the press is its: back or forward
+//! through the screens shown (`panel::visited`), the same in every
+//! module and view. A press taken goes no further, nor does its
+//! release; one not taken (a sheet, a menu or a field on top) goes on
+//! to Slint as before.
 //!
-//! We act on the press, as the grid's side buttons do and as the arrows
-//! do. A button does not repeat, and a second press without a release
-//! between is not taken again.
+//! We act on the press, as the keys for the same do. A button does not
+//! repeat, and a second press without a release between is not taken
+//! again.
 //!
 //! The same hook keeps the window's `menu-up` with Slint's own popups
 //! before each event goes on (`menu_up`), so a menu opened while a text
@@ -31,25 +32,21 @@ use slint::winit_030::winit::event::{ElementState, MouseButton, WindowEvent};
 use crate::App;
 
 /// What the side buttons have heard: each button held, and whether its
-/// press was taken; Shift as the keyboard last reported it.
+/// press was taken.
 #[derive(Debug, Default)]
 pub(crate) struct SideButtons {
     held: [bool; 2],
     taken: [bool; 2],
-    shift: bool,
 }
 
 impl SideButtons {
-    /// One of the window's events: a side button's press or release,
-    /// or a change of the modifiers. PreventDefault for a press the
+    /// One of the window's events: a side button's press or release.
+    /// PreventDefault for a press the
     /// window took and for that press's release.
     pub(crate) fn event(&mut self, app: &App, event: &WindowEvent) -> EventResult {
         menu_up(app);
         heard(event);
         match event {
-            WindowEvent::ModifiersChanged(m) => {
-                self.shift = m.state().shift_key();
-            }
             // A button held as the window lost the keyboard may never
             // report its release here. What its press was is kept: a
             // release that does come still goes with its press.
@@ -75,7 +72,7 @@ impl SideButtons {
                 let taken = match state {
                     ElementState::Pressed if !self.held[i] => {
                         self.held[i] = true;
-                        self.taken[i] = app.invoke_side_button(i == 0, self.shift);
+                        self.taken[i] = app.invoke_side_button(i == 0);
                         self.taken[i]
                     }
                     ElementState::Pressed => self.taken[i],
@@ -143,8 +140,7 @@ mod tests {
     use std::rc::Rc;
 
     use slint::platform::{Key, PointerEventButton};
-    use slint::winit_030::winit::event::{DeviceId, Modifiers};
-    use slint::winit_030::winit::keyboard::ModifiersState;
+    use slint::winit_030::winit::event::DeviceId;
 
     use super::*;
     use crate::testing::{click_with, folder, press, state_for, window};
@@ -170,44 +166,45 @@ mod tests {
         (down, up)
     }
 
-    fn steps_of(app: &App) -> Rc<RefCell<Vec<(i32, bool)>>> {
-        let steps = Rc::new(RefCell::new(Vec::new()));
+    /// A window whose way back and forward is counted, not taken, and
+    /// whose frame steps are counted too.
+    fn visits_of(app: &App) -> (Rc<RefCell<Vec<bool>>>, Rc<RefCell<usize>>) {
+        let visits = Rc::new(RefCell::new(Vec::new()));
+        let seen = visits.clone();
+        app.on_visit(move |back| seen.borrow_mut().push(back));
+        let steps = Rc::new(RefCell::new(0));
         let seen = steps.clone();
-        app.on_step(move |by, extend| seen.borrow_mut().push((by, extend)));
-        steps
+        app.on_step(move |_, _| *seen.borrow_mut() += 1);
+        (visits, steps)
     }
 
-    /// In Cull, back and forward are the arrows' step, taken with their
-    /// release; Shift adds, as Shift with an arrow does. A held button
-    /// steps once, even should its press come twice.
+    /// Back and forward are the same in every module and view: Develop,
+    /// Library's grid, its Loupe and its lightbox each ask for the
+    /// screen before or after, taken with the release, and step no
+    /// photo. A held button asks once, even should its press come twice.
     #[test]
-    fn back_and_forward_step_in_cull() {
-        let app = window(5);
-        let steps = steps_of(&app);
+    fn back_and_forward_are_the_same_in_every_view() {
+        let app = window(3);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (_state, _worker) = state_for(&app, folder(3));
+        let (visits, steps) = visits_of(&app);
         let mut b = SideButtons::default();
+        assert_eq!(side(&mut b, &app, true), (true, true), "Develop");
+        press(&app, "g");
+        assert!(app.get_grid_open());
+        assert_eq!(side(&mut b, &app, false), (true, true), "the grid");
+        press(&app, "l");
+        assert!(app.get_lightbox());
+        assert_eq!(side(&mut b, &app, true), (true, true), "the lightbox");
+        press(&app, "l");
         app.set_culling(true);
-        assert_eq!(side(&mut b, &app, true), (true, true));
-        assert_eq!(side(&mut b, &app, false), (true, true));
-        // The arrows, for the record of what the buttons match.
-        press(&app, Key::LeftArrow);
-        press(&app, Key::RightArrow);
-        assert_eq!(
-            *steps.borrow(),
-            [(-1, false), (1, false), (-1, false), (1, false)]
-        );
-        steps.borrow_mut().clear();
-        b.event(
-            &app,
-            &WindowEvent::ModifiersChanged(Modifiers::from(ModifiersState::SHIFT)),
-        );
-        side(&mut b, &app, false);
-        b.event(
-            &app,
-            &WindowEvent::ModifiersChanged(Modifiers::from(ModifiersState::empty())),
-        );
-        side(&mut b, &app, true);
-        assert_eq!(*steps.borrow(), [(1, true), (-1, false)]);
-        steps.borrow_mut().clear();
+        app.set_grid_open(false);
+        assert_eq!(app.get_library_view(), "loupe");
+        assert_eq!(side(&mut b, &app, false), (true, true), "the Loupe");
+        assert_eq!(*visits.borrow(), [true, false, true, false]);
+        assert_eq!(*steps.borrow(), 0, "no photo stepped");
+        visits.borrow_mut().clear();
         let prevented = |r| matches!(r, EventResult::PreventDefault);
         assert!(prevented(
             b.event(&app, &button(ElementState::Pressed, true))
@@ -218,12 +215,7 @@ mod tests {
         assert!(prevented(
             b.event(&app, &button(ElementState::Released, true))
         ));
-        assert_eq!(*steps.borrow(), [(-1, false)]);
-        // The Cull of a developed frame too.
-        app.set_culling(false);
-        app.set_cull_developed(true);
-        side(&mut b, &app, false);
-        assert_eq!(*steps.borrow(), [(-1, false), (1, false)]);
+        assert_eq!(*visits.borrow(), [true]);
         // Other buttons are Slint's as ever.
         let other = WindowEvent::MouseInput {
             device_id: DeviceId::dummy(),
@@ -233,38 +225,17 @@ mod tests {
         assert!(matches!(b.event(&app, &other), EventResult::Propagate));
     }
 
-    /// Develop, the Library grid, and the lightbox step nothing, and the
-    /// press goes on to Slint: the grid's own side buttons still go to
-    /// the folders visited.
+    /// A backend with no window events to read (the tests' own) still
+    /// has the grid's side buttons, by the press Slint gives its cell.
     #[test]
-    fn nothing_steps_in_develop_or_the_library() {
+    fn the_grid_s_own_press_asks_too() {
         use i_slint_backend_testing::ElementHandle;
         let app = window(3);
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = state_for(&app, folder(3));
-        let steps = steps_of(&app);
-        let grid_steps = Rc::new(RefCell::new(0));
-        let seen = grid_steps.clone();
-        app.on_grid_step(move |_, _, _, _| *seen.borrow_mut() += 1);
-        let visits = Rc::new(RefCell::new(Vec::new()));
-        let seen = visits.clone();
-        app.on_visit_folder(move |back| seen.borrow_mut().push(back));
-        let mut b = SideButtons::default();
-        assert_eq!(side(&mut b, &app, true), (false, false), "Develop");
+        let (visits, steps) = visits_of(&app);
         press(&app, "g");
-        assert!(app.get_grid_open());
-        assert_eq!(side(&mut b, &app, false), (false, false), "the grid");
-        press(&app, "l");
-        assert!(app.get_lightbox());
-        assert_eq!(side(&mut b, &app, true), (false, false), "the lightbox");
-        press(&app, "l");
-        // Cull with the grid over it is the grid.
-        app.set_culling(true);
-        assert!(app.get_grid_open());
-        assert_eq!(side(&mut b, &app, true), (false, false), "Cull's grid");
-        assert!(steps.borrow().is_empty());
-        // What Slint does with the press it is passed on: the grid's.
         app.invoke_grid_range(0.0, 773.0, 8, 0.0);
         let cell = ElementHandle::find_by_element_id(&app, "GridSheet::ct")
             .next()
@@ -277,19 +248,18 @@ mod tests {
             at.y + size.height / 2.0,
         );
         assert_eq!(*visits.borrow(), [true]);
-        assert!(steps.borrow().is_empty());
-        assert_eq!(*grid_steps.borrow(), 0);
+        assert_eq!(*steps.borrow(), 0);
     }
 
-    /// A sheet, a menu, or a text field on top: nothing steps under it,
-    /// and the press is left to what is on top.
+    /// A sheet, a menu, or a text field on top: nothing is asked under
+    /// it, and the press is left to what is on top.
     #[test]
-    fn a_sheet_menu_or_field_on_top_keeps_the_frame() {
+    fn a_sheet_menu_or_field_on_top_keeps_the_screen() {
         let app = window(5);
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = state_for(&app, folder(5));
-        let steps = steps_of(&app);
+        let (visits, _steps) = visits_of(&app);
         let mut b = SideButtons::default();
         app.set_culling(true);
         app.set_keys_open(true);
@@ -304,7 +274,11 @@ mod tests {
         app.global::<crate::Typing>().set_editing(true);
         assert_eq!(side(&mut b, &app, true), (false, false), "a typed value");
         app.global::<crate::Typing>().set_editing(false);
-        assert!(steps.borrow().is_empty());
+        let sliders = app.global::<crate::SliderKeys>();
+        sliders.set_holder(1);
+        assert_eq!(side(&mut b, &app, true), (false, false), "a slider");
+        sliders.set_holder(0);
+        assert!(visits.borrow().is_empty());
         // The frame menu up over the strip.
         let (x, y) = crate::testing::strip_cell(&app, 1);
         click_with(&app, PointerEventButton::Right, x, y);
@@ -312,20 +286,20 @@ mod tests {
         assert_eq!(side(&mut b, &app, true), (false, false), "a menu");
         press(&app, Key::Escape);
         assert!(!app.get_menu_up());
-        assert!(steps.borrow().is_empty());
-        // With all of them gone, the step.
+        assert!(visits.borrow().is_empty());
+        // With all of them gone, back.
         assert_eq!(side(&mut b, &app, true), (true, true));
-        assert_eq!(*steps.borrow(), [(-1, false)]);
+        assert_eq!(*visits.borrow(), [true]);
     }
 
     /// A menu opened while a text box has the focus: the box loses it,
     /// not the keys, so `menu-up` is had from Slint's popups as the
-    /// next event comes in, and the step waits for the menu to close.
+    /// next event comes in, and the press waits for the menu to close.
     /// The help menu is opened as its key opens it, which moves no
     /// focus. The grid's side buttons under a tile's menu are
     /// `tree`'s test.
     #[test]
-    fn a_menu_opened_from_a_text_box_holds_the_step() {
+    fn a_menu_opened_from_a_text_box_holds_the_press() {
         use slint::platform::update_timers_and_animations as settle;
         let app = window(5);
         app.window()
@@ -333,7 +307,7 @@ mod tests {
         // Library's right sidebar out, METADATA in it over the loupe.
         app.set_library_right_away(false);
         let (_state, _worker) = state_for(&app, folder(5));
-        let steps = steps_of(&app);
+        let (visits, _steps) = visits_of(&app);
         let typing = app.global::<crate::Typing>();
         let popups = || {
             slint::private_unstable_api::re_exports::WindowInner::from_pub(app.window())
@@ -356,9 +330,9 @@ mod tests {
         assert!(!app.get_menu_up(), "the keys never had it to lose");
         assert_eq!(side(&mut b, &app, true), (false, false));
         assert!(app.get_menu_up(), "had from the popups");
-        assert!(steps.borrow().is_empty());
-        // Closed, the box has its focus back and holds the step as a
-        // box does; let go, the step.
+        assert!(visits.borrow().is_empty());
+        // Closed, the box has its focus back and holds the press as a
+        // box does; let go, back.
         press(&app, Key::Escape);
         settle();
         assert_eq!(popups(), 0);
@@ -368,7 +342,7 @@ mod tests {
         typing.invoke_close_all();
         settle();
         assert_eq!(side(&mut b, &app, true), (true, true));
-        assert_eq!(*steps.borrow(), [(-1, false)]);
+        assert_eq!(*visits.borrow(), [true]);
     }
 
     /// A press taken, the window losing the keyboard before its
@@ -377,9 +351,8 @@ mod tests {
     #[test]
     fn a_release_after_focus_lost_goes_with_its_press() {
         let app = window(5);
-        let steps = steps_of(&app);
+        let (visits, _steps) = visits_of(&app);
         let mut b = SideButtons::default();
-        app.set_culling(true);
         let prevented = |r| matches!(r, EventResult::PreventDefault);
         assert!(prevented(
             b.event(&app, &button(ElementState::Pressed, false))
@@ -390,49 +363,6 @@ mod tests {
         ));
         // A press after it is a press of its own.
         assert_eq!(side(&mut b, &app, false), (true, true));
-        assert_eq!(*steps.borrow(), [(1, false), (1, false)]);
-    }
-
-    /// A slider holding the keys is not stepped under, as the picture
-    /// does not take the keys from it.
-    #[test]
-    fn a_slider_holding_the_keys_keeps_the_frame() {
-        let app = window(5);
-        let steps = steps_of(&app);
-        let mut b = SideButtons::default();
-        app.set_culling(true);
-        let sliders = app.global::<crate::SliderKeys>();
-        sliders.set_holder(1);
-        assert_eq!(side(&mut b, &app, true), (false, false));
-        sliders.set_holder(0);
-        assert_eq!(side(&mut b, &app, true), (true, true));
-        assert_eq!(*steps.borrow(), [(-1, false)]);
-    }
-
-    /// The ends as the arrows have them: back on the first frame and
-    /// forward on the last stay where they are, and each step lands
-    /// where the arrow's would, through the browser's own step.
-    #[test]
-    fn the_ends_hold_as_the_arrows_do() {
-        let app = window(3);
-        let (_state, _worker) = state_for(&app, folder(3));
-        let mut b = SideButtons::default();
-        app.set_culling(true);
-        app.set_selected(0);
-        side(&mut b, &app, true);
-        assert_eq!(app.get_selected(), 0, "back on the first");
-        side(&mut b, &app, false);
-        assert_eq!(app.get_selected(), 1);
-        side(&mut b, &app, false);
-        side(&mut b, &app, false);
-        assert_eq!(app.get_selected(), 2, "forward on the last");
-        // The arrows from the same place land the same.
-        press(&app, Key::RightArrow);
-        assert_eq!(app.get_selected(), 2);
-        side(&mut b, &app, true);
-        press(&app, Key::LeftArrow);
-        assert_eq!(app.get_selected(), 0);
-        press(&app, Key::LeftArrow);
-        assert_eq!(app.get_selected(), 0);
+        assert_eq!(*visits.borrow(), [false, false]);
     }
 }

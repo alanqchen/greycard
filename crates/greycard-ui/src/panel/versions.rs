@@ -523,6 +523,8 @@ pub(crate) fn compare(st: &mut State, app: &App, worker: &Worker, from_menu: boo
     };
     tracing::info!("versions: {said}");
     app.set_status(said.into());
+    // What Compare shows is the history's to keep with its screen.
+    crate::panel::visited::heard(app);
 }
 
 /// The status line's word for `left` versions of `name` that compare

@@ -1338,6 +1338,57 @@ mod tests {
         teardown(s);
     }
 
+    /// Into the Export module from Develop is one stop behind, Develop:
+    /// Library's grid, shown while the queue's photos are read, is none.
+    /// Back leaves the module for Develop, and forward is the module.
+    #[test]
+    fn back_and_forward_go_through_the_export_module() {
+        use crate::panel::visited::{Module, Screen, Show, screens};
+        let s = setup("visited", 3);
+        queue(&s, vec![entry(&s, &[0, 1], None, "JPEG")]);
+        let land = |s: &Setup| {
+            crate::roots::land_sent(&s.state, &s.app, &s.worker);
+            crate::testing::settle(&s.app);
+        };
+        crate::panel::browser::open_folder(&s.state, &s.app, &s.worker, &s.dir);
+        land(&s);
+        let grid = Screen::default();
+        let develop = Screen {
+            module: Module::Develop,
+            view: None,
+        };
+        let export = Screen {
+            module: Module::Export,
+            view: Some(Show::Grid),
+        };
+        s.app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&s.app);
+        s.app.invoke_workspace_asked("export".into());
+        // The grid shows while the queue is read.
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_workspace(), "library");
+        land(&s);
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid, develop], vec![], export)
+        );
+        s.app.invoke_visit(true);
+        land(&s);
+        assert_eq!(s.app.get_workspace(), "develop");
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid], vec![export], develop)
+        );
+        s.app.invoke_visit(false);
+        land(&s);
+        assert_eq!(s.app.get_workspace(), "export");
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid, develop], vec![], export)
+        );
+        teardown(s);
+    }
+
     /// Ctrl+Shift+X, pressed and let go.
     fn ctrl_shift_x(app: &App) {
         use slint::platform::{Key, WindowEvent};
