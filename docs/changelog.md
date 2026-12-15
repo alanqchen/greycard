@@ -121,6 +121,8 @@ design note behind it.
 
 ### Export
 
+- An **Export** button in the top bar opens a menu with **Export...**, **Export with the last settings**, a **Small JPEG** and a **Full-size JPEG** that ask only for a folder, and your export presets, the ones used last first
+  ([§948](https://github.com/jessolmstead/greycard/blob/master/docs/notes/948-the-export-menu-in-the-top-bar.md)).
 - A GPS position added to a frame's XMP sidecar by a geotagger, such as GeoSetter, goes into the export's GPS tags (issue 574)
   ([§895](https://github.com/jessolmstead/greycard/blob/master/docs/notes/895-a-sidecars-position-in-the-export.md)).
 - `greycard export --filter` exports only the frames whose rating, flag, label, name, keywords, or kind pass a filter in the filter bar's syntax (issue 572)

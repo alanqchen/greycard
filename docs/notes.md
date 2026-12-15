@@ -959,3 +959,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§945. mln-rs 0.0.26, and the map on the window's thread](notes/945-mln-rs-0-0-26-and-the-map-on-the-window-s-thread.md) (2026-12-14)
 - [§946. The way to a submenu, and a pinned one](notes/946-the-way-to-a-submenu-and-a-pinned-one.md) (2026-12-14)
 - [§947. A menu opened from a popover](notes/947-a-menu-opened-from-a-popover.md) (2026-12-14)
+- [§948. The Export menu in the top bar](notes/948-the-export-menu-in-the-top-bar.md) (2026-12-15)

@@ -27,6 +27,39 @@ Enter presses **Export** unless a field or a control has the focus.
 Esc presses **Cancel**, or first cancels a preset name or a queue
 clear in hand.
 
+### The Export button
+
+The **Export** button in the top bar, left of the export queue's,
+opens a menu. Its title says how many frames are selected. The button
+is dimmed when no export can start: with no frame selected, with the
+Export sheet open, or while a frame is developing or an export is
+running.
+
+| Row | What it does |
+|---|---|
+| **Export...** | Opens the Export sheet, as **Ctrl+Shift+E** does. |
+| **Export with the last settings** | Exports as **Ctrl+E** does. The line under it names the preset, or the format and size, and the folder. The row appears once an export has gone out from the sheet. |
+| **Small JPEG** | A JPEG at quality 92 with a long edge of 2048. |
+| **Full-size JPEG** | A JPEG at quality 92 at the picture's own size. |
+| A preset | Exports with that preset. Up to three are listed, the ones used last first. **More presets** holds the rest. |
+
+**Small JPEG**, **Full-size JPEG** and a preset with no **Subfolder**
+open the folder chooser first, on the folder last exported to. The
+export starts when you pick a folder, and that folder becomes the
+sheet's **Folder**. Cancel exports nothing. A preset with a
+**Subfolder** exports at once, next to each original.
+
+These exports do not change the Export sheet's settings, so
+**Ctrl+E** exports as it did before. Everything else on the two quick
+exports is the sheet's defaults.
+
+If an export from the menu cannot start, such as a watermark with no
+text or a folder that is gone, nothing is written and the Export sheet
+opens on those settings with the reason.
+
+The arrow keys move through the menu, Enter picks, Right opens **More
+presets** and Esc closes it.
+
 ## The sheet, row by row
 
 | Row | Choices | Default | What it does |
