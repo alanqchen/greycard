@@ -602,6 +602,25 @@ fn close_grace_handoff_to_sibling_submenu_does_not_bypass_open_delay() {
 }
 
 #[test]
+fn close_grace_handoff_to_a_resting_sibling_opens_it_after_its_delay() {
+    let (app, _state, _worker) = rating_hovered();
+    let rating = row_middle(&app, &text("Rating"));
+    let pick = row_middle(&app, &text("Pick"));
+    let label = row_middle(&app, &text("Label"));
+    // Down off the corridor onto Pick, then onto Label, and rest there.
+    point(&app, rating.0, pick.1);
+    wait(250);
+    point(&app, label.0, label.1);
+    // Rating's close grace runs out.
+    wait(100);
+    assert!(!has_row(&app, &text("No stars")), "Rating closed");
+    // Past Label's open delay, with the pointer still.
+    wait(250);
+    assert!(has_row(&app, &text("Red")), "Label opened after its delay");
+    assert!(!has_row(&app, &text("No stars")), "Rating still shut");
+}
+
+#[test]
 fn clicked_submenu_is_pinned_until_another_row_is_clicked() {
     let (app, _state, _worker) = rating_open();
     // Clicking the pinned row again leaves it open.

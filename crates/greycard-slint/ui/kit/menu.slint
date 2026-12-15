@@ -62,6 +62,10 @@ export global MenuState {
     /// Incremented whenever `warm` updates the hovered position, so a
     /// one-shot close-grace timer can arm again on the next move.
     in-out property <int> warmed: 0;
+    /// A close grace is handing the pointer to the row under it: the
+    /// submenu it shuts leaves that row hot, so a sibling submenu's
+    /// hover-open timer keeps running.
+    in-out property <bool> handing: false;
     /// Pinned submenu number per menu depth (0 for none). A pinned
     /// submenu stays open on hover-out and blocks hover-opening sibling
     /// submenus until another row is clicked or the menu closes.
@@ -113,6 +117,7 @@ export global MenuState {
             root.hot-y = y;
             root.hot-menu = menu;
             root.warmed += 1;
+            root.handing = false;
         }
     }
     public function cool() {
@@ -232,7 +237,11 @@ export component PopMenu inherits Rectangle {
     // Clear any parent-row highlight when this menu closes.
     changed shown => {
         if (!self.shown) {
-            MenuState.cool();
+            if (MenuState.handing) {
+                MenuState.handing = false;
+            } else {
+                MenuState.cool();
+            }
         }
     }
 
@@ -750,6 +759,7 @@ export component PopSub inherits Rectangle {
         running: sub.shown && !root.pinned && MenuState.hot-menu == root.menu && !root.hot && !root.grace-done;
         triggered => {
             root.grace-done = true;
+            MenuState.handing = true;
             MenuState.point(root.menu, MenuState.hot-x, MenuState.hot-y, false);
         }
     }
