@@ -232,8 +232,14 @@ pub struct Settings {
     /// Whether Library's grid was open when the window last closed: a
     /// launch opens where the last left off ([`opens_on_library`]),
     /// Library's Loupe or Develop being `loupe_cull`'s to say. An
-    /// earlier build's `start_view` is read past.
+    /// earlier build's `start_view` of "Library" seeds it as the file
+    /// is read ([`Settings::carry_start_view`]).
     pub last_grid: bool,
+    /// An earlier build's first view, "Loupe" or "Library", chosen in
+    /// its Settings sheet: read once to seed `last_grid`, emptied there,
+    /// and never written, so the first write after it leaves it out.
+    #[serde(skip_serializing, deserialize_with = "string_leniently")]
+    pub start_view: String,
     /// Whether the filter bar is shown in Library's toolbar. On by default; off, the bar's room goes to the frames,
     /// and a filter set before still applies. Written as the switch
     /// is flipped.
@@ -967,6 +973,7 @@ impl Default for Settings {
             recent_collections: Vec::new(),
             start_folder: String::new(),
             last_grid: false,
+            start_view: String::new(),
             filter_bar: true,
             filter_columns: Vec::new(),
             filter_tabs: Vec::new(),
@@ -1213,8 +1220,11 @@ impl Settings {
                 return Default::default();
             }
         };
-        let e = match serde_json::from_slice(&bytes) {
-            Ok(settings) => return (settings, false),
+        let e = match serde_json::from_slice::<Self>(&bytes) {
+            Ok(mut settings) => {
+                settings.carry_start_view();
+                return (settings, false);
+            }
             Err(e) => e,
         };
         if !aside {
@@ -1242,6 +1252,16 @@ impl Settings {
             ),
         }
         (Self::default(), true)
+    }
+
+    /// An earlier build's `start_view` carried over: "Library" opens the
+    /// next launch on the grid, as it chose, until the window closes
+    /// elsewhere. Those builds never wrote `last_grid`, and this one
+    /// never writes `start_view`, so a file holds one or the other.
+    fn carry_start_view(&mut self) {
+        if std::mem::take(&mut self.start_view) == "Library" {
+            self.last_grid = true;
+        }
     }
 
     /// Whether this process has written the file at `path`: the close
@@ -1624,6 +1644,7 @@ mod tests {
             recent_collections: vec!["collection-b".into(), "collection-a".into()],
             start_folder: "~/Pictures/start".into(),
             last_grid: true,
+            start_view: String::new(),
             filter_bar: false,
             filter_columns: vec!["iso".into(), "camera".into()],
             filter_tabs: vec!["attribute".into(), "metadata".into()],
@@ -1903,9 +1924,9 @@ mod tests {
 
     /// Where the last run left off: kept, and a file without it opens
     /// as before it, off the grid. An earlier build's `start_view` is
-    /// read past at no cost to the rest of the file.
+    /// read at no cost to the rest of the file, and never written.
     #[test]
-    fn the_last_grid_is_kept_and_an_old_start_view_is_ignored() {
+    fn the_last_grid_is_kept_and_an_old_start_view_is_not_written() {
         let read: Settings = serde_json::from_str("{}").unwrap();
         assert!(!read.last_grid);
         let mine = Settings {
@@ -1923,6 +1944,30 @@ mod tests {
         .unwrap();
         assert_eq!(read.ui_scale, 150);
         assert!(read.last_grid);
+    }
+
+    /// An earlier build's Start in of Library opens the next launch on
+    /// the grid, its Loupe as before; the first write leaves the old
+    /// field out and keeps what it seeded.
+    #[test]
+    fn an_old_start_view_of_library_seeds_the_last_grid() {
+        let dir = crate::testing::scratch_dir("settings-start-view");
+        let file = dir.join("settings.json");
+        std::fs::write(&file, r#"{"ui_scale": 150, "start_view": "Loupe"}"#).unwrap();
+        assert!(!Settings::load_from(&file).last_grid);
+        std::fs::write(&file, r#"{"ui_scale": 150, "start_view": "Library"}"#).unwrap();
+        let read = Settings::load_from(&file);
+        assert!(read.last_grid);
+        assert_eq!(read.ui_scale, 150);
+        let changed = Settings::change_at(&file, |s| s.ui_scale = 125);
+        assert!(changed.last_grid);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(!text.contains("start_view"), "{text}");
+        assert!(Settings::load_from(&file).last_grid);
+        // Closed elsewhere since, the grid is not brought back.
+        Settings::change_at(&file, |s| s.last_grid = false);
+        assert!(!Settings::load_from(&file).last_grid);
+        crate::testing::remove_dir_retry(&dir);
     }
 
     /// The first view: Library's grid where the last run left it, or

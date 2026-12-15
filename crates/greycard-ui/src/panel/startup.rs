@@ -2777,6 +2777,7 @@ fn merged(
         recent_collections,
         start_folder,
         last_grid: _,
+        start_view: _,
         filter_bar,
         filter_columns,
         filter_tabs,
@@ -3248,6 +3249,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as the Settings sheet's rows are chosen.
         start_folder: String::new(),
         last_grid: app.get_grid_open() && !app.get_lightbox(),
+        start_view: String::new(),
         filter_bar: true,
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),
