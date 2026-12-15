@@ -86,9 +86,10 @@ Divider lines, then File names, Ratings and flags, and Photo badges.
 It opens from a right-click on the strip's bar (with Hide filmstrip
 under it) and on the strip's empty space, and a thumbnail's own frame
 menu has it as a Filmstrip submenu, since a right-click on the strip
-mostly lands on a photo. Under Edge-to-edge the two lines stay listed,
-greyed and unchecked, since the layout has neither whatever was
-chosen. The menu
+mostly lands on a photo. Under Edge-to-edge the two lines stay listed
+and greyed. File names reads off, since the layout has no names.
+Ratings and flags reads on, since a rating and a flag still show, on
+the picture's corner. The menu
 keeps one length in every layout, and going back to tiles brings back
 the lines as they were. Settings has the same rows in a category of
 its own, Filmstrip, after Library: Layout and Divider lines, then the

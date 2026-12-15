@@ -1323,8 +1323,10 @@ export component SettingsSheet inherits Rectangle {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
                                 // The tiles' two lines: Edge-to-edge has
-                                // neither, so they read off and greyed, and
-                                // the choices come back with the tiles.
+                                // neither. Names read off and ratings on,
+                                // since a rating shows on the picture, both
+                                // greyed, and the choices come back with
+                                // the tiles.
                                 strip-names-toggle := Toggle {
                                     label: @tr("File names");
                                     column: root.strip-label-w + Theme.space-2;
@@ -1340,7 +1342,7 @@ export component SettingsSheet inherits Rectangle {
                                         column: root.strip-label-w + Theme.space-2;
                                         enabled: !StripLook.fitted;
                                         follows: true;
-                                        checked: StripLook.ratings-on;
+                                        checked: StripLook.ratings-checked;
                                         toggled => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); }
                                     }
                                     Text {

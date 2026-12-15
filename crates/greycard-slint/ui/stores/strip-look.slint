@@ -28,6 +28,9 @@ export global StripLook {
     /// The lines a cell draws.
     out property <bool> names-on: !self.fitted && self.names;
     out property <bool> ratings-on: !self.fitted && self.ratings;
+    /// The Ratings and flags switch: edge to edge, a rating and a flag
+    /// always show, on the picture, so it reads on and locked.
+    out property <bool> ratings-checked: self.fitted || self.ratings;
     /// A cell with a line has a plate for a color label to tint; one
     /// without wears the label as a band under its picture.
     out property <bool> plate: self.names-on || self.ratings-on;

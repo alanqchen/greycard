@@ -305,10 +305,11 @@ fn the_bars_menu_chooses_the_look() {
             row("Fixed tiles", false, true),
             row("Flexible tiles", false, true),
             row("Edge-to-edge", true, true),
-            // Edge-to-edge has no lines: off and greyed, whatever the
+            // Edge-to-edge has no names, and its ratings and flags
+            // always show, on the picture: both greyed, whatever the
             // tiles' choice.
             row("File names", false, false),
-            row("Ratings and flags", false, false),
+            row("Ratings and flags", true, false),
             row("Photo badges", true, true),
             row("Divider lines", true, true),
             row("Hide filmstrip", false, true),

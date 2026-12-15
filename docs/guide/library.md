@@ -432,8 +432,10 @@ choose how the filmstrip lays out its photos and what each one shows.
   least room.
 - **File names** and **Ratings and flags** hide or show a tile's two
   lines. Each one hidden makes the filmstrip shorter and the picture
-  above it taller. Under Edge-to-edge they show as off and greyed out,
-  and they come back as you left them when you choose tiles again.
+  above it taller. Under Edge-to-edge they're greyed out: File names
+  shows off, and Ratings and flags on, since a photo's rating and flag
+  still show on it. They come back as you left them when you choose
+  tiles again.
 - **Photo badges** hides or shows the icons on a photo's top right
   corner (edits, crops, denoising, collections, and location), in every
   layout.

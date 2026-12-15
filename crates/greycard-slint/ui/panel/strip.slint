@@ -189,7 +189,7 @@ export component Filmstrip inherits Rectangle {
                 text: @tr("Ratings and flags");
                 checkable: true;
                 enabled: !StripLook.fitted;
-                checked: StripLook.ratings-on;
+                checked: StripLook.ratings-checked;
                 activated => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); root.menu-done(); }
             }
             PopItem {
