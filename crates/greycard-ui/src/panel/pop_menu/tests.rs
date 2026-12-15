@@ -445,29 +445,248 @@ fn a_click_on_a_row_under_a_submenu_picks_it() {
     assert!(rows(&app).is_empty(), "picked and shut");
 }
 
+/// Frame menu with Rating's submenu opened by hover (not pinned).
+fn rating_hovered() -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    rating_hovered_in(1500.0)
+}
+
+fn rating_hovered_in(width: f32) -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    let (app, state, worker) = frame_menu(width);
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    wait(250);
+    assert!(has_row(&app, &text("No stars")), "Rating submenu open");
+    (app, state, worker)
+}
+
 #[test]
 fn a_rest_on_another_row_under_a_submenu_switches_and_a_pass_does_not() {
-    let (app, _state, _worker) = rating_open();
-    // On the way to the submenu, slowly across Pick.
+    let (app, _state, _worker) = rating_hovered();
+    // Moving toward the submenu across Pick stays inside the aiming corridor.
     let pick = row_middle(&app, &text("Pick"));
-    for step in 0..4 {
+    for step in 0..6 {
         point(&app, pick.0 + step as f32 * 10.0, pick.1);
         wait(100);
     }
     assert!(
         has_row(&app, &text("No stars")),
-        "nothing switched on the way"
+        "submenu stayed open while crossing Pick toward it"
     );
     let star = row_middle(&app, &text("No stars"));
     point(&app, star.0, star.1);
-    wait(400);
-    assert!(has_row(&app, &text("No stars")), "Rating's still up");
+    wait(700);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "Rating submenu still open"
+    );
+
+    // Moving straight down to Label (outside the corridor) opens Label after 200 ms.
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(100);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "Rating stays open before Label's 200 ms delay"
+    );
+    wait(150);
+    assert!(has_row(&app, &text("Red")), "Label submenu opened");
+    assert!(!has_row(&app, &text("No stars")), "Rating submenu closed");
+}
+
+/// Near the window's right edge the submenu flips left, so the aiming corridor points left.
+#[test]
+fn aiming_corridor_points_left_for_left_flipped_submenu() {
+    let (app, _state, _worker) = rating_hovered_in(560.0);
+    let pick = row_middle(&app, &text("Pick"));
+    for step in 0..6 {
+        point(&app, pick.0 - step as f32 * 10.0, pick.1);
+        wait(100);
+    }
+    assert!(
+        has_row(&app, &text("No stars")),
+        "submenu stayed open while moving left toward it"
+    );
+    // Moving right across the same row heads away from the left-flipped submenu.
+    for step in 0..6 {
+        point(&app, pick.0 - 50.0 + step as f32 * 10.0, pick.1);
+        wait(100);
+    }
+    assert!(!has_row(&app, &text("No stars")), "Rating submenu closed");
+}
+
+#[test]
+fn pausing_inside_aiming_corridor_falls_through_to_row() {
+    let (app, _state, _worker) = rating_hovered();
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, pick.0, pick.1);
+    point(&app, pick.0 + 10.0, pick.1);
+    // Still within the 300 ms aim-stop timeout.
+    wait(250);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "still open during aim timeout"
+    );
+    // Aim timeout expires at 300 ms, starting the 300 ms close grace.
+    wait(100);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "still open during close grace"
+    );
+    wait(350);
+    assert!(
+        !has_row(&app, &text("No stars")),
+        "Rating closed after close grace"
+    );
+    assert!(has_row(&app, &text("Pick")), "parent menu still open");
+}
+
+#[test]
+fn submenu_stays_open_during_close_grace_and_cancels_on_return() {
+    let (app, _state, _worker) = rating_hovered();
+    // Move straight down to Pick (outside the aiming corridor).
+    let rating = row_middle(&app, &text("Rating"));
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, rating.0, pick.1);
+    wait(200);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "still open within 300 ms close grace"
+    );
+    // Returning to the submenu card cancels the close grace.
+    let star = row_middle(&app, &text("No stars"));
+    point(&app, star.0, star.1);
+    wait(600);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "returning to submenu canceled close"
+    );
+
+    // Returning to Rating's own row also cancels the close grace.
+    point(&app, rating.0, pick.1);
+    wait(200);
+    point(&app, rating.0, rating.1);
+    wait(600);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "returning to parent row canceled close"
+    );
+
+    // Staying on Pick past 300 ms closes the submenu.
+    point(&app, rating.0, pick.1);
+    wait(350);
+    assert!(
+        !has_row(&app, &text("No stars")),
+        "closed after 300 ms close grace"
+    );
+    assert!(has_row(&app, &text("Pick")), "parent menu still open");
+}
+
+#[test]
+fn close_grace_handoff_to_sibling_submenu_does_not_bypass_open_delay() {
+    let (app, _state, _worker) = rating_hovered();
+    let rating = row_middle(&app, &text("Rating"));
+    let pick = row_middle(&app, &text("Pick"));
+    let label = row_middle(&app, &text("Label"));
+    // Spend 250 ms on Pick so Rating's 300 ms close grace is nearly up.
+    point(&app, rating.0, pick.1);
+    wait(250);
+    // Move onto Label; 60 ms later Rating's close grace fires, but Label
+    // should not open immediately before its own 200 ms hover delay.
+    point(&app, label.0, label.1);
+    wait(60);
+    assert!(!has_row(&app, &text("No stars")), "Rating closed");
+    assert!(
+        !has_row(&app, &text("Red")),
+        "Label did not open immediately on close-grace handoff"
+    );
+}
+
+#[test]
+fn clicked_submenu_is_pinned_until_another_row_is_clicked() {
+    let (app, _state, _worker) = rating_open();
+    // Clicking the pinned row again leaves it open.
+    let rating = row_middle(&app, &text("Rating"));
+    left_click(&app, rating);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "second click keeps it open"
+    );
 
     let label = row_middle(&app, &text("Label"));
     point(&app, label.0, label.1);
-    wait(400);
-    assert!(has_row(&app, &text("Red")), "Label's submenu up");
-    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating stays pinned");
+    assert!(
+        !has_row(&app, &text("Red")),
+        "Label does not open on hover while Rating is pinned"
+    );
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, pick.0, pick.1);
+    wait(700);
+    assert!(
+        has_row(&app, &text("No stars")),
+        "plain row hover does not close pinned submenu"
+    );
+
+    // Clicking Label transfers the pin to Label's submenu.
+    left_click(&app, label);
+    assert!(has_row(&app, &text("Red")), "Label submenu opened");
+    assert!(!has_row(&app, &text("No stars")), "Rating submenu closed");
+    point(&app, rating.0, rating.1);
+    wait(700);
+    assert!(has_row(&app, &text("Red")), "Label is now pinned");
+}
+
+#[test]
+fn clicking_hover_opened_submenu_row_pins_it() {
+    let (app, _state, _worker) = rating_hovered();
+    left_click(&app, row_middle(&app, &text("Rating")));
+    assert!(has_row(&app, &text("No stars")), "submenu stays open");
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating stays pinned");
+    assert!(!has_row(&app, &text("Red")));
+}
+
+#[test]
+fn keyboard_opened_submenu_is_pinned() {
+    let (app, _state, _worker) = frame_menu(1500.0);
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    press(&app, Key::RightArrow);
+    settle(&app);
+    turns();
+    assert!(has_row(&app, &text("No stars")), "Rating submenu opened");
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating stays pinned");
+    assert!(!has_row(&app, &text("Red")));
+}
+
+#[test]
+fn dismissing_pinned_submenu_resets_pin_state_on_reopen() {
+    let (app, _state, _worker) = rating_open();
+    press(&app, Key::Escape);
+    settle(&app);
+    assert!(rows(&app).is_empty(), "dismissed by Esc");
+
+    // Reopen the frame menu on the same App and hover-open Rating.
+    let (x, y) = crate::testing::strip_cell(&app, 1);
+    click_with(&app, PointerEventButton::Right, x, y);
+    settle(&app);
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    wait(250);
+    assert!(has_row(&app, &text("No stars")), "Rating opened by hover");
+
+    // Hovering Label should switch normally, proving no stale pin remained.
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(250);
+    assert!(has_row(&app, &text("Red")), "Label opened on hover");
+    assert!(!has_row(&app, &text("No stars")), "Rating closed");
 }
 
 #[test]
