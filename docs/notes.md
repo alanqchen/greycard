@@ -933,3 +933,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§919. A Type menu in the Attribute row](notes/919-a-type-menu-in-the-attribute-row.md) (2026-12-09)
 - [§920. MapTiler usage in Settings](notes/920-maptiler-usage-in-settings.md) (2026-12-11)
 - [§921. The map's right-click menus](notes/921-the-map-s-right-click-menus.md) (2026-12-12)
+- [§944. mln-rs 0.0.26, and the map on the window's thread](notes/944-mln-rs-0-0-26-and-the-map-on-the-window-s-thread.md) (2026-12-14)

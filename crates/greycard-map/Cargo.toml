@@ -17,7 +17,7 @@ greycard-core = { path = "../greycard-core" }
 # backends would add build time and size for nothing. Its tiles kept in
 # memory: its SQLite cache wants an older rusqlite than ours (§906), so
 # the disk cache is ours (§907).
-mln-rs = { version = "=0.0.24", default-features = false, features = ["webgpu", "memory-cache"] }
+mln-rs = { version = "=0.0.26", default-features = false, features = ["webgpu", "memory-cache"] }
 rusqlite.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

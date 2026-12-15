@@ -35,7 +35,7 @@ fn view(gpu: &Gpu, width: u32, height: u32) -> Live {
     let wake = std::sync::Arc::new(move || {
         let _ = tx.send(());
     });
-    let map = MapView::new(
+    let mut map = MapView::new(
         gpu.clone(),
         width,
         height,
@@ -47,12 +47,11 @@ fn view(gpu: &Gpu, width: u32, height: u32) -> Live {
     .expect("a live map");
     let (tx, asked) = mpsc::channel();
     map.watch(
-        std::sync::Arc::new(|_| {}),
-        std::sync::Arc::new(move |wanted| {
+        Box::new(|_| {}),
+        Box::new(move |wanted| {
             let _ = tx.send(wanted);
         }),
-    )
-    .unwrap();
+    );
     Live { map, wakes, asked }
 }
 
@@ -76,7 +75,7 @@ fn frame(live: &mut Live) -> wgpu::Texture {
                     .unwrap();
             }
         }
-        if let Some(t) = live.map.pump().unwrap() {
+        if let Some(t) = live.map.pump().unwrap().frame {
             return t;
         }
         let _ = live.wakes.recv_timeout(Duration::from_millis(50));

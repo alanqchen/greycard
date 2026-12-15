@@ -507,9 +507,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
 }
 
 /// Runs `f` on the map, if there is one; a failure is logged.
-fn with_view(f: impl FnOnce(&MapView) -> greycard_map::Result<()>) {
+pub(super) fn with_view(f: impl FnOnce(&mut MapView) -> greycard_map::Result<()>) {
     LIVE.with(|l| {
-        if let Some(view) = &l.borrow().view
+        if let Some(view) = &mut l.borrow_mut().view
             && let Err(e) = f(view)
         {
             tracing::warn!("map: {e}");
@@ -534,7 +534,7 @@ fn resized(app: &App, w: f32, h: f32) {
         };
         let wake = waker(app);
         match MapView::new(gpu, w, h, ratio, &palette(&l), &l.net, wake) {
-            Ok(view) => {
+            Ok(mut view) => {
                 let opening = l
                     .kept
                     .camera
@@ -542,18 +542,18 @@ fn resized(app: &App, w: f32, h: f32) {
                 if let Err(e) = view.jump(opening) {
                     tracing::warn!("map: {e}");
                 }
+                // Told in a pump, with the map borrowed: what they do
+                // waits for the pump to end.
                 let app_weak = app.as_weak();
-                let on: greycard_map::OnTiles = Arc::new(move |news| {
+                let on: greycard_map::OnTiles = Box::new(move |news| {
                     let _ =
                         app_weak.upgrade_in_event_loop(move |app| consent::tiles_news(&app, news));
                 });
                 let app_weak = app.as_weak();
-                let images: greycard_map::OnImages = Arc::new(move |wanted| {
+                let images: greycard_map::OnImages = Box::new(move |wanted| {
                     let _ = app_weak.upgrade_in_event_loop(move |app| images_wanted(&app, wanted));
                 });
-                if let Err(e) = view.watch(on, images) {
-                    tracing::warn!("map: not watched: {e}");
-                }
+                view.watch(on, images);
                 l.view = Some(view);
                 l.styled = Some((View::Street, false, l.theme));
                 true
@@ -643,7 +643,7 @@ fn draw_pin(st: &State, app: &App, which: PinImage, turned: Option<(usize, u8, b
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
         let palette = palette(&l);
-        let Some(view) = &l.view else {
+        let Some(view) = &mut l.view else {
             return;
         };
         if let Err(e) = view.set_pin_image(which, photo(&top), photo(&under), &palette) {
@@ -662,26 +662,65 @@ fn waker(app: &App) -> greycard_map::Wake {
     })
 }
 
-/// The newest frame the map finished, as the sheet's picture.
+/// The map pumped (§944): the newest frame it finished, as the sheet's
+/// picture, and the next pump set for when the map moves on its own.
 fn pump(app: &App) {
-    let texture = LIVE.with(|l| {
+    let pumped = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         let view = l.view.as_mut()?;
-        match view.pump() {
-            Ok(t) => t,
+        let pumped = view.pump();
+        if let Some(summary) = view.timing() {
+            tracing::info!("map: frames on the window's thread: {summary}");
+        }
+        match pumped {
+            Ok(p) => Some(p),
             Err(e) => {
                 tracing::warn!("map: {e}");
                 None
             }
         }
     });
-    if let Some(texture) = texture {
+    let Some(pumped) = pumped else {
+        return;
+    };
+    if let Some(at) = pumped.again {
+        again(app, at);
+    }
+    if let Some(texture) = pumped.frame {
         stack::moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
         }
     }
+}
+
+thread_local! {
+    /// The pump set for when the map moves on its own, and when.
+    static AGAIN: RefCell<(slint::Timer, Option<std::time::Instant>)> =
+        RefCell::new((slint::Timer::default(), None));
+}
+
+/// A pump at `at`, unless one is set sooner.
+fn again(app: &App, at: std::time::Instant) {
+    AGAIN.with(|a| {
+        let mut a = a.borrow_mut();
+        if a.0.running() && a.1.is_some_and(|set| set <= at) {
+            return;
+        }
+        a.1 = Some(at);
+        let app_weak = app.as_weak();
+        a.0.start(
+            slint::TimerMode::SingleShot,
+            at.saturating_duration_since(std::time::Instant::now()),
+            move || {
+                AGAIN.with(|a| a.borrow_mut().1 = None);
+                if let Some(app) = app_weak.upgrade() {
+                    pump(&app);
+                }
+            },
+        );
+    });
 }
 
 /// The window's theme by its name ("Light", or one of the dark ones):
@@ -780,8 +819,14 @@ fn restyle(app: &App) {
         let Some(map) = &l.view else {
             return;
         };
-        map.load_style(style, palette, mix, move |done| {
+        map.prepare_style(style, palette, mix, move |prepared| {
             let _ = app_weak.upgrade_in_event_loop(move |app| {
+                let done = prepared.and_then(|style| {
+                    LIVE.with(|l| match &mut l.borrow_mut().view {
+                        Some(view) => view.set_style(&style),
+                        None => Ok(()),
+                    })
+                });
                 match done {
                     Ok(()) => {
                         app.set_map_credit(credit.into());
@@ -1098,7 +1143,7 @@ pub(crate) fn show_pins(st: &State, app: &App) {
             return false;
         }
         l.pins_hash = Some(hash);
-        if let Some(view) = &l.view
+        if let Some(view) = &mut l.view
             && let Err(e) = view.set_pins(&pins)
         {
             tracing::warn!("map: pins: {e}");
@@ -1258,7 +1303,7 @@ fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bo
 /// cluster's rows chosen with the first of them open, the bare map the
 /// set let go of.
 fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: bool) {
-    let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
+    let hit = LIVE.with(|l| l.borrow_mut().view.as_mut().map(|v| v.hit(x, y)));
     match hit {
         // A faded pin's frame isn't in the list: a click on it chooses
         // nothing.

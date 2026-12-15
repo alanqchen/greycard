@@ -67,7 +67,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 /// order; none for the bare map, a faded pin, or a stack of faded pins
 /// alone.
 fn rows_at(x: f64, y: f64) -> Option<Vec<i64>> {
-    let hit = LIVE.with(|l| l.borrow().view.as_ref().map(|v| v.hit(x, y)));
+    let hit = LIVE.with(|l| l.borrow_mut().view.as_mut().map(|v| v.hit(x, y)));
     let rows = match hit {
         Some(Ok(Hit::Pin(row))) if row < FADED => return Some(vec![row]),
         Some(Ok(Hit::Cluster(rows))) => rows,

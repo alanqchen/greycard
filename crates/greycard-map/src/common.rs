@@ -1,11 +1,19 @@
 //! What the still map and the live one share: the error, a camera jump,
 //! loading a view's style, and the hit test.
 
+use std::sync::Arc;
+
+use mln_rs::mln_builtins::sources::GeoJSONData;
+use mln_rs::mln_builtins::sources::geojson::Page;
 use mln_rs::mln_engine::camera::{AnimationOptions, CameraOptions, CameraUpdate, CameraUpdateMode};
+use mln_rs::mln_engine::storage::FileSourceExt;
+use mln_rs::mln_engine::storage::resource::Resource;
 use mln_rs::mln_style::feature::Value;
 use mln_rs::mln_style::geo::LatLng;
+use mln_rs::mln_style::source::SourceData;
+use mln_rs::mln_style::sources::GeoJsonSourceType;
 use mln_rs::mln_style::unitbezier::UnitBezier;
-use mln_rs::{Map, RenderSession, RenderedQueryGeometry, RenderedQueryOptions};
+use mln_rs::{Context, Map, RenderedQueryGeometry, RenderedQueryOptions};
 
 use crate::provider::{Style, hybrid, with_ours};
 use crate::style::{CLUSTERS, FRAMES, PINS, Palette};
@@ -30,10 +38,22 @@ impl From<mln_rs::Error> for Error {
     }
 }
 
+impl From<mln_rs::mln_style::StyleLoadError> for Error {
+    fn from(e: mln_rs::mln_style::StyleLoadError) -> Self {
+        Error(e.to_string())
+    }
+}
+
+impl From<mln_rs::mln_engine::camera::CameraError> for Error {
+    fn from(e: mln_rs::mln_engine::camera::CameraError) -> Self {
+        Error(e.to_string())
+    }
+}
+
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Moves `map` to look at `camera`, north up and flat, at once.
-pub(crate) fn jump(map: &Map, camera: Camera) -> Result<()> {
+pub(crate) fn jump(map: &mut Map, camera: Camera) -> Result<()> {
     let update = CameraUpdate {
         mode: CameraUpdateMode::Jump,
         camera: CameraOptions {
@@ -45,7 +65,7 @@ pub(crate) fn jump(map: &Map, camera: Camera) -> Result<()> {
         },
         ..CameraUpdate::default()
     };
-    map.update_camera(update)?.wait()?;
+    map.update_camera(&update);
     Ok(())
 }
 
@@ -56,7 +76,7 @@ const GLIDE: UnitBezier = UnitBezier::new(0.5, 1.0, 0.89, 1.0);
 /// the glide curve: flying where it zooms from `from` (its zoom now),
 /// else easing.
 pub(crate) fn glide(
-    map: &Map,
+    map: &mut Map,
     camera: Camera,
     time: std::time::Duration,
     from: Option<f64>,
@@ -84,58 +104,71 @@ pub(crate) fn glide(
         },
         ..CameraUpdate::default()
     };
-    map.update_camera(update)?.wait()?;
+    map.update_camera(&update);
     Ok(())
 }
 
-/// Has `map` draw `style`, with the base under a host's layers where
-/// `mix` allows and the frames over them. A host's style document is
-/// loaded first, then built on and set as JSON, so it fails as that
-/// load does: offline, or with the host not agreed to. `photos` draws
-/// the frames' pins as their photos (§908).
-pub(crate) fn load(
-    map: &Map,
+/// The style document that draws `style`, with the base under a host's
+/// layers where `mix` allows and the frames over them, as JSON. A
+/// host's style document is fetched first, through `context`'s guard and
+/// cache, so this fails as that fetch does: offline, or with the host not
+/// agreed to. It waits for the fetch, so it runs off the window's thread.
+/// `photos` draws the frames' pins as their photos (§908).
+pub(crate) fn prepare(
+    context: &Context,
     style: &Style,
     palette: &Palette,
     mix: bool,
     photos: bool,
-) -> Result<()> {
+) -> Result<String> {
     let mut json = match style {
         Style::Json(v) => v.clone(),
-        Style::Url(url) => with_ours(&loaded(map, url)?, palette, mix),
+        Style::Url(url) => with_ours(&fetched(context, url)?, palette, mix),
         Style::HybridOf { street, imagery } => {
-            hybrid(&loaded(map, street)?, imagery.clone(), palette)
+            hybrid(&fetched(context, street)?, imagery.clone(), palette)
         }
     };
     if photos {
         crate::style::with_photo_pins(&mut json);
     }
-    map.set_style_json(json.to_string())?.wait()?;
-    Ok(())
+    Ok(json.to_string())
 }
 
-/// The style document at `url`, as `map` loaded it.
-fn loaded(map: &Map, url: &str) -> Result<serde_json::Value> {
-    map.set_style_url(url)?.wait()?;
-    let text = map.loaded_style_json()?.wait()?;
-    serde_json::from_str(&text).map_err(|e| Error(format!("the style at {url}: {e}")))
+/// How long a style document's fetch may take before it counts as failed.
+const FETCH: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The style document at `url`, fetched through `context`.
+fn fetched(context: &Context, url: &str) -> Result<serde_json::Value> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let _request = context
+        .file_source()
+        .request(&Resource::style(url), move |response| {
+            let _ = tx.try_send(response);
+        });
+    let response = rx
+        .recv_timeout(FETCH)
+        .map_err(|_| Error(format!("the style at {url}: no answer")))?;
+    if let Some(e) = response.error {
+        return Err(Error(format!("the style at {url}: {e}")));
+    }
+    let data = response
+        .data
+        .ok_or_else(|| Error(format!("the style at {url}: empty")))?;
+    serde_json::from_slice(&data).map_err(|e| Error(format!("the style at {url}: {e}")))
 }
 
-/// What `session`'s last frame drew at `x`, `y`: the topmost pin or
+/// What `map`'s last frame drew at `x`, `y`: the topmost pin or
 /// cluster there.
-pub(crate) fn hit(session: &RenderSession, x: f64, y: f64) -> Result<Hit> {
+pub(crate) fn hit(map: &mut Map, x: f64, y: f64) -> Result<Hit> {
     let point = RenderedQueryGeometry::Point(mln_rs::mln_style::geometry::Point::new(x, y));
     let options =
         RenderedQueryOptions::new(Some(vec![PINS.to_string(), CLUSTERS.to_string()]), None);
-    let features = session.query_rendered_features(point, options)?.wait()?;
+    let features = map.query_rendered_features(&point, &options)?;
     let Some(top) = features.first() else {
         return Ok(Hit::Nothing);
     };
     if let Some(cluster) = top.properties.get("cluster_id").and_then(number) {
-        let leaves = session
-            .cluster_leaves(FRAMES, cluster as u32, u32::MAX, 0)?
-            .wait()?;
-        let mut ids: Vec<i64> = leaves
+        let mut ids: Vec<i64> = leaves(map, cluster as u32)?
             .iter()
             .filter_map(|f| f.properties.get("id").and_then(number))
             .collect();
@@ -147,6 +180,24 @@ pub(crate) fn hit(session: &RenderSession, x: f64, y: f64) -> Result<Hit> {
         .get("id")
         .and_then(number)
         .map_or(Hit::Nothing, Hit::Pin))
+}
+
+/// Every pin of cluster `cluster` in the frames' source.
+fn leaves(map: &Map, cluster: u32) -> Result<Vec<mln_rs::mln_style::feature::Feature<f64>>> {
+    let source = map
+        .source(FRAMES)
+        .ok_or_else(|| Error("the map has no frames".into()))?;
+    let data = SourceData::<GeoJsonSourceType>::recover(source)
+        .and_then(|s| s.description::<Arc<dyn GeoJSONData>>())
+        .ok_or_else(|| Error("the frames aren't loaded".into()))?;
+    let clusters = data
+        .clusters()
+        .ok_or_else(|| Error("the frames don't cluster".into()))?;
+    let page = Page {
+        limit: u32::MAX,
+        offset: 0,
+    };
+    Ok(clusters.leaves(cluster, page)?)
 }
 
 fn number(v: &Value) -> Option<i64> {
