@@ -9,7 +9,7 @@
 //! a sprite host) can't reach it.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
 use mln_rs::mln_engine::storage::network_status::{NetworkStatus, Status};
 use mln_rs::mln_engine::storage::resource_transform::{FinishedCallback, Transformed};
@@ -34,8 +34,9 @@ pub struct Net {
     /// The tiles kept on disk, for every context made here (§928).
     cache: Arc<RwLock<Option<Arc<TileCache>>>>,
     /// The cache's own way to the network, behind the same status and
-    /// guard as a context's; made when first asked for.
-    online: Arc<OnceLock<Arc<OnlineFileSource>>>,
+    /// guard as a context's; made when first asked for, and let go of
+    /// by [`Net::shut`].
+    online: Arc<Mutex<Option<Arc<OnlineFileSource>>>>,
 }
 
 /// A host whose requests carry the user's key, as the query parameter
@@ -167,11 +168,16 @@ impl Net {
             ..ContextOptions::default()
         })?;
         context.set_resource_transform(self.transform());
-        let online = Arc::clone(self.online.get_or_init(|| {
-            let online = OnlineFileSource::new(Arc::clone(&self.status));
-            online.set_resource_transform(Some(Arc::new(self.transform())));
-            Arc::new(online)
-        }));
+        let online = Arc::clone(
+            self.online
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_or_insert_with(|| {
+                    let online = OnlineFileSource::new(Arc::clone(&self.status));
+                    online.set_resource_transform(Some(Arc::new(self.transform())));
+                    Arc::new(online)
+                }),
+        );
         context.set_resource_provider(Cached {
             cache: Arc::clone(&self.cache),
             online: online as Arc<dyn FileSource>,
@@ -249,6 +255,20 @@ impl Net {
             Some(cache) => cache.clear(),
             None => Ok(()),
         }
+    }
+
+    /// The network let go of, while the process still runs: its thread
+    /// is joined as it drops, which panics once the process is exiting
+    /// and the thread already gone (Windows stops every other thread
+    /// before the window's thread-locals drop). Called as the window
+    /// closes, after the maps made here are dropped (§945).
+    pub fn shut(&self) {
+        let online = self
+            .online
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        drop(online);
     }
 
     /// Whether the map may ask the network at all.

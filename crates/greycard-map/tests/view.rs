@@ -1,6 +1,7 @@
 //! The live map on a device of the test's own, as on the window's: its
-//! frames come through the wakes, into the ring's textures, and follow a
-//! drag and a zoom. Its pins are photos, drawn as the map asks for them.
+//! frames come from its thread through the wakes, into the ring's
+//! textures, and follow a drag and a zoom. Its pins are photos, drawn as
+//! the map asks for them.
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -75,7 +76,7 @@ fn frame(live: &mut Live) -> wgpu::Texture {
                     .unwrap();
             }
         }
-        if let Some(t) = live.map.pump().unwrap().frame {
+        if let Some(t) = live.map.pump() {
             return t;
         }
         let _ = live.wakes.recv_timeout(Duration::from_millis(50));
@@ -198,17 +199,18 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
     let under = live.map.position_at(128.0, 128.0).unwrap().unwrap();
     assert!(under.lon < 0.0 && under.lat.abs() < 1e-6, "{under:?}");
 
-    // A zoom in about the pin keeps it there.
+    // A zoom in about the pin keeps it there. The camera is the shown
+    // frame's, so it comes with a frame drawn after the zoom.
     live.map.zoom_at(188.0, 128.0, 1.0).unwrap();
-    let camera = live.map.camera().unwrap();
-    assert!((camera.zoom - 5.0).abs() < 1e-9, "{camera:?}");
     let mut texture = frame(&mut live);
     for _ in 0..20 {
-        if blue(pixel(&gpu, &texture, 188, 106)) {
+        if (live.map.camera().unwrap().zoom - 5.0).abs() < 1e-9 {
             break;
         }
         texture = frame(&mut live);
     }
+    let camera = live.map.camera().unwrap();
+    assert!((camera.zoom - 5.0).abs() < 1e-9, "{camera:?}");
     assert!(
         blue(pixel(&gpu, &texture, 188, 106)),
         "the pin zoomed about"
@@ -252,7 +254,7 @@ fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
             if asked.contains(&want) {
                 return Ok(());
             }
-            live.map.pump().unwrap();
+            live.map.pump();
             let _ = live.wakes.recv_timeout(Duration::from_millis(50));
         }
         Err(asked)

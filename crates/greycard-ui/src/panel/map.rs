@@ -316,9 +316,11 @@ pub(crate) fn device_ready(instance: &wgpu::Instance, device: &wgpu::Device, que
     });
 }
 
-/// The map and the device let go of while the window's thread still
-/// runs: mln-rs's session and wgpu's device each reach thread-locals as
-/// they drop, which are gone by the time this one's destructor runs.
+/// The map, the device and the network let go of while the process
+/// still runs: wgpu's device reaches thread-locals as it drops, which
+/// are gone by the time this one's destructor runs, and the network's
+/// thread is joined as it drops, which panics once the process is
+/// exiting (§945).
 pub(crate) fn shut() {
     keep_camera();
     let (view, gpu) = LIVE.with(|l| {
@@ -328,6 +330,7 @@ pub(crate) fn shut() {
     drop(view);
     drop(gpu);
     mini::shut();
+    LIVE.with(|l| l.borrow().net.shut());
 }
 
 /// The tile cache's limit unless the user sets one, in megabytes.
@@ -662,65 +665,17 @@ fn waker(app: &App) -> greycard_map::Wake {
     })
 }
 
-/// The map pumped (§945): the newest frame it finished, as the sheet's
-/// picture, and the next pump set for when the map moves on its own.
+/// The map pumped (§945): the newest frame its thread finished, as the
+/// sheet's picture, with the stack's card moved to match.
 fn pump(app: &App) {
-    let pumped = LIVE.with(|l| {
-        let mut l = l.borrow_mut();
-        let view = l.view.as_mut()?;
-        let pumped = view.pump();
-        if let Some(summary) = view.timing() {
-            tracing::info!("map: frames on the window's thread: {summary}");
-        }
-        match pumped {
-            Ok(p) => Some(p),
-            Err(e) => {
-                tracing::warn!("map: {e}");
-                None
-            }
-        }
-    });
-    let Some(pumped) = pumped else {
-        return;
-    };
-    if let Some(at) = pumped.again {
-        again(app, at);
-    }
-    if let Some(texture) = pumped.frame {
+    let frame = LIVE.with(|l| l.borrow_mut().view.as_mut()?.pump());
+    if let Some(texture) = frame {
         stack::moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
         }
     }
-}
-
-thread_local! {
-    /// The pump set for when the map moves on its own, and when.
-    static AGAIN: RefCell<(slint::Timer, Option<std::time::Instant>)> =
-        RefCell::new((slint::Timer::default(), None));
-}
-
-/// A pump at `at`, unless one is set sooner.
-fn again(app: &App, at: std::time::Instant) {
-    AGAIN.with(|a| {
-        let mut a = a.borrow_mut();
-        if a.0.running() && a.1.is_some_and(|set| set <= at) {
-            return;
-        }
-        a.1 = Some(at);
-        let app_weak = app.as_weak();
-        a.0.start(
-            slint::TimerMode::SingleShot,
-            at.saturating_duration_since(std::time::Instant::now()),
-            move || {
-                AGAIN.with(|a| a.borrow_mut().1 = None);
-                if let Some(app) = app_weak.upgrade() {
-                    pump(&app);
-                }
-            },
-        );
-    });
 }
 
 /// The window's theme by its name ("Light", or one of the dark ones):
