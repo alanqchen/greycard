@@ -1144,6 +1144,59 @@ fn compare_on_developed_s_tiles_are_near_before_any_rows_are_shown() {
     assert!(near.contains(&1), "{near:?}");
 }
 
+/// A tile's edit kept anew (`Outcome::EditedKept`, after its edit
+/// changed or the reducer made it): Compare on Developed lets the
+/// tile's copy go and asks for its picture again, the edit's.
+#[test]
+fn a_tile_s_edit_kept_anew_is_asked_for_again() {
+    let app = window(6);
+    let (state, worker) = state_for(&app, folder(6));
+    let mut st = state.borrow_mut();
+    st.current = Some(1);
+    st.culling.show_developed = true;
+    enter_cull(&mut st, &app, 2);
+    let tile = *developed_tiles(&st)
+        .iter()
+        .find(|&&t| t != 1)
+        .expect("a tile beside");
+    let old = Arc::new(cull::Preview::new(
+        16,
+        12,
+        vec![0; 16 * 12 * 4],
+        (16, 12),
+        false,
+    ));
+    st.culling
+        .cull
+        .as_mut()
+        .unwrap()
+        .cache
+        .insert(tile, old.clone());
+    cull_refresh(&mut st);
+    assert!(
+        !st.culling
+            .prefetch
+            .asked()
+            .iter()
+            .any(|w| w.file == tile && w.size > 0),
+        "its copy fits: not asked"
+    );
+    let frame = st.key_of(tile).expect("its frame");
+    crate::edited::kept(&mut st, &worker, &frame);
+    let cull = st.culling.cull.as_ref().unwrap();
+    assert!(
+        cull.cache.get(tile).is_none_or(|p| !Arc::ptr_eq(p, &old)),
+        "the old copy let go"
+    );
+    let asked = st.culling.prefetch.asked();
+    assert!(
+        asked
+            .iter()
+            .any(|w| w.file == tile && !w.camera && w.size > 0),
+        "{asked:?}"
+    );
+}
+
 /// The loupe's want of the frame on screen is marked so, and so never
 /// waits at the gate on the buffers a file's length, and so are its two
 /// neighbors', the next an arrow shows; farther reads ahead are not.
