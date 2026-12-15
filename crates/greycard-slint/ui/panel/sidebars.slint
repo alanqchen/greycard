@@ -99,11 +99,13 @@ export component StripIcon inherits Rectangle {
     /// in half by it, `edge` past the icon's side.
     in property <bool> dot;
     in property <length> edge;
+    /// Off: dimmed, and a click does nothing. Its card still shows.
+    in property <bool> enabled: true;
     callback chosen(string);
     width: Theme.strip-button;
     height: Theme.strip-button;
     border-radius: Theme.radius-md;
-    background: root.lit ? Theme.selection : (ta.has-hover ? Theme.hover : transparent);
+    background: root.lit ? Theme.selection : (ta.has-hover && root.enabled ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
     accessible-role: button;
     // Its key, for automation: the entry's id.
@@ -112,7 +114,10 @@ export component StripIcon inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.lit;
     accessible-description: root.entry.key;
-    accessible-action-default => { root.chosen(root.entry.id); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) { root.chosen(root.entry.id); }
+    }
     // The accent, as the curve's and the filter's dots.
     if root.dot: Rectangle {
         width: 6px;
@@ -124,15 +129,18 @@ export component StripIcon inherits Rectangle {
     }
     Image {
         source: root.entry.icon;
-        colorize: root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
+        colorize: !root.enabled ? Theme.text-muted
+            : root.lit ? Theme.text-strong : (ta.has-hover ? Theme.text : Theme.text-secondary);
+        opacity: root.enabled ? 1 : 0.6;
         width: Theme.strip-icon;
         height: Theme.strip-icon;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
     }
     ta := TouchArea {
-        mouse-cursor: MouseCursor.pointer;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
         clicked => {
+            if (!root.enabled) { return; }
             root.dismissed = true;
             root.chosen(root.entry.id);
         }
