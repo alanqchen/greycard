@@ -246,15 +246,17 @@ shows your own.
 | ↓ | In Compare, swap the pinned photo with the one beside it |
 | ↑ | In Compare, pin the photo on the right in place of the left one, and bring in the next |
 | Home, End | The first or the last frame (with Shift, added) |
-| Alt+← → | In the grid, back or forward through the folders visited |
+| Alt+← → | Back or forward through the screens shown |
 | Ctrl+A | Select every frame shown |
 | Ctrl+click | Add a frame to the selection, or take it out |
 | Shift+click | Select every frame from the open one to this one (with Ctrl, added) |
 
-In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
-buttons, go to the folders visited, as a browser's do: back returns
-to the folder a subfolder was opened from, and forward goes there
-again. In Library's loupe, the mouse's buttons step the frames instead.
+**Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
+or a mouse's back and forward buttons, go back and forward through
+the screens shown, as a browser's do. A screen is a folder or a
+collection, the module, and the module's view: back from Develop
+returns to the grid it was opened from, and back again to the folder
+before. A tool, another photo, or a filter is not a screen.
 
 ### Views
 

@@ -230,8 +230,7 @@ lens, then the focal length, aperture, shutter and ISO, as in
 Develop. In compare, they are the chosen frame's. They fill in once
 greycard has indexed the folder.
 
-- **← →** move between frames. A mouse's back and forward side
-  buttons do the same, wherever the pointer is.
+- **← →** move between frames.
 - **Space** zooms to 1:1 to check focus, and back. On a CR3, CR2,
   NEF, ARW, RAF, RW2, ORF, or ORI raw it
   zooms where the camera focused, when the file says where; **Z**
@@ -553,6 +552,14 @@ the sheet says "No trash here: this is permanent."
 
 ## Back and forward
 
-In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
-side buttons, go to the folders visited, as a browser's do; ← and →
-step the frames.
+**Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
+or a mouse's back and forward side buttons, go back and forward
+through the screens shown, as a browser's do. Going from the grid to
+the Loupe, to Compare, to the lightbox, or to another module is a
+step each, and so is opening another folder. Moving between photos
+is not: ← and → step the photos, and back leaves you on the photo
+you are on. Only a step that opens another folder returns to the
+photo that folder was left on.
+
+Back to Compare versions, or to a stack's Compare, compares the same
+photos again.
