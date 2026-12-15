@@ -1529,8 +1529,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       from the keyboard, and `zoom-text` is computed and never shown
 - [ ] In-window menus (§907): the test of a pick under an open submenu
       checks only that the menus shut, not the flag
-- [ ] In-window menus (§907): a parent menu's row lights only after the
-      250 ms rest while a submenu is open, and the wheel does not scroll it
+- [ ] In-window menus (§907): the wheel does not scroll a parent menu
+      while a submenu is open
+- [ ] In-window menus (§946): a row that is off under a submenu neither
+      lights nor shuts the submenu, however long the pointer rests
+- [ ] In-window menus (§946): the times (200 ms to open, 300 ms for a
+      stop on the way and for a submenu to stay) are untried on a
+      trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
 - [ ] In-window menus (§907): a menu opened from inside another popover

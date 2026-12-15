@@ -47,7 +47,8 @@ on a menu underneath goes to the row there (`MenuState.point`): a plain
 row is picked, and a submenu row opens its submenu in place of the one
 up. The pointer resting on a row underneath for 250 ms after its last
 move does the same as hovering it, so a diagonal pass across rows on
-the way into a submenu leaves it alone. To find the menu under the
+the way into a submenu leaves it alone (§946 puts a reading of the
+pointer's way to the submenu in the rest's place). To find the menu under the
 pointer, each card records its place in the window by depth
 (`MenuState.cards`). Before a row underneath takes the keys, Rust shuts
 the menus above it at once (`MenuState.shut-above`): Slint gives a

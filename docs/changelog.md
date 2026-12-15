@@ -11,6 +11,8 @@ design note behind it.
   ([§944](https://github.com/jessolmstead/greycard/blob/master/docs/notes/944-the-filmstrip-in-tiles-or-fitted.md)).
 - Dropdowns and right-click menus are drawn inside the window in greycard's own style, the same on Linux, macOS, and Windows
   ([§907](https://github.com/jessolmstead/greycard/blob/master/docs/notes/907-menus-drawn-in-the-window.md)).
+- A submenu stays open while the pointer crosses other rows on its way to it, and for a moment after the pointer leaves it. One opened by a click or the keys stays until another row is clicked
+  ([§946](https://github.com/jessolmstead/greycard/blob/master/docs/notes/946-the-way-to-a-submenu-and-a-pinned-one.md)).
 - The zoom controls sit in the Navigator as Fit, Fill, and a level, zoom changes glide, and the Navigator shows its preview in Cull
   ([§913](https://github.com/jessolmstead/greycard/blob/master/docs/notes/913-the-navigator-holds-the-zooms.md)).
 - Develop has an Effects tab (Shift+E) holding the Vignette, Grain, Bloom, Halation, Diffusion, and Lens blur, each with its own switch
