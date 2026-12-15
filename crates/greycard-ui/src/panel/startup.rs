@@ -1757,7 +1757,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     }
                     let (texture, drew) = renderer.render(vw, vh, &view);
                     if drew {
-                        crate::panel::drag::drawn(|done| renderer.when_done(done));
+                        crate::panel::drag::drawn(st.develop.drawn_generation, |done| {
+                            renderer.when_done(done)
+                        });
                     }
                     if let Some(at) = st.develop.turn_pressed.take() {
                         tracing::info!(
@@ -2984,8 +2986,9 @@ pub(crate) fn keep_choices(app: &App, state: &Rc<Shared>, choices: &Choices) -> 
         };
         choices.write(&app, &st, false);
         keep_last_file(&mut st, &app);
-        crate::panel::develop_wait::tick(&st, &app);
-        crate::panel::drag::tick(std::time::Instant::now(), || {
+        let now = std::time::Instant::now();
+        crate::panel::develop_wait::tick(&st, &app, now);
+        crate::panel::drag::tick(now, || {
             if let Some(renderer) = st.develop.renderer.as_ref() {
                 renderer.poll_done();
             }
@@ -3057,6 +3060,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         display_curve,
         vignette,
         grain,
+        film_grain,
         output_sharpen,
         ..
     } = View::with_look(edit);
@@ -3076,6 +3080,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         curves,
         vignette,
         grain,
+        film_grain,
         output_sharpen,
         matrix: edit.geometry.matrix(),
         persp: edit.geometry.perspective(sw, sh),

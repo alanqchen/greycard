@@ -41,9 +41,12 @@ design note behind it.
 - Stepping through a shoot, the next frame's prefetch begins sooner after each step, so a steady walk waits less
   ([§903](https://github.com/jessolmstead/greycard/blob/master/docs/notes/903-the-next-frame-of-a-walk-begun-sooner.md)).
 - The Masks and Retouch dots on Develop's tool strip no longer show another frame's state after a visit to Cull or an undo.
+- Light's Auto sits in the section's header, and White balance's Auto and Neutral sit in the As shot row, so each section is a row shorter.
 
 ### Develop
 
+- A raw whose red, green, and blue mosaic is neither Bayer nor X-Trans opens through the bilinear demosaic, where its grid is rectangular (issue 556)
+  ([§912](https://github.com/jessolmstead/greycard/blob/master/docs/notes/912-another-rgb-mosaic-through-bilinear.md)).
 - In crop mode a drag outside the frame turns the picture, Shift for fine steps; the Draw tool or Alt still draws a new crop (issue 607)
   ([§908](https://github.com/jessolmstead/greycard/blob/master/docs/notes/908-the-picture-turned-by-a-drag-outside-the-crop.md)).
 - On Windows the editor starts where Direct3D falls back to its older shader compiler, where it quit at launch (issue 600)
@@ -64,6 +67,10 @@ design note behind it.
   [§877](https://github.com/jessolmstead/greycard/blob/master/docs/notes/877-lens-blur-on-the-gpu.md)).
 - Bloom, Halation, and Diffusion are new effects: a lens's glow, a film's red fringe, and a mist filter's veil
   ([§874](https://github.com/jessolmstead/greycard/blob/master/docs/notes/874-bloom-halation-and-diffusion.md)).
+- Develop has a Film tab (Shift+F): a negative and the paper it is printed on, from spektrafilm's data, downloaded on request in Settings
+  ([§917](https://github.com/jessolmstead/greycard/blob/master/docs/notes/917-the-film-tab-and-the-first-cuts-leftovers.md)).
+- A Best fill wider than 4,096 pixels, as on a 100 MP frame, is made by the generative remove where it gave blurred blocks before
+  ([§916](https://github.com/jessolmstead/greycard/blob/master/docs/notes/916-the-remove-for-a-window-of-any-size.md)).
 - On integrated graphics that share the machine's memory, the generative remove keeps to half of it and no longer runs the machine out
   ([§871](https://github.com/jessolmstead/greycard/blob/master/docs/notes/871-the-generative-remove-on-any-unified-memory.md)).
 - Moving a mask's Opacity no longer switches Show mask off; the mask's other sliders still do (issue 471).

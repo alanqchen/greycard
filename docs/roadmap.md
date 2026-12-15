@@ -22,6 +22,12 @@ and Diffusion, and a Lens blur by the picture's depth.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
+- [ ] On an Apple M4 the viewport's shader variants drew far from
+      the full shader after §904's rewrite (issue 620; master only,
+      `GREYCARD_SHADER_VARIANTS=off` avoids it). The gamut walk now
+      holds no arrays, the likely cause; unproven until
+      `cargo test -p greycard-viewport` passes on a Mac. If it still
+      fails, the bands' arrays in `fs_main` are next
 - [ ] The Effects tab's name and key, and its sections' look and
       words, judged in the app and signed off (§874, §875, §894)
 - [ ] The Library filter's words signed off (§893): about 45 strings,
@@ -30,9 +36,15 @@ and Diffusion, and a Lens blur by the picture's depth.
       saved filter.", "Save current filter...", and "Picked"
 - [ ] "Keep the zoom between frames", the setting's name, signed
       off (§902)
-- [ ] The Film section's words signed off (§911): "FILM",
-      "Negative", "Paper", and "Film" in a preset's and the
-      history's lines
+- [ ] The Film tab's words and key signed off (§911, §917): "FILM",
+      "Negative", "Paper", "Film" on the tool strip and in a
+      preset's and the history's lines, Shift+F, and the Keys
+      line "Film: the negative and the paper it is printed on, and
+      back"
+- [ ] The film data's words in Settings signed off (§915): "Film and
+      paper stocks for the Film section, from {host}", "Profiles
+      {profiles}; the rest under the repository's {rest}", and the
+      Jobs row's "Downloading film data"
 - [ ] The Navigator's zoom words signed off (§913): "FIT", "FILL",
       and "Fill" in the level's menu
 - [ ] The `{total}` token's words signed off (§914): "checking the
@@ -392,17 +404,18 @@ What we mean to build, in no order within a theme.
       and a trial on real frames ran (2026-12-13: it reads as
       film; the ochre yellow-greens and Crystal Archive's cyan
       blacks are upstream's own). A first cut of the section and its
-      stage is in (§911), and the per-pixel model's GPU twin (§909);
-      next the section's leftovers on the backlog and the GPU's
-      spatial passes.
+      stage is in (§911), the per-pixel model's GPU twin (§909), and
+      the Film tab with the first cut's leftovers paid (§917); next
+      the GPU's spatial passes and the engine's use of the twin.
       Decided 2026-12-13: the print exposure counts from a match
       of mid grey to our display's, not upstream's meter, and Pro
       400H prints on Portra Endura by default; an edit records its
       paper and exposure base from the first change. Our wide blurs leave
       upstream's at 24 pixels, decided 2026-12-13: the same look
       at every size over the last percent toward upstream. The
-      download waits
-      on the author's word on three files' licenses
+      data downloads on request from Settings (§915); the author
+      was asked on 2026-12-13 to confirm the three unlabelled
+      files' license
 - [ ] Grain rebuilt to be the best there is (the owner, 2026-11-29,
       who saw light and dark dots, not crystals, at a high Amount and
       Size). Measured against flat-field scans of four stocks: ours
