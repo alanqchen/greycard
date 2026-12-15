@@ -466,7 +466,7 @@ pub fn clear_part(filter: &mut Filter, kind: &str, code: usize) {
     }
 }
 
-/// The facets the CULLING section filters by a range rather than by a
+/// The facets the filter bar filters by a range rather than by a
 /// chip a value, each with the number field its terms test. The range
 /// reads and writes those terms in the text, so a range set is a
 /// filter typed, and one typed is a range set.
@@ -550,7 +550,7 @@ fn cut(text: &str, goes: impl Fn(&str) -> bool) -> String {
 }
 
 /// The term the Map's Place button adds: the frames with no position
-/// (§926).
+/// (§932).
 pub const UNPLACED: &str = "has!=gps";
 
 /// A token that asks for the frames with no position, however it is
@@ -562,7 +562,7 @@ fn asks_unplaced(token: &str) -> bool {
 }
 
 /// Whether the text asks for the frames with no position: the Map is
-/// placing photos (§926).
+/// placing photos (§932).
 pub fn placing(text: &str) -> bool {
     spans(text).iter().any(|&(s, e)| asks_unplaced(&text[s..e]))
 }
@@ -866,7 +866,7 @@ impl Filter {
         );
     }
 
-    /// The Attribute section's Type menu (§940), read from the File
+    /// The Attribute section's Type menu (§946), read from the File
     /// type chips it shares with the Metadata section: "" with none,
     /// a kind alone ("raw" or a format's), "!raw" with Raw alone held
     /// out, and "mixed" for any other set the chips were given.
@@ -1140,7 +1140,7 @@ pub fn from_cli(text: &str) -> (String, Vec<Wanted>) {
         };
         match (Facet::from_field(name), value.map(|v| v.trim_matches('"'))) {
             // ISO and the focal length have no chips: their terms go to
-            // the text, where the CULLING section's range reads them,
+            // the text, where the filter bar's range reads them,
             // under the field's own name (`mm:50` as `focal:50`). A
             // token that is no term (the word `mm`) stays as typed.
             (Some(facet), _) if ranged(facet).is_some() => {

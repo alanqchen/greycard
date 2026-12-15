@@ -137,7 +137,7 @@ pub(crate) fn specialize(wgsl: &str, features: Features) -> String {
 }
 
 /// Whether Apple's shader compiler gets `features`' variant wrong, so
-/// the full shader draws it (§943): a look table, a camera profile's
+/// the full shader draws it (§949): a look table, a camera profile's
 /// curve, and the gamut op together, where the gamut walk is all
 /// selects and no memory (§904's FXC rewrite), drew some saturated
 /// colors far off on an M1 Pro, while the full shader matched the CPU.
@@ -411,7 +411,7 @@ mod tests {
 
     /// On Apple's GPUs a look, a profile, and the gamut op together go
     /// through the full shader, whatever else the draw runs; any two of
-    /// them still have their variant (§943).
+    /// them still have their variant (§949).
     #[test]
     fn apples_miscompiled_variant_is_drawn_by_the_full_shader() {
         let three = Features::LOOK | Features::PROFILE | Features::GAMUT;

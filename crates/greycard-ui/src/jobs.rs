@@ -58,6 +58,8 @@ pub(crate) enum Kind {
     Match,
     Archive,
     Models,
+    /// The film data's download (`panel::film_data`).
+    Film,
 }
 
 /// What a job is of: an export's set, which its row's Stop reaches
@@ -68,7 +70,7 @@ pub(crate) enum Of {
         set: Arc<queue::Set>,
         failed: Vec<usize>,
         /// A set of the export queue's run: its failed photos stay in
-        /// the queue (§932), so it offers the queue.
+        /// the queue (§938), so it offers the queue.
         queued: bool,
     },
     Work(Kind),
@@ -135,6 +137,7 @@ impl Job {
             Of::Work(Kind::Match) => tr!("Fitting look"),
             Of::Work(Kind::Archive) => tr!("Archiving"),
             Of::Work(Kind::Models) => tr!("Downloading model"),
+            Of::Work(Kind::Film) => tr!("Downloading film data"),
         }
     }
 

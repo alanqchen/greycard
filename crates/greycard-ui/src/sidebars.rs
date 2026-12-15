@@ -102,6 +102,15 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
         key: "Shift+E",
         icon: icon!("sparkles.svg"),
     },
+    // Drawn only where the film's data is and the frame is a raw
+    // (`film-shown`); its place here and in the dots stays.
+    Entry {
+        id: "film",
+        // Tool strip: the film simulation, a negative printed on a paper
+        name: || tr!("Film"),
+        key: "Shift+F",
+        icon: icon!("film.svg"),
+    },
 ];
 
 /// Library's tools: the right sidebar of INFO and METADATA.
@@ -113,7 +122,7 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
-/// The Export queue module's tool (§932): its right panel, PHOTO and
+/// The Export queue module's tool (§938): its right panel, PHOTO and
 /// SET. A panel's icon, not Info's, so it is not taken for Library's
 /// metadata.
 pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
@@ -124,7 +133,7 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§933): Location, the photo's card over LOCATION, and
+/// Map's tools (§939): Location, the photo's card over LOCATION, and
 /// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
@@ -162,9 +171,9 @@ fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
 /// Which of Develop's tools hold a change from the frame's default, in
 /// [`DEVELOP_TOOLS`]' order: Crop its geometry, Masks an adjustment,
 /// Retouch a patch, Effects one of its sections' fields (every raw and
-/// picture default has them at theirs), and Edit anything else
-/// ([`greycard_library::is_default_edit`] on the edit with those put
-/// back).
+/// picture default has them at theirs), Film whether the film is on,
+/// and Edit anything else ([`greycard_library::is_default_edit`] on the
+/// edit with those put back).
 pub(crate) fn tool_dots(
     edit: &greycard_edit::Edit,
     path: &std::path::Path,
@@ -184,6 +193,7 @@ pub(crate) fn tool_dots(
         rest.grain = plain.grain;
         rest.effects = plain.effects;
         rest.lens_blur = plain.lens_blur;
+        rest.film = plain.film.clone();
         !greycard_library::is_default_edit(&rest, path, iso)
     };
     DEVELOP_TOOLS
@@ -193,6 +203,7 @@ pub(crate) fn tool_dots(
             "masks" => !edit.adjustments.is_empty(),
             "remove" => !edit.retouch.patches.is_empty(),
             "effects" => effects,
+            "film" => edit.film.enabled,
             _ => rest(),
         })
         .collect()
@@ -225,6 +236,23 @@ pub(crate) fn show(app: &App) {
     app.set_library_tools(model(LIBRARY_TOOLS));
     app.set_map_tools(model(MAP_TOOLS));
     app.set_export_tools(model(EXPORT_TOOLS));
+    app.set_view_keys(view_keys());
+}
+
+/// The keys of Library's view switch as bound now, in its order: the
+/// grid, the Loupe, Compare (crop's key, which is Compare's in
+/// Library), and the lightbox.
+fn view_keys() -> ModelRc<slint::SharedString> {
+    let mac = cfg!(target_os = "macos");
+    // Each by its action's default chord, which `bound_now` names it by.
+    let keys: Vec<slint::SharedString> = ["G", "E", "C", "L"]
+        .iter()
+        .map(|default| match crate::keys::bound_now(default) {
+            k if k.is_empty() => Default::default(),
+            k => crate::keys::platform(&k, mac).into(),
+        })
+        .collect();
+    ModelRc::new(VecModel::from(keys))
 }
 
 #[cfg(test)]
@@ -250,6 +278,23 @@ mod tests {
         assert_eq!(crop(&app), "K");
         crate::keys::load(&app, &Default::default());
         assert_eq!(crop(&app), "C");
+    }
+
+    /// The view switch's tips name the keys as bound now: C for
+    /// Compare, and the key it is moved to.
+    #[test]
+    fn the_view_switchs_tips_follow_their_keys() {
+        use slint::Model;
+        let app = crate::testing::window(1);
+        let keys = |app: &App| -> Vec<String> {
+            app.get_view_keys().iter().map(|k| k.to_string()).collect()
+        };
+        assert_eq!(keys(&app), ["G", "E", "C", "L"]);
+        let moved = std::collections::BTreeMap::from([("crop".to_string(), "K".to_string())]);
+        crate::keys::load(&app, &moved);
+        assert_eq!(keys(&app), ["G", "E", "K", "L"]);
+        crate::keys::load(&app, &Default::default());
+        assert_eq!(keys(&app)[2], "C");
     }
 
     /// The strips on (§769): a tool's icon opens its panel, the lit
@@ -337,8 +382,91 @@ mod tests {
         assert_eq!(crate::testing::count_id(&app, "App::library-head"), 0);
     }
 
+    /// Library's right panel is one state for the grid, the Loupe and
+    /// Compare, with a first-time default for each: the grid leaves it
+    /// closed, the Loupe opens it, and from then on it is as it was
+    /// left, a hand's close too, and read back after a restart.
+    #[test]
+    fn librarys_right_panel_opens_first_in_the_loupe_and_is_one_state() {
+        use crate::settings::Settings;
+        let opened = |count: usize| {
+            let app = crate::testing::window(count);
+            let (state, worker) = crate::testing::state_for(&app, crate::testing::folder(count));
+            app.invoke_select(0);
+            crate::testing::settle(&app);
+            (app, state, worker)
+        };
+        let (app, _state, _worker) = opened(3);
+        assert!(!app.get_library_right_set());
+        // The grid first: closed, and nothing set by it.
+        crate::testing::press_ctrl(&app, "1");
+        crate::testing::settle(&app);
+        assert!(app.get_grid_open());
+        assert!(app.get_right_hidden(), "closed beside the grid at first");
+        assert!(!app.get_library_right_set());
+        // The Loupe: open, and set.
+        crate::testing::press(&app, "e");
+        crate::testing::settle(&app);
+        assert!(app.get_cull_mode() && !app.get_grid_open());
+        assert!(!app.get_right_hidden(), "open in the Loupe at first");
+        assert!(app.get_library_right_set());
+        // Back to the grid: as the Loupe left it.
+        crate::testing::press(&app, "g");
+        crate::testing::settle(&app);
+        assert!(app.get_library_right(), "still open beside the grid");
+        // Closed by hand in the grid: closed in the Loupe and Compare.
+        crate::testing::press(&app, "i");
+        crate::testing::settle(&app);
+        assert!(!app.get_library_right());
+        crate::testing::press(&app, "e");
+        crate::testing::settle(&app);
+        assert!(app.get_right_hidden(), "the close carries to the Loupe");
+        crate::testing::press(&app, "c");
+        crate::testing::settle(&app);
+        assert!(app.get_right_hidden(), "and to Compare");
+
+        // A restart reads it back: closed, and no first-time default.
+        let settings = Settings {
+            sidebars: crate::panes::folds(&app),
+            library_right_set: Some(app.get_library_right_set()),
+            ..Settings::default()
+        };
+        let (again, _state, _worker) = opened(3);
+        crate::panes::show_folds(&again, &settings, false);
+        assert!(again.get_library_right_set());
+        crate::testing::press_ctrl(&again, "1");
+        crate::testing::settle(&again);
+        crate::testing::press(&again, "e");
+        crate::testing::settle(&again);
+        assert!(again.get_cull_mode());
+        assert!(again.get_right_hidden(), "closed after the restart");
+
+        // Never set: saved as such, the Loupe still opens it the first
+        // time after a restart.
+        let unset = Settings {
+            sidebars: [("library".to_string(), [false, true])].into(),
+            library_right_set: Some(false),
+            ..Settings::default()
+        };
+        let (fresh, _state, _worker) = opened(3);
+        crate::panes::show_folds(&fresh, &unset, false);
+        assert!(!fresh.get_library_right_set());
+        crate::testing::press_ctrl(&fresh, "1");
+        crate::testing::settle(&fresh);
+        crate::testing::press(&fresh, "e");
+        crate::testing::settle(&fresh);
+        assert!(!fresh.get_right_hidden(), "open the first time");
+        // A file from before the key, with a Library fold: set.
+        let older = Settings {
+            sidebars: [("library".to_string(), [false, true])].into(),
+            ..Settings::default()
+        };
+        assert!(crate::panes::library_right_set(&older));
+        assert!(!crate::panes::library_right_set(&Settings::default()));
+    }
+
     /// The photo's card heads Library's and the Map's right sidebars
-    /// (§933): in INFO's place in Library and the Map's Info tool, over
+    /// (§939): in INFO's place in Library and the Map's Info tool, over
     /// LOCATION alone in the Location tool. The Info tool's place is a
     /// line, and a click on it lights the Location tool.
     #[test]
@@ -382,7 +510,7 @@ mod tests {
         assert_eq!(count("App::map-location"), 1);
     }
 
-    /// Library's Loupe heads its panel with the photo's card too (§933),
+    /// Library's Loupe heads its panel with the photo's card too (§939),
     /// over METADATA, and INFO is gone from it.
     #[test]
     fn the_loupe_s_panel_is_headed_by_the_card() {
@@ -415,7 +543,7 @@ mod tests {
         );
     }
 
-    /// LOCATION's buttons wrap (§933): one line in a wide panel; at the
+    /// LOCATION's buttons wrap (§939): one line in a wide panel; at the
     /// narrowest a button moves to a second line, and none is cut, each
     /// as wide as it was.
     #[test]
@@ -594,7 +722,7 @@ mod tests {
     }
 
     /// The top bar holds the jobs, the export queue, update and help in
-    /// that order (§937), the queue's button and help as big as the
+    /// that order (§943), the queue's button and help as big as the
     /// strips' icons, help over the right strip's column; Settings is
     /// alone at the module strip's foot. Help's menu opens and shuts, at
     /// a wide window and a short one.
@@ -613,7 +741,7 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
-            // A strip's icon, its card saying the module's key (§939).
+            // A strip's icon, its card saying the module's key (§945).
             let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
             assert_eq!(
                 queue_button.accessible_description().as_deref(),
@@ -677,21 +805,29 @@ mod tests {
         let raw = std::path::Path::new("a.nef");
         let dots = |e: &Edit| tool_dots(e, raw, None);
         let ids: Vec<_> = DEVELOP_TOOLS.iter().map(|t| t.id).collect();
-        assert_eq!(ids, ["edit", "crop", "masks", "remove", "effects"]);
+        assert_eq!(ids, ["edit", "crop", "masks", "remove", "effects", "film"]);
         let base = Edit::default();
-        assert_eq!(dots(&base), [false; 5]);
+        assert_eq!(dots(&base), [false; 6]);
         let mut e = base.clone();
         e.light.exposure = 0.5;
-        assert_eq!(dots(&e), [true, false, false, false, false]);
+        assert_eq!(dots(&e), [true, false, false, false, false, false]);
         let mut e = base.clone();
         e.geometry.angle = 2.0;
-        assert_eq!(dots(&e), [false, true, false, false, false]);
+        assert_eq!(dots(&e), [false, true, false, false, false, false]);
         let mut e = base.clone();
         e.adjustments.push(Adjustment::default());
-        assert_eq!(dots(&e), [false, false, true, false, false]);
+        assert_eq!(dots(&e), [false, false, true, false, false, false]);
         let mut e = base.clone();
         e.retouch.patches.push(Patch::default());
-        assert_eq!(dots(&e), [false, false, false, true, false]);
+        assert_eq!(dots(&e), [false, false, false, true, false, false]);
+        // The film lights the Film tab's dot alone while it is on; its
+        // stocks named with it off light none.
+        let mut e = base.clone();
+        e.film.negative = "kodak_portra_400".into();
+        e.film.paper = "kodak_portra_endura".into();
+        assert_eq!(dots(&e), [false; 6]);
+        e.film.enabled = true;
+        assert_eq!(dots(&e), [false, false, false, false, false, true]);
         // The Effects tab's sections light its dot and not Edit's, each
         // of them, a switch as well as a slider.
         let effects: [fn(&mut Edit); 7] = [
@@ -706,10 +842,10 @@ mod tests {
         for set in effects {
             let mut e = base.clone();
             set(&mut e);
-            assert_eq!(dots(&e), [false, false, false, false, true], "{e:?}");
+            assert_eq!(dots(&e), [false, false, false, false, true, false], "{e:?}");
         }
         // A picture's default is the effects' default too.
         let jpeg = std::path::Path::new("a.jpg");
-        assert_eq!(tool_dots(&Edit::for_picture(), jpeg, None), [false; 5]);
+        assert_eq!(tool_dots(&Edit::for_picture(), jpeg, None), [false; 6]);
     }
 }

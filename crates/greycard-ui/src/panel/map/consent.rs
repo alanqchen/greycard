@@ -1,4 +1,4 @@
-//! Whose tiles the map draws, and the user's agreement to them (§915).
+//! Whose tiles the map draws, and the user's agreement to them (§921).
 //!
 //! The choice is Settings' list: Offline, or a provider. Choosing a
 //! provider not yet agreed to puts up a prompt naming each host it

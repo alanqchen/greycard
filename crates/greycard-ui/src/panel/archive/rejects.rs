@@ -1,5 +1,5 @@
 //! Remove rejects from an archive, on the window (notes §197, §216):
-//! the CULLING section's entry, one an archive; the sheet that lists the
+//! the Rejects menu's entry, one an archive; the sheet that lists the
 //! rejects here with their copies there before anything is done; its
 //! two buttons, the move into a rejects folder beside each copy (the
 //! default, Enter's) and the delete from the archive (red, a click's
@@ -106,7 +106,7 @@ fn names(names: &[String]) -> String {
     some_names(&paths)
 }
 
-/// The CULLING section's entries: one an archive, by name.
+/// The Rejects menu's entries: one an archive, by name.
 pub(crate) fn show(st: &State, app: &App) {
     let roots = &st.views.library.roots;
     let items: Vec<slint::SharedString> = roots

@@ -1,5 +1,5 @@
 //! The filmstrip's arithmetic: the cells side by side along the row
-//! in one of three layouts (§944), where a cell is, what a scroll shows,
+//! in one of three layouts (§950), where a cell is, what a scroll shows,
 //! the scroll that shows a frame, and the scroll that keeps the view
 //! still when shapes come in after the layout.
 //!
@@ -50,7 +50,7 @@ pub const WIDEST: f32 = 3.0;
 /// one, 141 px at the default, only on a row dragged shorter.
 pub const FLOOR: f32 = 124.0;
 
-/// How the strip lays its cells out (§944).
+/// How the strip lays its cells out (§950).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tiling {
@@ -84,7 +84,7 @@ impl Tiling {
 }
 
 /// How the strip's cells are laid out and which lines they carry
-/// (§944). The lines are a tile's: a fitted look has neither, so two
+/// (§950). The lines are a tile's: a fitted look has neither, so two
 /// looks that draw alike are equal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Look {

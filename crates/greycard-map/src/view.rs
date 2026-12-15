@@ -1,7 +1,7 @@
 //! The map module's map: a continuous mln-rs map drawing into textures
 //! of the window's own wgpu device, which the window shows as images.
 //!
-//! The map lives on the window's thread, which drives it (§945): mln-rs
+//! The map lives on the window's thread, which drives it (§951): mln-rs
 //! loads and lays out tiles on its own workers, and the window takes in
 //! what they finished and draws a frame in [`MapView::pump`]. It draws
 //! into a ring of [`RING`] textures this crate makes on the window's

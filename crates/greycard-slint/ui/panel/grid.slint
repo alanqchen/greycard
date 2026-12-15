@@ -1,5 +1,5 @@
-// The grid: the folder as a contact sheet over the window, its header
-// with the filter, and the cells riding on one scrolled offset, under
+// The grid: the folder as a contact sheet over the window, under the
+// room Library's toolbar takes, and the cells riding on one scrolled offset, under
 // a row of tiles for the folders in the folder open.
 
 import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
@@ -102,7 +102,7 @@ component BarWords inherits Rectangle {
 }
 
 export component GridSheet inherits Rectangle {
-    /// Every row, for the header; the cells are drawn from `cells`,
+    /// Every row, for the lightbox's bar; the cells are drawn from `cells`,
     /// the rows on screen and a margin, each placed by its row.
     in property <[Thumb]> thumbs;
     in property <[ThumbCell]> cells;
@@ -161,8 +161,8 @@ export component GridSheet inherits Rectangle {
                     + p.y + p.pic / 2);
         }
     }
-    /// The lightbox: the sheet alone on the canvas's dark, no header,
-    /// no folder tiles, and each frame its picture and nothing else,
+    /// The lightbox: the sheet alone on the canvas's dark, no folder
+    /// tiles, and each frame its picture and nothing else,
     /// drawn from the row's `big` (the picture an export of it will
     /// be) over the whole cell, the name's room included. The current
     /// frame and the set keep their ring, which is how the arrows are
@@ -217,7 +217,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§938); the Export
+        // Library's lightbox has its toolbar (§944); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -271,7 +271,7 @@ export component GridSheet inherits Rectangle {
             root.grid-cols, root.thumbs.length, root.grid-head-rows, root.grid-shape);
         return min(max(0, start) + col, root.thumbs.length);
     }
-    /// How many frames the selection holds, for the header.
+    /// How many frames the selection holds, for the lightbox's bar.
     in property <int> set-count;
     in property <int> meta-stars;
     in-out property <bool> grid-open;
@@ -322,7 +322,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§932): each photo's tile as its
+    /// The Export module's lightbox (§938): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -357,9 +357,9 @@ export component GridSheet inherits Rectangle {
     callback grid-wheel(length, bool);
     callback grid-relay();
     /// The sheet's height changed and nothing else: the scroll held,
-    /// moved by the header's change in height (`by`).
+    /// moved by the toolbar's change in height (`by`).
     callback grid-hold(length);
-    // The header's height and the lightbox as the sheet last saw them.
+    // The toolbar's room and the lightbox as the sheet last saw them.
     property <length> head-was;
     property <bool> lightbox-was;
     /// The scroll bar: a drag of its thumb or a press in its track
@@ -396,7 +396,7 @@ export component GridSheet inherits Rectangle {
 
     background: root.ground;
     // Nothing may fall through to the viewport behind, the wheel
-    // over the header least of all: it would zoom a picture that
+    // over the toolbar's room least of all: it would zoom a picture that
     // is not on screen, or size the brush in hand.
     TouchArea {
         pointer-event(e) => { root.side-press(e); }
@@ -562,7 +562,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§932).
+                // hairline between the sets (§938).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;
@@ -1342,7 +1342,7 @@ export component GridSheet inherits Rectangle {
             // The lightbox's bar, over the sheet's top on its own scrim,
             // so the tiles stay where they are as it comes and goes:
             // close at the left, the selection and the count in the
-            // grid header's words in the middle, the tiles' size at the
+            // toolbar's words in the middle, the tiles' size at the
             // right. Faded out, it takes no press; the sheet under it
             // wakes it.
             // Short of the scroll bar's band, whose thumb and track stay

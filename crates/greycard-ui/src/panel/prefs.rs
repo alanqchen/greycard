@@ -304,8 +304,8 @@ fn start_picked(st: &State, app: &App, choice: &str) {
     }
 }
 
-/// The filter bar shown or put away, over the grid and in culling's
-/// section alike: kept as flipped. The filter it holds is the state's
+/// The filter bar shown or put away in Library's toolbar: kept as
+/// flipped. The filter it holds is the state's
 /// and goes on applying either way.
 pub(crate) fn filter_bar_changed(st: &State, app: &App) {
     let on = app.get_filter_bar();
@@ -1086,6 +1086,15 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             crate::panel::models::fetch_all(&mut state.borrow_mut(), &app);
+        });
+    }
+    // The film data's Download, in the Models category.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_film_data_fetch(move || {
+            if let Some(app) = app_weak.upgrade() {
+                crate::panel::film_data::fetch(&mut state.borrow_mut(), &app);
+            }
         });
     }
     // The models' folder, in the Models category: Choose..., Use

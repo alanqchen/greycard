@@ -1214,6 +1214,9 @@ mod tests {
         assert_eq!(testing::count_id(&app, "MetaSection::title-field"), 0);
         crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
         assert_eq!(app.get_panel_tab(), "Cull");
+        // The Loupe's panel is Library's, open the first time.
+        testing::settle(&app);
+        assert!(!app.get_right_hidden());
         testing::by_id(&app, "MetaSection::keyword-field");
         assert_eq!(testing::count_id(&app, "MetaSection::keyword-field"), 1);
         in_library(&app);

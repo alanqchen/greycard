@@ -146,8 +146,9 @@ pub(crate) fn highlight_fill_takes(frame: Option<&greycard_core::raw::RawFrame>)
 /// remove ([`Outcome::Filling`]).
 pub(crate) fn filling_words(name: &str, made: usize, of: usize, lesser: bool) -> String {
     if lesser {
-        // Status line: a Best or Fast fill whose window is past the
-        // remove's largest, made by Patch's model instead.
+        // Status line: a Best or Fast fill made by Patch's model
+        // instead: a long thin stroke across a window past the remove's
+        // largest, or a window past it the remove cannot make here.
         tr!(
             "developing... {name} is too large for remove, using Patch instead",
             name = name
@@ -1389,6 +1390,7 @@ fn take(app: &App, outcome: Outcome) {
                 // a turn to wait for): a capture may go.
                 st.launch.awaiting_turn = false;
             }
+            crate::panel::edit::develop_answered(&mut st, app);
         }
         // By the file, not the generation: a slider moved during the
         // open's develop has moved the generation on.
@@ -1487,6 +1489,7 @@ fn take(app: &App, outcome: Outcome) {
                     st.launch.failed = true;
                     let _ = slint::quit_event_loop();
                 }
+                crate::panel::edit::develop_answered(&mut st, app);
             }
         }
         Outcome::Mask {
@@ -2060,6 +2063,20 @@ fn take(app: &App, outcome: Outcome) {
             );
             crate::panel::models::pump(&mut st, app);
         }
+        Outcome::FilmFetching { done, total } => {
+            crate::panel::film_data::progress(&mut state.borrow_mut(), app, done, total);
+        }
+        Outcome::FilmFetched => {
+            let mut st = state.borrow_mut();
+            crate::panel::film_data::landed(&mut st, app, None, false);
+            // An edit with a film on, developed without it, has it now.
+            if st.develop.edit.film.enabled && st.culling.cull.is_none() {
+                develop_again(&mut st, app);
+            }
+        }
+        Outcome::FilmFetchFailed { message, stopped } => {
+            crate::panel::film_data::landed(&mut state.borrow_mut(), app, Some(&message), stopped);
+        }
         Outcome::SetFrameStarted { set, index, name } => {
             let mut st = state.borrow_mut();
             if exporting(&st, &set) {
@@ -2281,7 +2298,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§932). It only reports; the export keeps
+/// that lists them with why (§938). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2369,7 +2386,8 @@ fn develop_for(st: &mut State, app: &App, arrived: impl Fn(&greycard_ai::Model) 
         .and_then(|t| greycard_ai::denoiser_for(t, xtrans))
         .is_some_and(&arrived);
     // Either fill model: a patch drawn for the remove is LaMa's where
-    // its window is past the remove's.
+    // it is a thin stroke across a window past the remove's, or a
+    // window past it the remove cannot make here.
     let fill = (arrived(&greycard_ai::FILL)
         || arrived(&greycard_ai::REMOVE)
         || arrived(&greycard_ai::REMOVE_FAST))
@@ -3409,6 +3427,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 Some(crate::jobs::Kind::Import) => app.invoke_import_stop(),
                 Some(crate::jobs::Kind::Match) => app.global::<crate::MatchState>().invoke_cancel(),
                 Some(crate::jobs::Kind::Archive) => app.invoke_archive_cancel(),
+                Some(crate::jobs::Kind::Film) => {
+                    crate::panel::film_data::stop(&mut state.borrow_mut(), &app);
+                }
                 _ => {}
             }
         });

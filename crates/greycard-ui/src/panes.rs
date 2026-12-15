@@ -53,36 +53,54 @@ pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
 }
 
 /// The workspaces whose sidebars are kept apart (§756), by
-/// `App.workspace`'s names. Map's are Library's.
-const WORKSPACES: [&str; 3] = ["library", "develop", "export"];
+/// `App.workspace`'s names: Library, over its grid, Loupe and Compare
+/// alike, Develop, and Export. Map's are Library's. A file's "cull",
+/// from when the Loupe had its own, is let be.
+const VIEWS: [&str; 3] = ["library", "develop", "export"];
 
-/// Each workspace's sidebars from the settings, `[left, right]` put
-/// away, and the workspace on screen's shown; with `all_away` (the
-/// command line's `--hide-panels`) both shown away for this run, the
-/// others as kept.
-pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_away: bool) {
-    let kept = |w: &str| {
-        settings
-            .sidebars
-            .get(w)
-            .copied()
-            .unwrap_or([settings.hide_left, settings.hide_right])
-    };
-    for w in WORKSPACES {
-        set_slot(app, w, kept(w));
+/// Saved `[left, right]` fold state for `view`, falling back to legacy
+/// `hide_left`/`hide_right` when migrating an older settings file (with
+/// Library's Info sidebar starting closed so the grid keeps its width).
+fn kept(settings: &crate::settings::Settings, view: &str) -> [bool; 2] {
+    if let Some(pair) = settings.sidebars.get(view) {
+        return *pair;
     }
+    let right = view == "library" || settings.hide_right;
+    [settings.hide_left, right]
+}
+
+/// Whether Library's right panel has been opened or closed yet, by its
+/// first-time default or by hand. A file from before the key says so
+/// by a saved Library fold.
+pub(crate) fn library_right_set(settings: &crate::settings::Settings) -> bool {
+    settings
+        .library_right_set
+        .unwrap_or_else(|| settings.sidebars.contains_key("library"))
+}
+
+/// Apply saved per-view sidebar folds to the window. When `all_away`
+/// (`--hide-panels`) is set, hide the active view's sidebars for this
+/// run only.
+pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_away: bool) {
+    for view in VIEWS {
+        set_slot(app, view, kept(settings, view));
+    }
+    app.set_library_right_set(library_right_set(settings));
     let shown = app.get_workspace();
-    let [left, right] = kept(&shown);
+    let [left, right] = kept(settings, &shown);
     app.set_folds_for(shown);
     app.set_left_hidden(all_away || left);
     app.set_right_hidden(all_away || right);
+    if !all_away {
+        app.invoke_library_right_default();
+    }
 }
 
 /// Each workspace's sidebars as they stand, for the settings: the one
 /// on screen's as shown, or under the lightbox as they were before it.
 pub(crate) fn folds(app: &App) -> std::collections::BTreeMap<String, [bool; 2]> {
     let shown = app.get_folds_for();
-    WORKSPACES
+    VIEWS
         .iter()
         .map(|w| {
             let pair = if *w == shown.as_str() {

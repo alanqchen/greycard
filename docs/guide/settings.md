@@ -56,7 +56,7 @@ under the pointer.
 
 ### Photo controls
 
-The controls drawn over the picture in Library's loupe and compare:
+The controls drawn over the picture in the Loupe and Compare:
 the **Camera JPEG** or **Developed** pill, compare's count, and the
 frame's stars, flag and label. **Fade** (default)
 shows them while the pointer moves over the picture and for two
@@ -111,8 +111,8 @@ Cull's compare of 2 or 4 frames is not affected. See
 
 Off by default. On, opening a section of the develop panel folds every
 other section of its tab, so the one you are working in has the room.
-The Develop, Crop, Masks, Retouch, and Effects tabs, and Library's
-loupe, each fold their own, but a section on both Develop and Masks
+The Develop, Crop, Masks, Retouch, and Effects tabs and Library's right
+panel each fold their own, but a section on both Develop and Masks
 (Light, Color, Curves, Mixer, Grading, Tint, and Detail), or on both
 Effects and Masks (Grain), is folded or open on both at once. The left
 pane's sections are not touched. Turning it on folds nothing until the
@@ -166,13 +166,13 @@ does from the folder tree when it is a root or under one: its folders
 as tiles, or everything under it with **With subfolders** on. Under no
 root, the last folder opens.
 
-greycard opens where you left off: Library's grid, Library's loupe,
+greycard opens where you left off: Library's grid, Library's Loupe,
 or Develop. A file you open greycard with opens in Develop.
 
 ### Show the filter bar
 
-On by default. Turn it off and the filter bar leaves the grid's
-header, and the grid takes its room. A filter you set stays
+On by default. Turn it off and the filter bar leaves Library's
+toolbar, and the grid or the frame takes its room. A filter you set stays
 on, so the grid may show fewer frames than the folder holds; turn the
 bar back on to see or clear it.
 
@@ -200,16 +200,18 @@ Mac) held, a double-click opens it in the other one.
 ### Back to Library
 
 Which view Library shows when you come back to it from Develop or
-another module: **Last view**, the default, is the grid, loupe or
-compare you left it in. **Grid** always opens the grid.
+another module: **Last view**, the default, is the grid, Loupe,
+Compare or lightbox you left it in. **Grid** always opens the grid.
 
 ### Culling
 
-#### Advance to next photo after rating, flag, or label
+#### Move on after a rating, flag or label
 
 Off by default. On, a rating, flag or label key steps to the next
-frame, in Library's loupe (not in the grid). The **Photo** menu has
-the same switch. See [Move on](culling.md#move-on).
+frame in the Loupe and Compare while one frame is selected, but not
+in the grid or in Develop. The same switch is at the foot of **VIEW**
+in the Loupe and Compare, and on the **Photo** menu. See
+[Move on](culling.md#move-on).
 
 ### Metadata presets
 
@@ -486,8 +488,9 @@ session to the next:
   exports go to ([Exporting](export.md))
 - how many frames go across the lightbox
   ([Culling](culling.md#the-lightbox))
-- Library's view, and the picture its loupe shows, **Camera JPEG** or
-  **Developed** ([The picture](culling.md#the-picture))
+- whether the window closed on Library's grid, and the picture the
+  Loupe shows, **Camera JPEG** or **Developed**
+  ([The picture](culling.md#the-picture))
 - the grid's sort order, for each kind of view
   ([Sort order](library.md#sort-order))
 

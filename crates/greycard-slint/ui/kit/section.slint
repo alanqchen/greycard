@@ -5,6 +5,7 @@ import { Theme } from "../theme.slint";
 import { SectionAdd } from "../structs.slint";
 import { Folds, SectionDrag, SliderKeys, Typing } from "globals.slint";
 import { TipArea } from "tip.slint";
+import { PanelButton } from "button.slint";
 import { Eye } from "toggle.slint";
 
 // A sidebar's head (§770): one for the left panel, the right panel
@@ -94,6 +95,16 @@ export component Section inherits VerticalLayout {
     // entries; there with the section folded too. None, no button.
     in property <[SectionAdd]> adds;
     callback add-chosen(string);
+    // The action as a button, ringed as the body's buttons are and in
+    // the keys' walk with them, ahead of the body's: for one that
+    // belongs with the body's controls. It follows the title, not the
+    // header's right, where the reset and the switch stay; a click on
+    // it, dimmed or not, never folds the section. Shown only while
+    // the section is open (a command that sets the body's settings
+    // changes none out of sight), and dimmed and deaf while
+    // `action-enabled` is false.
+    in property <bool> action-button: false;
+    in property <bool> action-enabled: true;
     // A reset at the header's right, left of the switch or of its
     // room: a click puts the whole section back to what a new edit
     // has, as one step, and leaves the fold and the section's place as
@@ -329,7 +340,7 @@ export component Section inherits VerticalLayout {
             root.show-opened();
         }
     }
-    // The header, in one look in both panes (§921): chevron, icon, and
+    // The header, in one look in both panes (§927): chevron, icon, and
     // title in `Theme.text` on a band two steps above the panel, square
     // and with no border, lighter under the pointer, not the accent,
     // which is what is chosen. The whole row takes the press.
@@ -403,6 +414,33 @@ export component Section inherits VerticalLayout {
                         // still names its section.
                         min-width: root.owner == "" ? 0px : min(self.preferred-width, 56px);
                     }
+                    // The action as a button follows the title, 12 px
+                    // after it, the reset and the switch staying at the
+                    // right; a long title is cut before it moves. As tall
+                    // as the header's row less 2 px above and below, so
+                    // the header keeps its height: its room is the row's
+                    // own height, the button centred in it.
+                    if root.action != "" && root.action-button && !root.collapsed: Rectangle {
+                        width: Theme.space-1 + action-button.preferred-width;
+                        // A click on a dimmed action is no fold: the
+                        // button's own area lets it through, so this
+                        // takes it and does nothing.
+                        TouchArea {
+                            x: action-button.x;
+                            y: action-button.y;
+                            width: action-button.width;
+                            height: action-button.height;
+                        }
+                        action-button := PanelButton {
+                            x: Theme.space-1;
+                            width: self.preferred-width;
+                            height: Theme.icon + 2 * Theme.space-1;
+                            y: (parent.height - self.height) / 2;
+                            text: root.action;
+                            enabled: root.action-enabled;
+                            clicked => { root.action-clicked(); }
+                        }
+                    }
                     // Cut first, so a long one (a version's name) never
                     // pushes the header's action off the panel.
                     if root.hint != "": Text {
@@ -466,7 +504,7 @@ export component Section inherits VerticalLayout {
                         }
                 }
             }
-            if root.action != "": Rectangle {
+            if root.action != "" && !root.action-button: action-chip := Rectangle {
                 width: action-text.preferred-width + 2 * Theme.space-2 + (root.action-menu ? 12px : 0px);
                 height: Theme.control-height - 8px;
                 y: (parent.height - self.height) / 2;
@@ -597,7 +635,7 @@ export component Section inherits VerticalLayout {
         property <bool> line-only: self.shut-or-empty && self.height <= 1px;
         // Open, the body on a fill half a step over the panel, so the
         // section reads as one raised region under its band, with no
-        // box drawn round it (§921).
+        // box drawn round it (§927).
         background: self.line-only ? transparent : Theme.section-body;
         // Never under the line it folds to.
         property <length> least: 1px;
@@ -662,7 +700,7 @@ export component Section inherits VerticalLayout {
         }
         // The divider under the section, open or folded: the line the
         // body folds to, and the one over the next section's band, so
-        // two sections share one (§921).
+        // two sections share one (§927).
         Rectangle {
             y: parent.height - 1px;
             height: 1px;

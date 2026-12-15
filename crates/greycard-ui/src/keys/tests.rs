@@ -580,11 +580,10 @@ fn the_brush_keys_feather_and_flow_and_o_shows_the_mask() {
     assert_eq!(app.get_show_mask(), shown);
 }
 
-/// V outside Cull is the black and white's switch, on and off; in
-/// Cull it compares and the black and white stays, and in the grid
-/// it does nothing.
+/// V is the black and white's switch in Develop, on and off, and does
+/// nothing in Library's grid or Loupe.
 #[test]
-fn v_turns_the_black_and_white_on_and_off_outside_cull() {
+fn v_turns_the_black_and_white_on_and_off_in_develop() {
     let (app, _state, _worker) = develop_window();
     assert!(!app.get_bw_enabled());
     press(&app, "v");
@@ -983,7 +982,7 @@ fn the_tool_keys_do_nothing_with_no_frame_open() {
 }
 
 /// In the grid, the lightbox, and culling the tools' keys are
-/// nobody's.
+/// nobody's. Crop's keys are Compare's there, and never crop.
 #[test]
 fn the_tool_keys_do_nothing_in_the_grid_or_culling() {
     let (app, state, _worker) = develop_window();
@@ -991,7 +990,7 @@ fn the_tool_keys_do_nothing_in_the_grid_or_culling() {
     // was (culling's own panel is its own tab).
     let tools_do_nothing = |app: &App| {
         let tab = app.get_panel_tab();
-        for k in ["r", "w", "m"] {
+        for k in ["w", "m"] {
             press(app, k);
         }
         shifted(app, "M");
@@ -1010,8 +1009,10 @@ fn the_tool_keys_do_nothing_in_the_grid_or_culling() {
     press(&app, "l");
     press(&app, "g");
     assert!(!app.get_grid_open());
-    press(&app, "c");
+    press(&app, "r");
     assert!(app.get_cull_mode());
+    assert_eq!(app.get_library_view(), "compare");
+    assert!(!app.get_crop_mode());
     tools_do_nothing(&app);
 }
 

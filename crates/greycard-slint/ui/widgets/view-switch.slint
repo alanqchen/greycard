@@ -1,5 +1,5 @@
 // Library's view switch: the grid, the Loupe on one photo, Compare on
-// two to four, and the lightbox after them (§938). A tray in Library's
+// two to four, and the lightbox after them (§944). A tray in Library's
 // toolbar, which stays over all four.
 
 import { RecessedTray, TrayItem } from "../kit/tray.slint";
@@ -9,29 +9,32 @@ export component ViewSwitch inherits RecessedTray {
     in property <string> view;
     /// The lightbox as a fourth, asked for as "lightbox".
     in property <bool> with-lightbox;
+    /// The keys of the four views as they are bound now, in the order
+    /// of the items, for their tips. An unbound one is empty.
+    in property <[string]> keys;
     callback picked(string);
 
-    TrayItem {
+    grid-item := TrayItem {
         icon: @image-url("../icons/grid-2x2.svg");
         // Library's view switch: the grid of thumbnails
         label: @tr("Grid");
-        tip: self.label + " (G)";
+        tip: root.keys[0] == "" ? self.label : self.label + " (" + root.keys[0] + ")";
         active: root.view == "grid";
         clicked => { root.picked("grid"); }
     }
-    TrayItem {
+    loupe-item := TrayItem {
         icon: @image-url("../icons/rectangle-horizontal.svg");
         // Library's view switch: one photo large
         label: @tr("Loupe");
-        tip: self.label + " (E)";
+        tip: root.keys[1] == "" ? self.label : self.label + " (" + root.keys[1] + ")";
         active: root.view == "loupe";
         clicked => { root.picked("loupe"); }
     }
-    TrayItem {
+    compare-item := TrayItem {
         icon: @image-url("../icons/columns-2.svg");
         // Library's view switch: two to four photos side by side
         label: @tr("Compare");
-        tip: self.label + " (V)";
+        tip: root.keys[2] == "" ? self.label : self.label + " (" + root.keys[2] + ")";
         active: root.view == "compare";
         clicked => { root.picked("compare"); }
     }
@@ -39,7 +42,7 @@ export component ViewSwitch inherits RecessedTray {
         icon: @image-url("../icons/maximize.svg");
         // Library's view switch: the grid alone on the whole window
         label: @tr("Lightbox");
-        tip: self.label + " (L)";
+        tip: root.keys[3] == "" ? self.label : self.label + " (" + root.keys[3] + ")";
         active: root.view == "lightbox";
         clicked => { root.picked("lightbox"); }
     }

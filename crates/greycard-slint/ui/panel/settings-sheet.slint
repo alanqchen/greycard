@@ -136,7 +136,7 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's Display toggles (§944), sharing one label column.
+    // The filmstrip's Display toggles (§950), sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-names-toggle.label-preferred,
         strip-ratings-toggle.label-preferred, strip-marks-toggle.label-preferred);
     // Settings: where a double-click on a photo in Library opens it
@@ -189,8 +189,8 @@ export component SettingsSheet inherits Rectangle {
     callback grid-cell-typed-changed();
     in-out property <bool> wheel-resizes;
     callback wheel-resizes-changed();
-    /// Culling's Move on: the next frame after a rating, flag or label
-    /// (out of the VIEW section, §756).
+    /// Culling's Move on: the next frame after a rating, flag or label,
+    /// the same setting as VIEW's switch.
     in-out property <bool> move-on;
     callback move-on-changed();
     /// What a metadata preset goes onto when more than one photo is
@@ -332,6 +332,12 @@ export component SettingsSheet inherits Rectangle {
     in property <bool> models-fetch-enabled;
     in property <string> models-note;
     callback models-fetch-all();
+    /// The film data: its line as a model's (none with an empty name),
+    /// and its Download's words and whether it can be pressed.
+    in property <ModelLine> film-data-line;
+    in property <string> film-data-fetch-label;
+    in property <bool> film-data-fetch-enabled;
+    callback film-data-fetch();
     /// Where the models are kept: the folder's line (or that it cannot
     /// be found), whether it is one chosen, whether it can be changed
     /// now, and the offer to move the models to the one just picked,
@@ -998,8 +1004,10 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
+                                // One press instead of two: the key and
+                                // then the arrow. Off until asked for.
                                 move-on-toggle := Toggle {
-                                    label: @tr("Advance to next photo after rating, flag, or label");
+                                    label: @tr("Move on after a rating, flag or label");
                                     checked <=> root.move-on;
                                     toggled => { root.move-on-changed(); }
                                 }
@@ -1742,6 +1750,61 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
+                            // The film data, after the models, under a heading of
+                            // its own: a line as a model's, and its Download.
+                            if root.film-data-line.name != "": film-data := VerticalLayout {
+                                spacing: root.section-gap;
+                                padding-top: 0;
+                                Rule { }
+                                Heading { text: @tr("FILM"); }
+                                HorizontalLayout {
+                                    padding-left: root.indent;
+                                    spacing: Theme.space-2;
+                                    VerticalLayout {
+                                        Text {
+                                            text: root.film-data-line.name;
+                                            width: root.models-text-w;
+                                            font-size: Theme.font-sm;
+                                            color: Theme.text;
+                                            wrap: word-wrap;
+                                        }
+                                        Text {
+                                            text: root.film-data-line.purpose + " · " + root.film-data-line.license;
+                                            width: root.models-text-w;
+                                            font-size: Theme.font-xs;
+                                            color: Theme.text-muted;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        Text {
+                                            text: root.film-data-line.size;
+                                            width: root.models-status-w;
+                                            font-size: Theme.font-sm;
+                                            color: Theme.text-secondary;
+                                            horizontal-alignment: right;
+                                        }
+                                        Text {
+                                            text: root.film-data-line.status;
+                                            width: root.models-status-w;
+                                            font-size: Theme.font-xs;
+                                            color: Theme.text-secondary;
+                                            horizontal-alignment: right;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: root.indent;
+                                    alignment: start;
+                                    film-data-button := PanelButton {
+                                        text: root.film-data-fetch-label;
+                                        icon: @image-url("../icons/image-down.svg");
+                                        enabled: root.film-data-fetch-enabled;
+                                        clicked => { root.film-data-fetch(); }
+                                    }
+                                }
+                            }
                             // Each wrapping text has its own width, as the keys' rows
                             // have, so a wrapped line counts in the category's height
                             // and the note at the foot stays in reach.
@@ -1964,7 +2027,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§941): only once MapTiler's API key works
+                            // Settings › Map › Usage (§947): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2564,7 +2627,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§941), under its bar, or over it
+    // MapTiler usage's detail card (§947), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2606,7 +2669,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§941) goes down on a click anywhere off
+    // A pinned usage card (§947) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

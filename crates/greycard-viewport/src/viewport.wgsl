@@ -1839,6 +1839,9 @@ fn kept_pull(kept: vec4<f32>, g: f32, share: f32) -> f32 {
 // of a picture and its masks add, so the value arriving here is not
 // the slider's ±2.
 const WHITES_RANGE: vec2<f32> = vec2<f32>(-3.5, 2.0);
+// How far short of the pole the whites is held, as `WHITES_POLE_GAP` in
+// `finish.rs`: a profile curve's white can be under the slider's top.
+const WHITES_POLE_GAP: f32 = 0.47;
 // Where the white point pivots: the foot of the frame's span held to
 // this, as `WHITES_PIVOT` in `finish.rs`.
 const WHITES_PIVOT: vec2<f32> = vec2<f32>(-2.5, 0.0);
@@ -1859,8 +1862,9 @@ fn white_point(c: vec3<f32>, whites: f32, pivot: f32) -> vec3<f32> {
     if (u <= 0.0) {
         return c;
     }
-    let w = clamp(whites, WHITES_RANGE.x, WHITES_RANGE.y);
     let reach = p.white.y - pivot;
+    let top = clamp(reach - WHITES_POLE_GAP, 0.0, WHITES_RANGE.y);
+    let w = min(max(whites, WHITES_RANGE.x), top);
     var power = reach / (reach - w);
     power = 1.0 + (power - 1.0) * smoothstep(0.0, 1.0, u);
     return c * exp2(u * (power - 1.0));
@@ -3399,10 +3403,15 @@ fn ray_at(r: Ray, t: f32) -> vec3<f32> {
 fn cubic_at(h: vec4<f32>, u: f32) -> f32 {
     return ((h.w * u + h.z) * u + h.y) * u + h.x;
 }
-// 0, where a cubic turns in (0, len), and len, ascending, in the first
-// n of the four (`gamut::turns`).
+// Where a cubic turns in (0, len), ascending: `first`, then `second`,
+// the first `n` of them (`gamut::turns`, whose cuts are these between
+// 0 and len). Plain fields and no index: with the cuts an array in
+// this struct and the channels an array of these, read by index, an
+// Apple M4 drew a variant apart from the full shader (issue 620), and
+// these are what we suspect.
 struct Turns {
-    cuts: array<f32, 4>,
+    first: f32,
+    second: f32,
     n: i32,
 };
 fn gamut_turns(h: vec4<f32>, len: f32) -> Turns {
@@ -3423,68 +3432,55 @@ fn gamut_turns(h: vec4<f32>, len: f32) -> Turns {
     } else if (qb != 0.0) {
         r0 = -qc / qb;
     }
-    // The turns in (0, len) after the 0, then len; each written in its
-    // place rather than at `n`: FXC cannot index an array in a struct to
-    // write it (issue 600).
+    // Each written in its place rather than at an index: FXC cannot
+    // index an array in a struct to write it (issue 600).
     let in0 = r0 > 0.0 && r0 < len;
     let in1 = r1 > 0.0 && r1 < len;
     let first = select(select(len, r1, in1), r0, in0);
     let second = select(len, r1, in0 && in1);
-    return Turns(array<f32, 4>(0.0, first, second, len), 2 + i32(in0) + i32(in1));
+    return Turns(first, second, i32(in0) + i32(in1));
 }
 // The channels as cubics in the share of the way out, and where each
 // turns to the span (`gamut::depth`).
 struct Chans {
-    h: array<vec4<f32>, 3>,
-    t: array<Turns, 3>,
+    h0: vec4<f32>,
+    h1: vec4<f32>,
+    h2: vec4<f32>,
+    t0: Turns,
+    t1: Turns,
+    t2: Turns,
 };
-// How far the ray is out of the cube at e, counted from t0: past t0 the
-// deepest any channel has been under zero since, short of it the least
-// any one channel has been under zero all the way (`gamut::depth`).
-// A channel's least and most over a to b: its ends and where it turns
-// between them, in `gamut::depth`'s order. The turns are two at most
-// (`gamut_turns`), read one by one and not in a loop.
-fn gamut_span(h: vec4<f32>, t: Turns, a: f32, b: f32) -> vec2<f32> {
+// One channel's least and most over [a, b], at its ends or where it
+// turns, as the depth below takes it: its least negated past t0, its
+// most short of it.
+fn gamut_channel_depth(h: vec4<f32>, t: Turns, a: f32, b: f32, past: bool) -> f32 {
     let va = cubic_at(h, a);
     let vb = cubic_at(h, b);
     var low = min(va, vb);
     var high = max(va, vb);
-    if (t.n > 2) {
-        let u = t.cuts[1];
-        if (u > a && u < b) {
-            let v = cubic_at(h, u);
-            low = min(low, v);
-            high = max(high, v);
-        }
+    if (t.n > 0 && t.first > a && t.first < b) {
+        let v = cubic_at(h, t.first);
+        low = min(low, v);
+        high = max(high, v);
     }
-    if (t.n > 3) {
-        let u = t.cuts[2];
-        if (u > a && u < b) {
-            let v = cubic_at(h, u);
-            low = min(low, v);
-            high = max(high, v);
-        }
+    if (t.n > 1 && t.second > a && t.second < b) {
+        let v = cubic_at(h, t.second);
+        low = min(low, v);
+        high = max(high, v);
     }
-    return vec2<f32>(low, high);
+    return select(-high, -low, past);
 }
-//
-// A channel after a channel, written out: a loop here is guarded each
-// time around and never unrolled, and the bisection runs this twenty
-// times a pixel out of the cube, which on a saturated frame was two
-// thirds of a draw. No further than this: with `gamut_turns` made of
-// selects too, nothing on the way out of the cube was memory, the
-// device worked it for every pixel inside the cube as well, and a
-// level moved in a few bytes of a view.
+// How far the ray is out of the cube at e, counted from t0: past t0 the
+// deepest any channel has been under zero since, short of it the least
+// any one channel has been under zero all the way (`gamut::depth`).
 fn gamut_depth(c: Chans, t0: f32, e: f32) -> f32 {
     let a = min(t0, e);
     let b = max(t0, e);
     let past = e >= t0;
-    let s0 = gamut_span(c.h[0], c.t[0], a, b);
-    let s1 = gamut_span(c.h[1], c.t[1], a, b);
-    let s2 = gamut_span(c.h[2], c.t[2], a, b);
-    var d = max(-1e30, select(-s0.y, -s0.x, past));
-    d = max(d, select(-s1.y, -s1.x, past));
-    d = max(d, select(-s2.y, -s2.x, past));
+    var d = -1e30;
+    d = max(d, gamut_channel_depth(c.h0, c.t0, a, b, past));
+    d = max(d, gamut_channel_depth(c.h1, c.t1, a, b, past));
+    d = max(d, gamut_channel_depth(c.h2, c.t2, a, b, past));
     return d;
 }
 // A color's chroma over the edge's along its ray, the lower faces
@@ -3516,10 +3512,7 @@ fn gamut_reach(g: Gamut, r: Ray, lab: vec3<f32>) -> f32 {
     let h0 = vec4<f32>(r.p0.x, r.p1.x, r.p2.x, r.p3.x);
     let h1 = vec4<f32>(r.p0.y, r.p1.y, r.p2.y, r.p3.y);
     let h2 = vec4<f32>(r.p0.z, r.p1.z, r.p2.z, r.p3.z);
-    let c = Chans(
-        array<vec4<f32>, 3>(h0, h1, h2),
-        array<Turns, 3>(gamut_turns(h0, span), gamut_turns(h1, span), gamut_turns(h2, span)),
-    );
+    let c = Chans(h0, h1, h2, gamut_turns(h0, span), gamut_turns(h1, span), gamut_turns(h2, span));
     if (gamut_depth(c, t0, span) / n + GAMUT_SPRING * (span - chord) <= 0.0) {
         return 0.0;
     }
@@ -3588,10 +3581,20 @@ fn gamut_unclamped(g: Gamut, c0: vec3<f32>) -> vec3<f32> {
         return o;
     }
     var lab = gamut_lab(c);
+    // A color of no lightness with a hue, where one with a hair of it
+    // goes (`Op::solve`): a reach without end, the bound's share none,
+    // black with no bound.
+    let dark = !(lab.x > 0.0) && length(lab.yz) > 1e-7;
+    if (dark && g.bound.x < 0.5) {
+        return vec3<f32>(0.0);
+    }
     var ray = gamut_ray(g, lab);
     var rho = gamut_reach(g, ray, lab);
-    if (g.bound.x > 0.5 && rho > g.bound.y) {
-        let q = (gamut_bound_at(rho, g.bound.y, g.bound.z) - 1.0) / (rho - 1.0);
+    if (g.bound.x > 0.5 && (dark || rho > g.bound.y)) {
+        var q = 0.0;
+        if (!dark) {
+            q = (gamut_bound_at(rho, g.bound.y, g.bound.z) - 1.0) / (rho - 1.0);
+        }
         var b = o;
         if (g.soft > 0.0) {
             let w = g.soft * max(hi, 1e-6);
@@ -3653,14 +3656,17 @@ fn gamut_into_working(c: vec3<f32>) -> vec3<f32> {
     let g = gamut_cube(id, rows3(p.ok_out0, p.ok_out1, p.ok_out2));
     return max(gamut_unclamped(g, c), vec3<f32>(0.0));
 }
-// The floor before the display curve per channel (`gamut::floor`).
+// The floor before the display curve per channel (`gamut::floor`):
+// its mean on the channels over the largest, so a shaped scene near
+// 1e19 does not overflow the cubes.
 fn gamut_floor(s: vec3<f32>, white: f32) -> vec3<f32> {
     let sq = max(s, vec3<f32>(0.0));
-    let den = dot(sq, sq);
-    if (den <= 0.0) {
+    let top = max(sq.x, max(sq.y, sq.z));
+    if (top <= 0.0) {
         return s;
     }
-    let n = dot(sq * sq, sq) / den;
+    let q = sq / top;
+    let n = top * (dot(q * q, q) / dot(q, q));
     let kappa = GAMUT_FLOOR * smoothstep(-1.0, 2.0, log2(n / white));
     if (kappa <= 0.0) {
         return s;

@@ -206,7 +206,6 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         Some(p) => tracing::info!("settings: {}", p.display()),
         None => tracing::warn!("settings: no configuration directory; nothing is remembered"),
     }
-    let last_file = last_file(&remembered);
 
     // The library index, on a thread of its own once the window is up:
     // the folder open is indexed there, so the first frame never waits
@@ -237,26 +236,34 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // with the list's sidecars (`roots::open_listing`), since matching
     // the last file to the list makes folders canonical. Instead of
     // files, the view of the library to open once its index is.
-    let (files, select, start_view): (
+    // The settings' paths may be on a share gone away, which answers
+    // no look: we look at their folders first, off the window's
+    // thread and within a look's wait, and take one that has not
+    // answered as gone for this start (issue 641). One that answered is
+    // listed as before, however long its listing takes.
+    let apart = remembered.shared.jpegs_apart;
+    let (last_file, files, select, start_view): (
+        Option<PathBuf>,
         Vec<PathBuf>,
         crate::roots::Select,
         Option<crate::roots::View>,
     ) = match &cli.path {
         Some(path) => {
-            let files = files::list_files(path, remembered.shared.jpegs_apart)?;
+            let files = files::list_files(path, apart)?;
             anyhow::ensure!(!files.is_empty(), "no RAW files at {}", path.display());
-            let select = if path.is_dir() {
-                crate::roots::Select::Last(last_file.clone())
+            let (select, last_file) = if path.is_dir() {
+                let last_file = launch_paths("", &remembered.shared.last_file).1;
+                (crate::roots::Select::Last(last_file.clone()), last_file)
             } else {
-                crate::roots::Select::Row(0)
+                (crate::roots::Select::Row(0), None)
             };
-            (files, select, None)
+            (last_file, files, select, None)
         }
         // The all-roots view asked for, and no path: the view is what
         // opens, and nothing of the last file's folder is read or
         // developed first.
         None if cli.all_roots || !cli.roots.is_empty() => {
-            (Vec::new(), crate::roots::Select::Row(0), None)
+            (None, Vec::new(), crate::roots::Select::Row(0), None)
         }
         // The folder the Settings sheet names to start in while it is
         // there with frames in it, else the last file's.
@@ -266,19 +273,19 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                 .as_ref()
                 .and_then(|(_, read)| read.as_ref().ok())
                 .unwrap_or(&none);
-            let (files, view) = start_open(
+            let (last_file, files, view) = start_decision(
                 roots,
                 &remembered.start_folder,
                 remembered.folder_tree_subfolders,
-                last_file.as_deref().and_then(Path::parent),
-                |dir| files::list_files(dir, remembered.shared.jpegs_apart).ok(),
+                &remembered.shared.last_file,
+                |dir| files::list_files(dir, apart).ok(),
             );
             let select = if files.is_empty() {
                 crate::roots::Select::Row(0)
             } else {
                 crate::roots::Select::Last(last_file.clone())
             };
-            (files, select, view)
+            (last_file, files, select, view)
         }
     };
 
@@ -1797,7 +1804,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     }
                     let (texture, drew) = renderer.render(vw, vh, &view);
                     if drew {
-                        crate::panel::drag::drawn(|done| renderer.when_done(done));
+                        crate::panel::drag::drawn(st.develop.drawn_generation, |done| {
+                            renderer.when_done(done)
+                        });
                     }
                     if let Some(at) = st.develop.turn_pressed.take() {
                         tracing::info!(
@@ -2824,6 +2833,7 @@ fn merged(
         recent_folders,
         recent_collections,
         start_folder,
+        start_view: _,
         filter_bar,
         filter_columns,
         filter_tabs,
@@ -2879,6 +2889,7 @@ fn merged(
         hide_right,
         hide_strip,
         sidebars,
+        library_right_set,
         export_last_folder: _,
         export_profiles: _,
         scope: _,
@@ -2976,6 +2987,7 @@ fn merged(
         settings.hide_right = hide_right;
         settings.hide_strip = hide_strip;
         settings.sidebars = sidebars;
+        settings.library_right_set = library_right_set;
     }
     settings
 }
@@ -3047,8 +3059,9 @@ pub(crate) fn keep_choices(app: &App, state: &Rc<Shared>, choices: &Choices) -> 
         };
         choices.write(&app, &st, false);
         keep_last_file(&mut st, &app);
-        crate::panel::develop_wait::tick(&st, &app);
-        crate::panel::drag::tick(std::time::Instant::now(), || {
+        let now = std::time::Instant::now();
+        crate::panel::develop_wait::tick(&st, &app, now);
+        crate::panel::drag::tick(now, || {
             if let Some(renderer) = st.develop.renderer.as_ref() {
                 renderer.poll_done();
             }
@@ -3120,6 +3133,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         display_curve,
         vignette,
         grain,
+        film_grain,
         output_sharpen,
         ..
     } = View::with_look(edit);
@@ -3139,6 +3153,7 @@ pub(crate) fn develop_view(app: &App, edit: &Edit, d: Drawn) -> View {
         curves,
         vignette,
         grain,
+        film_grain,
         output_sharpen,
         matrix: edit.geometry.matrix(),
         persp: edit.geometry.perspective(sw, sh),
@@ -3293,6 +3308,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
             app.get_strip_hidden()
         },
         sidebars: crate::panes::folds(app),
+        library_right_set: Some(app.get_library_right_set()),
         // The sizes stand while their panes are away, the lightbox's
         // or the keys'.
         left_width: crate::panel::sizes::left(app),
@@ -3321,6 +3337,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as the Settings sheet's rows are chosen.
         start_folder: String::new(),
         last_grid: app.get_grid_open() && !app.get_lightbox(),
+        start_view: String::new(),
         filter_bar: true,
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),
@@ -3452,14 +3469,74 @@ fn leaves_settings_alone(st: &State) -> bool {
     st.window.batch || st.launch.screenshot.is_some() || st.launch.snapshot.is_some()
 }
 
-/// The frame a launch restores: the settings' last file while it is
-/// still a file. One moved or deleted since is none, and the launch
-/// falls back as with no last file.
-pub(crate) fn last_file(remembered: &settings::Settings) -> Option<PathBuf> {
-    let last = &remembered.shared.last_file;
-    (!last.is_empty())
-        .then(|| PathBuf::from(last))
-        .filter(|p| p.is_file())
+/// The settings' start folder (`chosen`) and last file (`last`) as far
+/// as a launch may read them. We look at each folder first, together,
+/// by the roots' looks ([`crate::roots::answers_of`]), off the window's
+/// thread, and take one that has not answered within a look's wait as
+/// gone for this start, saying so in the log, as we do a start folder
+/// not there. We keep the last file while it is still a file: one
+/// moved or deleted since is none, and the launch falls back as with
+/// no last file. A share that answers later is looked at afresh by the
+/// roots' looks; nothing here holds it.
+pub(crate) fn launch_paths(chosen: &str, last: &str) -> (String, Option<PathBuf>) {
+    let last = (!last.is_empty()).then(|| PathBuf::from(last));
+    let last_dir = last
+        .as_deref()
+        .and_then(Path::parent)
+        .filter(|d| !d.as_os_str().is_empty())
+        .map(Path::to_path_buf);
+    let asked: Vec<PathBuf> = (!chosen.is_empty())
+        .then(|| PathBuf::from(chosen))
+        .into_iter()
+        .chain(last_dir.clone())
+        .collect();
+    let answers = crate::roots::answers_of(&asked, crate::roots::ROOT_WAIT);
+    let answer = |p: &Path| {
+        let answer = answers.get(p).copied().flatten();
+        if answer.is_none() {
+            tracing::warn!(
+                "launch: {} did not answer within {} s; taken as gone for this start",
+                p.display(),
+                crate::roots::ROOT_WAIT.as_secs()
+            );
+        }
+        answer
+    };
+    let chosen = match (!chosen.is_empty()).then(|| answer(Path::new(chosen))) {
+        Some(Some(true)) => chosen.to_string(),
+        Some(Some(false)) => {
+            tracing::info!("start folder {chosen} is not there; the last folder");
+            String::new()
+        }
+        Some(None) | None => String::new(),
+    };
+    let last = match last_dir.as_deref().map(answer) {
+        Some(Some(true)) => last.filter(|p| p.is_file()),
+        _ => None,
+    };
+    (chosen, last)
+}
+
+/// A launch with no path decided: the last file it restores (as
+/// [`launch_paths`] finds it), and the frames or the view it opens
+/// ([`start_open`]). We neither list nor choose a folder that has not
+/// answered; one that has is listed as before, however long it takes.
+fn start_decision<T>(
+    roots: &greycard_library::Roots,
+    chosen: &str,
+    subfolders: bool,
+    last: &str,
+    list: impl Fn(&Path) -> Option<Vec<T>>,
+) -> (Option<PathBuf>, Vec<T>, Option<crate::roots::View>) {
+    let (chosen, last_file) = launch_paths(chosen, last);
+    let (files, view) = start_open(
+        roots,
+        &chosen,
+        subfolders,
+        last_file.as_deref().and_then(Path::parent),
+        list,
+    );
+    (last_file, files, view)
 }
 
 /// The current frame changed to `file` (or went): owed to the last file
@@ -4099,6 +4176,60 @@ mod tests {
         assert_eq!(open(&text(&day), true), (vec![day.join("a.CR3")], None));
         // Gone: the last folder.
         assert_eq!(open(&text(&dir.join("gone")), true), (in_last, None));
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A last file on a share that does not answer (issue 641): we list
+    /// nothing there and restore no file; a start folder that does not
+    /// answer gives way to the last folder; a last folder that answers
+    /// opens as before.
+    #[test]
+    fn a_launch_takes_a_silent_last_folder_for_gone() {
+        use crate::roots::tests::NOT_ANSWERING;
+        use std::cell::RefCell;
+        let dir = crate::testing::scratch_dir("start-silent");
+        let share = dir.join("share");
+        let local = dir.join("local");
+        for d in [&share, &local] {
+            std::fs::create_dir_all(d).unwrap();
+            std::fs::write(d.join("a.CR3"), b"").unwrap();
+        }
+        let listed: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
+        let list = |d: &Path| -> Option<Vec<PathBuf>> {
+            listed.borrow_mut().push(d.to_path_buf());
+            Some(vec![d.join("a.CR3")])
+        };
+        let roots = greycard_library::Roots::default();
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+        let on_share = text(&share.join("a.CR3"));
+
+        NOT_ANSWERING.with(|n| n.borrow_mut().push(share.clone()));
+        let silent = start_decision(&roots, "", false, &on_share, list);
+        assert_eq!(silent, (None, Vec::new(), None));
+        assert!(listed.borrow().is_empty(), "listed {:?}", listed.borrow());
+        // The start folder silent, the last folder local: the last.
+        let on_local = local.join("a.CR3");
+        assert_eq!(
+            start_decision(&roots, &text(&share), false, &text(&on_local), list),
+            (Some(on_local.clone()), vec![on_local.clone()], None)
+        );
+        assert_eq!(*listed.borrow(), std::slice::from_ref(&local));
+        NOT_ANSWERING.with(|n| n.borrow_mut().clear());
+
+        // The share back: it opens as before.
+        listed.borrow_mut().clear();
+        let back = share.join("a.CR3");
+        assert_eq!(
+            start_decision(&roots, "", false, &on_share, list),
+            (Some(back.clone()), vec![back], None)
+        );
+        // A last file gone since: none, and nothing listed.
+        listed.borrow_mut().clear();
+        assert_eq!(
+            start_decision(&roots, "", false, &text(&local.join("b.CR3")), list),
+            (None, Vec::new(), None)
+        );
+        assert!(listed.borrow().is_empty());
         crate::testing::remove_dir_retry(&dir);
     }
 

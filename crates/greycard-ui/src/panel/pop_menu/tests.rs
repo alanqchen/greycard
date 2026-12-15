@@ -677,14 +677,15 @@ fn metadata_presets_dropdown_opens_under_section_header() {
     app.invoke_select(0);
     settle(&app);
 
+    // Beside the grid, METADATA's Presets is the one header action
+    // drawn as a chip.
     let find_presets_btn = |app: &App| {
-        ElementHandle::find_by_accessible_label(app, &text("Presets"))
-            .find(|e| {
-                e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
-                    && e.size().width > 0.0
-                    && e.size().height > 0.0
-            })
-            .expect("Metadata Presets button")
+        let mut chips: Vec<_> = crate::testing::all_by_id(app, "Section::action-chip")
+            .into_iter()
+            .filter(|e| e.size().width > 0.0 && e.size().height > 0.0)
+            .collect();
+        assert_eq!(chips.len(), 1, "one header action beside the grid");
+        chips.remove(0)
     };
 
     for collapsed in [false, true] {

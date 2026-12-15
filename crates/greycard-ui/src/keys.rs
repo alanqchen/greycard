@@ -188,7 +188,7 @@ pub(crate) const TABLE: &[Group] = &[
                 "↑ ↓",
                 marked::tr!("Move up or down in grid (hold Shift to extend selection)"),
             ),
-            // Lightroom's Compare keys, with a photo pinned by C.
+            // Lightroom's Compare keys, with the photo C pinned.
             line(
                 &["Down"],
                 marked::tr!("In Compare, swap the pinned photo with the one beside it"),
@@ -241,7 +241,7 @@ pub(crate) const TABLE: &[Group] = &[
                 "workspace-library",
                 &["Ctrl+1", "Ctrl+Alt+1"],
                 "Ctrl+1 or Ctrl+Alt+1",
-                marked::tr!("Library workspace"),
+                marked::tr!("Library, as it was left: the grid, the Loupe, or Compare"),
             ),
             acts(
                 "workspace-develop",
@@ -285,15 +285,19 @@ pub(crate) const TABLE: &[Group] = &[
                 &["J"],
                 marked::tr!("Toggle ratings, flags, and labels in Lightbox"),
             ),
+            // The black and white's other line, as J has two: Compare
+            // has no black and white.
             act(
-                "compare",
+                "black-white",
                 &["V"],
-                marked::tr!("Compare 2 to 4 photos in Library loupe"),
+                marked::tr!("In Compare, two or four frames side by side"),
             ),
             shown(
                 &["Return"],
                 "Enter",
-                marked::tr!("Open selected photo (from Cull, open in Develop)"),
+                marked::tr!(
+                    "Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
+                ),
             ),
             shown(
                 // The grid's with Ctrl too, as a browser's zoom is.
@@ -426,13 +430,14 @@ pub(crate) const TABLE: &[Group] = &[
                 "C or R",
                 marked::tr!("Toggle Crop tool"),
             ),
-            // Crop's other line, as V has two: Library has no crop.
+            // Crop's other line, as J has two: Library has no crop, and
+            // C is Lightroom's Compare key there.
             acts(
                 "crop",
                 &["C", "R"],
                 "C or R",
                 marked::tr!(
-                    "In the Loupe and Compare, pin the open photo on the left, or unpin it"
+                    "In Library, Compare with the open photo pinned; in Compare, unpin or pin it"
                 ),
             ),
             acts(
@@ -447,6 +452,11 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!(
                     "Effects: vignette, grain, bloom, halation, diffusion, and lens blur, and back"
                 ),
+            ),
+            act(
+                "film",
+                &["Shift+F"],
+                marked::tr!("Film: the negative and the paper it is printed on, and back"),
             ),
             act(
                 "white-balance",
@@ -478,12 +488,10 @@ pub(crate) const TABLE: &[Group] = &[
                 "Ctrl+[ Ctrl+]",
                 marked::tr!("Decrease or increase brush opacity"),
             ),
-            // V's other line, as J has two: Lightroom's key for the
-            // black and white, where nothing is compared.
+            // Lightroom's key for the black and white.
             act(
-                "compare",
+                "black-white",
                 &["V"],
-                // Keys sheet: V outside Cull
                 marked::tr!("In Develop, black and white on and off"),
             ),
             act("show-mask", &["O"], marked::tr!("Toggle mask overlay")),
@@ -505,6 +513,13 @@ pub(crate) const TABLE: &[Group] = &[
                 "original",
                 &["\\"],
                 marked::tr!("Toggle before/after (original)"),
+            ),
+            // Backslash's other line, as J has two: Compare shows no
+            // Original.
+            act(
+                "original",
+                &["\\"],
+                marked::tr!("In Compare, open the pinned photo or the one beside it"),
             ),
             act(
                 "before-after",

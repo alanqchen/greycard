@@ -144,7 +144,8 @@ SHA256SUMS` on a Mac).
    camera's own preview first; greycard's develop replaces it a
    moment later.
 3. **Edit** in Develop (**D**), in the right panel's tabs: **Develop**,
-   **Crop**, **Masks**, **Retouch** and **Effects**.
+   **Crop**, **Masks**, **Retouch**, **Effects** and
+   **Film** (with the film data and a raw).
 4. **Export** with **Export...** or **Ctrl+Shift+E**.
 
 Your edits are saved as you go, in a `.gcd` file beside each raw. Copy
@@ -260,15 +261,15 @@ again. In Library's loupe, the mouse's buttons step the frames instead.
 
 | Key | Does |
 |---|---|
-| G | Library's grid, and from it back to Library's loupe or compare as it was left |
-| E | Library's loupe (one frame); in Develop, the Edit tool |
+| G | Library's grid, and from it back to the Loupe or Compare as it was left |
+| E | In Library, the Loupe on one frame; in Develop, the Edit tool |
 | D | Develop: the loupe with the edit panel |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Library, Develop, Map (Cmd on a Mac; Ctrl+Alt+1 to 3 too) |
 | Ctrl+Shift+X | The Export queue |
 | I | Info: the frame's metadata, and back |
 | L | The lightbox, and back |
-| V | From the grid, compare; in Library's loupe, one, two or four frames; in Develop, black and white on and off |
-| Enter | Open the frame chosen in the grid or the lightbox; from Library's loupe, Develop |
+| V | In Compare, two or four frames side by side; in Develop, black and white on and off |
+| Enter | Open the frame chosen in the grid or the lightbox; from the Loupe, Develop |
 | + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
 | Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
 | F6, F7, F8 | Toggle the filmstrip, the left pane, or the right sidebar alone |
@@ -283,6 +284,9 @@ again. In Library's loupe, the mouse's buttons step the frames instead.
 
 **Ctrl+wheel** over the grid changes the tile size as **+** and **−**
 do.
+
+In Compare, zoom or pan with **Shift** held to move the open frame
+alone; the other tiles keep their view.
 
 With a repair or a mask's shape in hand, **Space** or **Shift** held
 with a drag moves the picture; a tap of **Space** still zooms.
@@ -312,9 +316,10 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+C | Copy the open frame's settings |
 | Ctrl+V | Paste them onto the selected frames |
 | Ctrl+Shift+S | Sync the selected frames to the open one |
-| C or R | Crop, and Done; in the Loupe and Compare, pin the open photo on the left, or unpin it |
+| C or R | Crop, and Done; in Library, Compare with the open photo pinned, and in Compare, unpin or pin it |
 | H or Q | Retouch: heal, clone, and fill, and back |
 | Shift+E | Effects: vignette, grain, bloom, halation, diffusion, and lens blur, and back |
+| Shift+F | Film: the negative and the paper it is printed on, and back |
 | W | White balance from a neutral patch: the pipette |
 | M | New mask with a Linear, placed by the next drag |
 | Shift+M | New mask with a Radial, placed by the next drag |
@@ -323,7 +328,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+[ Ctrl+] | Brush opacity, less and more |
 | O | Show the mask; in the crop, the next guide over it |
 | Shift+O | In the crop, turn the golden spiral or the triangles |
-| \ | Show the frame as it was, and back |
+| \ | Show the frame as it was, and back; in Compare, open the pinned photo or the one beside it |
 | Y | Show the Original beside the edit, and back |
 | Shift+Y | Side by side or split |
 | ↑ ↓ ← →, + − | Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for more, Ctrl on the slider for less, and Shift on a drag for finer |

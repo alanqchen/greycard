@@ -25,8 +25,10 @@ export global LibraryBarRoom {
 
 export component LibraryBar inherits Rectangle {
     /// Library's view on screen: "grid", "loupe", "compare" or
-    /// "lightbox" (§938).
+    /// "lightbox" (§944).
     in property <string> view: "grid";
+    /// The view switch's keys as bound now (`ViewSwitch.keys`).
+    in property <[string]> view-keys;
     /// A view of cells, the grid's or the lightbox's tiles: the tile
     /// size slider and the status line are theirs.
     pure function cells-view() -> bool {
@@ -199,19 +201,19 @@ export component LibraryBar inherits Rectangle {
                 HorizontalLayout {
                     padding: 2px;
                     spacing: 2px;
-                    plain-text-tab := FilterTab {
+                    text-tab := FilterTab {
                         text: @tr("Text");
                         open: root.filter-text-open;
                         in-force: FilterState.text-in-force;
                         clicked => { root.filter-text-open = !root.filter-text-open; root.filter-tabs-changed(); root.focus-keys(); }
                     }
-                    plain-attribute-tab := FilterTab {
+                    attribute-tab := FilterTab {
                         text: @tr("Attribute");
                         open: root.filter-attribute-open;
                         in-force: FilterState.attribute-in-force;
                         clicked => { root.filter-attribute-open = !root.filter-attribute-open; root.filter-tabs-changed(); root.focus-keys(); }
                     }
-                    plain-metadata-tab := FilterTab {
+                    metadata-tab := FilterTab {
                         text: @tr("Metadata");
                         open: root.filter-metadata-open;
                         in-force: FilterState.metadata-in-force;
@@ -224,7 +226,7 @@ export component LibraryBar inherits Rectangle {
                 horizontal-stretch: 0;
                 released => { root.focus-keys(); }
             }
-            if root.filter-bar && !root.queue-view && FilterState.on: plain-clear-button := PanelButton {
+            if root.filter-bar && !root.queue-view && FilterState.on: clear-button := PanelButton {
                 words: @tr("Clear the filter");
                 icon: @image-url("../icons/x.svg");
                 quiet: true;
@@ -239,6 +241,7 @@ export component LibraryBar inherits Rectangle {
             // go to an archive, a click on it trying now.
             HorizontalLayout {
                 horizontal-stretch: 1;
+                min-width: 0px;
                 spacing: Theme.space-3;
                 padding-left: Theme.space-2;
                 if root.import-line != "": import-line-text := Text {
@@ -247,6 +250,7 @@ export component LibraryBar inherits Rectangle {
                     font-size: Theme.font-xs;
                     vertical-alignment: center;
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     overflow: elide;
                 }
                 if root.import-line == "" && root.status-fresh && root.cells-view(): status-line-text := Text {
@@ -255,10 +259,12 @@ export component LibraryBar inherits Rectangle {
                     font-size: Theme.font-xs;
                     vertical-alignment: center;
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     overflow: elide;
                 }
                 if root.import-line == "" && !(root.status-fresh && root.cells-view()): Rectangle {
                     horizontal-stretch: 1;
+                    min-width: 0px;
                 }
                 if root.import-line == "" && root.sync-note != "": Text {
                     // A click tries the sync again: a button to a
@@ -337,7 +343,7 @@ export component LibraryBar inherits Rectangle {
                         // list as a sheet.
                         for i in root.archive-cut ? MenuFit.rows(1) : root.archive-choices.length: PopItem {
                             text: root.archive-choices[i];
-                            activated => { root.archive-pressed(i); }
+                            activated => { root.archive-pressed(i); root.menu-done(); }
                         }
                         if root.archive-cut: PopItem {
                             text: @tr("All archives...");
@@ -413,8 +419,9 @@ export component LibraryBar inherits Rectangle {
                 released => { root.focus-keys(); }
             }
             // The cells' size, where there are cells: the lightbox's bar
-            // has the same slider for its tiles.
-            if root.cells-view(): SizeSlider {
+            // has the same slider for its tiles. Away in a narrow window,
+            // so the view switch stays in it.
+            if root.cells-view() && root.width >= 580px: SizeSlider {
                 width: 96px;
                 label: @tr("Tile size");
                 words: @tr("Tile size");
@@ -434,7 +441,7 @@ export component LibraryBar inherits Rectangle {
                 icon: @image-url("../icons/maximize.svg");
                 clicked => { root.focus-keys(); root.lightbox-asked(); }
             }
-            if !root.queue-view && root.cells-view(): Rectangle {
+            if !root.queue-view && root.cells-view() && root.width >= 580px: Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 1px;
                 height: 16px;
@@ -444,6 +451,7 @@ export component LibraryBar inherits Rectangle {
             if !root.queue-view: view-switch := ViewSwitch {
                 view: root.view;
                 with-lightbox: true;
+                keys: root.view-keys;
                 picked(v) => {
                     root.focus-keys();
                     if (v == "lightbox") {

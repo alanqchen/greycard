@@ -60,11 +60,14 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 39] = [
+const LEAST: [(&str, [usize; 3]); 40] = [
     ("Cull", [71, 24, 6]),
     ("the Crop tab", [69, 1, 0]),
     ("the Develop tab", [89, 24, 6]),
     ("the Effects tab", [47, 7, 2]),
+    // No radio group: the Film tab's own rows have none, and the
+    // scopes' choice over it is a menu, not a row of choices.
+    ("the Film tab", [44, 3, 0]),
     ("the Info tab", [35, 0, 0]),
     ("the Lightroom sheet", [91, 24, 6]),
     ("the Masks tab", [87, 15, 3]),
@@ -265,6 +268,7 @@ fn open_every_section(app: &App) {
     app.set_collapsed_folders_library(false);
     app.set_collapsed_folders_loupe(false);
     app.set_collapsed_roots(false);
+    app.set_collapsed_view(false);
     app.set_collapsed_navigator(false);
     app.set_collapsed_adjustments(false);
     app.set_collapsed_mask(false);
@@ -401,6 +405,10 @@ fn walk() -> Vec<(String, Survey)> {
         .set_size(slint::LogicalSize::new(1600.0, 9000.0));
     let (_state, _worker) = state_for(&app, folder(3));
     app.invoke_select(0);
+    // The Film tab draws with greycard-film's made pack handed to the
+    // window, on a raw.
+    crate::panel::film::offer(&app, greycard_engine::film::made_pack());
+    app.set_raw_input(true);
     open_every_section(&app);
     fill_the_lists(&app);
     settle(&app);
@@ -410,7 +418,9 @@ fn walk() -> Vec<(String, Survey)> {
         places.push((name.to_string(), survey(app)));
     };
     let mut unwalked = Vec::new();
-    for tab in ["Develop", "Crop", "Masks", "Retouch", "Effects", "Info"] {
+    for tab in [
+        "Develop", "Crop", "Masks", "Retouch", "Effects", "Film", "Info",
+    ] {
         app.set_panel_tab(tab.into());
         look(&format!("the {tab} tab"), &app);
         unwalked.extend(missing_rows(&app, tab));
@@ -588,7 +598,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§916) carry the flags' names too, and set rather than filter.
+    // (§922) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

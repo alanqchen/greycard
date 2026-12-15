@@ -829,28 +829,16 @@ msgstr "Rood"
 msgid "Yellow"
 msgstr "Geel"
 
+#. White balance: the dropper's button, click something neutral
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Neutral"
+msgstr "Neutraal"
+
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "WHITE BALANCE"
 msgstr "WITBALANS"
 
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "As shot"
-msgstr "Zoals opgenomen"
-
-#. White balance in a mask: take the picture's own
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Follow global"
-msgstr "Globaal volgen"
-
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Temperature"
-msgstr "Temperatuur"
-
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Tint"
-msgstr "Tint"
-
-#. Lens blur: the focus found on the frame
+#. frame's own histogram, in the header so it takes no row.
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Auto"
 msgstr "Auto"
@@ -885,10 +873,22 @@ msgstr "Tl-licht"
 msgid "Flash"
 msgstr "Flitser"
 
-#. White balance: the dropper's button, click something neutral
 #: crates/greycard-slint/ui/panel/color.slint
-msgid "Neutral"
-msgstr "Neutraal"
+msgid "As shot"
+msgstr "Zoals opgenomen"
+
+#. White balance in a mask: take the picture's own
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Follow global"
+msgstr "Globaal volgen"
+
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Temperature"
+msgstr "Temperatuur"
+
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Tint"
+msgstr "Tint"
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "COLOR"
@@ -1852,11 +1852,11 @@ msgstr "Kleurtoon kiezen"
 msgid "FILM"
 msgstr ""
 
-#. Film: the negative stock
+#. Film: the menu of negative stocks
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
-msgid "Negative"
-msgstr "Relatief"
+msgid "Film stock"
+msgstr "Filmstrook"
 
 #. Film: the paper the negative is printed on
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -3979,6 +3979,10 @@ msgid "CULLING"
 msgstr "SCHIFTEN"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Move on after a rating, flag or label"
+msgstr "Doorgaan na een waardering, vlag of label"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
 msgid "METADATA PRESETS"
 msgstr "METAGEGEVENS"
@@ -4718,7 +4722,7 @@ msgstr "niet gedownload"
 msgid "Skip version {}"
 msgstr "Versie {}"
 
-#. Library's right panel: the section of how Loupe and Compare show the frames
+#. Library's right panel: how the Loupe and Compare show the frames
 #: crates/greycard-slint/ui/panel/view-section.slint
 msgid "VIEW"
 msgstr ""
@@ -5005,7 +5009,8 @@ msgstr "Masker {}"
 msgid "Light"
 msgstr "Licht"
 
-#: crates/greycard-ui/src/carry.rs
+#. Tool strip: the film simulation, a negative printed on a paper
+#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
 #, fuzzy
 msgid "Film"
 msgstr "Filmstrook"
@@ -5399,6 +5404,11 @@ msgid "reading {}"
 msgstr "{} lezen"
 
 #: crates/greycard-ui/src/import.rs
+#, fuzzy
+msgid "the date sequence counter could not be read or saved"
+msgstr "het verwijderen kon niet worden gestart; er is niets verwijderd"
+
+#: crates/greycard-ui/src/import.rs
 msgid "import stopped: {done} of {n} photo imported"
 msgid_plural "import stopped: {done} of {n} photos imported"
 msgstr[0] "import gestopt: {done} van {n} foto geïmporteerd"
@@ -5614,6 +5624,11 @@ msgstr ""
 msgid "Downloading model"
 msgstr "{name} downloaden"
 
+#: crates/greycard-ui/src/jobs.rs
+#, fuzzy
+msgid "Downloading film data"
+msgstr "{name} downloaden"
+
 #. Jobs list: an export queue's set waiting for the ones
 #. before it
 #: crates/greycard-ui/src/jobs.rs
@@ -5747,7 +5762,7 @@ msgid "Switch to Develop"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Library workspace"
+msgid "Library, as it was left: the grid, the Loupe, or Compare"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5791,12 +5806,17 @@ msgid "Toggle ratings, flags, and labels in Lightbox"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Compare 2 to 4 photos in Library loupe"
-msgstr ""
+#, fuzzy
+msgid "In Compare, two or four frames side by side"
+msgstr "In Schiften twee of vier foto's vergelijken"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Open selected photo (from Cull, open in Develop)"
+#, fuzzy
+msgid ""
+"Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
 msgstr ""
+"De in het raster of de lichtbak gekozen foto openen; vanuit Schiften naar "
+"Ontwikkelen"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
@@ -5930,7 +5950,8 @@ msgid "Toggle Crop tool"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "In the Loupe and Compare, pin the open photo on the left, or unpin it"
+msgid ""
+"In Library, Compare with the open photo pinned; in Compare, unpin or pin it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5940,6 +5961,10 @@ msgstr ""
 #: crates/greycard-ui/src/keys.rs
 msgid ""
 "Effects: vignette, grain, bloom, halation, diffusion, and lens blur, and back"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Film: the negative and the paper it is printed on, and back"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -5967,7 +5992,6 @@ msgstr ""
 msgid "Decrease or increase brush opacity"
 msgstr ""
 
-#. Keys sheet: V outside Cull
 #: crates/greycard-ui/src/keys.rs
 msgid "In Develop, black and white on and off"
 msgstr ""
@@ -5989,6 +6013,10 @@ msgstr "In de uitsnede de gulden spiraal of de driehoeken draaien"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle before/after (original)"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "In Compare, open the pinned photo or the one beside it"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -8253,8 +8281,9 @@ msgstr "beelden maken..."
 msgid "{first} and {last}"
 msgstr "{first} en {last}"
 
-#. Status line: a Best or Fast fill whose window is past the
-#. remove's largest, made by Patch's model instead.
+#. Status line: a Best or Fast fill made by Patch's model
+#. instead: a long thin stroke across a window past the remove's
+#. largest, or a window past it the remove cannot make here.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "developing... {name} is too large for remove, using Patch instead"
 msgstr ""
@@ -8346,10 +8375,12 @@ msgid "mask: {message}"
 msgstr "masker: {message}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/film_data.rs
 msgid "downloading {name}: {done} of {total} MB"
 msgstr "{name} downloaden: {done} van {total} MB"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/film_data.rs
 msgid "{name} is ready"
 msgstr "{name} is klaar"
 
@@ -8744,6 +8775,57 @@ msgstr "exportwachtrij gewist ({sets})"
 #: crates/greycard-ui/src/panel/queue_view.rs
 msgid "JPEG quality {quality}"
 msgstr ""
+
+#. Settings, Models: the film data's licenses. The first is
+#. the film and paper profiles' own; the second is the
+#. license of the repository the other files sit in, which
+#. state none of their own
+#: crates/greycard-ui/src/panel/film_data.rs
+msgid "Profiles {profiles}; the rest under the repository's {rest}"
+msgstr ""
+
+#. Models list: a model's state
+#: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
+msgid "downloading {pct}%"
+msgstr "downloaden {pct}%"
+
+#: crates/greycard-ui/src/panel/film_data.rs
+msgid "in the store"
+msgstr "in de opslag"
+
+#. Models list: a model's state
+#: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
+msgid "failed: {why}"
+msgstr "mislukt: {why}"
+
+#. Settings, Models: what the film data is, and the site it
+#. comes from
+#: crates/greycard-ui/src/panel/film_data.rs
+msgid "Film and paper stocks for the Film section, from {host}"
+msgstr ""
+
+#. Jobs list: a model or runtime's download, by its name
+#: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "Download {}"
+msgstr "Downloaden"
+
+#. Jobs list: a download that is done, by the model's name
+#: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "{} downloaded"
+msgstr "niet gedownload"
+
+#. Jobs list: a download that failed: the model's name, and why
+#: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
+#, fuzzy
+msgid "{} did not download: {}"
+msgstr "niet gedownload"
 
 #: crates/greycard-ui/src/panel/filter_columns.rs
 #, fuzzy
@@ -10352,18 +10434,8 @@ msgstr "Controleren..."
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
-msgid "downloading {pct}%"
-msgstr "downloaden {pct}%"
-
-#. Models list: a model's state
-#: crates/greycard-ui/src/panel/models.rs
 msgid "queued"
 msgstr "in de wachtrij"
-
-#. Models list: a model's state
-#: crates/greycard-ui/src/panel/models.rs
-msgid "failed: {why}"
-msgstr "mislukt: {why}"
 
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
@@ -10412,24 +10484,6 @@ msgstr "de afgewezen foto's konden niet worden verplaatst: {why}"
 #: crates/greycard-ui/src/panel/models.rs
 msgid "downloading {}"
 msgstr "{} downloaden"
-
-#. Jobs list: a model or runtime's download, by its name
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "Download {}"
-msgstr "Downloaden"
-
-#. Jobs list: a download that failed: the model's name, and why
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "{} did not download: {}"
-msgstr "niet gedownload"
-
-#. Jobs list: a download that is done, by the model's name
-#: crates/greycard-ui/src/panel/models.rs
-#, fuzzy
-msgid "{} downloaded"
-msgstr "niet gedownload"
 
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
@@ -12690,22 +12744,6 @@ msgstr "Controleren..."
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
 
-#, fuzzy
-#~ msgid "Photos only"
-#~ msgstr "Titel van de foto"
-
-#, fuzzy
-#~ msgid "Even tiles"
-#~ msgstr "in de tijd verschoven"
-
-#, fuzzy
-#~ msgid "Fitted"
-#~ msgstr "passend"
-
-#, fuzzy
-#~ msgid "Tiles"
-#~ msgstr "Tegelgrootte"
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "In de wachtrij voor export. De weergave toont het exportresultaat. Bewerk "
@@ -12760,53 +12798,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "+ New collection..."
 #~ msgstr "+ Nieuwe verzameling..."
-
-#~ msgid "Camera JPEG pictures"
-#~ msgstr "Camera-JPEG's"
-
-#~ msgid "Developed pictures"
-#~ msgstr "Ontwikkelde beelden"
-
-#~ msgid ""
-#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
-#~ "develops"
-#~ msgstr ""
-#~ "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
-#~ "Space 1:1 · Enter ontwikkelt"
-
-#~ msgid ""
-#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
-#~ "compare · Enter develops"
-#~ msgstr ""
-#~ "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
-#~ "Space 1:1 · V vergelijken · Enter ontwikkelt"
-
-#~ msgid "Turn"
-#~ msgstr "Draaien"
-
-#~ msgid "Turn the frame left"
-#~ msgstr "De foto linksom draaien"
-
-#~ msgid "Right"
-#~ msgstr "Rechts"
-
-#~ msgid "Turn the frame right"
-#~ msgstr "De foto rechtsom draaien"
-
-#, fuzzy
-#~ msgid "Keep this frame on the left"
-#~ msgstr "Deze foto instellen op"
-
-#~ msgid "Move on after a rating, flag or label"
-#~ msgstr "Doorgaan na een waardering, vlag of label"
-
-#~ msgid "Move {n} frame back to {}"
-#~ msgid_plural "Move {n} frames back to {}"
-#~ msgstr[0] "{n} foto terugzetten naar {}"
-#~ msgstr[1] "{n} foto's terugzetten naar {}"
-
-#~ msgid "Delete selection..."
-#~ msgstr "Selectie verwijderen..."
 
 #~ msgid "Move to the trash"
 #~ msgstr "Naar de prullenbak"
@@ -12888,22 +12879,21 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "{n} foto exporteren..."
 #~ msgstr[1] "{n} foto's exporteren..."
 
+#~ msgid "Move {n} frame back to {}"
+#~ msgid_plural "Move {n} frames back to {}"
+#~ msgstr[0] "{n} foto terugzetten naar {}"
+#~ msgstr[1] "{n} foto's terugzetten naar {}"
+
 #, fuzzy
 #~ msgid "Move {n} frame to folder..."
 #~ msgid_plural "Move {n} frames to folder..."
 #~ msgstr[0] "{n} foto terugzetten naar {}"
 #~ msgstr[1] "{n} foto's terugzetten naar {}"
 
-#~ msgid "Export every queued set, in order"
-#~ msgstr "Alle sets in de wachtrij exporteren, op volgorde"
-
 #~ msgid "{n} frame"
 #~ msgid_plural "{n} frames"
 #~ msgstr[0] "{n} foto"
 #~ msgstr[1] "{n} foto's"
-
-#~ msgid "by {}"
-#~ msgstr "op {}"
 
 #~ msgid "Take"
 #~ msgstr "Maken"
@@ -12948,6 +12938,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Close the keys"
 #~ msgstr "De sneltoetsen sluiten"
+
+#~ msgid "Export every queued set, in order"
+#~ msgstr "Alle sets in de wachtrij exporteren, op volgorde"
 
 #~ msgid "None: the collections at the top"
 #~ msgstr "Geen: de verzamelingen bovenaan"
@@ -13096,9 +13089,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Applies at the next start."
 #~ msgstr "Geldt vanaf de volgende start."
-
-#~ msgid "Start view"
-#~ msgstr "Startweergave"
 
 #~ msgid "Edits go"
 #~ msgstr "Opslaan in"
@@ -13367,15 +13357,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "In de lichtbak de waardering, vlag en het label op de tegels tonen of niet"
 
-#~ msgid "In Cull, compare two or four frames"
-#~ msgstr "In Schiften twee of vier foto's vergelijken"
-
-#~ msgid ""
-#~ "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
-#~ msgstr ""
-#~ "De in het raster of de lichtbak gekozen foto openen; vanuit Schiften naar "
-#~ "Ontwikkelen"
-
 #~ msgid ""
 #~ "Bigger or smaller tiles in the grid; fewer or more across the lightbox; "
 #~ "in the Loupe, zoom in or out"
@@ -13416,6 +13397,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Soft proof (in the grid, a stack: below)"
 #~ msgstr "Softproef (in het raster een stapel: zie hieronder)"
+
+#~ msgid "Rating and sorting"
+#~ msgstr "Waarderen en sorteren"
 
 #~ msgid "Set a rating, or clear it"
 #~ msgstr "Een waardering geven of wissen"
@@ -14040,10 +14024,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ "een slimme verzameling sla je op vanuit de weergave van een bronmap, niet "
 #~ "van een verzameling"
 
-#, fuzzy
-#~ msgid "{name} kept on the left"
-#~ msgstr "{name} staat niet in de lijst."
-
 #~ msgid "no frames are flagged reject"
 #~ msgstr "er zijn geen foto's afgewezen"
 
@@ -14372,9 +14352,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "checking this machine..."
 #~ msgstr "deze computer controleren..."
-
-#~ msgid "in the store"
-#~ msgstr "in de opslag"
 
 #~ msgid "Each under its own license, kept beside it in the store."
 #~ msgstr "Elk met een eigen licentie, ernaast bewaard in de opslag."
@@ -14767,9 +14744,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr[0] "{n} foto is verplaatst of weg; {not_applied}"
 #~ msgstr[1] "{n} foto's zijn verplaatst of weg; {not_applied}"
 
-#~ msgid "Cull"
-#~ msgstr "Schiften"
-
 #~ msgid "{n} frame was edited elsewhere; other copy kept beside it"
 #~ msgid_plural ""
 #~ "{n} frames were edited elsewhere; other copies kept beside them"
@@ -14795,6 +14769,51 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "de releasepagina is geopend in de browser: {url}"
+
+#, fuzzy
+#~ msgid "Negative"
+#~ msgstr "Relatief"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "Camera-JPEG's"
+
+#~ msgid "Developed pictures"
+#~ msgstr "Ontwikkelde beelden"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
+#~ "develops"
+#~ msgstr ""
+#~ "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
+#~ "Space 1:1 · Enter ontwikkelt"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
+#~ "compare · Enter develops"
+#~ msgstr ""
+#~ "1-5 sterren · P markeren · X afwijzen · U vlag verwijderen · 6-9 label · "
+#~ "Space 1:1 · V vergelijken · Enter ontwikkelt"
+
+#~ msgid "Turn"
+#~ msgstr "Draaien"
+
+#~ msgid "Turn the frame left"
+#~ msgstr "De foto linksom draaien"
+
+#~ msgid "Right"
+#~ msgstr "Rechts"
+
+#~ msgid "Turn the frame right"
+#~ msgstr "De foto rechtsom draaien"
+
+#~ msgid "Delete selection..."
+#~ msgstr "Selectie verwijderen..."
+
+#~ msgid "by {}"
+#~ msgstr "op {}"
+
+#~ msgid "Cull"
+#~ msgstr "Schiften"
 
 #~ msgid "Full screen (F11)"
 #~ msgstr "Volledig scherm (F11)"
@@ -14872,6 +14891,9 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "This file goes:"
 #~ msgstr "Dit bestand verdwijnt:"
+
+#~ msgid "Shapes"
+#~ msgstr "Vormen"
 
 #, fuzzy
 #~ msgid "Retouch never copies; camera profiles only to the same camera."
@@ -15079,3 +15101,39 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "De panelen en de filmstrook verbergen en terughalen (in het raster het "
 #~ "linkerpaneel)"
+
+#, fuzzy
+#~ msgid "Photos only"
+#~ msgstr "Titel van de foto"
+
+#, fuzzy
+#~ msgid "Even tiles"
+#~ msgstr "in de tijd verschoven"
+
+#, fuzzy
+#~ msgid "Fitted"
+#~ msgstr "passend"
+
+#, fuzzy
+#~ msgid "Tiles"
+#~ msgstr "Tegelgrootte"
+
+#, fuzzy
+#~ msgid "Keep this frame on the left"
+#~ msgstr "Deze foto instellen op"
+
+#~ msgid "Start view"
+#~ msgstr "Startweergave"
+
+#~ msgid "In Cull, compare two or four frames"
+#~ msgstr "In Schiften twee of vier foto's vergelijken"
+
+#~ msgid ""
+#~ "Open the frame chosen in the grid or the lightbox; from Cull, Develop"
+#~ msgstr ""
+#~ "De in het raster of de lichtbak gekozen foto openen; vanuit Schiften naar "
+#~ "Ontwikkelen"
+
+#, fuzzy
+#~ msgid "{name} kept on the left"
+#~ msgstr "{name} staat niet in de lijst."

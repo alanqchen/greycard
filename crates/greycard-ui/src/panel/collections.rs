@@ -413,7 +413,7 @@ pub(crate) fn report_landed(st: &mut State, app: &App, report: &greycard_library
     // The pin marks too: a pass may have read positions in.
     crate::panel::map::refresh_positions(st);
     crate::panel::map::show_located(st, app);
-    if report.added + report.moved + report.returned + report.missing > 0
+    if report.added + report.moved + report.returned + report.missing + report.forgotten > 0
         || !report.rehashed.is_empty()
     {
         members_changed(st, app);

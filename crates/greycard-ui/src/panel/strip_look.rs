@@ -1,4 +1,4 @@
-//! The filmstrip's look (§944): even tiles, shaped tiles or pictures
+//! The filmstrip's look (§950): even tiles, shaped tiles or pictures
 //! fitted side by side, a tile's two lines, and the status marks, as chosen
 //! in the strip bar's menu and in Settings.
 //!
