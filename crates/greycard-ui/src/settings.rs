@@ -41,6 +41,12 @@ pub(crate) struct Settings {
     /// stands, with no sheet, and before it opens the sheet. Written
     /// as the first export starts.
     pub(crate) exported: bool,
+    /// The export presets last exported with, by name, the latest
+    /// first (§948): the top bar's Export menu lists these before the
+    /// others. Written as such an export starts. A name that is no
+    /// preset's any more is dropped where the list is read
+    /// (`export_menu::pruned`).
+    pub(crate) export_recent_presets: Vec<String>,
     /// The apps Edit in hands a frame to, as added on the Settings
     /// sheet and in that order: application bundles, programs, or
     /// desktop entries, each with what it is handed (a TIFF, or the raw
@@ -1038,6 +1044,7 @@ impl Default for Settings {
             export_last_folder: String::new(),
             export_profiles: Vec::new(),
             exported: false,
+            export_recent_presets: Vec::new(),
             edit_in: Vec::new(),
             scope: crate::scope::Scope::default().name().into(),
             curve_mode: "Point".into(),
@@ -1745,6 +1752,7 @@ mod tests {
             export_last_folder: "/home/x/Pictures/out".into(),
             export_profiles: vec!["/home/x/profiles/paper.icc".into()],
             exported: true,
+            export_recent_presets: vec!["Web".into(), "Print".into()],
             edit_in: vec![
                 crate::edit_in::EditInApp::tiff("/Applications/Photoshop.app"),
                 crate::edit_in::EditInApp::tiff("/usr/share/applications/gimp.desktop"),

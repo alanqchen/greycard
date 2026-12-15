@@ -2838,6 +2838,7 @@ fn merged(
         one_section,
         quiet_arrows,
         exported,
+        export_recent_presets,
         edit_in,
         cull_move_on,
         meta_preset_onto,
@@ -2935,6 +2936,7 @@ fn merged(
     settings.one_section = one_section;
     settings.quiet_arrows = quiet_arrows;
     settings.exported = exported;
+    settings.export_recent_presets = export_recent_presets;
     settings.edit_in = edit_in;
     settings.cull_move_on = cull_move_on;
     settings.meta_preset_onto = meta_preset_onto;
@@ -3234,6 +3236,9 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         export_profiles: Vec::new(),
         // Written as the first export starts; the caller keeps the file's.
         exported: false,
+        // Written as an export with a preset starts; the caller keeps
+        // the file's.
+        export_recent_presets: Vec::new(),
         // Written as an app is added or taken off; the caller keeps the
         // file's.
         edit_in: Vec::new(),

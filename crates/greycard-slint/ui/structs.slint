@@ -712,6 +712,16 @@ export struct ExportLook {
     mark-row: int,
 }
 
+/// A row of the top bar's Export menu (§948): a quick export by its
+/// id or a preset by its name, the words of its second line, and the
+/// place said after a folder icon ("" for none).
+export struct ExportMenuRow {
+    id: string,
+    name: string,
+    detail: string,
+    place: string,
+}
+
 /// A line of the Export queue module's SET summary: the Export
 /// dialog's label and the set's value for it.
 export struct QueueFact {

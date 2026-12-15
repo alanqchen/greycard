@@ -250,6 +250,32 @@ fn word(name: &str) -> String {
     }
 }
 
+/// A format as the SET summary says it, with its quality when it has
+/// one: "JPEG, quality 92", "TIFF 16-bit".
+pub fn format_said(settings: &greycard_render::export::Settings) -> String {
+    match settings.format {
+        greycard_render::export::Format::Jpeg => tr!(
+            // The Export queue module's SET summary: a format and its quality
+            "{format}, quality {quality}",
+            format = settings.format.name(),
+            quality = settings.quality
+        ),
+        format => format.name().to_string(),
+    }
+}
+
+/// A long edge as the SET summary says it ("2048 px"), none for the
+/// picture's own size.
+pub fn edge_said(settings: &greycard_render::export::Settings) -> Option<String> {
+    settings.long_edge.map(|n| tr!("{n} px", n = n))
+}
+
+/// A subfolder made next to each original, as a set's place says it.
+pub fn beside_said(sub: &Path) -> String {
+    // A set's place: its subfolder, made next to each original
+    tr!("{}, next to each original", sub.display())
+}
+
 /// A set's settings as the Export queue module's SET summary lists
 /// them (§932): each under the Export dialog's label for it.
 pub fn facts(entry: &Entry) -> Vec<(String, String)> {
@@ -259,20 +285,8 @@ pub fn facts(entry: &Entry) -> Vec<(String, String)> {
     // The Export dialog's Preset, with none chosen
     let preset = entry.preset.clone().unwrap_or_else(|| tr!("None"));
     out.push((tr!("Preset"), preset));
-    let format = match settings.format {
-        greycard_render::export::Format::Jpeg => tr!(
-            // The Export queue module's SET summary: a format and its quality
-            "{format}, quality {quality}",
-            format = settings.format.name(),
-            quality = settings.quality
-        ),
-        format => format.name().to_string(),
-    };
-    out.push((tr!("Format"), format));
-    let edge = match settings.long_edge {
-        Some(n) => tr!("{n} px", n = n),
-        None => word("Full"),
-    };
+    out.push((tr!("Format"), format_said(&settings)));
+    let edge = edge_said(&settings).unwrap_or_else(|| word("Full"));
     out.push((tr!("Long edge"), edge));
     out.push((tr!("Sharpen"), word(settings.sharpen.name())));
     let space = settings.space.name().into_owned();
@@ -338,8 +352,7 @@ pub fn facts(entry: &Entry) -> Vec<(String, String)> {
 pub fn place_shown(entry: &Entry) -> String {
     match (&entry.folder, entry.sheet.subfolder().ok().flatten()) {
         (Some(folder), _) => crate::files::path_shown(folder),
-        // A set's place: its subfolder, made next to each original
-        (None, Some(sub)) => tr!("{}, next to each original", sub.display()),
+        (None, Some(sub)) => beside_said(&sub),
         // A set's place: its files go next to their originals
         (None, None) => tr!("next to each original"),
     }

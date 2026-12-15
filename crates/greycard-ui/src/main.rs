@@ -75,9 +75,9 @@ mod window_fit;
 // The modules with no window in them, in the library beside this
 // binary; named here as they were when they were the binary's own.
 pub(crate) use greycard_ui::{
-    archive, carried, collections, cull, delete, display, edit_in, export_name, export_queue,
-    files, filter, focus_points, gpu_marker, grid, i18n, import, instance, log, move_frames,
-    naming, outline, placeholder, preset_fit, scrolling, selection, sort, strip, tags,
+    archive, carried, collections, cull, delete, display, edit_in, export_menu, export_name,
+    export_queue, files, filter, focus_points, gpu_marker, grid, i18n, import, instance, log,
+    move_frames, naming, outline, placeholder, preset_fit, scrolling, selection, sort, strip, tags,
     tool_results, wheel, zoom,
 };
 
@@ -438,9 +438,9 @@ struct Cli {
     /// writes it: point it at a scratch folder), sort (the grid's
     /// Sort menu, open; with --grid), lightbox (the lightbox over
     /// the folder, as L opens it; with --grid), keys (the keys sheet, as ?
-    /// opens it), help (the Help menu, open), jobs, update or
-    /// help-card (that popover under the top bar, open; jobs
-    /// over a sample export, update over a sample version), zoom (the Fit
+    /// opens it), help (the Help menu, open), jobs, update,
+    /// help-card or export-menu (that popover under the top bar, open;
+    /// jobs over a sample export, update over a sample version), zoom (the Fit
     /// button's menu of zooms, open), wb-presets (the white
     /// balance's presets, open off Auto), strip-filter (the strip
     /// bar's filter popover, open), or strip-marks (the strip bar's
@@ -1280,6 +1280,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     toast::install(app, &state);
     panel::deliver::install(app, &state, &worker);
     panel::export_profiles::install(app, &state);
+    panel::export_menu::install(app, &state, &worker);
     panel::export_queue::install(app, &state, &worker);
     panel::queue_view::install(app, &state, &worker);
     panel::edit::install(app, &state, &worker);

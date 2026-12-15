@@ -3466,6 +3466,7 @@ msgstr "Importar preajustes"
 msgid "Save current settings as preset..."
 msgstr ""
 
+#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "PREAJUSTES"
@@ -4708,6 +4709,24 @@ msgstr "no descargado"
 msgid "Skip version {}"
 msgstr "Versión {}"
 
+#. The Export menu: under Export..., what its dialog is for
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Choose format, size and more"
+msgstr "Desvanecer del pincel, menos y más"
+
+#. The Export menu: over the two exports that need no settings
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "QUICK EXPORT"
+msgstr "EXPORTAR"
+
+#. The Export menu: opens the presets not listed in it
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "More presets"
+msgstr "Importar preajustes"
+
 #. Library's right panel: the section of how Loupe and Compare show the frames
 #: crates/greycard-slint/ui/panel/view-section.slint
 msgid "VIEW"
@@ -5217,6 +5236,12 @@ msgstr[1] ""
 "; {n} JPEG de la cámara se quedaron donde estaban al irse sus raws ({name}: "
 "{why})"
 
+#. The Export menu: a row's size when it exports at the picture's own size
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+msgid "Full size"
+msgstr "Miniatura"
+
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
@@ -5234,6 +5259,12 @@ msgstr ""
 #, fuzzy
 msgid "{n} px"
 msgstr "{n} parte"
+
+#. A set's place: its subfolder, made next to each original
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{}, next to each original"
+msgstr "{sheet}, junto a cada original"
 
 #. The Export queue module's SET summary: a color space whose
 #. profile is in the file
@@ -5258,12 +5289,6 @@ msgstr " junto a cada original"
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{color}, {width}%"
 msgstr ""
-
-#. A set's place: its subfolder, made next to each original
-#: crates/greycard-ui/src/export_queue.rs
-#, fuzzy
-msgid "{}, next to each original"
-msgstr "{sheet}, junto a cada original"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -8414,6 +8439,7 @@ msgid "{title}: overwrite, skip or use unique names?"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "exportación cancelada"
 
@@ -8440,6 +8466,7 @@ msgid "{folder} cannot be written to"
 msgstr "no se puede escribir en {folder}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "eligiendo la carpeta de exportación..."
 
@@ -8478,17 +8505,17 @@ msgstr "preajuste de exportación {name} guardado"
 msgid "export preset {name} deleted"
 msgstr "preajuste de exportación {name} eliminado"
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "no exportado: {why}"
+
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "no se exporta nada"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "no exportado: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -8569,6 +8596,17 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{} desde {}"
+
+#. The Export menu: a JPEG with a long edge of 2048
+#: crates/greycard-ui/src/panel/export_menu.rs
+#, fuzzy
+msgid "Small JPEG"
+msgstr "JPEG de la cámara"
+
+#. The Export menu: a JPEG at the picture's own size
+#: crates/greycard-ui/src/panel/export_menu.rs
+msgid "Full-size JPEG"
+msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -13444,9 +13482,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgid "Brush size, smaller and bigger"
 #~ msgstr "Tamaño del pincel, menor y mayor"
 
-#~ msgid "Brush feather, less and more"
-#~ msgstr "Desvanecer del pincel, menos y más"
-
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "Opacidad del pincel, menos y más"
 
@@ -14991,9 +15026,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "Tratar un JPEG junto a su raw como una foto aparte"
-
-#~ msgid "EXPORT"
-#~ msgstr "EXPORTAR"
 
 #~ msgid "MODELS"
 #~ msgstr "MODELOS"

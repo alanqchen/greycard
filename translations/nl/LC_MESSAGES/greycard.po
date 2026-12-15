@@ -3476,6 +3476,7 @@ msgstr "Voorinstellingen importeren"
 msgid "Save current settings as preset..."
 msgstr ""
 
+#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "VOORINSTELLINGEN"
@@ -4718,6 +4719,24 @@ msgstr "niet gedownload"
 msgid "Skip version {}"
 msgstr "Versie {}"
 
+#. The Export menu: under Export..., what its dialog is for
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Choose format, size and more"
+msgstr "Doezelaar van het penseel, minder en meer"
+
+#. The Export menu: over the two exports that need no settings
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "QUICK EXPORT"
+msgstr "EXPORTEREN"
+
+#. The Export menu: opens the presets not listed in it
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "More presets"
+msgstr "Voorinstellingen importeren"
+
 #. Library's right panel: the section of how Loupe and Compare show the frames
 #: crates/greycard-slint/ui/panel/view-section.slint
 msgid "VIEW"
@@ -5226,6 +5245,12 @@ msgstr[0] "; {n} camera-JPEG bleef staan toen de raw wegging ({name}: {why})"
 msgstr[1] ""
 "; {n} camera-JPEG's bleven staan toen hun raws weggingen ({name}: {why})"
 
+#. The Export menu: a row's size when it exports at the picture's own size
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+msgid "Full size"
+msgstr "Celgrootte"
+
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
@@ -5243,6 +5268,12 @@ msgstr ""
 #, fuzzy
 msgid "{n} px"
 msgstr "{n} onderdeel"
+
+#. A set's place: its subfolder, made next to each original
+#: crates/greycard-ui/src/export_queue.rs
+#, fuzzy
+msgid "{}, next to each original"
+msgstr "{sheet}, naast elk origineel"
 
 #. The Export queue module's SET summary: a color space whose
 #. profile is in the file
@@ -5267,12 +5298,6 @@ msgstr " naast elk origineel"
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{color}, {width}%"
 msgstr ""
-
-#. A set's place: its subfolder, made next to each original
-#: crates/greycard-ui/src/export_queue.rs
-#, fuzzy
-msgid "{}, next to each original"
-msgstr "{sheet}, naast elk origineel"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -8446,6 +8471,7 @@ msgid "{title}: overwrite, skip or use unique names?"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "export geannuleerd"
 
@@ -8472,6 +8498,7 @@ msgid "{folder} cannot be written to"
 msgstr "er kan niet naar {folder} worden geschreven"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "de map voor exports kiezen..."
 
@@ -8510,17 +8537,17 @@ msgstr "exportvoorinstelling {name} opgeslagen"
 msgid "export preset {name} deleted"
 msgstr "exportvoorinstelling {name} verwijderd"
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "niet geëxporteerd: {why}"
+
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "er wordt niets geëxporteerd"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "niet geëxporteerd: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -8601,6 +8628,17 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{} van {}"
+
+#. The Export menu: a JPEG with a long edge of 2048
+#: crates/greycard-ui/src/panel/export_menu.rs
+#, fuzzy
+msgid "Small JPEG"
+msgstr "Camera-JPEG"
+
+#. The Export menu: a JPEG at the picture's own size
+#: crates/greycard-ui/src/panel/export_menu.rs
+msgid "Full-size JPEG"
+msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -13477,9 +13515,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgid "Brush size, smaller and bigger"
 #~ msgstr "Penseelgrootte, kleiner en groter"
 
-#~ msgid "Brush feather, less and more"
-#~ msgstr "Doezelaar van het penseel, minder en meer"
-
 #~ msgid "Brush opacity, less and more"
 #~ msgstr "Dekking van het penseel, minder en meer"
 
@@ -15037,9 +15072,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "Een JPEG naast de raw als aparte foto behandelen"
-
-#~ msgid "EXPORT"
-#~ msgstr "EXPORTEREN"
 
 #~ msgid "MODELS"
 #~ msgstr "MODELLEN"

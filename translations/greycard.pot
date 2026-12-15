@@ -3322,6 +3322,7 @@ msgstr ""
 msgid "Save current settings as preset..."
 msgstr ""
 
+#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr ""
@@ -4493,6 +4494,21 @@ msgstr ""
 msgid "Skip version {}"
 msgstr ""
 
+#. The Export menu: under Export..., what its dialog is for
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Choose format, size and more"
+msgstr ""
+
+#. The Export menu: over the two exports that need no settings
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "QUICK EXPORT"
+msgstr ""
+
+#. The Export menu: opens the presets not listed in it
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "More presets"
+msgstr ""
+
 #. Library's right panel: the section of how Loupe and Compare show the frames
 #: crates/greycard-slint/ui/panel/view-section.slint
 msgid "VIEW"
@@ -4967,6 +4983,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. The Export menu: a row's size when it exports at the picture's own size
+#: crates/greycard-ui/src/export_menu.rs
+msgid "Full size"
+msgstr ""
+
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{format} quality {quality}"
 msgstr ""
@@ -4982,6 +5003,11 @@ msgstr ""
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} px"
+msgstr ""
+
+#. A set's place: its subfolder, made next to each original
+#: crates/greycard-ui/src/export_queue.rs
+msgid "{}, next to each original"
 msgstr ""
 
 #. The Export queue module's SET summary: a color space whose
@@ -5005,11 +5031,6 @@ msgstr ""
 #. its width, a share of the picture's long edge
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{color}, {width}%"
-msgstr ""
-
-#. A set's place: its subfolder, made next to each original
-#: crates/greycard-ui/src/export_queue.rs
-msgid "{}, next to each original"
 msgstr ""
 
 #: crates/greycard-ui/src/export_queue.rs
@@ -7905,6 +7926,7 @@ msgid "{title}: overwrite, skip or use unique names?"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr ""
 
@@ -7930,6 +7952,7 @@ msgid "{folder} cannot be written to"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr ""
 
@@ -7965,16 +7988,16 @@ msgstr ""
 msgid "export preset {name} deleted"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr ""
+
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -8051,6 +8074,16 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/edit_in.rs
 msgid "{file} back from {app}"
+msgstr ""
+
+#. The Export menu: a JPEG with a long edge of 2048
+#: crates/greycard-ui/src/panel/export_menu.rs
+msgid "Small JPEG"
+msgstr ""
+
+#. The Export menu: a JPEG at the picture's own size
+#: crates/greycard-ui/src/panel/export_menu.rs
+msgid "Full-size JPEG"
 msgstr ""
 
 #. A profile file the export cannot use

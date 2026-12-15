@@ -2,17 +2,18 @@
 // strips are wide. Its left is kept clear for moving back and forward
 // through what was shown. At its right, in this order: the jobs
 // running (the ring of how far they have got, with what they are
-// doing in words beside it), the export queue with the sets waiting
-// on it (§937), a rule, then a newer release while there is one, and
-// help, with a lost GPU said in a banner in its middle. Each one's
-// list or menu opens under the bar on a click; the queue's opens the
-// Export module.
+// doing in words beside it), Export with its menu (§948), the export
+// queue with the sets waiting on it (§937), a rule, then a newer
+// release while there is one, and help, with a lost GPU said in a
+// banner in its middle. Each one's list or menu opens under the bar
+// on a click; the queue's opens the Export module.
 
 import { Theme } from "../theme.slint";
-import { JobRow } from "../structs.slint";
+import { JobRow, ExportMenuRow } from "../structs.slint";
 import { PanelButton } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 import { ScrollPane } from "../kit/scroll.slint";
+import { PopMenu, PopItem, PopLine, PopSub, PopHead } from "../kit/menu.slint";
 import { StripIcon, StripCard } from "sidebars.slint";
 import { Badge } from "strip-foot.slint";
 import { Ring, JobLine } from "jobs.slint";
@@ -149,6 +150,43 @@ export component TopBar inherits Rectangle {
     /// in a badge, and whether its module is on screen, which lights it.
     in property <int> queue-sets;
     in property <bool> queue-on;
+    /// The Export button (§948): whether an export can start now, as
+    /// Ctrl+Shift+E asks, and how many frames one would take.
+    in property <bool> export-enabled;
+    in property <int> export-count: 1;
+    /// Its menu's rows, read as it opens (`export-opening`): whether
+    /// Export with the last settings is offered and its second line,
+    /// the keys of the two commands as bound now, the quick exports,
+    /// the presets listed and the ones under More presets.
+    in property <bool> export-last;
+    in property <string> export-last-detail;
+    in property <string> export-last-place;
+    in property <string> export-dialog-key;
+    in property <string> export-last-key;
+    in property <[ExportMenuRow]> export-quick;
+    in property <[ExportMenuRow]> export-presets;
+    in property <[ExportMenuRow]> export-more;
+    callback export-opening();
+    /// A row picked: "dialog" for Export..., "last" for Export with
+    /// the last settings, else a quick export's id, or with `preset`
+    /// a preset's name.
+    callback export-picked(id: string, preset: bool);
+    // The Export dialog's title, for the menu's and for a screen reader.
+    property <string> export-title: root.export-count > 1
+        ? @tr("Export {n} photo" | "Export {n} photos" % root.export-count) : @tr("Export");
+    function export-show() {
+        if (!root.export-enabled) {
+            return;
+        }
+        root.export-opening();
+        export-menu.open(root.width - Theme.space-2 - export-menu.menu-width, root.height + Theme.space-1);
+    }
+    // No export can start any more: the menu goes.
+    changed export-enabled => {
+        if (!self.export-enabled) {
+            export-menu.shut-it();
+        }
+    }
     /// Set to show the list, as Window › Jobs does.
     in-out property <bool> jobs-shown;
     changed jobs-shown => {
@@ -167,11 +205,12 @@ export component TopBar inherits Rectangle {
     callback update-open();
     callback update-dismissed();
     /// Set to show a popover by its button's name, for a capture:
-    /// "update" or "help".
+    /// "update", "help" or "export".
     in-out property <string> shown;
     changed shown => {
         if (self.shown == "update") { update-list.show(); }
         if (self.shown == "help") { help-list.show(); }
+        if (self.shown == "export") { root.export-show(); }
         self.shown = "";
     }
     /// The banner: the ops are on the CPU after a lost GPU.
@@ -208,6 +247,22 @@ export component TopBar inherits Rectangle {
             label-more: root.jobs-label-more;
             lit: jobs-list.is-open;
             clicked => { jobs-list.show(); }
+        }
+        // Export: its menu under the bar (§948). No key on its card:
+        // Ctrl+Shift+E opens the dialog, not this menu.
+        export-button := StripIcon {
+            y: (parent.height - self.height) / 2;
+            entry: {
+                id: "export",
+                name: @tr("Export"),
+                key: "",
+                icon: @image-url("../icons/share.svg"),
+            };
+            spoken: root.export-title;
+            card-below: true;
+            enabled: root.export-enabled;
+            lit: export-menu.shown;
+            chosen => { root.export-show(); }
         }
         // The export queue, a click opening the Export module (§932).
         Rectangle {
@@ -460,6 +515,83 @@ export component TopBar inherits Rectangle {
                         }
                     }
                 }
+            }
+        }
+    }
+    // Export's menu: the menus' own rows and keys (§907), drawn as the
+    // popovers beside it are. Under the bar's right end, and as tall
+    // as the window at the most, its rows scrolling then.
+    export-menu := PopMenu {
+        menu-width: min(340px, root.width - 2 * Theme.space-2);
+        popover: true;
+        export-head := PopHead {
+            title: true;
+            text: root.export-title.to-uppercase();
+        }
+        export-dialog-row := PopItem {
+            code: "dialog";
+            text: @tr("Export...");
+            // The Export menu: under Export..., what its dialog is for
+            detail: @tr("Choose format, size and more");
+            hint: root.export-dialog-key;
+            icon: @image-url("../icons/sliders-horizontal.svg");
+            icon-size: 16px;
+            activated => { root.export-picked("dialog", false); }
+        }
+        if root.export-last: export-last-row := PopItem {
+            code: "last";
+            text: @tr("Export with the last settings");
+            detail: root.export-last-detail;
+            place: root.export-last-place;
+            hint: root.export-last-key;
+            icon: @image-url("../icons/rotate-ccw.svg");
+            icon-size: 16px;
+            activated => { root.export-picked("last", false); }
+        }
+        PopLine { }
+        export-quick-head := PopHead {
+            // The Export menu: over the two exports that need no settings
+            text: @tr("QUICK EXPORT");
+        }
+        for quick in root.export-quick: export-quick-row := PopItem {
+            code: quick.id;
+            text: quick.name;
+            detail: quick.detail;
+            place: quick.place;
+            icon: @image-url("../icons/image.svg");
+            // The small one's picture is the smaller.
+            icon-size: quick.id == "small" ? 11px : 16px;
+            activated => { root.export-picked(quick.id, false); }
+        }
+        if root.export-presets.length > 0: PopLine { }
+        if root.export-presets.length > 0: export-presets-head := PopHead {
+            // The Export menu: over the saved export presets
+            text: @tr("PRESETS");
+        }
+        for preset in root.export-presets: export-preset-row := PopItem {
+            code: preset.id;
+            text: preset.name;
+            detail: preset.detail;
+            place: preset.place;
+            icon: @image-url("../icons/bookmark.svg");
+            icon-size: 16px;
+            activated => { root.export-picked(preset.id, true); }
+        }
+        if root.export-more.length > 0: export-more-row := PopSub {
+            // The Export menu: opens the presets not listed in it
+            text: @tr("More presets");
+            code: "more";
+            roomy: true;
+            popover: true;
+            sub-width: min(250px, root.width - 2 * Theme.space-2);
+            for preset in root.export-more: export-more-preset := PopItem {
+                code: preset.id;
+                text: preset.name;
+                detail: preset.detail;
+                place: preset.place;
+                icon: @image-url("../icons/bookmark.svg");
+                icon-size: 16px;
+                activated => { root.export-picked(preset.id, true); }
             }
         }
     }

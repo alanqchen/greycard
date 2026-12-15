@@ -4917,6 +4917,7 @@ fn help_has_the_keys_and_the_guide_and_a_test_opens_no_browser() {
         ("jobs", "jobs"),
         ("update", "update"),
         ("help-card", "help"),
+        ("export-menu", "export"),
     ] {
         assert_eq!(Shown::sheet(name), Ok(Shown::Foot(foot)));
     }

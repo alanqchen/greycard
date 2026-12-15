@@ -135,7 +135,8 @@ pub(crate) enum Shown {
     Help,
     /// A popover under the top bar, open by its icon's name:
     /// "jobs" (over a sample export running and one waiting), "update"
-    /// (over a sample version when none is out) or "help".
+    /// (over a sample version when none is out), "help" or "export"
+    /// (the Export button's menu).
     Foot(&'static str),
     /// The Fit button's menu of zooms, open.
     Zoom,
@@ -213,6 +214,7 @@ impl Shown {
             "jobs" => Ok(Self::Foot("jobs")),
             "update" => Ok(Self::Foot("update")),
             "help-card" => Ok(Self::Foot("help")),
+            "export-menu" => Ok(Self::Foot("export")),
             "zoom" => Ok(Self::Zoom),
             "wb-presets" => Ok(Self::WhitePresets),
             "strip-filter" => Ok(Self::StripFilter),
@@ -226,7 +228,7 @@ impl Shown {
                  time-shift, root-name, \
                  delete, archive, archive-rejects, parts, landscape, lightroom, \
                  lightroom-report, lightroom-written, rawtherapee-offer, rawtherapee, \
-                 rawtherapee-written, sort, lightbox, keys, help, jobs, update, help-card, zoom, wb-presets, strip-filter, \
+                 rawtherapee-written, sort, lightbox, keys, help, jobs, update, help-card, export-menu, zoom, wb-presets, strip-filter, \
                  or strip-marks, not {name}"
             )),
         }

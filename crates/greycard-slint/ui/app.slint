@@ -14,7 +14,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportMenuRow, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState,
@@ -3311,6 +3311,24 @@ export component App inherits Window {
     /// Whether an export has gone out from the sheet, here or in an
     /// earlier run: Ctrl+E then sends the selection with no sheet.
     callback export-remembered() -> bool;
+    /// The top bar's Export menu (§948), its rows put here by Rust as
+    /// it opens (`export-menu-opening`): whether Export with the last
+    /// settings is offered, its second line and the place after it,
+    /// the two commands' keys as bound now, the quick exports, the
+    /// presets listed and the ones under More presets.
+    in property <bool> export-menu-last;
+    in property <string> export-menu-last-detail;
+    in property <string> export-menu-last-place;
+    in property <string> export-menu-dialog-key;
+    in property <string> export-menu-last-key;
+    in property <[ExportMenuRow]> export-menu-quick;
+    in property <[ExportMenuRow]> export-menu-presets;
+    in property <[ExportMenuRow]> export-menu-more;
+    callback export-menu-opening();
+    /// A quick export picked by its id, or with `preset` a preset by
+    /// its name: exported with a sheet of its own, the dialog's
+    /// choices left as they are.
+    callback export-menu-picked(id: string, preset: bool);
     /// A set is being exported, a frame at a time; Stop (or Escape)
     /// finishes the frame in hand and stops.
     in property <bool> export-running: false;
@@ -3900,6 +3918,12 @@ export component App inherits Window {
     /// Ctrl+Shift+E, and the frame menu's Export...
     public function export-asked() {
         if (root.can-export()) { root.export-open = true; }
+    }
+    /// Ctrl+E, and the Export menu's row for it: the selection sent as
+    /// the sheet stands, into its folder, with no sheet. Before any
+    /// export has set the sheet, the sheet.
+    function export-again() {
+        if (root.can-export() && root.export-remembered()) { root.export(); } else { root.export-asked(); }
     }
     /// A right-click over row `row` (-1: the viewport's frame), at
     /// (x, y) in the window: the target settled, then the menu. Not
@@ -5288,7 +5312,7 @@ export component App inherits Window {
             // export has set the sheet, the sheet.
             if (chord == "Ctrl+E") {
                 if (root.sheet-open()) { return EventResult.accept; }
-                if (root.can-export() && root.export-remembered()) { root.export(); } else { root.export-asked(); }
+                root.export-again();
                 return EventResult.accept;
             }
             // Ctrl+, is where a desktop application keeps its
@@ -8498,6 +8522,28 @@ export component App inherits Window {
         jobs-shown <=> root.jobs-shown;
         queue-sets: root.export-queue-sets;
         queue-on: root.workspace == "export";
+        export-enabled: root.can-export();
+        export-count: root.set-count;
+        export-last: root.export-menu-last;
+        export-last-detail: root.export-menu-last-detail;
+        export-last-place: root.export-menu-last-place;
+        export-dialog-key: root.export-menu-dialog-key;
+        export-last-key: root.export-menu-last-key;
+        export-quick: root.export-menu-quick;
+        export-presets: root.export-menu-presets;
+        export-more: root.export-menu-more;
+        export-opening => { root.export-menu-opening(); }
+        // The two commands as their keys run them, and the rest with
+        // sheets of their own.
+        export-picked(id, preset) => {
+            if (id == "dialog") {
+                root.export-asked();
+            } else if (id == "last") {
+                root.export-again();
+            } else {
+                root.export-menu-picked(id, preset);
+            }
+        }
         shown <=> root.foot-shown;
         update-version: root.update-version;
         update-open => { root.update-open(); }
