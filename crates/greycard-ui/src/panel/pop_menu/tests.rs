@@ -445,12 +445,27 @@ fn a_click_on_a_row_under_a_submenu_picks_it() {
     assert!(rows(&app).is_empty(), "picked and shut");
 }
 
+/// The frame menu with Rating's submenu opened by a rest of the
+/// pointer on its row, so not pinned.
+fn rating_rested() -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    rating_rested_in(1500.0)
+}
+
+fn rating_rested_in(width: f32) -> (App, Rc<Shared>, Rc<crate::worker::Worker>) {
+    let (app, state, worker) = frame_menu(width);
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    wait(250);
+    assert!(has_row(&app, &text("No stars")), "Rating's submenu up");
+    (app, state, worker)
+}
+
 #[test]
 fn a_rest_on_another_row_under_a_submenu_switches_and_a_pass_does_not() {
-    let (app, _state, _worker) = rating_open();
+    let (app, _state, _worker) = rating_rested();
     // On the way to the submenu, slowly across Pick.
     let pick = row_middle(&app, &text("Pick"));
-    for step in 0..4 {
+    for step in 0..6 {
         point(&app, pick.0 + step as f32 * 10.0, pick.1);
         wait(100);
     }
@@ -460,14 +475,128 @@ fn a_rest_on_another_row_under_a_submenu_switches_and_a_pass_does_not() {
     );
     let star = row_middle(&app, &text("No stars"));
     point(&app, star.0, star.1);
-    wait(400);
+    wait(700);
     assert!(has_row(&app, &text("No stars")), "Rating's still up");
 
+    // Straight down the menu, away from the submenu: Label's opens
+    // after a submenu's rest.
     let label = row_middle(&app, &text("Label"));
     point(&app, label.0, label.1);
-    wait(400);
+    wait(100);
+    assert!(has_row(&app, &text("No stars")), "not at once");
+    wait(150);
     assert!(has_row(&app, &text("Red")), "Label's submenu up");
     assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+}
+
+/// At the window's right edge the submenu is left of its menu, and
+/// the way to it is leftward.
+#[test]
+fn the_way_to_a_submenu_on_the_left_is_leftward() {
+    let (app, _state, _worker) = rating_rested_in(560.0);
+    let pick = row_middle(&app, &text("Pick"));
+    for step in 0..6 {
+        point(&app, pick.0 - step as f32 * 10.0, pick.1);
+        wait(100);
+    }
+    assert!(
+        has_row(&app, &text("No stars")),
+        "nothing switched on the way"
+    );
+    // Rightward across the same row is away from it.
+    for step in 0..6 {
+        point(&app, pick.0 - 50.0 + step as f32 * 10.0, pick.1);
+        wait(100);
+    }
+    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+}
+
+#[test]
+fn a_stop_on_the_way_to_a_submenu_is_a_stop_on_the_row() {
+    let (app, _state, _worker) = rating_rested();
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, pick.0, pick.1);
+    point(&app, pick.0 + 10.0, pick.1);
+    // Still taken as on its way.
+    wait(250);
+    assert!(has_row(&app, &text("No stars")), "Rating's up yet");
+    // The stop seen, then the moment a submenu stays after it.
+    wait(100);
+    assert!(has_row(&app, &text("No stars")), "and through the moment");
+    wait(350);
+    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+    assert!(has_row(&app, &text("Pick")), "its menu up");
+}
+
+#[test]
+fn a_submenu_stays_a_moment_for_the_pointer_to_come_back() {
+    let (app, _state, _worker) = rating_rested();
+    // Down to Pick, not toward the submenu.
+    let rating = row_middle(&app, &text("Rating"));
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, rating.0, pick.1);
+    wait(200);
+    assert!(has_row(&app, &text("No stars")), "up through the moment");
+    let star = row_middle(&app, &text("No stars"));
+    point(&app, star.0, star.1);
+    wait(600);
+    assert!(has_row(&app, &text("No stars")), "kept by coming back");
+
+    point(&app, rating.0, pick.1);
+    wait(350);
+    assert!(!has_row(&app, &text("No stars")), "shut after the moment");
+    assert!(has_row(&app, &text("Pick")), "its menu up");
+}
+
+#[test]
+fn a_clicked_submenu_is_pinned_until_another_row_is_clicked() {
+    let (app, _state, _worker) = rating_open();
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating's pinned");
+    assert!(!has_row(&app, &text("Red")), "Label's not opened beside it");
+    let pick = row_middle(&app, &text("Pick"));
+    point(&app, pick.0, pick.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "nor shut by a plain row");
+
+    // A click on Label's row moves the pin to its submenu.
+    left_click(&app, label);
+    assert!(has_row(&app, &text("Red")), "Label's submenu up");
+    assert!(!has_row(&app, &text("No stars")), "Rating's shut");
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    wait(700);
+    assert!(has_row(&app, &text("Red")), "Label's pinned in its turn");
+}
+
+#[test]
+fn a_click_on_its_row_pins_a_submenu_the_pointer_opened() {
+    let (app, _state, _worker) = rating_rested();
+    left_click(&app, row_middle(&app, &text("Rating")));
+    assert!(has_row(&app, &text("No stars")), "still up");
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating's pinned");
+    assert!(!has_row(&app, &text("Red")));
+}
+
+#[test]
+fn a_submenu_the_keys_opened_is_pinned() {
+    let (app, _state, _worker) = frame_menu(1500.0);
+    let rating = row_middle(&app, &text("Rating"));
+    point(&app, rating.0, rating.1);
+    press(&app, Key::RightArrow);
+    settle(&app);
+    turns();
+    assert!(has_row(&app, &text("No stars")), "Rating's submenu up");
+    let label = row_middle(&app, &text("Label"));
+    point(&app, label.0, label.1);
+    wait(700);
+    assert!(has_row(&app, &text("No stars")), "Rating's pinned");
+    assert!(!has_row(&app, &text("Red")));
 }
 
 #[test]
