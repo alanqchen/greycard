@@ -7,6 +7,8 @@ design note behind it.
 
 ### Interface
 
+- Expanded the menu bar across Linux, macOS, and Windows to cover Develop tools, new masks, Edit in, versions, stacks, collections, archives, and Map actions. Inapplicable items are now disabled, and toggle items display checkmarks (issue 647)
+  ([§954](https://github.com/jessolmstead/greycard/blob/master/docs/notes/954-the-menu-bar-filled-and-what-greys-in-it.md)).
 - The filmstrip has three layouts, from a right-click on the filmstrip bar, empty strip space, a thumbnail's **Filmstrip** submenu, or Settings › Filmstrip: **Flexible tiles**, **Fixed tiles**, and **Edge-to-edge**. A tile's file names and ratings and flags can each be hidden, making the filmstrip shorter, and so can the photo badges and the lines between thumbnails
   ([§950](https://github.com/jessolmstead/greycard/blob/master/docs/notes/950-the-filmstrip-in-tiles-or-fitted.md)).
 - Dropdowns and right-click menus are drawn inside the window in greycard's own style, the same on Linux, macOS, and Windows

@@ -32,6 +32,7 @@ import { MapConsent } from "panel/map-consent.slint";
 export { MapDrop } from "panel/map-marks.slint";
 import { MapDrop, MapPin, MapPhotoPin } from "panel/map-marks.slint";
 export { MaskPin, MasksState } from "stores/masks.slint";
+import { MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
 export { StripLook, StripTiling } from "stores/strip-look.slint";
 import { StripLook } from "stores/strip-look.slint";
@@ -487,7 +488,12 @@ export component App inherits Window {
     /// The frames the strip shows now, first and last, so their
     /// pictures are made before the rest of the folder's.
     callback strip-range(int, int);
-    changed selected => { root.strip-reveal(); root.grid-reveal(); root.handles-down = false; }
+    changed selected => {
+        root.strip-reveal();
+        root.grid-reveal();
+        root.handles-down = false;
+        root.bar-refresh();
+    }
     /// Scroll the strip the least that brings the selected frame into
     /// view, leaving the padding beside it. Called when the selection
     /// moves and when the strip is first laid out or refilled.
@@ -1330,6 +1336,7 @@ export component App inherits Window {
     // leaves the keys nobody's until the next click. Not from a field
     // being typed in, nor under a sheet, which holds its own.
     changed workspace => {
+        root.bar-refresh();
         root.swap-folds();
         root.library-right-default();
         if (!Typing.editing && Typing.boxes == 0 && !root.sheet-open()) { keys.focus(); }
@@ -4428,24 +4435,106 @@ export component App inherits Window {
     // sheet is recording. The menu takes its chords only then.
     property <bool> menu-live: keys.has-focus || root.menu-up;
     property <bool> menu-warning: root.warn-shadows || root.warn-highlights;
+    // Menu bar enabled-state helpers (§954). Items are disabled rather than
+    // hidden so positions stay stable. Window state is read directly; per-selection
+    // state owned by Rust (`menu-stack`, `menu-compare`, etc.) is refreshed
+    // after selection changes settle via `bar-facts`.
+    property <bool> bar-free: !root.sheet-open();
+    // True while a text input has focus, so Edit/Photo items do not act on photos.
+    property <bool> bar-typing: Typing.editing || Typing.boxes > 0;
+    property <bool> bar-frame: root.bar-free && root.selected >= 0;
+    // Editable frames (excludes frozen export-queue snapshots).
+    property <bool> bar-live: root.bar-frame && !root.frozen;
+    // Single-photo or compare view (Library Loupe, Compare, or Develop).
+    property <bool> bar-loupe: root.bar-frame && !root.grid-open && !root.map-open;
+    property <bool> bar-develop: root.bar-live && root.workspace == "develop" && !root.lightbox;
+    property <bool> bar-map: root.bar-free && root.workspace == "map";
+    /// Clear the right-click target (`views.menu_file`) so menu-bar actions
+    /// apply to the current selection rather than the last right-clicked photo.
+    callback bar-aimed();
+    /// Refresh selection-dependent menu properties (`menu-*`) for the menu bar.
+    callback bar-facts-asked();
+    // Debounce selection-fact refreshes during fast arrow-key navigation.
+    // Skip while a context menu is open (it holds its own target) and while
+    // a sheet is open (a sheet opened from a context menu still reads that
+    // target's facts, and the bar is disabled under it anyway).
+    bar-facts := Timer {
+        interval: 150ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if (!root.menu-shown() && root.bar-free) { root.bar-facts-asked(); }
+        }
+    }
+    // Ask for the refresh once things have been still for the interval.
+    // `restart()` alone does nothing on a timer that is not running.
+    function bar-refresh() {
+        bar-facts.stop();
+        bar-facts.start();
+    }
+    // A closed context menu leaves the right-clicked photo's facts behind.
+    changed menu-up => { if (!root.menu-up) { root.bar-refresh(); } }
+    changed bar-free => { if (root.bar-free) { root.bar-refresh(); } }
+    changed set-count => { root.bar-refresh(); }
+    changed frozen => { root.bar-refresh(); }
+    changed can-undo => { root.bar-refresh(); }
+    changed can-redo => { root.bar-refresh(); }
     // An item of the menu bar a key does, by the key's default chord:
     // that key's own path, the keys handed back to the window first.
     function menu-chord(chord: string, shift: bool) {
         keys.focus();
         keys.on-chord(chord, chord, false, shift);
+        root.bar-refresh();
     }
-    // An item of the menu bar that no key does.
+    // Dispatch a menu-bar item that has no keyboard shortcut. Restores
+    // window focus unless the action opened a modal sheet.
     function menu-picked(what: string) {
+        root.bar-aimed();
         root.menu-pick(what);
         if (!root.sheet-open()) { keys.focus(); }
+        root.bar-refresh();
+    }
+    // Create a new mask from the menu bar, opening the Masks tool first.
+    function bar-mask(kind: string) {
+        if (root.tool-lit != "masks") { root.tool-chosen("masks"); }
+        if (kind == "Landscape") { root.mask-new-with-landscape(); }
+        else if (kind == "Paste") { MasksState.paste-mask(); }
+        else { root.mask-new-with-shape(kind); }
+        keys.focus();
     }
     function menu-pick(what: string) {
         if (what == "lightroom") { LightroomState.asked(); }
         else if (what == "quit") { root.quit-asked(); }
+        else if (what == "edit-in") { root.choice-sheet-ask("edit-in", @tr("Edit in")); }
+        else if (what == "reveal") { root.menu-reveal(); }
+        else if (what == "go-to-folder") { root.menu-go-to-folder-asked(); }
+        else if (what == "collections") {
+            collection-menu-delay.choice = { name: "", id: "" };
+            collection-menu-delay.fresh = false;
+            collection-menu-delay.running = true;
+        }
+        else if (what == "collection-new") {
+            collection-menu-delay.choice = { name: "", id: "" };
+            collection-menu-delay.fresh = true;
+            collection-menu-delay.running = true;
+        }
+        else if (what == "stack-toggle") { root.stack-toggle(); }
+        else if (what == "stack-top") { root.stack-top(true); }
+        else if (what == "stack-remove") { root.stack-remove(); }
+        else if (what == "stack-compare") { root.stack-compare(); }
+        else if (what == "stack-bursts") { root.stack-bursts(); }
+        else if (what == "version-from-original") { root.version-new-asked(true, true); }
+        else if (what == "delete") { root.delete-asked("selection"); }
+        else if (what == "location-remove") { root.position-delete-pressed(); }
+        else if (what == "queue-remove") { root.queue-menu-remove(); }
+        else if (what == "queue-use-current") { root.queue-use-current(); }
+        else if (what == "reset") { root.menu-reset(); }
+        else if (what == "clear-history") { root.menu-clear-history(); }
+        else if (what == "compare-versions") { root.version-compare-asked(); }
         else if (what == "hdr") { root.merge-hdr(); }
         else if (what == "panorama") { root.merge-pano(); }
         else if (what == "focus") { root.merge-focus(); }
-        else if (what == "time-shift") { if (!root.sheet-open()) { TimeShiftState.asked(); } }
+        else if (what == "time-shift") { TimeShiftState.asked(); }
         else if (what == "full-screen") { root.full-screen-toggled(); }
         else if (what == "proof") { root.proofing = !root.proofing; root.proof-changed(); }
         else if (what == "clipping") {
@@ -4458,21 +4547,27 @@ export component App inherits Window {
         else if (what == "guide") { root.guide-asked(); }
         else if (what == "report") { root.report-asked(); }
         else if (what == "feature" || what == "camera") { root.issue-form-asked(what); }
+        else if (what == "about" || what == "updates") {
+            root.settings-category = "About";
+            root.settings-category-changed();
+            if (!root.settings-open) { root.settings-asked(); }
+            if (what == "updates") { root.update-check-now(); }
+        }
     }
-    // The menu bar (§756): File, Edit, Photo, View and Help. Native on
-    // macOS and Windows (muda), drawn by Slint in a row of its own over
-    // the window on Linux; Settings and Quit go to the macOS
-    // application menu by their roles.
+    // Native menu bar on macOS and Windows (via muda), drawn by Slint on
+    // Linux (§756, §954). Settings, About, and Quit move to the macOS
+    // application menu via their roles.
     //
-    // An item a key does goes through that key's own path
-    // (`keys.on-chord`), so the view's rules (S a stack in the grid, a
-    // proof in the Loupe) and the sheets' guards are the same from
-    // either. Only a chord with Ctrl (Cmd on a Mac) is shown and taken
-    // by the menu: single keys and held keys stay the window's, and the
-    // keys sheet lists them. `menu-key` gives each shown chord as it is
-    // bound now, and none while the window's keys are not its own (a
-    // field typing, a key being recorded), so the menu never takes a
-    // key from what holds the focus.
+    // Items with shortcuts route through `keys.on-chord` so view guards and
+    // sheet checks match keyboard behavior. Only modifier chords (Ctrl/Cmd,
+    // Alt, Meta) are bound as menu shortcuts; single-key and held shortcuts
+    // stay in the window key handler. `menu-key` returns empty while a text
+    // input or shortcut recorder has focus.
+    //
+    // Inapplicable items are disabled rather than hidden, and toggles use
+    // checkmarks instead of changing titles. Workspace/view items are not
+    // checkable because native check items toggle on click even when the
+    // active view does not change.
     MenuBar {
         visible: root.menu-bar-drawn && !(root.full-screen && root.menu-bar-leaves-full-screen);
         Menu {
@@ -4480,31 +4575,64 @@ export component App inherits Window {
             title: @tr("File");
             MenuItem {
                 title: @tr("Open folder...");
+                enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+O", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+O", false); }
             }
+            Menu {
+                // Menu bar: File, recently opened folders
+                title: @tr("Recently opened");
+                enabled: root.bar-free && root.recent-folders.length > 0;
+                for folder in root.recent-folders: MenuItem {
+                    title: folder.title;
+                    activated => { root.recent-chosen(folder.path); keys.focus(); }
+                }
+            }
+            MenuSeparator { }
             MenuItem {
                 // Menu bar: File
                 title: @tr("Import from a card or folder...");
+                enabled: root.bar-free && !root.import-running;
                 shortcut: root.menu-key("Ctrl+Shift+I", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+I", true); }
             }
             MenuItem {
                 // Menu bar: File
                 title: @tr("Import a Lightroom catalog...");
+                enabled: root.bar-free;
                 activated => { root.menu-picked("lightroom"); }
             }
             MenuSeparator { }
             MenuItem {
                 title: @tr("Export...");
+                enabled: root.bar-frame && root.can-export-frame();
                 shortcut: root.menu-key("Ctrl+Shift+E", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+E", true); }
             }
             MenuItem {
                 // Menu bar: File
                 title: @tr("Export with the last settings");
+                enabled: root.bar-frame && root.can-export-frame();
                 shortcut: root.menu-key("Ctrl+E", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+E", false); }
+            }
+            MenuItem {
+                // Menu bar: File, open selected photos in an external app
+                title: @tr("Edit in...");
+                enabled: root.bar-frame && root.edit-in-apps.length > 0
+                    && (root.can-export-frame() || (root.can-send() && root.edit-in-any-sends));
+                activated => { root.menu-picked("edit-in"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Reveal in file manager");
+                enabled: root.bar-frame;
+                activated => { root.menu-picked("reveal"); }
+            }
+            MenuItem {
+                title: @tr("Go to folder");
+                enabled: root.bar-frame && root.menu-go-to-folder;
+                activated => { root.menu-picked("go-to-folder"); }
             }
             MenuSeparator { }
             MenuItem {
@@ -4519,45 +4647,144 @@ export component App inherits Window {
             title: @tr("Edit");
             MenuItem {
                 title: @tr("Undo");
+                enabled: root.bar-frame && !root.bar-typing;
                 shortcut: root.menu-key("Ctrl+Z", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Z", false); }
             }
             MenuItem {
                 title: @tr("Redo");
+                enabled: root.bar-frame && !root.bar-typing;
                 shortcut: root.menu-key("Ctrl+Shift+Z", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+Z", true); }
             }
             MenuSeparator { }
             MenuItem {
                 // Menu bar: Edit
-                title: @tr("Copy settings");
-                shortcut: root.menu-key("Ctrl+C", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+C", false); }
+                title: @tr("Select all");
+                enabled: root.bar-frame && !root.bar-typing && !root.map-open;
+                shortcut: root.menu-key("Ctrl+A", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+A", false); }
+            }
+            MenuItem {
+                title: @tr("Previous photo");
+                enabled: root.bar-frame && !root.map-open;
+                activated => { root.menu-chord("Left", false); }
+            }
+            MenuItem {
+                title: @tr("Next photo");
+                enabled: root.bar-frame && !root.map-open;
+                activated => { root.menu-chord("Right", false); }
+            }
+            MenuSeparator { }
+            Menu {
+                // Menu bar: Edit, collection actions for selected photos
+                title: @tr("Add to collection");
+                enabled: root.bar-frame;
+                MenuItem {
+                    // Menu bar: Edit › Add to collection, toggle last-used collection
+                    title: @tr("Add to or remove from collection");
+                    activated => { root.menu-chord("B", false); }
+                }
+                MenuItem {
+                    title: @tr("All collections...");
+                    activated => { root.menu-picked("collections"); }
+                }
+                MenuItem {
+                    title: @tr("New collection...");
+                    activated => { root.menu-picked("collection-new"); }
+                }
+            }
+            Menu {
+                // Menu bar: Edit, the stacks
+                title: @tr("Stack");
+                enabled: root.bar-live;
+                MenuItem {
+                    // Menu bar: Edit › Stack, group selected photos into a stack
+                    title: @tr("Stack selected photos");
+                    // By the window's own count, never the refreshed
+                    // facts, which trail the selection: a greyed item
+                    // may swallow its shortcut.
+                    enabled: root.set-count > 1;
+                    shortcut: root.menu-key("Ctrl+G", root.keys-rev, root.menu-live);
+                    activated => { root.menu-chord("Ctrl+G", false); }
+                }
+                MenuItem {
+                    title: @tr("Unstack");
+                    shortcut: root.menu-key("Ctrl+Shift+G", root.keys-rev, root.menu-live);
+                    activated => { root.menu-chord("Ctrl+Shift+G", true); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: root.menu-stack-open ? @tr("Collapse stack") : @tr("Expand stack");
+                    enabled: root.menu-stack > 0;
+                    activated => { root.menu-picked("stack-toggle"); }
+                }
+                MenuItem {
+                    title: @tr("Set as top of stack");
+                    enabled: root.menu-stack > 0 && !root.menu-stack-top;
+                    activated => { root.menu-picked("stack-top"); }
+                }
+                MenuItem {
+                    title: @tr("Remove from stack");
+                    enabled: root.menu-stack > 0;
+                    activated => { root.menu-picked("stack-remove"); }
+                }
+                MenuItem {
+                    title: @tr("Compare stack");
+                    enabled: root.menu-stack > 0;
+                    activated => { root.menu-picked("stack-compare"); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Stack bursts");
+                    activated => { root.menu-picked("stack-bursts"); }
+                }
             }
             MenuItem {
                 // Menu bar: Edit
-                title: @tr("Paste settings");
-                shortcut: root.menu-key("Ctrl+V", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+V", false); }
+                title: @tr("New version");
+                enabled: root.bar-live && !root.culling;
+                shortcut: root.menu-key("Ctrl+'", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+'", false); }
             }
             MenuItem {
-                // Menu bar: Edit
-                title: @tr("Sync settings...");
-                shortcut: root.menu-key("Ctrl+Shift+S", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+Shift+S", true); }
+                title: @tr("New version from the original");
+                enabled: root.bar-live && !root.culling;
+                activated => { root.menu-picked("version-from-original"); }
             }
             MenuSeparator { }
             MenuItem {
                 // Menu bar: Edit
-                title: @tr("Select all");
-                shortcut: root.menu-key("Ctrl+A", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+A", false); }
+                title: @tr("Delete...");
+                enabled: root.bar-live;
+                activated => { root.menu-picked("delete"); }
+            }
+            Menu {
+                // Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
+                title: @tr("{} to", root.archive-verb == "" ? @tr("Back up") : root.archive-verb);
+                enabled: root.bar-live && root.archive-verb != "" && root.archive-choices.length > 0;
+                for choice[i] in root.archive-choices: MenuItem {
+                    title: choice + "...";
+                    activated => { root.bar-aimed(); root.archive-menu-picked(i); root.bar-refresh(); }
+                }
+            }
+            MenuItem {
+                // Menu bar: Edit, move rejected photos out of the folder
+                title: @tr("Move rejected photos...");
+                enabled: root.bar-free && root.reject-count > 0;
+                activated => { root.rejects-asked(); }
+            }
+            MenuItem {
+                title: @tr("Remove from queue...");
+                enabled: root.bar-frame && root.frozen;
+                activated => { root.menu-picked("queue-remove"); }
             }
             MenuSeparator { }
             MenuItem {
                 // Menu bar: Edit; on a Mac, the application menu's
                 title: @tr("Settings...");
                 role: preferences;
+                enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+,", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+,", false); }
             }
@@ -4565,24 +4792,10 @@ export component App inherits Window {
         Menu {
             // Menu bar: a menu's title, for the selected frames
             title: @tr("Photo");
-            MenuItem {
-                // Menu bar: Photo, a flag
-                title: @tr("Pick");
-                activated => { root.menu-chord("P", false); }
-            }
-            MenuItem {
-                // Menu bar: Photo, a flag
-                title: @tr("Reject");
-                activated => { root.menu-chord("X", false); }
-            }
-            MenuItem {
-                // Menu bar: Photo, a flag
-                title: @tr("Unflag");
-                activated => { root.menu-chord("U", false); }
-            }
             Menu {
                 // Menu bar: Photo, the stars
                 title: @tr("Rating");
+                enabled: root.bar-frame;
                 MenuItem {
                     title: @tr("No stars");
                     activated => { root.menu-chord("0", false); }
@@ -4593,28 +4806,167 @@ export component App inherits Window {
                     activated => { root.menu-chord("" + n, false); }
                 }
             }
+            Menu {
+                // Menu bar: Photo, the pick and the reject
+                title: @tr("Flag");
+                enabled: root.bar-frame;
+                MenuItem {
+                    // Menu bar: Photo › Flag
+                    title: @tr("Pick");
+                    activated => { root.menu-chord("P", false); }
+                }
+                MenuItem {
+                    // Menu bar: Photo › Flag
+                    title: @tr("Reject");
+                    activated => { root.menu-chord("X", false); }
+                }
+                MenuItem {
+                    // Menu bar: Photo › Flag
+                    title: @tr("Unflag");
+                    activated => { root.menu-chord("U", false); }
+                }
+            }
+            Menu {
+                // Menu bar: Photo, the colour labels
+                title: @tr("Label");
+                enabled: root.bar-frame;
+                for name[n] in [@tr("None"), @tr("Red"), @tr("Yellow"), @tr("Green"), @tr("Blue"), @tr("Purple")]: MenuItem {
+                    title: name;
+                    activated => { root.menu-meta("label", n); keys.focus(); }
+                }
+            }
+            MenuItem {
+                title: @tr("Advance to next photo after rating, flag, or label");
+                enabled: root.bar-free;
+                checkable: true;
+                checked: root.cull-move-on;
+                activated => {
+                    root.cull-move-on = !root.cull-move-on;
+                    root.cull-move-on-changed();
+                }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Shift capture time...");
+                enabled: root.bar-frame;
+                activated => { root.menu-picked("time-shift"); }
+            }
+            Menu {
+                // Menu bar: Photo, a metadata preset laid on the selection
+                title: @tr("Apply metadata preset");
+                enabled: root.bar-free;
+                for name in MetaPresetState.names: MenuItem {
+                    title: name;
+                    enabled: root.selected >= 0;
+                    activated => { MetaPresetState.applied(name); }
+                }
+                if MetaPresetState.names.length > 0: MenuSeparator { }
+                MenuItem {
+                    // Menu bar: Photo, the metadata presets' editor
+                    title: @tr("Edit metadata presets...");
+                    activated => { MetaPresetState.asked(); }
+                }
+            }
+            MenuItem {
+                // Menu bar: Photo, remove GPS coordinates from selected photos (in Map)
+                title: @tr("Remove location");
+                enabled: root.bar-map && root.selected >= 0 && root.map-chosen-placed;
+                activated => { root.menu-picked("location-remove"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Turn left");
+                enabled: root.bar-live;
+                activated => { root.frame-turned(-1); }
+            }
+            MenuItem {
+                title: @tr("Turn right");
+                enabled: root.bar-live;
+                activated => { root.frame-turned(1); }
+            }
             MenuSeparator { }
             MenuItem {
                 // Menu bar: Photo
-                title: @tr("New version");
-                shortcut: root.menu-key("Ctrl+'", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+'", false); }
+                title: @tr("Copy settings");
+                enabled: root.bar-frame && !root.bar-typing;
+                shortcut: root.menu-key("Ctrl+C", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+C", false); }
             }
             MenuItem {
                 // Menu bar: Photo
-                title: @tr("Stack");
-                shortcut: root.menu-key("Ctrl+G", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+G", false); }
+                title: @tr("Paste settings");
+                enabled: root.bar-live && !root.bar-typing && root.clip-from != "";
+                shortcut: root.menu-key("Ctrl+V", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+V", false); }
             }
             MenuItem {
                 // Menu bar: Photo
-                title: @tr("Unstack");
-                shortcut: root.menu-key("Ctrl+Shift+G", root.keys-rev, root.menu-live);
-                activated => { root.menu-chord("Ctrl+Shift+G", true); }
+                title: @tr("Sync settings...");
+                enabled: root.bar-live && root.set-count > 1;
+                shortcut: root.menu-key("Ctrl+Shift+S", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+Shift+S", true); }
+            }
+            MenuItem {
+                // Menu bar: Photo, update queued export to use the current edit
+                title: @tr("Use current edit");
+                enabled: root.bar-frame && root.frozen && root.queue-stale-current && !root.queue-current-running;
+                activated => { root.menu-picked("queue-use-current"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Reset to Original");
+                enabled: root.bar-live;
+                activated => { root.menu-picked("reset"); }
+            }
+            MenuItem {
+                title: @tr("Clear history");
+                enabled: root.bar-live && root.menu-can-clear-history;
+                activated => { root.menu-picked("clear-history"); }
+            }
+            MenuItem {
+                // Menu bar: Photo, toggle black and white
+                title: @tr("Black and white");
+                enabled: root.bar-develop;
+                checkable: true;
+                checked: root.bw-enabled;
+                activated => { root.menu-chord("V", false); }
+            }
+            MenuSeparator { }
+            Menu {
+                // Menu bar: Photo, create a new mask
+                title: @tr("New mask");
+                enabled: root.bar-develop && !root.crop-mode;
+                for kind in ["Subject", "Sky", "Background", "Landscape", "Object"]: MenuItem {
+                    title: kind == "Subject" ? @tr("Subject") : kind == "Sky" ? @tr("Sky")
+                        : kind == "Background" ? @tr("Background")
+                        : kind == "Landscape" ? @tr("Landscape") : @tr("Object");
+                    activated => { root.bar-mask(kind); }
+                }
+                if root.depth-offered: MenuItem {
+                    title: @tr("Depth");
+                    activated => { root.bar-mask("Depth"); }
+                }
+                MenuSeparator { }
+                for kind in ["Brush", "Linear", "Radial"]: MenuItem {
+                    title: kind == "Brush" ? @tr("Brush") : kind == "Linear" ? @tr("Linear") : @tr("Radial");
+                    activated => { root.bar-mask(kind); }
+                }
+                MenuSeparator { }
+                for kind in ["Luminance", "Color"]: MenuItem {
+                    title: kind == "Luminance" ? @tr("Luminance") : @tr("Color");
+                    activated => { root.bar-mask(kind); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    title: @tr("Paste mask");
+                    enabled: MasksState.clip == 1;
+                    activated => { root.bar-mask("Paste"); }
+                }
             }
             Menu {
                 // Menu bar: Photo, the merges
                 title: @tr("Merge");
+                enabled: root.bar-live && root.set-count > 1;
                 MenuItem {
                     title: @tr("Merge to HDR");
                     activated => { root.menu-picked("hdr"); }
@@ -4628,147 +4980,214 @@ export component App inherits Window {
                     activated => { root.menu-picked("focus"); }
                 }
             }
-            MenuSeparator { }
-            // What the Loupe and Compare have no panel for: the frame's
-            // turn, the folder's rejects, and whether a mark moves on.
-            MenuItem {
-                title: @tr("Turn left");
-                enabled: root.selected >= 0;
-                activated => { root.frame-turned(-1); }
-            }
-            MenuItem {
-                title: @tr("Turn right");
-                enabled: root.selected >= 0;
-                activated => { root.frame-turned(1); }
-            }
-            MenuItem {
-                title: root.reject-count == 0 ? @tr("No rejects to move")
-                    : @tr("Move {n} reject..." | "Move {n} rejects..." % root.reject-count);
-                enabled: root.reject-count > 0;
-                activated => { root.rejects-asked(); }
-            }
-            MenuItem {
-                title: @tr("Advance to next photo after rating, flag, or label");
-                checkable: true;
-                checked: root.cull-move-on;
-                activated => {
-                    root.cull-move-on = !root.cull-move-on;
-                    root.cull-move-on-changed();
-                }
-            }
-            MenuSeparator { }
-            MenuItem {
-                title: @tr("Shift capture time...");
-                activated => { root.menu-picked("time-shift"); }
-            }
-            MenuItem {
-                // Menu bar: Photo
-                title: @tr("Add to or remove from collection");
-                activated => { root.menu-chord("B", false); }
-            }
-            Menu {
-                // Menu bar: Photo, a metadata preset laid on the selection
-                title: @tr("Apply metadata preset");
-                for name in MetaPresetState.names: MenuItem {
-                    title: name;
-                    activated => { MetaPresetState.applied(name); }
-                }
-                if MetaPresetState.names.length > 0: MenuSeparator { }
-                MenuItem {
-                    // Menu bar: Photo, the metadata presets' editor
-                    title: @tr("Edit metadata presets...");
-                    activated => { MetaPresetState.asked(); }
-                }
-            }
-            MenuSeparator { }
-            MenuItem {
-                // Menu bar: Photo
-                title: @tr("Delete...");
-                activated => { root.menu-chord("Delete", false); }
-            }
         }
         Menu {
             // Menu bar: a menu's title
             title: @tr("View");
             MenuItem {
                 title: @tr("Library");
+                enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+1", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+1", false); }
             }
             MenuItem {
                 title: @tr("Develop");
+                enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+2", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+2", false); }
             }
-            MenuSeparator { }
-            // Library's three views, as its switch names them.
             MenuItem {
-                title: @tr("Grid");
-                activated => { root.library-view-to("grid"); }
+                title: @tr("Map");
+                enabled: root.bar-free;
+                shortcut: root.menu-key("Ctrl+3", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+3", false); }
             }
-            MenuItem {
-                title: @tr("Loupe");
-                activated => { root.library-view-to("loupe"); }
-            }
-            MenuItem {
-                title: @tr("Compare");
-                activated => { root.library-view-to("compare"); }
-            }
-            MenuSeparator { }
             MenuItem {
                 // Menu bar: View, the Export module
                 title: @tr("Export queue");
+                enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+Shift+X", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+X", false); }
             }
+            MenuSeparator { }
+            // Library's views, as its switch names them.
+            MenuItem {
+                title: @tr("Grid");
+                enabled: root.bar-free && !root.map-open;
+                activated => { root.library-view-to("grid"); keys.focus(); }
+            }
+            MenuItem {
+                title: @tr("Loupe");
+                enabled: root.bar-frame && !root.map-open;
+                activated => { root.library-view-to("loupe"); keys.focus(); }
+            }
+            MenuItem {
+                title: @tr("Compare");
+                enabled: root.bar-frame && !root.map-open;
+                activated => { root.library-view-to("compare"); keys.focus(); }
+            }
             MenuItem {
                 title: @tr("Lightbox");
+                enabled: root.bar-frame && !root.map-open;
                 activated => { root.menu-chord("L", false); }
             }
-            MenuSeparator { }
             MenuItem {
-                // Menu bar: View
-                title: root.left-hidden ? @tr("Show the left panel") : @tr("Hide the left panel");
+                title: @tr("Compare versions");
+                enabled: root.bar-frame && !root.map-open && root.menu-compare;
+                activated => { root.menu-picked("compare-versions"); }
+            }
+            MenuItem {
+                // Menu bar: View, toggle filter bar
+                title: @tr("Filter");
+                enabled: root.bar-free && !root.map-open;
+                shortcut: root.menu-key("Ctrl+F", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+F", false); }
+            }
+            MenuSeparator { }
+            Menu {
+                // Menu bar: View, right-sidebar tool panels
+                title: @tr("Tools");
+                enabled: root.bar-free;
+                MenuItem {
+                    title: @tr("Edit");
+                    enabled: root.bar-develop;
+                    checkable: true;
+                    checked: root.workspace == "develop" && root.tool-lit == "edit";
+                    activated => { root.tool-chosen("edit"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Crop and Transform");
+                    enabled: root.bar-develop;
+                    checkable: true;
+                    checked: root.tool-lit == "crop";
+                    activated => { root.tool-chosen("crop"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Masks");
+                    enabled: root.bar-develop;
+                    checkable: true;
+                    checked: root.tool-lit == "masks";
+                    activated => { root.tool-chosen("masks"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Retouch");
+                    enabled: root.bar-develop;
+                    checkable: true;
+                    checked: root.tool-lit == "remove";
+                    activated => { root.tool-chosen("remove"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Effects");
+                    enabled: root.bar-develop;
+                    checkable: true;
+                    checked: root.tool-lit == "effects";
+                    activated => { root.tool-chosen("effects"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Film");
+                    enabled: root.bar-develop && root.film-shown;
+                    checkable: true;
+                    checked: root.tool-lit == "film";
+                    activated => { root.tool-chosen("film"); keys.focus(); }
+                }
+                MenuItem {
+                    title: @tr("Info");
+                    enabled: root.bar-free && !root.lightbox && root.workspace != "export";
+                    checkable: true;
+                    checked: root.tool-lit == "info";
+                    activated => { root.menu-chord("I", false); }
+                }
+                MenuItem {
+                    title: @tr("Location");
+                    enabled: root.bar-map;
+                    checkable: true;
+                    checked: root.tool-lit == "location";
+                    shortcut: root.menu-key("Ctrl+L", root.keys-rev, root.menu-live);
+                    activated => { root.menu-chord("Ctrl+L", false); }
+                }
+            }
+            MenuItem {
+                title: @tr("Left panel");
+                enabled: root.bar-free;
+                checkable: true;
+                checked: !root.left-hidden;
                 activated => { root.menu-chord("F7", false); }
             }
             MenuItem {
-                // Menu bar: View
-                title: root.right-hidden ? @tr("Show the right panel") : @tr("Hide the right panel");
+                title: @tr("Right panel");
+                enabled: root.bar-free && !(root.grid-open && root.lightbox);
+                checkable: true;
+                checked: !root.right-hidden;
                 activated => { root.menu-chord("F8", false); }
             }
             MenuItem {
-                // Menu bar: View
-                title: root.strip-hidden ? @tr("Show the filmstrip") : @tr("Hide the filmstrip");
+                title: @tr("Filmstrip");
+                enabled: root.bar-free && !(root.grid-open && root.lightbox);
+                checkable: true;
+                checked: !root.strip-hidden;
                 activated => { root.menu-chord("F6", false); }
             }
             MenuItem {
                 // Menu bar: View
                 title: @tr("Full screen");
+                enabled: root.bar-free;
+                checkable: true;
+                checked: root.full-screen;
                 activated => { root.menu-picked("full-screen"); }
             }
             MenuSeparator { }
             MenuItem {
                 // Menu bar: View, the frame as it was
                 title: @tr("Original");
+                enabled: root.bar-develop;
                 activated => { root.menu-chord("\\", false); }
             }
             MenuItem {
+                // Menu bar: View, side-by-side before/after comparison
+                title: @tr("Side by side");
+                enabled: root.bar-develop;
+                checkable: true;
+                checked: root.beside-on;
+                activated => { root.menu-chord("Y", false); }
+            }
+            MenuItem {
                 // Menu bar: View
-                title: root.proofing ? @tr("Soft proof off") : @tr("Soft proof");
+                title: @tr("Soft proof");
+                enabled: root.bar-loupe;
+                checkable: true;
+                checked: root.proofing;
                 activated => { root.menu-picked("proof"); }
             }
             MenuItem {
                 // Menu bar: View
-                title: root.menu-warning ? @tr("Clipping warnings off") : @tr("Clipping warnings");
+                title: @tr("Clipping warnings");
+                enabled: root.bar-loupe;
+                checkable: true;
+                checked: root.menu-warning;
                 activated => { root.menu-picked("clipping"); }
             }
-        }
-        Menu {
-            // Menu bar: a menu's title
-            title: @tr("Window");
             MenuItem {
-                // Menu bar: Window, the list of the work running
+                // Menu bar: View, toggle mask overlay
+                title: @tr("Show mask");
+                enabled: root.bar-develop && !root.crop-mode;
+                checkable: true;
+                checked: root.show-mask;
+                activated => { root.menu-chord("O", false); }
+            }
+            MenuItem {
+                // Menu bar: View, lock map pins against dragging
+                title: @tr("Lock pins");
+                enabled: root.bar-map;
+                checkable: true;
+                checked: root.map-locked;
+                shortcut: root.menu-key("Ctrl+K", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("Ctrl+K", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: View, the list of the work running
                 title: @tr("Jobs");
+                enabled: root.bar-free && root.jobs-any;
                 activated => { root.jobs-shown = true; }
             }
         }
@@ -4798,6 +5217,20 @@ export component App inherits Window {
                 // Help: the camera or lens support form on GitHub
                 title: @tr("Camera or lens support...");
                 activated => { root.menu-picked("camera"); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: Help, open Settings > About and check for updates
+                title: @tr("Check for updates...");
+                enabled: root.bar-free || root.settings-open;
+                activated => { root.menu-picked("updates"); }
+            }
+            MenuItem {
+                // Menu bar: Help; on a Mac, the application menu's
+                title: @tr("About greycard");
+                role: about;
+                enabled: root.bar-free || root.settings-open;
+                activated => { root.menu-picked("about"); }
             }
         }
     }
@@ -4849,6 +5282,9 @@ export component App inherits Window {
             let chord = root.key-chord(e.text, e.modifiers.control, e.modifiers.shift,
                 e.modifiers.alt, e.modifiers.meta);
             if (chord == "") { return reject; }
+            // A key can change what the bar greys by without moving the
+            // selection: a stack opened, a version made.
+            root.bar-refresh();
             return keys.on-chord(chord, e.text, e.repeat, e.modifiers.shift);
         }
         /// What a chord does, by the name the key table gives it: the

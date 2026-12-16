@@ -985,6 +985,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
+- [ ] Menu bar (§954, issue 647): register Help and Window menus with
+      AppKit for macOS Help search, and add a macOS-only Window menu
+- [ ] Menu bar (§954): add Back/Forward (with navigation history),
+      People masks, Sort by, thumbnail size, crop guides, focus
+      peaking, and zoom
+- [ ] Module-scoped shortcuts (§954): key the shortcut table by command
+      and module so single-key shortcuts can be shown in the menu bar
+- [ ] In-window command palette on all platforms (§954)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
