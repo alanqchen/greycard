@@ -652,7 +652,7 @@ impl Context {
                 // takes, each but the last waited for here: they run
                 // one after another over the same tiles either way.
                 let whole = pacer.rate(TILE).map(|r| r * f64::from(tiles));
-                let ends = crate::pace::kernel_groups(kernels.len(), whole, budget);
+                let ends = crate::stage_pace::kernel_groups(kernels.len(), whole, budget);
                 let mut from = 0;
                 for (g, &to) in ends.iter().enumerate() {
                     {

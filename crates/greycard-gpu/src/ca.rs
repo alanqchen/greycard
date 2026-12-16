@@ -51,13 +51,14 @@
 use greycard_core::develop::ca::{
     self as reference, BlockVote, CaOptions, CaStats, Coefficients, Resample,
 };
+use greycard_core::develop::noise::NoiseModel;
 use greycard_core::raw::{CfaColor, CfaPattern};
 
-use crate::pace::Pacer;
 use crate::plumbing::{
     SAMPLED, STORAGE_BUFFER, STORAGE_BUFFER_READ, Uniforms, groups, layout_at, pipeline,
     storage_texture, uniform,
 };
+use crate::stage_pace::Pacer;
 use crate::{Context, Error, Result};
 
 /// The shader's uniform, laid out as WGSL lays it out.
@@ -458,7 +459,7 @@ struct Rows {
 /// or under the pacing one for each piece a kernel may be cut into.
 fn ca_slots(pacer: &Pacer<'_>, kernels: u64) -> u64 {
     if pacer.armed() {
-        kernels * u64::from(crate::pace::MOST_PIECES)
+        kernels * u64::from(crate::stage_pace::MOST_PIECES)
     } else {
         kernels
     }
@@ -547,7 +548,7 @@ impl Context {
     /// One kernel's dispatches, a compute pass of their own in
     /// `encoder`; under the probe a submission of their own too, the
     /// wait for it timed under `name`, so the probe's split names the
-    /// kernels; and under the pacing ([`crate::pace`]) one too.
+    /// kernels; and under the pacing ([`crate::stage_pace`]) one too.
     pub(crate) fn kernel(
         &self,
         encoder: &mut wgpu::CommandEncoder,
@@ -600,7 +601,7 @@ impl Context {
         options: &CaOptions,
     ) -> Result<(Vec<f32>, CaStats)> {
         if pattern.is_xtrans() {
-            return self.correct_ca_xtrans(samples, None, (width, height), pattern, options);
+            return self.correct_ca_xtrans(samples, None, (width, height), pattern, options, None);
         }
         if !reference::is_bayer(pattern) {
             return Err(Error::Unsupported(format!(
@@ -640,7 +641,7 @@ impl Context {
     ) -> Result<(Vec<f32>, CaStats)> {
         if pattern.is_xtrans() {
             let size = (width, height);
-            return self.correct_ca_xtrans(measured, Some(samples), size, pattern, options);
+            return self.correct_ca_xtrans(measured, Some(samples), size, pattern, options, None);
         }
         if !reference::is_bayer(pattern) {
             return Err(Error::Unsupported(format!(
@@ -661,6 +662,38 @@ impl Context {
         self.scoped("correcting chromatic aberration", || {
             self.correct_ca_unscoped(measured, Some(samples), w, h, pattern, options)
         })
+    }
+
+    /// [`Context::correct_ca`], or given `measured`
+    /// [`Context::correct_ca_measured_on`], on a mosaic whose `noise` is
+    /// known in its own units (the prepare's, `Prepared::noise_model`):
+    /// an X-Trans correction takes its guards' floor from it rather than
+    /// measure the noise again, as the reference's `fit_ca_knowing`
+    /// does. Bayer's reads none.
+    #[allow(clippy::too_many_arguments)]
+    pub fn correct_ca_knowing(
+        &self,
+        samples: &[f32],
+        measured: Option<&[f32]>,
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        options: &CaOptions,
+        noise: Option<&NoiseModel>,
+    ) -> Result<(Vec<f32>, CaStats)> {
+        let size = (width, height);
+        match measured {
+            _ if !pattern.is_xtrans() => match measured {
+                Some(measured) => {
+                    self.correct_ca_measured_on(samples, measured, width, height, pattern, options)
+                }
+                None => self.correct_ca(samples, width, height, pattern, options),
+            },
+            Some(measured) => {
+                self.correct_ca_xtrans(measured, Some(samples), size, pattern, options, noise)
+            }
+            None => self.correct_ca_xtrans(samples, None, size, pattern, options, noise),
+        }
     }
 
     /// The reference's `measure_votes` on the GPU: the first pass's

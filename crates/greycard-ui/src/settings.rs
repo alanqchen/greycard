@@ -148,10 +148,13 @@ pub(crate) struct Settings {
     pub(crate) range_sample: i32,
     /// The left pane, the develop panel and the strip, each as put
     /// away (F7, F8, F6, Tab for all three) or not when the window
-    /// closed.
+    /// closed. `hide_strip` is the strip under one picture (the Loupe,
+    /// Compare, and Develop); `hide_grid_strip` the one under Library's
+    /// grid, kept apart, and showing in a file from before it.
     pub(crate) hide_left: bool,
     pub(crate) hide_right: bool,
     pub(crate) hide_strip: bool,
+    pub(crate) hide_grid_strip: bool,
     /// Each workspace's left pane and right panel, `[left, right]`, as
     /// put away when the window closed (§756), by the workspace's name:
     /// "library" (its grid, Loupe and Compare alike), "develop" and
@@ -188,7 +191,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§950). Written as
+    /// The strip's layout and what its cells carry (§954). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -698,7 +701,7 @@ where
     }
 }
 
-/// The filmstrip's look (§950): its layout, tiles of one width, tiles
+/// The filmstrip's look (§954): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
 /// pictures have neither of and leave as chosen, and where a rating
@@ -1058,6 +1061,9 @@ pub(crate) struct ImportChoices {
     pub(crate) backup: String,
     /// The develop preset by name, empty for none.
     pub(crate) preset: String,
+    /// Which files it takes, by `import::Kinds`'s key: "All" or
+    /// "Raws".
+    pub(crate) kinds: String,
 }
 
 impl Default for ImportChoices {
@@ -1068,6 +1074,7 @@ impl Default for ImportChoices {
             name: "{name}".into(),
             backup: String::new(),
             preset: String::new(),
+            kinds: crate::import::Kinds::ALL.into(),
         }
     }
 }
@@ -1110,6 +1117,7 @@ impl Default for Settings {
             hide_left: false,
             hide_right: false,
             hide_strip: false,
+            hide_grid_strip: false,
             sidebars: Default::default(),
             library_right_set: None,
             left_width: None,
@@ -1778,6 +1786,7 @@ mod tests {
             hide_left: true,
             hide_right: false,
             hide_strip: true,
+            hide_grid_strip: true,
             sidebars: [("develop".to_string(), [true, true])].into(),
             library_right_set: Some(true),
             left_width: Some(300.0),
@@ -1830,6 +1839,7 @@ mod tests {
                 name: "{date}-{seq}".into(),
                 backup: "/mnt/backup".into(),
                 preset: "Faded film".into(),
+                kinds: "Raws".into(),
             },
             filter: crate::filter::Saved {
                 stars: 3,

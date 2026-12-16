@@ -189,7 +189,7 @@ the Loupe or Compare the right panel opens with it. After that it is
 one panel for the grid, the Loupe and Compare, open or closed as you
 last left it in any of them, and it stays that way next session. To
 filter from the Loupe, use the
-[filmstrip's filter button](library.md#the-filmstrips-filter). **/**
+[filmstrip's filter button](library.md#the-filmstrip-filter). **/**
 or **Ctrl+F** opens the grid with its filter bar.
 
 The grid has no culling mode of its own. The rating, flag and label

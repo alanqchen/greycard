@@ -1,4 +1,4 @@
-//! A pin's or a stack's card (§936): the card a lone pin or a
+//! A pin's or a stack's card (§940): the card a lone pin or a
 //! cluster of pins shows, with the photo it is on and, for a stack,
 //! "1 of N" and arrows through its photos. A lone pin is a stack of
 //! one here: its card comes and goes as a stack's does.
@@ -625,7 +625,7 @@ mod tests {
     }
 
     /// A stack card's photo frame is one height whatever the photo's
-    /// shape (§937): stepping from a wide photo to a tall one, and to
+    /// shape (§941): stepping from a wide photo to a tall one, and to
     /// one with no exposure line, leaves the arrows where they were.
     #[test]
     fn the_card_holds_its_height_through_a_stack() {

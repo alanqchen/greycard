@@ -1,409 +1,472 @@
-//! How long one submission of a develop's stage is let run, so that
-//! the window's frames, which share the queue and wait behind whatever
-//! submission runs when they are sent, are drawn on time.
+//! Submissions held to a time budget: the sharpen's rule (§412) for the
+//! ops whose dispatches grow with the picture.
 //!
-//! The sharpen's submissions have their own budgets
-//! ([`crate::SUBMIT_BUDGET`], [`crate::BACKGROUND_BUDGET`]); this is
-//! the same for the stages before it and beside it (the CA, the
-//! demosaics, the lens, the local contrast, the dehaze, the upload),
-//! and a shorter one for the sharpen's while the window draws. A stage
-//! cut into more submissions writes the same planes: its pieces are
-//! rows or tiles no other piece reads the output of.
+//! A driver resets a GPU whose one submission runs too long
+//! ([`crate::SUBMIT_BUDGET`]). The sharpen sizes each submission from
+//! the rate the context last measured: what the budget holds at that
+//! rate, never more than twice the work of the submission that measured
+//! it, and with no rate yet a probe, timed for the next. [`cap_of`],
+//! [`cap_for`], and [`rate_of`] are that rule, and the sharpen's own.
+//!
+//! [`Paced`] applies it to an op made of dispatches over rows of
+//! workgroups (the lens blur's, the effects'). Each dispatch is cut into
+//! bands of its workgroup rows, recorded into the open submission while
+//! the kernels' rates say it stays under the budget, and the submission
+//! is sent and timed when the next band would not fit. A band is whole
+//! rows of the dispatch's own grid, each invocation the one it was in
+//! the whole dispatch (the kernel adds the band's first row to its
+//! invocation's), and no kernel reads within a dispatch what another of
+//! its invocations writes, so the bands give the whole dispatch's result
+//! to the bit.
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-/// The variable that names the pacing a context starts with: `off`, a
-/// count of milliseconds (always), or one with `d` after it (while the
-/// window draws).
-pub const STAGE_PACE: &str = "GREYCARD_STAGE_PACE";
+use crate::plumbing::Uniforms;
+use crate::{Context, Result};
 
-/// How the stages' submissions are held to a length.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Pacing {
-    /// Each stage's submissions as large as it makes them: as before
-    /// the pacing, and for measuring what it costs.
-    Off,
-    /// No submission longer than this, whatever the window does.
-    Always(Duration),
-    /// No submission longer than this while the window draws (a frame
-    /// in the last [`DRAWING`]); as [`Pacing::Off`] otherwise, so an
-    /// open nobody pans or zooms over pays nothing.
-    WhileDrawing(Duration),
-}
-
-impl Pacing {
-    /// The pacing `name` says ([`STAGE_PACE`]'s forms), none for a name
-    /// that is not one.
-    pub fn named(name: &str) -> Option<Pacing> {
-        let ms = |s: &str| {
-            s.parse::<f64>()
-                .ok()
-                .filter(|v| v.is_finite() && *v > 0.0)
-                .map(|v| Duration::from_secs_f64(v / 1e3))
-        };
-        match name.trim() {
-            "off" | "0" => Some(Pacing::Off),
-            n => match n.strip_suffix('d') {
-                Some(n) => ms(n).map(Pacing::WhileDrawing),
-                None => ms(n).map(Pacing::Always),
-            },
-        }
-    }
-
-    /// What a context starts with: the environment's, else
-    /// [`DEFAULT`].
-    fn from_env() -> Pacing {
-        std::env::var(STAGE_PACE)
-            .ok()
-            .and_then(|v| Pacing::named(&v))
-            .unwrap_or(DEFAULT)
-    }
-}
-
-/// The pacing of a context nothing names one for: half a frame at
-/// 60 Hz while the window draws. A panned open's worst frame is a
-/// tenth of what it was for a sixth more time, and an open the window
-/// rests through, or one with no window, is as it was.
-pub const DEFAULT: Pacing = Pacing::WhileDrawing(Duration::from_millis(8));
-
-/// How long after a frame the window counts as drawing: a few frames
-/// of a display at 60 Hz, so a pan's frames keep it up and a window at
-/// rest lets it go before the next stage's submission.
-pub const DRAWING: Duration = Duration::from_millis(100);
-
-fn epoch() -> Instant {
-    static EPOCH: OnceLock<Instant> = OnceLock::new();
-    *EPOCH.get_or_init(Instant::now)
-}
-
-/// When the window last drew, nanoseconds after [`epoch`], plus one;
-/// zero for never.
-static DRAWN: AtomicU64 = AtomicU64::new(0);
-
-/// The window drew a frame now: said by whatever draws on the device
-/// the develop shares (the viewport's renderer says it for its own
-/// draws).
-pub fn frame_drawn() {
-    let at = epoch().elapsed().as_nanos() as u64 + 1;
-    DRAWN.store(at, Ordering::Relaxed);
-}
-
-/// Whether the window drew within [`DRAWING`].
-pub fn drawing() -> bool {
-    match DRAWN.load(Ordering::Relaxed) {
-        0 => false,
-        at => {
-            let now = epoch().elapsed().as_nanos() as u64 + 1;
-            now.saturating_sub(at) <= DRAWING.as_nanos() as u64
-        }
-    }
-}
-
-struct Inner {
-    pacing: Mutex<Pacing>,
-    /// What each stage has measured of its own speed on this context,
-    /// seconds a unit of its work (a row, a tile, a pixel), by the
-    /// stage's name: the next run's submissions are sized from it.
-    rates: Mutex<HashMap<&'static str, f64>>,
-}
-
-/// A context's stage pacing: a hold of it that outlives a context
-/// handed to the worker, to switch it and to read it.
-#[derive(Clone)]
-pub struct StagePace(Arc<Inner>);
-
-impl Default for StagePace {
-    fn default() -> Self {
-        Self(Arc::new(Inner {
-            pacing: Mutex::new(Pacing::from_env()),
-            rates: Mutex::default(),
-        }))
-    }
-}
-
-impl StagePace {
-    pub fn set(&self, pacing: Pacing) {
-        *self.0.pacing.lock().unwrap_or_else(|e| e.into_inner()) = pacing;
-    }
-
-    pub fn get(&self) -> Pacing {
-        *self.0.pacing.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
-    /// How long a submission may run now, none for as long as the
-    /// stage makes it.
-    pub fn budget(&self) -> Option<Duration> {
-        match self.get() {
-            Pacing::Off => None,
-            Pacing::Always(b) => Some(b),
-            Pacing::WhileDrawing(b) => drawing().then_some(b),
-        }
-    }
-
-    /// The seconds a unit of `stage`'s work last took here.
-    pub(crate) fn rate(&self, stage: &'static str) -> Option<f64> {
-        let rates = self.0.rates.lock().unwrap_or_else(|e| e.into_inner());
-        rates.get(stage).copied()
-    }
-}
-
-/// The most pieces a kernel's rows are cut into: on a device too slow
-/// for a piece of that size in the budget the pieces run longer
-/// instead, so a stage's submissions stay bounded in number.
-pub(crate) const MOST_PIECES: u32 = 64;
-
-/// The units of a first piece on a context that has timed none of the
-/// kernel: what the first submission is sized to before a rate is known.
-/// Small, so it is short on any device, and the next is sized from it.
-pub(crate) fn probe_rows(rows: u32) -> u32 {
-    rows.div_ceil(MOST_PIECES).max(1)
-}
-
-/// The rows of a next piece: as many of the `left` as fit `budget` at
-/// `rate` seconds a row, no fewer than a [`MOST_PIECES`]th of `rows`,
-/// and with no rate yet that fewest.
-pub(crate) fn piece_rows(rows: u32, left: u32, rate: Option<f64>, budget: Duration) -> u32 {
-    let fewest = probe_rows(rows);
-    let fit = match rate {
+/// The units of work a submission may hold: what `budget` holds at
+/// `rate`, at most twice the `last` submission timed; with no rate
+/// yet, the `probe`.
+pub(crate) fn cap_of(rate: Option<f64>, last: Option<f64>, probe: f64, budget: Duration) -> f64 {
+    match rate {
+        None => probe,
         Some(r) => {
-            let fit = (budget.as_secs_f64() / r.max(f64::MIN_POSITIVE)).floor();
-            if fit.is_finite() {
-                fit.clamp(0.0, f64::from(u32::MAX)) as u32
+            let cap = cap_for(r, budget);
+            last.map_or(cap, |l| cap.min(2.0 * l))
+        }
+    }
+}
+
+/// The units of work that fit `budget` at `rate` seconds a unit.
+pub(crate) fn cap_for(rate: f64, budget: Duration) -> f64 {
+    budget.as_secs_f64() / rate.max(f64::MIN_POSITIVE)
+}
+
+/// The rate a submission of `queued` units of work that took `took`
+/// shows.
+pub(crate) fn rate_of(took: Duration, queued: f64) -> f64 {
+    took.as_secs_f64() / queued.max(1.0)
+}
+
+/// The share of the budget a kernel's first submission is sized to
+/// when its rate is seeded ([`Seed`]) rather than measured: it runs
+/// past the budget only if the kernel's work costs over this many
+/// times the seed's a unit (a heavy pixel, the film's or the dehaze's
+/// apply, against a light one's seed), and past a 2 s watchdog only at
+/// 128 times.
+const SEED_SHARE: f64 = 16.0;
+
+/// The fewest units of a kernel's work whose rate seeds another
+/// kernel's: about a row of workgroups across a frame of 6000. A
+/// submission of less (a coarse level of a pyramid) says more of the
+/// fixed costs of a submission than of its work, and would seed every
+/// kernel after it slow.
+const SEED_FROM: f64 = 65_536.0;
+
+/// The slowest rate (seconds a unit of work) the context has measured
+/// for any paced kernel over at least [`SEED_FROM`] units: a kernel it
+/// has not timed yet starts from it instead of a probe of one row. A
+/// rate read on a submission with its fixed costs in it is slower than
+/// the work's own, so the seed errs long, toward smaller bands.
+#[derive(Default)]
+pub(crate) struct Seed(Mutex<Option<f64>>);
+
+impl Seed {
+    fn get(&self) -> Option<f64> {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn saw(&self, rate: f64) {
+        let mut slowest = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        *slowest = Some(slowest.map_or(rate, |s| s.max(rate)));
+    }
+}
+
+/// An untimed kernel's rate and last from the context's `seed`: the
+/// seed's rate, and a last whose double (its cap) is
+/// [`SEED_SHARE`]th of what `budget` holds at it.
+fn seeded(seed: f64, budget: Duration) -> (f64, f64) {
+    (seed, cap_for(seed, budget) / SEED_SHARE / 2.0)
+}
+
+/// A kernel's rate and last after a submission that held `units` of
+/// its work and took `took`, `scale` times what the rates said: with
+/// none `known` (a probe or a seed, each alone), its own; else scaled,
+/// where its share was at least half its cap, its last the most units
+/// it has had timed.
+fn learned(
+    known: Option<(f64, f64)>,
+    took: Duration,
+    units: f64,
+    scale: f64,
+    budget: Duration,
+) -> (f64, f64) {
+    match known {
+        None => (rate_of(took, units), units),
+        Some((rate, last)) => {
+            let cap = cap_of(Some(rate), Some(last), 0.0, budget);
+            if 2.0 * units >= cap {
+                (rate * scale, units.max(last))
             } else {
-                u32::MAX
+                (rate, last)
             }
         }
-        None => 0,
-    };
-    fit.max(fewest).min(left)
-}
-
-/// The groups a list of `kernels` run one after another is cut into,
-/// each a submission: one when they fit `budget` together at `rate`
-/// seconds for all of them, else as many as that takes, of as even a
-/// count as can be. The ends of the groups, the last being `kernels`.
-pub(crate) fn kernel_groups(kernels: usize, whole: Option<f64>, budget: Duration) -> Vec<usize> {
-    let groups = match whole {
-        Some(s) => (s / budget.as_secs_f64().max(f64::MIN_POSITIVE)).ceil(),
-        None => kernels as f64,
-    };
-    let groups = if groups.is_finite() {
-        (groups.max(1.0) as usize).min(kernels.max(1))
-    } else {
-        kernels.max(1)
-    };
-    (1..=groups).map(|g| g * kernels / groups).collect()
-}
-
-/// One stage's run under the pacing: its submissions waited for one by
-/// one while a budget holds, each timed, and the next sized from the
-/// quickest seen. What it learned goes to the context when it is done.
-pub(crate) struct Pacer<'a> {
-    ctx: &'a crate::Context,
-    /// The least seconds a unit each kernel showed this run: a wait
-    /// holds the window's frames it stood behind, so the least is the
-    /// nearest to the kernel's own.
-    best: std::cell::RefCell<HashMap<&'static str, f64>>,
-}
-
-impl crate::Context {
-    pub(crate) fn pacer(&self) -> Pacer<'_> {
-        Pacer {
-            ctx: self,
-            best: Default::default(),
-        }
     }
 }
 
-impl Pacer<'_> {
-    /// How long a submission may run now: none for as long as the
-    /// stage makes it, and under the probe, whose submissions are its
-    /// own.
-    pub(crate) fn budget(&self) -> Option<Duration> {
-        if crate::probe::on() {
-            return None;
-        }
-        self.ctx.pace.budget()
+/// How a paced op's last runs were split, for the tests: its
+/// submissions, those it waited for, and the longest of them.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PacedRun {
+    pub submits: u32,
+    pub waits: u32,
+    pub longest: Duration,
+}
+
+/// What a context has learned of one paced op's kernels' speed, and
+/// the tests' hold on how it splits.
+#[derive(Default)]
+pub(crate) struct Learned {
+    /// Per kernel: seconds a unit, and the units of the submission
+    /// that said so.
+    rates: Mutex<Vec<Option<(f64, f64)>>>,
+    /// Workgroup rows a band where not zero, each band a submission of
+    /// its own: for the tests.
+    forced: AtomicU32,
+    /// The runs' splits since the tests last took them.
+    run: Mutex<PacedRun>,
+}
+
+impl Learned {
+    /// Every band `rows` workgroup rows, alone in its submission (none:
+    /// as the budget holds).
+    pub(crate) fn force_rows(&self, rows: Option<u32>) {
+        self.forced.store(rows.unwrap_or(0), Ordering::Relaxed);
     }
 
-    /// Whether this run may be paced at all: the pacing is not off,
-    /// though the window may not be drawing now. What a run sizes its
-    /// uniform slots by, since a budget may come while it runs.
-    pub(crate) fn armed(&self) -> bool {
-        !crate::probe::on() && self.ctx.pace.get() != Pacing::Off
-    }
-
-    /// The bytes of a next piece of a transfer `kernel`: `most` with no
-    /// budget; under one as many as fit it at the rate seen, no fewer
-    /// than a megabyte, and four megabytes before any was timed.
-    pub(crate) fn bytes(&self, kernel: &'static str, most: u64) -> u64 {
-        let Some(budget) = self.budget() else {
-            return most;
-        };
-        let fit = match self.rate(kernel) {
-            Some(r) => {
-                let fit = budget.as_secs_f64() / r.max(f64::MIN_POSITIVE);
-                if fit.is_finite() {
-                    fit.clamp(0.0, u64::MAX as f64) as u64
-                } else {
-                    u64::MAX
-                }
-            }
-            None => 4 << 20,
-        };
-        fit.max(1 << 20).min(most)
-    }
-
-    /// The seconds a unit of `kernel`'s work takes: this run's least,
-    /// else what the context last learned.
-    pub(crate) fn rate(&self, kernel: &'static str) -> Option<f64> {
-        let best = self.best.borrow().get(kernel).copied();
-        best.or_else(|| self.ctx.pace.rate(kernel))
-    }
-
-    /// `units` of `kernel`'s work took `took`.
-    pub(crate) fn learn(&self, kernel: &'static str, took: Duration, units: f64) {
-        if units <= 0.0 {
-            return;
-        }
-        let rate = took.as_secs_f64() / units;
-        let mut best = self.best.borrow_mut();
-        let e = best.entry(kernel).or_insert(rate);
-        *e = e.min(rate);
-    }
-
-    /// Submit `encoder`, `units` of `kernel`'s work, and wait for it,
-    /// so that nothing is queued behind it but the window's frames.
-    pub(crate) fn submit(
-        &self,
-        kernel: &'static str,
-        encoder: wgpu::CommandEncoder,
-        units: f64,
-    ) -> crate::Result<()> {
-        let started = Instant::now();
-        let sent = self.ctx.queue.submit(Some(encoder.finish()));
-        self.ctx.wait_for(sent)?;
-        self.learn(kernel, started.elapsed(), units);
-        Ok(())
-    }
-
-    /// One kernel's dispatches over `rows` rows of workgroups, each
-    /// `per_row` units of its work: `record` is given a pass, the
-    /// first row and how many. With no budget, one pass over every row
-    /// in `encoder`, as before the pacing. Under one, what `encoder`
-    /// holds is submitted and waited for first, then the rows piece by
-    /// piece, each a submission of its own waited for.
-    pub(crate) fn rows(
-        &self,
-        encoder: &mut wgpu::CommandEncoder,
-        kernel: &'static str,
-        rows: u32,
-        per_row: f64,
-        record: &dyn Fn(&mut wgpu::ComputePass<'_>, u32, u32),
-    ) -> crate::Result<()> {
-        let Some(_) = self.budget() else {
-            let mut pass = encoder.begin_compute_pass(&Default::default());
-            record(&mut pass, 0, rows);
-            return Ok(());
-        };
-        let held = std::mem::replace(encoder, self.ctx.encoder("paced"));
-        let sent = self.ctx.queue.submit(Some(held.finish()));
-        self.ctx.wait_for(sent)?;
-        let mut row0 = 0;
-        while row0 < rows {
-            // Asked again each piece: a window that stops drawing lets
-            // the rest go in one.
-            let n = match self.budget() {
-                Some(budget) => {
-                    let rate = self.rate(kernel).map(|r| r * per_row);
-                    piece_rows(rows, rows - row0, rate, budget)
-                }
-                None => rows - row0,
-            };
-            let mut one = self.ctx.encoder("paced");
-            {
-                let mut pass = one.begin_compute_pass(&Default::default());
-                record(&mut pass, row0, n);
-            }
-            self.submit(kernel, one, f64::from(n) * per_row)?;
-            row0 += n;
-        }
-        Ok(())
+    /// The splits since the last take.
+    pub(crate) fn take_run(&self) -> PacedRun {
+        std::mem::take(&mut *self.run.lock().unwrap_or_else(|e| e.into_inner()))
     }
 }
 
-impl Drop for Pacer<'_> {
-    fn drop(&mut self) {
-        let mut rates = self
-            .ctx
-            .pace
-            .0
+/// One paced run's open submission: its encoder and uniform slots, and
+/// the units of each kernel recorded into it.
+pub(crate) struct Paced<'a> {
+    ctx: &'a Context,
+    label: &'static str,
+    learned: &'a Learned,
+    budget: Duration,
+    rates: Vec<Option<(f64, f64)>>,
+    forced: u32,
+    uniforms: Uniforms,
+    encoder: wgpu::CommandEncoder,
+    queued: Vec<f64>,
+    /// The kernels whose rate is the [`Seed`]'s, until timed.
+    seeded: Vec<bool>,
+    run: PacedRun,
+}
+
+impl<'a> Paced<'a> {
+    /// A run of `kernels` kernels, with `slots` uniform slots a
+    /// submission (one is sent early when they run out).
+    pub(crate) fn new(
+        ctx: &'a Context,
+        label: &'static str,
+        learned: &'a Learned,
+        kernels: usize,
+        slots: u64,
+    ) -> Self {
+        let mut rates = learned
             .rates
             .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        for (kernel, rate) in self.best.borrow().iter() {
-            rates.insert(kernel, *rate);
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        rates.resize(kernels, None);
+        Self {
+            ctx,
+            label,
+            learned,
+            budget: crate::SUBMIT_BUDGET,
+            rates,
+            forced: learned.forced.load(Ordering::Relaxed),
+            uniforms: Uniforms::new(&ctx.device, label, slots.max(1)),
+            encoder: ctx.encoder(label),
+            queued: vec![0.0; kernels],
+            seeded: vec![false; kernels],
+            run: PacedRun::default(),
         }
+    }
+
+    /// The open submission's encoder, for a copy or a clear.
+    pub(crate) fn encoder(&mut self) -> &mut wgpu::CommandEncoder {
+        &mut self.encoder
+    }
+
+    /// The uniform slots' binding, for a bind group whose binding 0
+    /// [`Paced::dispatch`] gives a slot of at a dynamic offset.
+    pub(crate) fn binding(&self) -> wgpu::BindingResource<'_> {
+        self.uniforms.binding()
+    }
+
+    /// A dispatch of `x` by `y` workgroups of `kernel`, `per_group`
+    /// units each, through `pipeline` and `group` (binding 0 the
+    /// [`Paced::binding`]), banded by workgroup rows: `params(first)` is
+    /// the uniform of the band from workgroup row `first`.
+    pub(crate) fn dispatch<T: bytemuck::Pod>(
+        &mut self,
+        kernel: usize,
+        (pipeline, group): (&wgpu::ComputePipeline, &wgpu::BindGroup),
+        (x, y): (u32, u32),
+        per_group: f64,
+        params: &dyn Fn(u32) -> T,
+    ) -> Result<()> {
+        if x == 0 || y == 0 {
+            return Ok(());
+        }
+        let ctx: &Context = self.ctx;
+        let queue = &ctx.queue;
+        self.rows(
+            kernel,
+            y,
+            f64::from(x) * per_group,
+            &mut |encoder, uniforms, first, count| {
+                let offset = uniforms.push(queue, &params(first));
+                let mut pass = encoder.begin_compute_pass(&Default::default());
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(0, group, &[offset]);
+                pass.dispatch_workgroups(x, count, 1);
+            },
+        )
+    }
+
+    /// The seconds the open submission is expected to take.
+    fn predicted(&self) -> f64 {
+        self.queued
+            .iter()
+            .zip(&self.rates)
+            .map(|(&u, r)| r.map_or(0.0, |(rate, _)| u * rate))
+            .sum()
+    }
+
+    fn is_empty(&self) -> bool {
+        self.queued.iter().all(|&u| u == 0.0)
+    }
+
+    /// The workgroup rows of `kernel`, `per_row` units each, that the
+    /// open submission takes next, `left` of them to go: as many as the
+    /// budget leaves room for at the kernel's rate and its cap
+    /// ([`cap_of`]) allows, at least one; `None` where none fit beside
+    /// what the submission holds.
+    fn fit(&self, kernel: usize, (rate, last): (f64, f64), per_row: f64, left: u32) -> Option<u32> {
+        let budget = self.budget.as_secs_f64();
+        let cap = cap_of(Some(rate), Some(last), 0.0, self.budget) - self.queued[kernel];
+        let room = (budget - self.predicted()) / rate.max(f64::MIN_POSITIVE);
+        let rows = (cap.min(room) / per_row).floor();
+        if rows >= 1.0 {
+            Some(rows.min(f64::from(left)) as u32)
+        } else if self.is_empty() {
+            Some(1)
+        } else {
+            None
+        }
+    }
+
+    /// A dispatch of `rows` rows of workgroups, each row `per_row`
+    /// units of `kernel`'s work, recorded band by band:
+    /// `record(encoder, uniforms, first, count)` records rows `first..
+    /// first + count`. The open submission is sent and waited for
+    /// before a band that would not fit it, and around a kernel's first
+    /// band on the context, alone and timed for the rest: as much as
+    /// [`SEED_SHARE`]th of the budget holds at the [`Seed`]'s rate, or
+    /// with no seed yet one row.
+    pub(crate) fn rows(
+        &mut self,
+        kernel: usize,
+        rows: u32,
+        per_row: f64,
+        record: &mut dyn FnMut(&mut wgpu::CommandEncoder, &Uniforms, u32, u32),
+    ) -> Result<()> {
+        let per_row = per_row.max(1.0);
+        let mut first = 0;
+        while first < rows {
+            let left = rows - first;
+            if self.uniforms.is_full() {
+                self.flush()?;
+            }
+            if self.forced == 0
+                && self.rates[kernel].is_none()
+                && let Some(seed) = self.ctx.pace_seed.get()
+            {
+                self.rates[kernel] = Some(seeded(seed, self.budget));
+                self.seeded[kernel] = true;
+            }
+            let (count, alone) = if self.forced > 0 {
+                (self.forced.min(left), true)
+            } else if self.seeded[kernel] {
+                if !self.is_empty() {
+                    self.flush()?;
+                }
+                let rate = self.rates[kernel].expect("seeded");
+                (self.fit(kernel, rate, per_row, left).unwrap_or(1), true)
+            } else if let Some(rate) = self.rates[kernel] {
+                match self.fit(kernel, rate, per_row, left) {
+                    Some(n) => (n, false),
+                    None => {
+                        self.flush()?;
+                        (self.fit(kernel, rate, per_row, left).unwrap_or(1), false)
+                    }
+                }
+            } else {
+                if !self.is_empty() {
+                    self.flush()?;
+                }
+                (1, true)
+            };
+            record(&mut self.encoder, &self.uniforms, first, count);
+            self.queued[kernel] += f64::from(count) * per_row;
+            first += count;
+            if alone {
+                self.flush()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Send the open submission, wait for it, and learn from its time:
+    /// a probe's or a seeded kernel's (each alone) its rate, and the
+    /// others' rates scaled by how far the submission ran from what
+    /// they said. A kernel's share under half what its cap allowed says
+    /// more of the fixed costs than of its units and moves no rate (as
+    /// the defringe's). A kernel's last is the most units it has had
+    /// timed. A kernel's rate over [`SEED_FROM`] units or more is told
+    /// to the context's [`Seed`].
+    pub(crate) fn flush(&mut self) -> Result<()> {
+        if self.run.submits == 0 {
+            // What was sent before the run (an earlier run's last
+            // submission, an upload) finishes first, or its time would
+            // be counted as this one's.
+            self.ctx.wait()?;
+        }
+        let started = Instant::now();
+        let encoder = std::mem::replace(&mut self.encoder, self.ctx.encoder(self.label));
+        self.ctx.queue.submit(Some(encoder.finish()));
+        self.ctx.wait()?;
+        let took = started.elapsed();
+        self.uniforms.rewind();
+        self.run.submits += 1;
+        self.run.waits += 1;
+        self.run.longest = self.run.longest.max(took);
+        if self.forced == 0 {
+            let predicted = self.predicted();
+            let scale = if predicted > 0.0 {
+                took.as_secs_f64() / predicted
+            } else {
+                1.0
+            };
+            for (k, &units) in self.queued.iter().enumerate() {
+                if units == 0.0 {
+                    continue;
+                }
+                let seeded = std::mem::take(&mut self.seeded[k]);
+                let known = self.rates[k].filter(|_| !seeded);
+                self.rates[k] = Some(learned(known, took, units, scale, self.budget));
+                if units >= SEED_FROM
+                    && let Some((rate, _)) = self.rates[k]
+                {
+                    self.ctx.pace_seed.saw(rate);
+                }
+            }
+        }
+        self.queued.fill(0.0);
+        Ok(())
+    }
+
+    /// Send what is left without waiting, and keep what was learned.
+    pub(crate) fn submit(mut self) -> wgpu::SubmissionIndex {
+        if !self.is_empty() {
+            self.run.submits += 1;
+        }
+        let encoder = std::mem::replace(&mut self.encoder, self.ctx.encoder(self.label));
+        let done = self.ctx.queue.submit(Some(encoder.finish()));
+        if self.forced == 0 {
+            *self.learned.rates.lock().unwrap_or_else(|e| e.into_inner()) =
+                std::mem::take(&mut self.rates);
+        }
+        let mut run = self.learned.run.lock().unwrap_or_else(|e| e.into_inner());
+        run.submits += self.run.submits;
+        run.waits += self.run.waits;
+        run.longest = run.longest.max(self.run.longest);
+        log::debug!(
+            "{} in {} submissions, the longest waited for {:.0} ms",
+            self.label,
+            self.run.submits,
+            self.run.longest.as_secs_f64() * 1e3
+        );
+        done
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{SEED_SHARE, cap_for, cap_of, learned, rate_of, seeded};
+    use std::time::Duration;
 
+    /// An untimed kernel with no seed is a probe (its cap the probe's);
+    /// with a seed its first cap is the seed's share of the budget.
     #[test]
-    fn a_pacing_is_named_as_the_variable_names_it() {
-        assert_eq!(Pacing::named("off"), Some(Pacing::Off));
-        assert_eq!(
-            Pacing::named("8"),
-            Some(Pacing::Always(Duration::from_millis(8)))
+    fn an_untimed_kernel_starts_from_the_probe_or_the_seed() {
+        let b = Duration::from_millis(250);
+        assert_eq!(cap_of(None, None, 7.0, b), 7.0);
+        let seed = 1e-9;
+        let (rate, last) = seeded(seed, b);
+        let cap = cap_of(Some(rate), Some(last), 0.0, b);
+        assert!((cap - cap_for(seed, b) / SEED_SHARE).abs() < 1.0, "{cap}");
+        // At the seed's rate that is the share of the budget.
+        assert!((cap * seed - 0.25 / SEED_SHARE).abs() < 1e-9);
+    }
+
+    /// A small submission after a large one does not shrink the cap:
+    /// the last is the most units timed, and a share under half the
+    /// cap moves nothing.
+    #[test]
+    fn a_small_run_after_a_large_one_keeps_the_cap() {
+        let b = Duration::from_millis(250);
+        // A slow rate holds a quarter second to 2.5e7 units, under
+        // twice the last large run.
+        let (rate, big) = (1e-8, 1e8);
+        let before = cap_of(Some(rate), Some(big), 0.0, b);
+        // Under half the cap: nothing moves.
+        let after = learned(Some((rate, big)), Duration::from_millis(1), 1e3, 1.0, b);
+        assert_eq!(after, (rate, big));
+        // Over half the cap but under the last: the rate is learned,
+        // the last stays the largest.
+        let after = learned(Some((rate, big)), Duration::from_millis(200), 2e7, 1.0, b);
+        assert_eq!(after.1, big);
+        assert_eq!(cap_of(Some(after.0), Some(after.1), 0.0, b), before);
+        // And a faster rate learned later is not held to the small run.
+        let faster = learned(Some((rate, big)), Duration::from_millis(50), 2e7, 0.25, b);
+        assert_eq!(faster.1, big);
+        assert!(cap_of(Some(faster.0), Some(faster.1), 0.0, b) > 2.0 * 2e7);
+        // A probe's own rate and units.
+        let probe = learned(None, Duration::from_millis(2), 1e6, 1.0, b);
+        assert!(
+            (probe.0 - 2e-9).abs() < 1e-18 && probe.1 == 1e6,
+            "{probe:?}"
         );
-        assert_eq!(
-            Pacing::named("4.5d"),
-            Some(Pacing::WhileDrawing(Duration::from_micros(4500)))
-        );
-        assert_eq!(Pacing::named("fast"), None);
-        assert_eq!(Pacing::named("-3"), None);
     }
 
+    /// The rate of a submission is its time over its units, and the
+    /// cap is the budget at that rate, no more than twice the last.
     #[test]
-    fn a_piece_is_what_fits_and_never_under_a_sixty_fourth() {
-        let b = Duration::from_millis(8);
-        // No rate: the fewest.
-        assert_eq!(piece_rows(640, 640, None, b), 10);
-        // A millisecond a row: eight rows fit, the fewest is ten.
-        assert_eq!(piece_rows(640, 640, Some(1e-3), b), 10);
-        // A tenth of that: eighty.
-        assert_eq!(piece_rows(640, 640, Some(1e-4), b), 80);
-        assert_eq!(piece_rows(640, 30, Some(1e-4), b), 30);
-        // Everything fits.
-        assert_eq!(piece_rows(640, 640, Some(1e-9), b), 640);
-        assert_eq!(piece_rows(3, 3, None, b), 1);
-    }
-
-    #[test]
-    fn kernels_are_grouped_evenly_to_the_budget() {
-        let b = Duration::from_millis(8);
-        assert_eq!(kernel_groups(16, Some(0.004), b), vec![16]);
-        assert_eq!(kernel_groups(16, Some(0.016), b), vec![8, 16]);
-        assert_eq!(kernel_groups(16, Some(0.020), b), vec![5, 10, 16]);
-        // No rate, or one past a kernel a submission: a kernel each.
-        assert_eq!(kernel_groups(3, None, b), vec![1, 2, 3]);
-        assert_eq!(kernel_groups(3, Some(1.0), b), vec![1, 2, 3]);
-    }
-
-    #[test]
-    fn a_budget_while_drawing_is_one_only_after_a_frame() {
-        let pace = StagePace::default();
-        pace.set(Pacing::Always(Duration::from_millis(8)));
-        assert_eq!(pace.budget(), Some(Duration::from_millis(8)));
-        pace.set(Pacing::Off);
-        assert_eq!(pace.budget(), None);
-        pace.set(Pacing::WhileDrawing(Duration::from_millis(8)));
-        frame_drawn();
-        assert_eq!(pace.budget(), Some(Duration::from_millis(8)));
+    fn the_cap_is_the_budget_at_the_rate_and_twice_the_last_at_most() {
+        let b = Duration::from_millis(250);
+        let rate = rate_of(Duration::from_millis(100), 1000.0);
+        assert!((cap_for(rate, b) - 2500.0).abs() < 1e-6);
+        assert!((cap_of(Some(rate), Some(1000.0), 0.0, b) - 2000.0).abs() < 1e-6);
+        assert_eq!(cap_of(None, Some(1000.0), 3.0, b), 3.0);
     }
 }

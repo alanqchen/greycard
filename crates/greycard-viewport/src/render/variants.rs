@@ -136,14 +136,17 @@ pub(crate) fn specialize(wgsl: &str, features: Features) -> String {
     out
 }
 
-/// Whether Apple's shader compiler gets `features`' variant wrong, so
-/// the full shader draws it (§949): a look table, a camera profile's
-/// curve, and the gamut op together, where the gamut walk is all
-/// selects and no memory (§904's FXC rewrite), drew some saturated
-/// colors far off on an M1 Pro, while the full shader matched the CPU.
-fn miscompiled_on_apple(features: Features) -> bool {
-    cfg!(target_vendor = "apple")
-        && features.contains(Features::LOOK | Features::PROFILE | Features::GAMUT)
+/// Whether a variant of `features` draws the full shader's picture on
+/// `backend`. With the look table, a profile's curve, and the gamut op
+/// together the shader walks the gamut three times, and Metal's
+/// compiler, under the fast math wgpu leaves on, gets such a variant
+/// wrong: some pixels black, up to 250 levels from the full shader,
+/// which it compiles right (found on an M3 Max; the same tests failed
+/// on an M4, issue 620). With any of the three left out it is right,
+/// and no rewrite of the walk we tried helped.
+pub(crate) fn sound(backend: gpu::Backend, features: Features) -> bool {
+    let thrice = Features::LOOK | Features::PROFILE | Features::GAMUT;
+    backend != gpu::Backend::Metal || !features.contains(thrice)
 }
 
 /// How many variants are kept built at once, the full pipeline aside:
@@ -251,7 +254,7 @@ impl Variants {
     fn choose(&mut self, device: &gpu::Device, features: Features) -> Option<gpu::RenderPipeline> {
         if self.build == VariantBuild::Off
             || features == Features::ALL
-            || miscompiled_on_apple(features)
+            || !sound(device.adapter_info().backend, features)
         {
             return None;
         }
@@ -409,18 +412,24 @@ pub(crate) fn assert_the_same_picture(drawn: &[u8], full: &[u8], what: &str) {
 mod tests {
     use super::*;
 
-    /// On Apple's GPUs a look, a profile, and the gamut op together go
-    /// through the full shader, whatever else the draw runs; any two of
-    /// them still have their variant (§949).
+    /// Metal draws the look table, a profile's curve, and the gamut op
+    /// together through the full shader, whatever else is on; any two of
+    /// them, and every other backend, through the variant (issue 620).
     #[test]
-    fn apples_miscompiled_variant_is_drawn_by_the_full_shader() {
-        let three = Features::LOOK | Features::PROFILE | Features::GAMUT;
-        let apple = cfg!(target_vendor = "apple");
-        assert_eq!(miscompiled_on_apple(three), apple);
-        assert_eq!(miscompiled_on_apple(three | Features::GRAIN), apple);
-        assert!(!miscompiled_on_apple(Features::LOOK | Features::GAMUT));
-        assert!(!miscompiled_on_apple(Features::PROFILE | Features::GAMUT));
-        assert!(!miscompiled_on_apple(Features::NONE));
+    fn only_metal_and_only_the_three_together_go_without_a_variant() {
+        use gpu::Backend;
+        let parts = [Features::LOOK, Features::PROFILE, Features::GAMUT];
+        let all = parts[0] | parts[1] | parts[2];
+        for with in [Features::NONE, Features::MASKS | Features::GRAIN] {
+            assert!(!sound(Backend::Metal, all | with));
+            for backend in [Backend::Vulkan, Backend::Dx12, Backend::Gl] {
+                assert!(sound(backend, all | with), "{backend:?}");
+            }
+            for out in 0..3 {
+                let two = parts[(out + 1) % 3] | parts[(out + 2) % 3];
+                assert!(sound(Backend::Metal, two | with), "{two:?}");
+            }
+        }
     }
 
     /// With every place taken, a build asked for before each kept one

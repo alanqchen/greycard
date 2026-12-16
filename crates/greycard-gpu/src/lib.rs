@@ -66,10 +66,11 @@ mod lens_blur;
 pub mod levels;
 mod local_contrast;
 mod memory;
-pub mod pace;
+mod pace;
 mod plumbing;
 pub mod probe;
 mod sharpen;
+pub mod stage_pace;
 mod transfer;
 mod working;
 mod xtrans;
@@ -80,8 +81,9 @@ pub use film::FilmTables;
 pub use lens_blur::{Depth as LensBlurDepth, Planes as LensBlurPlanes};
 pub use local_contrast::KernelBuild;
 pub use memory::{Shortage, declined_for_room};
-pub use pace::{Pacing, StagePace};
+pub use pace::PacedRun;
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
+pub use stage_pace::{Pacing, StagePace};
 pub use working::{DeviceDemosaic, IntoWorking};
 
 #[derive(Debug, thiserror::Error)]
@@ -380,6 +382,18 @@ pub struct Context {
     /// The lens blur's pipelines, built on their first use as the
     /// defringe's are.
     lens_blur: OnceLock<std::result::Result<lens_blur::Pipelines, String>>,
+    /// The effects' measured speed, for their submissions' size.
+    effects_pace: pace::Learned,
+    /// The lens blur's measured speed, for its submissions' size.
+    lens_blur_pace: pace::Learned,
+    /// The film's, the dehaze's, and the local contrast's, as the
+    /// lens blur's.
+    film_pace: pace::Learned,
+    /// The slowest rate any paced kernel has shown, a kernel's first
+    /// submission sized from.
+    pace_seed: pace::Seed,
+    dehaze_pace: pace::Learned,
+    local_contrast_pace: pace::Learned,
     /// Whether a caller keeps the lens blur's planes between walks
     /// ([`Context::keeps_lens_blur_planes`]).
     lens_blur_keeps: AtomicBool,
@@ -431,7 +445,7 @@ pub struct Context {
     /// [`Context::take_demosaic_traffic`] last took them: for the
     /// ignored timing test.
     demosaic_traffic: [std::sync::atomic::AtomicU64; 2],
-    /// How long a stage's submissions may run ([`pace`]).
+    /// How long a stage's submissions may run ([`stage_pace`]).
     pace: StagePace,
     /// The waits for the device made on this context, for the tests:
     /// a paced run makes more of them than the same run unpaced.
@@ -536,6 +550,12 @@ impl Context {
             dehaze,
             effects: OnceLock::new(),
             lens_blur: OnceLock::new(),
+            effects_pace: pace::Learned::default(),
+            lens_blur_pace: pace::Learned::default(),
+            film_pace: pace::Learned::default(),
+            pace_seed: pace::Seed::default(),
+            dehaze_pace: pace::Learned::default(),
+            local_contrast_pace: pace::Learned::default(),
             lens_blur_keeps: AtomicBool::new(keep),
             demosaic: OnceLock::new(),
             amaze: OnceLock::new(),
@@ -668,7 +688,7 @@ impl Context {
         self.demosaic_traffic[usize::from(back)].fetch_add(bytes, Ordering::Relaxed);
     }
 
-    /// A hold of the context's stage pacing ([`pace`]), which outlives
+    /// A hold of the context's stage pacing ([`stage_pace`]), which outlives
     /// a context handed to a worker.
     pub fn stage_pace(&self) -> StagePace {
         self.pace.clone()
@@ -854,7 +874,11 @@ impl Context {
     /// written to each, which is what the fill leaves there, so the
     /// texture is as it would have been. One that takes no copy is left
     /// to its first use.
-    pub(crate) fn prime(&self, pacer: &pace::Pacer<'_>, textures: &[&wgpu::Texture]) -> Result<()> {
+    pub(crate) fn prime(
+        &self,
+        pacer: &stage_pace::Pacer<'_>,
+        textures: &[&wgpu::Texture],
+    ) -> Result<()> {
         if pacer.budget().is_none() {
             return Ok(());
         }

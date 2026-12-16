@@ -364,10 +364,9 @@ pub(crate) fn background_done(
         }
         crate::tree::want(&mut st, app);
         show(&st, app);
+        crate::panel::time_shift::forget_changed(&mut st, app, &report.changed_files);
         // A file changed on disk (a copy that finished) has another
-        // picture: asked for again, those files and no others. Its
-        // camera's time is asked again too.
-        crate::panel::time_shift::forget_changed(&mut st, report);
+        // picture: asked for again, those files and no others.
         let again = changed_rows(&st, report);
         if !again.is_empty()
             && let Some(worker) = crate::WORKER.with(|w| w.borrow().clone())
@@ -452,33 +451,35 @@ pub(crate) fn background_done(
     merged
 }
 
-/// The rows of the files a pass found changed, by the paths it names
-/// ([`changed_among`]).
+/// Return the indices in `st.files` that match `report.changed_files`.
 pub(crate) fn changed_rows(st: &State, report: &greycard_library::Report) -> Vec<usize> {
-    let hit = changed_among(st, report, st.files.iter());
+    if report.changed_files.is_empty() {
+        return Vec::new();
+    }
+    let hit = changed_among(
+        st,
+        &report.changed_files,
+        st.files.iter().map(PathBuf::as_path),
+    );
     (0..st.files.len()).filter(|i| hit[*i]).collect()
 }
 
-/// For each of `paths`, whether it is a file `report`'s pass found
-/// changed: by the path as the window spells it first, else by the
-/// index's canonical one for a file of the same name.
+/// For each path in `paths`, return whether it matches `changed_files`
+/// either directly or by its canonical index key.
 pub(crate) fn changed_among<'a>(
     st: &State,
-    report: &greycard_library::Report,
-    paths: impl Iterator<Item = &'a PathBuf>,
+    changed_files: &[PathBuf],
+    paths: impl Iterator<Item = &'a Path>,
 ) -> Vec<bool> {
-    let changed: HashSet<&PathBuf> = report.changed_files.iter().collect();
-    let names: HashSet<&std::ffi::OsStr> = report
-        .changed_files
-        .iter()
-        .filter_map(|p| p.file_name())
-        .collect();
+    let changed: HashSet<&Path> = changed_files.iter().map(PathBuf::as_path).collect();
+    let names: HashSet<&std::ffi::OsStr> =
+        changed_files.iter().filter_map(|p| p.file_name()).collect();
     paths
         .map(|f| {
             !changed.is_empty()
                 && (changed.contains(f)
                     || (f.file_name().is_some_and(|n| names.contains(n))
-                        && changed.contains(&keyed(st, f))))
+                        && changed.contains(keyed(st, f).as_path())))
         })
         .collect()
 }

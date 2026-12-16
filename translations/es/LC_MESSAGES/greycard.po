@@ -118,7 +118,7 @@ msgstr "Editar en"
 msgid "Open folder..."
 msgstr "Abrir carpeta..."
 
-#. Menu bar: File, the folders opened lately
+#. Menu bar: File, recently opened folders
 #: crates/greycard-slint/ui/app.slint
 msgid "Recently opened"
 msgstr "Abiertas recientemente"
@@ -144,7 +144,7 @@ msgstr "Exportar..."
 msgid "Export with the last settings"
 msgstr "Exportar con los últimos ajustes"
 
-#. sheet lists the apps
+#. Menu bar: File, open selected photos in an external app
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in..."
 msgstr "Editar en..."
@@ -198,12 +198,12 @@ msgstr "Foto anterior o siguiente"
 msgid "Next photo"
 msgstr "{n} foto"
 
-#. Menu bar: Edit, the collections the frames chosen go in
+#. Menu bar: Edit, collection actions for selected photos
 #: crates/greycard-slint/ui/app.slint
 msgid "Add to collection"
 msgstr "Añadir a colección"
 
-#. used, or out of it when all are in it
+#. Menu bar: Edit › Add to collection, toggle last-used collection
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Add to or remove from collection"
@@ -224,7 +224,7 @@ msgstr "Nueva colección..."
 msgid "Stack"
 msgstr "Desapilar"
 
-#. Menu bar: Edit › Stack, the frames chosen made one
+#. Menu bar: Edit › Stack, group selected photos into a stack
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Stack selected photos"
@@ -272,17 +272,17 @@ msgstr "Nueva versión desde el original"
 msgid "Delete..."
 msgstr "Eliminar..."
 
-#. or brought back from one; {} is Back up or Bring back
+#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "Back up"
 msgstr "Hacer copia"
 
-#. or brought back from one; {} is Back up or Bring back
+#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
 msgstr "{}:"
 
-#. Menu bar: Edit, the folder's rejects moved out of it
+#. Menu bar: Edit, move rejected photos out of the folder
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Move rejected photos..."
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Edit metadata presets..."
 msgstr ""
 
-#. off it, the files left alone
+#. Menu bar: Photo, remove GPS coordinates from selected photos (in Map)
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Remove location"
@@ -423,7 +423,7 @@ msgstr "Pegar ajustes"
 msgid "Sync settings..."
 msgstr "Sincronizar ajustes"
 
-#. takes the edit as it is now
+#. Menu bar: Photo, update queued export to use the current edit
 #: crates/greycard-slint/ui/app.slint
 msgid "Use current edit"
 msgstr ""
@@ -436,12 +436,12 @@ msgstr "Restablecer al original"
 msgid "Clear history"
 msgstr "Vaciar historial"
 
-#. Menu bar: Photo, the frame in black and white and back
+#. Menu bar: Photo, toggle black and white
 #: crates/greycard-slint/ui/app.slint
 msgid "Black and white"
 msgstr "Blanco y negro"
 
-#. Menu bar: Photo, a mask made of one kind
+#. Menu bar: Photo, create a new mask
 #: crates/greycard-slint/ui/app.slint
 msgid "New mask"
 msgstr "Nueva máscara"
@@ -562,12 +562,12 @@ msgstr "Mesa de luz"
 msgid "Compare versions"
 msgstr "Comparar versiones"
 
-#. Menu bar: View, the filter's words
+#. Menu bar: View, toggle filter bar
 #: crates/greycard-slint/ui/app.slint
 msgid "Filter"
 msgstr "Filtro"
 
-#. Menu bar: View, the panels of the right sidebar
+#. Menu bar: View, right-sidebar tool panels
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
 msgstr ""
@@ -628,7 +628,7 @@ msgstr "Pantalla completa"
 msgid "Original"
 msgstr "Original"
 
-#. Menu bar: View, the Original beside the edit
+#. Menu bar: View, side-by-side before/after comparison
 #: crates/greycard-slint/ui/app.slint
 msgid "Side by side"
 msgstr ""
@@ -643,12 +643,12 @@ msgstr "Prueba"
 msgid "Clipping warnings"
 msgstr ""
 
-#. Menu bar: View, the mask chosen shown over the picture
+#. Menu bar: View, toggle mask overlay
 #: crates/greycard-slint/ui/app.slint
 msgid "Show mask"
 msgstr "Mostrar máscara"
 
-#. Menu bar: View, on the map: the pins held where they are
+#. Menu bar: View, lock map pins against dragging
 #: crates/greycard-slint/ui/app.slint
 msgid "Lock pins"
 msgstr ""
@@ -686,7 +686,7 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
-#. newer release
+#. Menu bar: Help, open Settings > About and check for updates
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Check for updates..."
@@ -2032,6 +2032,42 @@ msgstr ""
 msgid "Demosaic"
 msgstr "Demosaico"
 
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Hot pixels"
+msgstr "Píxeles"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Aggressive"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Normal"
+msgstr "Formato"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Leave hot and dead photosites as shot"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"Repair a photosite far out from its own color only when the colors round it "
+"are not lit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"Also lower the threshold where defects are dense, as on a long exposure, and "
+"repair defects of several photosites; may take a speck of shadow noise"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"This frame has no hot pixel repair: a linear file, a merge, or a mosaic it "
+"does not read"
+msgstr ""
+
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/export-failed-sheet.slint
 msgid "OK"
@@ -2124,11 +2160,10 @@ msgstr "Nombre, palabra clave o camera:R6 iso>=3200"
 
 #. Spoken: the filter pill, how many groups the filter asks of
 #: crates/greycard-slint/ui/panel/filter.slint
-#, fuzzy
 msgid "{n} criterion in use"
 msgid_plural "{n} criteria in use"
-msgstr[0] "ninguna versión elegida"
-msgstr[1] "ninguna versión elegida"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "FOLDERS"
@@ -2448,9 +2483,31 @@ msgstr "Ninguna carpeta elegida"
 msgid "From"
 msgstr "Origen"
 
+#. Import sheet: the choice of which files a copy takes
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Take"
+msgstr "Crear"
+
+#. Import sheet: every frame with its JPEG, or the raws alone
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+#, fuzzy
+msgid "All files"
+msgstr "Todas las personas"
+
+#. Import sheet: every frame with its JPEG, or the raws alone
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+#, fuzzy
+msgid "Raws only"
+msgstr "solo raw"
+
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "No card found"
 msgstr "No se encontró ninguna tarjeta"
+
+#. Import sheet: the row of the card's days, each a box
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Days"
+msgstr ""
 
 #. Import sheet: the heading over where the frames go
 #: crates/greycard-slint/ui/panel/import-sheet.slint
@@ -3723,6 +3780,10 @@ msgstr "Quitar de la biblioteca"
 msgid "All roots"
 msgstr "Todas las raíces"
 
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Vectorscope 2x zoom"
+msgstr ""
+
 #. paints the shadows' clipping over the picture
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Shadow clipping"
@@ -4573,37 +4634,40 @@ msgstr ""
 
 #. The strip's bar: what the strip and the grid show
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-#, fuzzy
 msgid "Source: {}"
-msgstr "Orden: {}"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-#, fuzzy
 msgid "No folder open"
-msgstr "Ninguna carpeta elegida"
+msgstr ""
 
 #. The strip's source menu: every root's frames
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "All photographs"
-msgstr ""
+#, fuzzy
+msgid "All frames"
+msgstr "todas las fotos"
 
 #. The strip's source menu
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-#, fuzzy
 msgid "Clear recent folders"
-msgstr "Eliminar carpeta de rechazadas..."
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 #, fuzzy
-msgid "{} of {} photos"
+msgid "{} of {} frames"
 msgstr "{name} en {n} foto"
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-#, fuzzy
+msgid "{n} frame"
+msgid_plural "{n} frames"
+msgstr[0] "{n} foto"
+msgstr[1] "{n} fotos"
+
+#: crates/greycard-slint/ui/panel/strip-bar.slint
 msgid "{n} selected"
 msgid_plural "{n} selected"
-msgstr[0] "{n} conjunto"
-msgstr[1] "{n} conjuntos"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -4815,9 +4879,8 @@ msgstr "Sin etiqueta"
 
 #. The strip bar's button for the marks of the photos selected, on a narrow bar
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
-#, fuzzy
 msgid "Marks"
-msgstr "Oscuros"
+msgstr ""
 
 #. Spoken by a screen reader for a thumbnail: its flag
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
@@ -5449,6 +5512,13 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/import.rs
+#, fuzzy
+msgid ", {n} frame left out by its day"
+msgid_plural ", {n} frames left out by their days"
+msgstr[0] "{n} foto sacada de {stacks}"
+msgstr[1] "{n} fotos sacadas de {stacks}"
+
+#: crates/greycard-ui/src/import.rs
 msgid ", {} renamed with -1 (the name was another file's)"
 msgstr ", {} renombradas con -1 (el nombre era de otro archivo)"
 
@@ -5482,6 +5552,10 @@ msgstr "importando {} de {total}: {name}"
 #, fuzzy
 msgid "checking the destination for existing frames"
 msgstr "la copia de seguridad es el destino o está dentro de él"
+
+#: crates/greycard-ui/src/import.rs
+msgid "reading {}..."
+msgstr "leyendo {}..."
 
 #: crates/greycard-ui/src/import.rs
 #, fuzzy
@@ -9006,6 +9080,17 @@ msgstr "Verificar con la tarjeta"
 msgid "No supported photos found."
 msgstr ""
 
+#. Import sheet: Raws only chosen on a card with none
+#: crates/greycard-ui/src/panel/import.rs
+#, fuzzy
+msgid "no raws here"
+msgstr "{n} ya estaba"
+
+#. Import sheet: while the frames' capture days are read, which can move a frame to another day
+#: crates/greycard-ui/src/panel/import.rs
+msgid "reading the capture days; the counts are checked when import starts"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/import.rs
 #, fuzzy
 msgctxt "count"
@@ -9020,6 +9105,14 @@ msgid "{n} folder could not be read"
 msgid_plural "{n} folders could not be read"
 msgstr[0] "; no se pudo leer {n} carpeta"
 msgstr[1] "; no se pudieron leer {n} carpetas"
+
+#. Import sheet: a day the card's frames were taken on, and how many
+#: crates/greycard-ui/src/panel/import.rs
+#, fuzzy
+msgid "{day}, {n} photo"
+msgid_plural "{day}, {n} photos"
+msgstr[0] "{name}: {n} foto"
+msgstr[1] "{name}: {n} fotos"
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "{} becomes {}"
@@ -9044,10 +9137,6 @@ msgstr "Falta la copia de seguridad; ¿está conectado el disco?"
 #: crates/greycard-ui/src/panel/import.rs
 msgid "Backup is on the same drive."
 msgstr "La copia de seguridad está en el mismo disco."
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "reading {}..."
-msgstr "leyendo {}..."
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "looking for a card..."
@@ -12695,34 +12784,6 @@ msgstr "Comprobando..."
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
 
-#, fuzzy
-#~ msgid "Hide the left panel"
-#~ msgstr "Ocultar panel"
-
-#, fuzzy
-#~ msgid "Show the left panel"
-#~ msgstr "Mostrar panel"
-
-#, fuzzy
-#~ msgid "Hide the right panel"
-#~ msgstr "Ocultar panel"
-
-#, fuzzy
-#~ msgid "Show the right panel"
-#~ msgstr "Mostrar la barra de filtros"
-
-#, fuzzy
-#~ msgid "Hide the filmstrip"
-#~ msgstr "Ocultar la tira"
-
-#, fuzzy
-#~ msgid "Show the filmstrip"
-#~ msgstr "Mostrar la tira"
-
-#, fuzzy
-#~ msgid "Soft proof off"
-#~ msgstr "Prueba"
-
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
 #~ "En la cola de exportación; se muestra como se exportará. Edítela desde su "
@@ -12865,14 +12926,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgid_plural "Move {n} frames to folder..."
 #~ msgstr[0] "Devolver {n} foto a {}"
 #~ msgstr[1] "Devolver {n} fotos a {}"
-
-#~ msgid "{n} frame"
-#~ msgid_plural "{n} frames"
-#~ msgstr[0] "{n} foto"
-#~ msgstr[1] "{n} fotos"
-
-#~ msgid "Take"
-#~ msgstr "Crear"
 
 #, fuzzy
 #~ msgid "Copies are verified; the originals stay untouched."
@@ -14145,6 +14198,12 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgid "no frames here the editor opens"
 #~ msgstr "aquí no hay fotos que el editor abra"
 
+#, fuzzy
+#~ msgid "{day}, {n} frame"
+#~ msgid_plural "{day}, {n} frames"
+#~ msgstr[0] "{name}: {n} foto"
+#~ msgstr[1] "{name}: {n} fotos"
+
 #~ msgid "importing {n} frame..."
 #~ msgid_plural "importing {n} frames..."
 #~ msgstr[0] "importando {n} foto..."
@@ -14733,6 +14792,10 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #, fuzzy
+#~ msgid "{} of {} photos"
+#~ msgstr "{name} en {n} foto"
+
+#, fuzzy
 #~ msgid "Negative"
 #~ msgstr "Relativo"
 
@@ -15057,6 +15120,34 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgstr ""
 #~ "Ocultar los paneles y la tira, y volver a mostrarlos (en la cuadrícula, "
 #~ "el panel izquierdo)"
+
+#, fuzzy
+#~ msgid "Hide the left panel"
+#~ msgstr "Ocultar panel"
+
+#, fuzzy
+#~ msgid "Show the left panel"
+#~ msgstr "Mostrar panel"
+
+#, fuzzy
+#~ msgid "Hide the right panel"
+#~ msgstr "Ocultar panel"
+
+#, fuzzy
+#~ msgid "Show the right panel"
+#~ msgstr "Mostrar la barra de filtros"
+
+#, fuzzy
+#~ msgid "Hide the filmstrip"
+#~ msgstr "Ocultar la tira"
+
+#, fuzzy
+#~ msgid "Show the filmstrip"
+#~ msgstr "Mostrar la tira"
+
+#, fuzzy
+#~ msgid "Soft proof off"
+#~ msgstr "Prueba"
 
 #, fuzzy
 #~ msgid "Photos only"

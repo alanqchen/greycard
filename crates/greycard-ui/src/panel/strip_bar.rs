@@ -1,4 +1,4 @@
-//! The strip bar's middle and right (§922): the marks of the photos
+//! The strip bar's middle and right (§926): the marks of the photos
 //! selected, which a click sets on all of them, and the filter's pill,
 //! which says in icons what the filter asks.
 //!
@@ -45,7 +45,7 @@ pub(crate) fn summary(filter: &Filter) -> (Vec<FilterMark>, i32) {
         .filter(|f| filter.flags.is_empty() || filter.flags.contains(f))
         .filter(|f| !filter.not_flags.contains(f))
         .collect();
-    if flags.len() < Flag::ALL.len() {
+    if !flags.is_empty() && flags.len() < Flag::ALL.len() {
         groups.push(
             flags
                 .iter()
@@ -71,7 +71,7 @@ pub(crate) fn summary(filter: &Filter) -> (Vec<FilterMark>, i32) {
         .filter(|l| filter.labels.is_empty() || filter.labels.contains(l))
         .filter(|l| !filter.not_labels.contains(l))
         .collect();
-    if labels.len() < Label::ALL.len() {
+    if !labels.is_empty() && labels.len() < Label::ALL.len() {
         groups.push(
             labels
                 .iter()

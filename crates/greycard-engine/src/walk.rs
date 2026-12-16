@@ -24,7 +24,7 @@ use greycard_core::develop::sharpen::{
 use greycard_core::develop::warp::{WarpPlacement, apply_warps};
 use greycard_core::develop::xtrans::Passes;
 use greycard_core::develop::{
-    self as core_develop, DemosaicMethod, DevelopSettings, Prepared, demosaic_prepared,
+    self as core_develop, DemosaicMethod, DevelopSettings, Prepared, demosaic_prepared_until,
     prepare_with,
 };
 use greycard_core::image::WorkingImage;
@@ -613,8 +613,9 @@ pub trait Hold {
 
     /// Asked inside a stage that can stop part way and leave its
     /// picture as it was (the highlight fill, between its parts, the
-    /// learned denoiser between its tiles, the viewport's sharpen
-    /// between its submissions): whether to stop the walk there.
+    /// learned denoiser between its tiles, the Mimizan demosaic between
+    /// its bank's priors, the viewport's sharpen between its
+    /// submissions): whether to stop the walk there.
     fn give_way_inside(&self, _stage: &Stage) -> bool {
         false
     }
@@ -2793,17 +2794,19 @@ fn device_failed(
 /// reference's on the CPU. A profiled denoise in `settings` keeps it
 /// on the CPU, where the reference runs the two together. A device
 /// that declines or fails leaves this demosaic to the CPU, and its
-/// error to the walk, in `lent`.
+/// error to the walk, in `lent`. `stop` is asked part way through a
+/// demosaic that can stop there: None when it said yes.
 fn plain_for_pair(
     lent: Option<&mut Lent>,
     prepared: &Prepared,
     settings: &DevelopSettings,
-) -> greycard_core::error::Result<Vec<f32>> {
+    stop: &dyn Fn() -> bool,
+) -> greycard_core::error::Result<Option<Vec<f32>>> {
     if let Some(lent) = lent.filter(|_| settings.denoise.is_none()) {
         match demosaic_on_device(lent.ctx, prepared.demosaic, prepared, settings) {
             Ok(rgb) => {
                 lent.ran = true;
-                return Ok(rgb);
+                return Ok(Some(rgb));
             }
             Err(greycard_gpu::Error::Unsupported(why)) => {
                 on_the_cpu("learned pair's plain demosaic", &why);
@@ -2811,12 +2814,13 @@ fn plain_for_pair(
             Err(e) => lent.failed = Some(e),
         }
     }
-    demosaic_prepared(prepared, settings).map(|(rgb, _, _)| rgb)
+    demosaic_prepared_until(prepared, settings, stop).map(|made| made.map(|(rgb, _, _)| rgb))
 }
 
 /// A stage on the CPU; the learned denoiser asks `hold` between its
-/// tiles whether to give way, and its pair's plain demosaic runs on
-/// the device where one is `lent`.
+/// tiles whether to give way, the Mimizan demosaic before each of its
+/// priors, and the learned pair's plain demosaic runs on the device
+/// where one is `lent`.
 fn cpu_op(
     stage: &Stage,
     input: &Input,
@@ -2881,12 +2885,13 @@ fn cpu_op(
                 unreachable!("the CA is the mosaic's")
             };
             let pattern = prepared.pattern.as_ref().expect("a CA is a mosaic's");
-            let (samples, fit) = ca::fit_ca(
+            let (samples, fit) = ca::fit_ca_knowing(
                 &prepared.samples,
                 prepared.width,
                 prepared.height,
                 pattern,
                 options,
+                prepared.noise_model().as_ref(),
             )
             .map_err(failed)?;
             prepared.samples = samples;
@@ -2918,7 +2923,10 @@ fn cpu_op(
                 denoise: None,
                 ..st.settings.clone()
             };
-            let (rgb, _, _) = demosaic_prepared(&prepared, &settings).map_err(failed)?;
+            let stop = || hold.give_way_inside(stage);
+            let (rgb, _, _) = demosaic_prepared_until(&prepared, &settings, &stop)
+                .map_err(failed)?
+                .ok_or(Retry::Stop(Stopped::GaveWay(stage.name())))?;
             st.buf = Buf::Camera { prepared, rgb };
         }
         Stage::Bin(bin) => {
@@ -2970,7 +2978,9 @@ fn cpu_op(
             // The network is the demosaic: the one the edit chose gave
             // way to nothing.
             st.meta.gave_way = None;
-            let plain = plain_for_pair(lent, &prepared, &st.settings).map_err(failed)?;
+            let plain = plain_for_pair(lent, &prepared, &st.settings, &stop)
+                .map_err(failed)?
+                .ok_or(Retry::Stop(Stopped::GaveWay(stage.name())))?;
             st.buf = Buf::CameraPair {
                 prepared,
                 network,
@@ -3309,27 +3319,21 @@ fn device_run(
             // A frame with headroom is measured on the mosaic it makes
             // without it, and corrected by that fit. The reference is
             // let go only once the device has corrected: a device that
-            // declines or fails leaves it for the CPU's run.
-            let (samples, stats) = match prepared.ca_reference.as_ref() {
-                Some(reference) => {
-                    let measured = reference.mosaic(&prepared.samples);
-                    ctx.correct_ca_measured_on(
-                        &prepared.samples,
-                        &measured,
-                        prepared.width,
-                        prepared.height,
-                        &pattern,
-                        options,
-                    )?
-                }
-                None => ctx.correct_ca(
-                    &prepared.samples,
-                    prepared.width,
-                    prepared.height,
-                    &pattern,
-                    options,
-                )?,
-            };
+            // declines or fails leaves it for the CPU's run. An X-Trans
+            // frame's guards read the noise the prepare measured.
+            let measured = prepared
+                .ca_reference
+                .as_ref()
+                .map(|r| r.mosaic(&prepared.samples));
+            let (samples, stats) = ctx.correct_ca_knowing(
+                &prepared.samples,
+                measured.as_deref(),
+                prepared.width,
+                prepared.height,
+                &pattern,
+                options,
+                prepared.noise_model().as_ref(),
+            )?;
             prepared.samples = samples;
             prepared.ca_reference = None;
             prepared.chromatic_aberration = Some(stats);
@@ -4005,6 +4009,7 @@ mod tests {
     use std::cell::Cell;
 
     use greycard_core::develop::defringe::defringe;
+    use greycard_core::develop::demosaic_prepared;
     use greycard_core::raw::{
         Calibration, CfaColor, CfaPattern, LevelPattern, Levels, Samples, SensorLayout,
     };
@@ -6461,12 +6466,16 @@ mod tests {
             let device = demosaic_on_device(&ctx, prepared.demosaic, &prepared, &settings)
                 .expect("the frame's demosaic has a device version");
             let mut lent = Lent::new(&ctx);
-            let plain = plain_for_pair(Some(&mut lent), &prepared, &settings).unwrap();
+            let plain = plain_for_pair(Some(&mut lent), &prepared, &settings, &|| false)
+                .unwrap()
+                .unwrap();
             assert!(lent.ran, "the device declined (X-Trans: {xtrans})");
             assert!(lent.failed.is_none());
             assert!(same_bits(&plain, &device), "X-Trans: {xtrans}");
             if xtrans {
-                let cpu = plain_for_pair(None, &prepared, &settings).unwrap();
+                let cpu = plain_for_pair(None, &prepared, &settings, &|| false)
+                    .unwrap()
+                    .unwrap();
                 assert!(
                     same_bits(&plain, &cpu),
                     "the device's is not the reference's"
@@ -6479,7 +6488,9 @@ mod tests {
             if denoised.denoise.is_some() {
                 let want = demosaic_prepared(&prepared, &denoised).unwrap().0;
                 let mut lent = Lent::new(&ctx);
-                let got = plain_for_pair(Some(&mut lent), &prepared, &denoised).unwrap();
+                let got = plain_for_pair(Some(&mut lent), &prepared, &denoised, &|| false)
+                    .unwrap()
+                    .unwrap();
                 assert!(!lent.ran);
                 assert!(same_bits(&got, &want), "X-Trans: {xtrans}");
             }

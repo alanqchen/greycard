@@ -97,6 +97,18 @@ const SHORTEST: Pacing = Pacing::Always(Duration::from_nanos(1));
 /// grow under: each its result, and that the paced runs waited more
 /// often than the unpaced one, so the test is of the pacing.
 fn paced_and_not<T>(ctx: &Context, what: &str, run: impl Fn() -> T) -> Vec<T> {
+    under_each_pacing(ctx, what, true, run)
+}
+
+/// As [`paced_and_not`], for a stage the stage pacing does not cut:
+/// the local contrast and the dehaze, held to the watchdog's budget by
+/// `pace::Paced` whatever the stage pacing (§922). Their results must
+/// still not change with it, but their waits do not follow it.
+fn the_same_under_each_pacing<T>(ctx: &Context, what: &str, run: impl Fn() -> T) -> Vec<T> {
+    under_each_pacing(ctx, what, false, run)
+}
+
+fn under_each_pacing<T>(ctx: &Context, what: &str, cut: bool, run: impl Fn() -> T) -> Vec<T> {
     let pace = ctx.stage_pace();
     let mut out = Vec::new();
     pace.set(Pacing::Off);
@@ -113,7 +125,7 @@ fn paced_and_not<T>(ctx: &Context, what: &str, run: impl Fn() -> T) -> Vec<T> {
         let before = ctx.waits();
         out.push(run());
         let waits = ctx.waits() - before;
-        if pacing == SHORTEST {
+        if cut && pacing == SHORTEST {
             assert!(
                 waits > unpaced,
                 "{what}: {waits} waits under the shortest budget, {unpaced} unpaced"
@@ -251,7 +263,7 @@ fn the_detail_section_paced_is_itself() {
     // The second wide enough for Clarity's and Structure's grids.
     for wide in [&image, &picture(3101, 517)] {
         let what = format!("the local contrast at {}x{}", wide.width, wide.height);
-        let out = paced_and_not(&ctx, &what, || {
+        let out = the_same_under_each_pacing(&ctx, &what, || {
             let mut out = wide.clone();
             let stats = ctx
                 .local_contrast_image(&mut out, &options, 2.0)
@@ -262,7 +274,7 @@ fn the_detail_section_paced_is_itself() {
             assert!(*paced == out[0], "{what}");
         }
     }
-    let out = paced_and_not(&ctx, "the dehaze", || {
+    let out = the_same_under_each_pacing(&ctx, "the dehaze", || {
         let mut out = image.clone();
         let stats = ctx
             .dehaze_image(&mut out, &DehazeOptions { amount: 0.6 })

@@ -251,15 +251,18 @@ export component Section inherits VerticalLayout {
     // folds that tab's sections here, which are not made to fold, and
     // MASK its mask's, made with it in any order.
     callback opened-alone();
+    // Each opening numbers the section anew, the rule on or off and
+    // the grid over the panel or not, so the last opened holds the
+    // highest number.
     function opened-under-the-rule() {
-        if (!root.collapsed && root.one-of-panel && Folds.one-open) {
-            if (root.fold-number == 0) {
-                Folds.count += 1;
-                root.fold-number = Folds.count;
+        if (!root.collapsed) {
+            Folds.count += 1;
+            root.fold-number = Folds.count;
+            if (root.one-of-panel && Folds.one-open) {
+                Folds.opener = root.fold-number;
+                Folds.opened += 1;
+                root.opened-alone();
             }
-            Folds.opener = root.fold-number;
-            Folds.opened += 1;
-            root.opened-alone();
         }
     }
     changed collapsed => { root.opened-under-the-rule(); }
@@ -268,10 +271,31 @@ export component Section inherits VerticalLayout {
     // header: a fold no section was made to hear, set while this one
     // was unmade, leaves no second section open.
     init => { root.opened-under-the-rule(); }
+    // The rule turned on: every open section of the panel puts its
+    // number forward, the highest (the last opened) is the opener, and
+    // the others fold, in whatever order the sections hear it.
+    // The grid lifted off the panel counts as the rule turning on: it
+    // may have turned on, or sections opened, while the grid hid them.
+    function put-forward() {
+        if (root.one-of-panel && Folds.one-open && !root.collapsed
+            && root.fold-number > Folds.opener) {
+            Folds.opener = root.fold-number;
+            Folds.opened += 1;
+        }
+    }
+    property <bool> one-open: Folds.one-open;
+    changed one-open => {
+        if (!Folds.one-open) {
+            Folds.opener = 0;
+        } else {
+            root.put-forward();
+        }
+    }
+    changed one-of-panel => { root.put-forward(); }
     property <int> fold-opened: Folds.opened;
     changed fold-opened => {
         if (root.one-of-panel && Folds.one-open && !root.collapsed
-            && Folds.opener != root.fold-number) {
+            && Folds.opener > root.fold-number) {
             root.collapsed = true;
         }
     }
@@ -340,7 +364,7 @@ export component Section inherits VerticalLayout {
             root.show-opened();
         }
     }
-    // The header, in one look in both panes (§927): chevron, icon, and
+    // The header, in one look in both panes (§931): chevron, icon, and
     // title in `Theme.text` on a band two steps above the panel, square
     // and with no border, lighter under the pointer, not the accent,
     // which is what is chosen. The whole row takes the press.
@@ -635,7 +659,7 @@ export component Section inherits VerticalLayout {
         property <bool> line-only: self.shut-or-empty && self.height <= 1px;
         // Open, the body on a fill half a step over the panel, so the
         // section reads as one raised region under its band, with no
-        // box drawn round it (§927).
+        // box drawn round it (§931).
         background: self.line-only ? transparent : Theme.section-body;
         // Never under the line it folds to.
         property <length> least: 1px;
@@ -700,7 +724,7 @@ export component Section inherits VerticalLayout {
         }
         // The divider under the section, open or folded: the line the
         // body folds to, and the one over the next section's band, so
-        // two sections share one (§927).
+        // two sections share one (§931).
         Rectangle {
             y: parent.height - 1px;
             height: 1px;

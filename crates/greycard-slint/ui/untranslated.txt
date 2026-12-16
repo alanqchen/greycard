@@ -9,6 +9,14 @@
 "Lambda"
 # Map tile providers' names (Settings › Map).
 "MapTiler"
+# Settings › Filmstrip's choices' keys: compared, never shown (each
+# option's label is the shown word).
+"even"
+"shaped"
+"fitted"
+"below"
+"photo"
+"hidden"
 # Glyphs and punctuation.
 " "
 " %"
@@ -116,6 +124,15 @@
 "Gray Gamma 2.2"
 "AgX"
 "B/Y"
+# Vectorscope Rec.709 primary/secondary marks and zoom labels.
+"R"
+"Mg"
+"B"
+"Cy"
+"G"
+"Yl"
+"1×"
+"2×"
 
 # A typeface, by its name: the paths' face before the system's own is set.
 "Menlo"

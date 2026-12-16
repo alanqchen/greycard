@@ -528,3 +528,254 @@ fn a_saved_filter_in_force_is_named_on_the_pill() {
     assert_eq!(width_of(&app, "StripFilter::pill-name"), 0.0);
     assert!(width_of(&app, "StripFilter::pill-marks") > 0.0);
 }
+
+/// The bar's Hide filmstrip button collapses the strip and bar, and the bottom
+/// edge strip restores both.
+#[test]
+fn the_bars_button_shuts_the_filmstrip() {
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    assert!(!app.get_strip_hidden());
+    assert!(app.get_strip_head_h() > 0.0, "the bar over the strip");
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
+    assert!(app.get_strip_hidden());
+    assert_eq!(app.get_strip_room(), 0.0, "the strip and its bar gone");
+    assert_eq!(
+        crate::testing::count_id(&app, "StripBar::strip-collapse"),
+        0
+    );
+    crate::testing::click_id(&app, "App::bottom-strip");
+    assert!(!app.get_strip_hidden());
+    assert_eq!(
+        crate::testing::count_id(&app, "StripBar::strip-collapse"),
+        1
+    );
+}
+
+/// The strip put away over the grid stays showing under one picture,
+/// and the reverse; the settings keep each, and a new window opens
+/// each where it was left.
+#[test]
+fn the_grid_and_one_picture_keep_their_own_strip() {
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    let open_grid = |open: bool| {
+        app.set_grid_open(open);
+        crate::testing::settle(&app);
+    };
+    open_grid(true);
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
+    assert!(app.get_strip_hidden());
+    open_grid(false);
+    assert!(!app.get_strip_hidden(), "the Loupe's own, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(kept.hide_grid_strip && !kept.hide_strip);
+    open_grid(true);
+    assert!(app.get_strip_hidden(), "the grid's, still away");
+
+    // The other way: away under the picture, showing over the grid.
+    crate::testing::click_id(&app, "App::bottom-strip");
+    open_grid(false);
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
+    open_grid(true);
+    assert!(!app.get_strip_hidden(), "the grid's, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(!kept.hide_grid_strip && kept.hide_strip);
+
+    // A window opened from those settings, on either view.
+    for grid in [false, true] {
+        let next = window(3);
+        next.set_grid_open(grid);
+        crate::testing::settle(&next);
+        crate::panes::show_strips(&next, &kept, false);
+        assert_eq!(next.get_strip_hidden(), !grid, "grid open: {grid}");
+        next.set_grid_open(!grid);
+        crate::testing::settle(&next);
+        assert_eq!(next.get_strip_hidden(), grid, "the other, {grid}");
+    }
+}
+
+/// Out of the lightbox's loupe straight to Develop: the grid opens
+/// and shuts in one handler, and the strip is still handed over, so
+/// Develop shows its own and the settings keep each where it was.
+#[test]
+fn develop_from_the_lightboxs_loupe_has_its_own_strip() {
+    use slint::platform::Key;
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    // Library's Loupe once, so the lightbox's loupe is Library's.
+    crate::testing::press(&app, "g");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(app.get_cull_mode() && app.get_grid_open());
+    crate::testing::press(&app, Key::F6);
+    assert!(app.get_strip_hidden(), "the grid's, away");
+    crate::testing::press(&app, "l");
+    crate::testing::press(&app, Key::Return);
+    assert!(app.get_lightbox_loupe(), "the lightbox's loupe");
+    crate::testing::press(&app, "d");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_workspace(), "develop");
+    assert!(!app.get_lightbox() && !app.get_grid_open(), "in Develop");
+    assert!(!app.get_strip_hidden(), "Develop's own, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(kept.hide_grid_strip && !kept.hide_strip);
+    crate::testing::press(&app, Key::F6);
+    let kept = crate::panel::startup::remember(&app);
+    assert!(
+        kept.hide_grid_strip && kept.hide_strip,
+        "F6 put Develop's away"
+    );
+}
+
+/// What Tab put away of the strip goes with the strip: the grid's,
+/// put away by Tab, comes back by Tab after a visit to the Loupe and
+/// its own Tabs there.
+#[test]
+fn tab_brings_back_the_grids_strip_after_the_loupe() {
+    use slint::platform::Key;
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert!(!app.get_strip_hidden());
+    crate::testing::press(&app, Key::Tab);
+    assert!(app.get_strip_hidden(), "Tab puts the grid's away");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(!app.get_grid_open());
+    assert!(!app.get_strip_hidden(), "the Loupe's own, showing");
+    crate::testing::press(&app, Key::Tab);
+    crate::testing::press(&app, Key::Tab);
+    assert!(!app.get_strip_hidden(), "the Loupe's Tab, out and back");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(app.get_grid_open());
+    assert!(app.get_strip_hidden(), "the grid's, as its Tab left it");
+    crate::testing::press(&app, Key::Tab);
+    crate::testing::press(&app, Key::Tab);
+    assert!(!app.get_strip_hidden(), "Tab brings the grid's back");
+}
+
+#[test]
+fn excluding_all_flags_or_labels_emits_no_empty_group_or_stray_dot() {
+    let filter = Filter {
+        not_flags: Flag::ALL.to_vec(),
+        stars: Stars::AtLeast(3),
+        ..Filter::default()
+    };
+    let (marks, criteria) = summary(&filter);
+    assert_eq!(criteria, 1);
+    assert_eq!(
+        marks
+            .iter()
+            .map(|m| (m.kind.as_str(), m.value))
+            .collect::<Vec<_>>(),
+        vec![("stars", 3)]
+    );
+
+    let labels_out = Filter {
+        not_labels: Label::ALL.to_vec(),
+        ..Filter::default()
+    };
+    let (marks, criteria) = summary(&labels_out);
+    assert_eq!(criteria, 0);
+    assert!(marks.is_empty());
+}
+
+#[test]
+fn queue_view_hides_strip_bar_marks_source_and_filter() {
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.global::<StripMarks>().set_pointer_in(true);
+    crate::testing::settle(&app);
+    assert_eq!(crate::testing::count_id(&app, "StripBar::strip-source"), 1);
+    assert!(width_of(&app, "StripBar::marks") > 0.0);
+
+    app.set_frozen(true);
+    crate::testing::settle(&app);
+    assert_eq!(width_of(&app, "StripBar::strip-source"), 0.0);
+    assert_eq!(crate::testing::count_id(&app, "StripBar::strip-filter"), 0);
+    assert_eq!(width_of(&app, "StripBar::marks"), 0.0);
+    assert_eq!(
+        crate::testing::count_id(&app, "StripBar::strip-collapse"),
+        1
+    );
+}
+
+/// Library keeps the filmstrip and its bar under the grid: the grid
+/// stops at the bar's top, the pointer over the strip still shows the
+/// marks, and F6 and Tab put the strip away there as in the Loupe.
+#[test]
+fn the_filmstrip_and_its_bar_stay_under_librarys_grid() {
+    use slint::platform::Key;
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    let (top, high) = (app.get_strip_area_top(), app.get_strip_area_high());
+    assert!(high > 0.0);
+
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(
+        (app.get_strip_area_top(), app.get_strip_area_high()),
+        (top, high),
+        "the same strip and bar under the grid"
+    );
+    let (at, size) = crate::testing::by_id(&app, "App::strip-bar");
+    assert!(size.height > 0.0, "the bar is drawn");
+    let (sheet_at, sheet) = crate::testing::by_id(&app, "GridSheet::grid-sheet");
+    let bottom = sheet_at.y + sheet.height;
+    assert!(
+        bottom <= at.y + 0.5,
+        "the grid ends at the bar: {bottom} over {}",
+        at.y
+    );
+
+    // Info beside the grid stops at the bar too.
+    app.set_right_hidden(false);
+    crate::testing::settle(&app);
+    assert!(app.get_library_right());
+    let (panel_at, panel) = crate::testing::by_id(&app, "App::library-right-view");
+    assert!(
+        panel_at.y + panel.height <= at.y + 0.5,
+        "Info ends at the bar: {} over {}",
+        panel_at.y + panel.height,
+        at.y
+    );
+
+    crate::testing::press(&app, Key::F6);
+    assert!(
+        app.get_strip_hidden(),
+        "F6 hides the filmstrip over the grid"
+    );
+    assert!(app.get_edge_b() > 0.0, "F6 leaves the bottom expand strip");
+    assert_eq!(app.get_strip_area_high(), 0.0);
+    crate::testing::press(&app, Key::F6);
+    assert!(!app.get_strip_hidden());
+    crate::testing::press(&app, Key::Tab);
+    assert!(
+        app.get_strip_hidden(),
+        "Tab hides the filmstrip with the sidebars"
+    );
+    assert!(app.get_edge_b() > 0.0, "Tab leaves the bottom expand strip");
+    crate::testing::press(&app, Key::Tab);
+    assert!(!app.get_strip_hidden());
+
+    app.set_grid_open(false);
+    app.set_settings_open(true);
+    crate::testing::settle(&app);
+    assert_eq!(app.get_strip_area_high(), 0.0, "no marks under a sheet");
+}

@@ -55,8 +55,8 @@ use crate::retouch::{self, Patch, Retouch};
 use crate::sections::{WhiteMode, WhiteOffset, WhiteWire};
 use crate::{
     Adjustment, BlackWhite, Camera, Color, Curves, Demosaic, Detail, DisplayCurve, Edit, Effects,
-    Grading, Learned, Lens, LensChoice, Light, LocalGrain, LocalWhite, Look, LookLut, Mixer, Noise,
-    OutputSharpen, Parametric, Sharpen, Tint, Tone, VERSION, Vignette, WhiteBalance,
+    Grading, HotPixels, Learned, Lens, LensChoice, Light, LocalGrain, LocalWhite, Look, LookLut,
+    Mixer, Noise, OutputSharpen, Parametric, Sharpen, Tint, Tone, VERSION, Vignette, WhiteBalance,
     camera::ProfileChoice, grading::Wheel, grain::Grain, look::LutChoice,
 };
 
@@ -103,6 +103,11 @@ pub(crate) const LATER: &[(&str, u32, &str)] = &[
     ("lens_blur", 20, "{}"),
     ("enum lens_blur::Shape::Round", 20, "variant"),
     ("film", 21, "{}"),
+    ("hot_pixels", 22, "\"normal\""),
+    ("enum HotPixels::Off", 22, "variant"),
+    ("enum HotPixels::Normal", 22, "variant"),
+    ("enum HotPixels::Aggressive", 22, "variant"),
+    ("enum Demosaic::Mimizan", 25, "variant"),
     // This fork's (`levels::FORK_LEVELS`).
     ("camera.amount", crate::levels::FORK_BASE + 1, "1.0"),
     ("lens.measured_ca", crate::levels::FORK_BASE + 2, "true"),
@@ -269,6 +274,15 @@ fn demosaic_enum() -> Enum<Demosaic> {
         Demosaic::Bilinear => "Bilinear",
         Demosaic::Markesteijn1 => "Markesteijn1",
         Demosaic::Markesteijn3 => "Markesteijn3",
+        Demosaic::Mimizan => "Mimizan",
+    })
+}
+
+fn hot_pixels_enum() -> Enum<HotPixels> {
+    variants!("HotPixels", HotPixels {
+        HotPixels::Off => "Off",
+        HotPixels::Normal => "Normal",
+        HotPixels::Aggressive => "Aggressive",
     })
 }
 
@@ -449,6 +463,7 @@ pub(crate) fn tree(edit: &Edit) -> Value {
         lens_blur => lens_blur_tree,
         film => film_tree,
         demosaic => en_of(demosaic_enum),
+        hot_pixels => en_of(hot_pixels_enum),
         highlight_fill,
         camera => camera_tree,
         adjustments => list_of(adjustment_tree),
@@ -1089,6 +1104,7 @@ pub(crate) fn edits() -> Vec<(&'static str, Edit)> {
     e.lens.measured_ca = false;
     e.look_lut.lut = LutChoice::Named("A look".into());
     e.highlight_fill = Some("hl-1".into());
+    e.hot_pixels = HotPixels::Aggressive;
     e.lift = Some(2.0);
     e.own_render = Some(false);
     e.geometry.stretch = 12.0;
@@ -1733,6 +1749,15 @@ fn preset_variant_in_guide(ty: &str, name: &str) -> Option<(&'static str, &'stat
                 ("Bilinear", "`bilinear`"),
                 ("Markesteijn1", "`markesteijn-1`"),
                 ("Markesteijn3", "`markesteijn-3`"),
+                ("Mimizan", "`mimizan`"),
+            ],
+        ),
+        "HotPixels" => (
+            "### Lens, camera, look, and finish",
+            &[
+                ("Off", "`off`"),
+                ("Normal", "`normal`"),
+                ("Aggressive", "`aggressive`"),
             ],
         ),
         "lens_blur::Shape" => (
@@ -1990,6 +2015,7 @@ fn an_edit_without_a_lift_keeps_its_floor_and_writes_none() {
         e.effects = Effects::default();
         e.lens_blur = Default::default();
         e.film = Default::default();
+        e.hot_pixels = HotPixels::Normal;
         assert!(crate::levels::write_floor([&e]) < 13, "{name}");
         let json = serde_json::to_value(&e).unwrap();
         assert!(json.get("lift").is_none(), "{name}");

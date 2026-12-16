@@ -22,12 +22,6 @@ and Diffusion, and a Lens blur by the picture's depth.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
-- [ ] On an Apple M4 the viewport's shader variants drew far from
-      the full shader after §904's rewrite (issue 620; master only,
-      `GREYCARD_SHADER_VARIANTS=off` avoids it). The gamut walk now
-      holds no arrays, the likely cause; unproven until
-      `cargo test -p greycard-viewport` passes on a Mac. If it still
-      fails, the bands' arrays in `fs_main` are next
 - [ ] The Effects tab's name and key, and its sections' look and
       words, judged in the app and signed off (§874, §875, §894)
 - [ ] The Library filter's words signed off (§893): about 45 strings,
@@ -54,6 +48,21 @@ and Diffusion, and a Lens blur by the picture's depth.
       the import again", "the source changed after checking; start
       the import again", and "the duplicate check changed; start the
       import again"
+- [ ] The Library toolbar's and VIEW section's words signed off (§921):
+      "VIEW", "Picture", "Side by side" (used twice), "Pinned", "Tile
+      size", "Double-click opens", "Back to Library", "Last view",
+      and "Pin this photo on the left" and "swap the pinned photo",
+      where the rest of the window says frames
+- [ ] The Import sheet's choices' words signed off (§923): "All
+      files", "Raws only", "Days", "{day}, {n} frames", "no raws
+      here", "reading the capture days; the counts are checked when
+      import starts", and the report's ", {n} frames left out by
+      their days"
+- [ ] The hot pixel repair's words signed off (§924): "Hot pixels",
+      "Off", "Normal", "Aggressive", and the four tooltips, the first "Leave
+      hot and dead photosites as shot"
+- [ ] The vectorscope's target letters signed off (PR 651): "R", "Mg",
+      "B", "Cy", "G", "Yl"
 - [ ] The lost-GPU banner's words signed off: the two messages, the
       button, its tooltip, and Dismiss (§887)
 - [ ] The filter's reasons for a bad value signed off: "iso wants a
@@ -189,10 +198,6 @@ What we mean to build, in no order within a theme.
       stand-in's 0.77 under-read; a gain and votes on the sites were
       both measured and not kept); a GPU version if the CPU's 0.65 s
       becomes what a develop waits on
-- [ ] A per-photo switch for the hot pixel repair in the edit schema,
-      since a misfire (a colored point light one site across on busy
-      texture) has no escape in the editor; only the CLI turns it off
-      (§229)
 - [ ] A tool for a broad out-of-focus color cast: §61's lavender bokeh
       discs, which the defringe cannot reach because the cast is wider
       than any local mean it takes (§74)
@@ -699,7 +704,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §938)
+      §942)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -985,14 +990,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§954, issue 647): register Help and Window menus with
+- [ ] Menu bar (§958, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§954): add Back/Forward (with navigation history),
+- [ ] Menu bar (§958): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§954): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§958): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§954)
+- [ ] In-window command palette on all platforms (§958)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1032,9 +1037,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§921)
+      through its tile sessions) (§925)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§921)
+      and Edit in carrying a position set by hand (§925)
 
 ## Waiting
 

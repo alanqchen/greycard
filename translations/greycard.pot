@@ -111,7 +111,7 @@ msgstr ""
 msgid "Open folder..."
 msgstr ""
 
-#. Menu bar: File, the folders opened lately
+#. Menu bar: File, recently opened folders
 #: crates/greycard-slint/ui/app.slint
 msgid "Recently opened"
 msgstr ""
@@ -135,7 +135,7 @@ msgstr ""
 msgid "Export with the last settings"
 msgstr ""
 
-#. sheet lists the apps
+#. Menu bar: File, open selected photos in an external app
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit in..."
 msgstr ""
@@ -183,12 +183,12 @@ msgstr ""
 msgid "Next photo"
 msgstr ""
 
-#. Menu bar: Edit, the collections the frames chosen go in
+#. Menu bar: Edit, collection actions for selected photos
 #: crates/greycard-slint/ui/app.slint
 msgid "Add to collection"
 msgstr ""
 
-#. used, or out of it when all are in it
+#. Menu bar: Edit › Add to collection, toggle last-used collection
 #: crates/greycard-slint/ui/app.slint
 msgid "Add to or remove from collection"
 msgstr ""
@@ -207,7 +207,7 @@ msgstr ""
 msgid "Stack"
 msgstr ""
 
-#. Menu bar: Edit › Stack, the frames chosen made one
+#. Menu bar: Edit › Stack, group selected photos into a stack
 #: crates/greycard-slint/ui/app.slint
 msgid "Stack selected photos"
 msgstr ""
@@ -254,17 +254,17 @@ msgstr ""
 msgid "Delete..."
 msgstr ""
 
-#. or brought back from one; {} is Back up or Bring back
+#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "Back up"
 msgstr ""
 
-#. or brought back from one; {} is Back up or Bring back
+#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
 msgstr ""
 
-#. Menu bar: Edit, the folder's rejects moved out of it
+#. Menu bar: Edit, move rejected photos out of the folder
 #: crates/greycard-slint/ui/app.slint
 msgid "Move rejected photos..."
 msgstr ""
@@ -373,7 +373,7 @@ msgstr ""
 msgid "Edit metadata presets..."
 msgstr ""
 
-#. off it, the files left alone
+#. Menu bar: Photo, remove GPS coordinates from selected photos (in Map)
 #: crates/greycard-slint/ui/app.slint
 msgid "Remove location"
 msgstr ""
@@ -401,7 +401,7 @@ msgstr ""
 msgid "Sync settings..."
 msgstr ""
 
-#. takes the edit as it is now
+#. Menu bar: Photo, update queued export to use the current edit
 #: crates/greycard-slint/ui/app.slint
 msgid "Use current edit"
 msgstr ""
@@ -414,12 +414,12 @@ msgstr ""
 msgid "Clear history"
 msgstr ""
 
-#. Menu bar: Photo, the frame in black and white and back
+#. Menu bar: Photo, toggle black and white
 #: crates/greycard-slint/ui/app.slint
 msgid "Black and white"
 msgstr ""
 
-#. Menu bar: Photo, a mask made of one kind
+#. Menu bar: Photo, create a new mask
 #: crates/greycard-slint/ui/app.slint
 msgid "New mask"
 msgstr ""
@@ -539,12 +539,12 @@ msgstr ""
 msgid "Compare versions"
 msgstr ""
 
-#. Menu bar: View, the filter's words
+#. Menu bar: View, toggle filter bar
 #: crates/greycard-slint/ui/app.slint
 msgid "Filter"
 msgstr ""
 
-#. Menu bar: View, the panels of the right sidebar
+#. Menu bar: View, right-sidebar tool panels
 #: crates/greycard-slint/ui/app.slint
 msgid "Tools"
 msgstr ""
@@ -602,7 +602,7 @@ msgstr ""
 msgid "Original"
 msgstr ""
 
-#. Menu bar: View, the Original beside the edit
+#. Menu bar: View, side-by-side before/after comparison
 #: crates/greycard-slint/ui/app.slint
 msgid "Side by side"
 msgstr ""
@@ -617,12 +617,12 @@ msgstr ""
 msgid "Clipping warnings"
 msgstr ""
 
-#. Menu bar: View, the mask chosen shown over the picture
+#. Menu bar: View, toggle mask overlay
 #: crates/greycard-slint/ui/app.slint
 msgid "Show mask"
 msgstr ""
 
-#. Menu bar: View, on the map: the pins held where they are
+#. Menu bar: View, lock map pins against dragging
 #: crates/greycard-slint/ui/app.slint
 msgid "Lock pins"
 msgstr ""
@@ -660,7 +660,7 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
-#. newer release
+#. Menu bar: Help, open Settings > About and check for updates
 #: crates/greycard-slint/ui/app.slint
 msgid "Check for updates..."
 msgstr ""
@@ -1972,6 +1972,40 @@ msgstr ""
 msgid "Demosaic"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Hot pixels"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Aggressive"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Normal"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Leave hot and dead photosites as shot"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"Repair a photosite far out from its own color only when the colors round it "
+"are not lit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"Also lower the threshold where defects are dense, as on a long exposure, and "
+"repair defects of several photosites; may take a speck of shadow noise"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid ""
+"This frame has no hot pixel repair: a linear file, a merge, or a mosaic it "
+"does not read"
+msgstr ""
+
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/export-failed-sheet.slint
 msgid "OK"
@@ -2363,8 +2397,28 @@ msgstr ""
 msgid "From"
 msgstr ""
 
+#. Import sheet: the choice of which files a copy takes
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Take"
+msgstr ""
+
+#. Import sheet: every frame with its JPEG, or the raws alone
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "All files"
+msgstr ""
+
+#. Import sheet: every frame with its JPEG, or the raws alone
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Raws only"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "No card found"
+msgstr ""
+
+#. Import sheet: the row of the card's days, each a box
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Days"
 msgstr ""
 
 #. Import sheet: the heading over where the frames go
@@ -3562,6 +3616,10 @@ msgstr ""
 msgid "All roots"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/scopes.slint
+msgid "Vectorscope 2x zoom"
+msgstr ""
+
 #. paints the shadows' clipping over the picture
 #: crates/greycard-slint/ui/panel/scopes.slint
 msgid "Shadow clipping"
@@ -4382,7 +4440,7 @@ msgstr ""
 
 #. The strip's source menu: every root's frames
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "All photographs"
+msgid "All frames"
 msgstr ""
 
 #. The strip's source menu
@@ -4391,8 +4449,14 @@ msgid "Clear recent folders"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "{} of {} photos"
+msgid "{} of {} frames"
 msgstr ""
+
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "{n} frame"
+msgid_plural "{n} frames"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 msgid "{n} selected"
@@ -5191,6 +5255,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/import.rs
+msgid ", {n} frame left out by its day"
+msgid_plural ", {n} frames left out by their days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/import.rs
 msgid ", {} renamed with -1 (the name was another file's)"
 msgstr ""
 
@@ -5218,6 +5288,10 @@ msgstr ""
 
 #: crates/greycard-ui/src/import.rs
 msgid "checking the destination for existing frames"
+msgstr ""
+
+#: crates/greycard-ui/src/import.rs
+msgid "reading {}..."
 msgstr ""
 
 #: crates/greycard-ui/src/import.rs
@@ -8457,6 +8531,16 @@ msgstr ""
 msgid "No supported photos found."
 msgstr ""
 
+#. Import sheet: Raws only chosen on a card with none
+#: crates/greycard-ui/src/panel/import.rs
+msgid "no raws here"
+msgstr ""
+
+#. Import sheet: while the frames' capture days are read, which can move a frame to another day
+#: crates/greycard-ui/src/panel/import.rs
+msgid "reading the capture days; the counts are checked when import starts"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/import.rs
 msgctxt "count"
 msgid "Subfolder"
@@ -8467,6 +8551,13 @@ msgstr[1] ""
 #: crates/greycard-ui/src/panel/import.rs
 msgid "{n} folder could not be read"
 msgid_plural "{n} folders could not be read"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Import sheet: a day the card's frames were taken on, and how many
+#: crates/greycard-ui/src/panel/import.rs
+msgid "{day}, {n} photo"
+msgid_plural "{day}, {n} photos"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -8492,10 +8583,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs
 msgid "Backup is on the same drive."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/import.rs
-msgid "reading {}..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/import.rs

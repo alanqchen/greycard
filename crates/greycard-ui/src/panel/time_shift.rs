@@ -19,7 +19,7 @@
 //! then minutes then hours, so `5:00` is five minutes.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -187,19 +187,36 @@ pub(crate) fn camera_time(st: &mut State, file: usize) -> Option<String> {
     camera_time_read(st, file, true)
 }
 
-/// The camera times kept for the files `report`'s pass found changed
-/// are let go, in the list or out of it: a file rewritten on disk (its
-/// EXIF's time set by another tool, a copy that finished) is asked
-/// again, of the index's new row, rather than said as it was for the
-/// rest of the session.
-pub(crate) fn forget_changed(st: &mut State, report: &greycard_library::Report) {
-    if report.changed_files.is_empty() || st.sheets.time_shift.times.is_empty() {
+/// Drop cached capture times for files changed on disk and refresh the
+/// info line if the current frame is among them.
+pub(crate) fn forget_changed(st: &mut State, app: &App, changed_files: &[PathBuf]) {
+    if changed_files.is_empty() {
         return;
     }
-    let kept: Vec<PathBuf> = st.sheets.time_shift.times.keys().cloned().collect();
-    let hit = crate::roots::changed_among(st, report, kept.iter());
-    for (path, _) in kept.iter().zip(hit).filter(|(_, hit)| *hit) {
-        st.sheets.time_shift.times.remove(path);
+    if !st.sheets.time_shift.times.is_empty() {
+        let keys: Vec<&Path> = st
+            .sheets
+            .time_shift
+            .times
+            .keys()
+            .map(PathBuf::as_path)
+            .collect();
+        let hit = crate::roots::changed_among(st, changed_files, keys.iter().copied());
+        let drop_keys: Vec<PathBuf> = keys
+            .into_iter()
+            .zip(hit)
+            .filter(|&(_, hit)| hit)
+            .map(|(path, _)| path.to_path_buf())
+            .collect();
+        for path in drop_keys {
+            st.sheets.time_shift.times.remove(&path);
+        }
+    }
+    let current_changed = st.current.and_then(|c| st.path_at(c)).is_some_and(|p| {
+        crate::roots::changed_among(st, changed_files, std::iter::once(p.as_path()))[0]
+    });
+    if current_changed {
+        show_shot_time(st, app);
     }
 }
 
@@ -296,9 +313,8 @@ pub(crate) fn short_when(time: &str, shifted: bool) -> String {
 /// The panel's capture-time line for the frame on screen, whole and
 /// short.
 pub(crate) fn show_shot_time(st: &mut State, app: &App) {
-    let (words, short) = match st.current {
-        Some(c) => {
-            let file = st.file_of(c);
+    let (words, short) = match st.current.and_then(|c| st.file_at(c)) {
+        Some(file) => {
             let words = time_words(st, file);
             let shifted = st
                 .sidecars

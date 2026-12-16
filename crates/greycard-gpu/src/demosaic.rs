@@ -1015,7 +1015,7 @@ impl Context {
                 // one after another over the same band either way.
                 let px = (band * width) as f64;
                 let whole = pacer.rate(BAND).map(|r| r * px);
-                let ends = crate::pace::kernel_groups(kernels.len(), whole, budget);
+                let ends = crate::stage_pace::kernel_groups(kernels.len(), whole, budget);
                 let mut from = 0;
                 for (g, &to) in ends.iter().enumerate() {
                     {

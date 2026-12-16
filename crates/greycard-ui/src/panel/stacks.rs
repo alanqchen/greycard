@@ -553,6 +553,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     app.invoke_lightbox_leave();
                 }
                 app.set_grid_open(false);
+                // Out of the lightbox's loupe the grid opened and shut
+                // in one go: no change for the strip's handler to hear.
+                app.invoke_swap_strip();
             }
             compare(&mut state.borrow_mut(), &app, &worker, true);
         });
@@ -1023,7 +1026,7 @@ mod tests {
         teardown(s);
     }
 
-    /// Verify that menu-bar stack state tracks the active photo (§954) and
+    /// Verify that menu-bar stack state tracks the active photo (§958) and
     /// restores after dismissing a context menu opened on another photo.
     #[test]
     fn the_bars_stack_state_follows_the_selection_and_returns_after_a_context_menu() {
@@ -1040,16 +1043,16 @@ mod tests {
         app.invoke_bar_facts_asked();
         assert_eq!(app.get_menu_stack(), 0);
 
-        // Select x3 while also including the stack top (x2); right-clicking x2
-        // keeps the selection and loads x2's stack state.
+        // x3 on screen with the stack's top also chosen: a right-click
+        // on the top keeps the selection and reads the top's stack.
         choose(&s, 3, &[2]);
         app.set_menu_up(true);
         app.invoke_frame_menu_asked(row(&s, cell(&s, 2)));
         assert_eq!(app.get_menu_stack(), 2);
-        // Refreshes are skipped while the context menu is open.
+        // While the menu is up the refresh is skipped.
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
         assert_eq!(app.get_menu_stack(), 2);
-        // After closing the menu without picking an item, bar state returns to x3.
+        // Closed without a pick: the bar reads x3 again.
         app.set_menu_up(false);
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(10));
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
@@ -1057,8 +1060,6 @@ mod tests {
         teardown(s);
     }
 
-    /// Culling's arrows step over a closed stack as one frame and through
-    /// an open one's members; closing it from a member opens its top.
     #[test]
     fn culling_steps_over_a_closed_stack_and_through_an_open_one() {
         let s = setup("cull");
@@ -1321,6 +1322,38 @@ mod tests {
         }
         assert_eq!(rows(app), ["x1.tif", "x2.tif [2]", "x3.tif", "x4.tif"]);
         wants_agree(&s);
+        teardown(s);
+    }
+
+    /// Compare stack from the lightbox's loupe: the grid opens and
+    /// shuts in one go, and the strip is still handed over, so Compare
+    /// shows one picture's strip and F6 there is its own.
+    #[test]
+    fn compare_stack_from_the_lightboxs_loupe_has_one_pictures_strip() {
+        use slint::platform::Key;
+        let s = setup("compare-strip");
+        let app = &s.app;
+        choose(&s, 1, &[2, 3]);
+        app.invoke_stack_make();
+        crate::testing::settle(app);
+        assert!(app.get_grid_open());
+        press(app, Key::F6);
+        assert!(app.get_strip_hidden(), "the grid's, away");
+        press(app, "l");
+        press(app, Key::Return);
+        assert!(app.get_lightbox_loupe(), "the lightbox's loupe");
+        let x1 = row(&s, cell(&s, 1));
+        app.invoke_frame_menu_asked(x1);
+        app.invoke_stack_compare();
+        crate::testing::settle(app);
+        assert!(!app.get_lightbox() && !app.get_grid_open(), "in Compare");
+        assert!(!app.get_strip_hidden(), "one picture's, showing");
+        press(app, Key::F6);
+        let kept = crate::panel::startup::remember(app);
+        assert!(
+            kept.hide_grid_strip && kept.hide_strip,
+            "F6 put its own away"
+        );
         teardown(s);
     }
 

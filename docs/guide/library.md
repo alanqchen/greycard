@@ -36,8 +36,8 @@ own and leaves the window alone.
 Library has four views, chosen by the switch at the end of its
 toolbar:
 
-- **Grid** fills the window with thumbnails, for browsing and sorting
-  a whole shoot. Press **G**.
+- **Grid** fills the window above the filmstrip with thumbnails, for
+  browsing and sorting a whole shoot. Press **G**.
 - **Loupe** shows one frame large, for culling. Press **E**.
 - **Compare** shows two to four frames side by side. Press **C**.
 - **Lightbox** lays the frames out large and as edited on the canvas,
@@ -113,10 +113,10 @@ Drag the left pane's right edge or the right panel's left edge to
 set its width, and the filmstrip's top edge to set the size of its
 pictures; double-click an edge to put it back. The sizes are kept
 between sessions. **F7** puts the left pane away, **F6** the
-filmstrip, and **F8** the right panel. **Tab** hides all of them
-and brings back the ones it hid, or all three when it hid none; over
-the grid it is the left pane alone. **F11** takes the window full
-screen and back, in any view; on a Mac the window's green button
+filmstrip, and **F8** the right panel. **Tab** hides all of them and brings back the ones it hid, or all
+three when it hid none, in the grid as in the Loupe. **Tab** also hides the edge strips and top bar so the frame
+fills the window, just as in the lightbox. **F11** takes the window
+full screen and back, in any view; on a Mac the window's green button
 does.
 
 ### Thumbnails show the edit
@@ -403,23 +403,21 @@ and terms you type there show as the values picked. A photo with no
 ISO or focal length in its data, such as a scan, is hidden while a
 range is on.
 
-### The filmstrip's bar
+### The filmstrip bar
 
-While the pointer is over the filmstrip, the middle of its bar shows
-the flags, the stars and the color labels of the photos selected. A
-mark they all share is lit; one they differ on is not. Click a flag, a
-star or a label to set it on every photo selected, as the keys do;
-click the rating they have to take it off, and a label they all have
-to take it off them all.
+A bar runs along the top of the filmstrip. On the left, the source menu shows what the filmstrip and grid are displaying. Click it to switch to **All frames**, a collection, or a recent folder, or choose **Clear recent folders** to empty that list. Next to it are the photo count, the number of selected photos, and the active photo's name (or the name of the thumbnail under the pointer).
 
-On a narrow bar a single button stands in for them, showing the marks
-the photos share (a dash where they differ or have none). Click it for
-the same flags, stars and labels, with **No label**; it stays open so
-you can set several in a row.
+Scroll the filmstrip with the wheel, the trackpad, or its scrollbar. Dragging along it with the mouse does not scroll it, so a press on a thumbnail always selects that photo.
+
+While the pointer is over the filmstrip, the center of the bar shows the flags, stars, and color labels shared by the selected photos. Shared marks are highlighted, and mixed values appear unset. Click a flag, star, or label to apply it to every selected photo, just like the keyboard shortcuts. Clicking the current rating clears it, and clicking a shared label removes it from all selected photos.
+
+On a narrow bar, a single **Marks** button replaces the inline controls and shows the shared marks (with a dash or empty box where values are unset or mixed). Click it to open a popover with the same flag, rating, and label controls (including **No label**). The popover stays open so you can apply several marks in a row.
+
+**Hide filmstrip**, at the right end of the bar, hides the filmstrip and its bar together. Click the strip handle along the bottom edge or press **F6** to bring them back.
 
 ### The filmstrip's layout
 
-**Right-click** the filmstrip's bar (anywhere but on its buttons),
+**Right-click** the filmstrip bar (anywhere but on its buttons),
 empty space in the strip, or a thumbnail (under **Filmstrip**) to
 choose how the filmstrip lays out its photos and what each one shows.
 [Settings › Filmstrip](settings.md#filmstrip) has the same choices.
@@ -451,26 +449,17 @@ choose how the filmstrip lays out its photos and what each one shows.
 On the photo, a photo's rating and flag show on its bottom left
 corner as a count and a star, **4★**, to read and not to click. Set
 them with the keys, the right-click menu or the middle of the
-filmstrip's bar, which also works while they're hidden. With no line
+filmstrip bar, which also works while they're hidden. With no line
 below the photo, a stack's button moves to the photo's bottom right
 corner, so you can always open a stack.
 
-### The filmstrip's filter
+### The filmstrip filter
 
-The filmstrip's bar has a filter button at its right end. Click it for
-**Rating** (with **≥** or **=**), **Flag** and **Color Label**, all of
-which you can set at once, and **Clear**.
+The filter button at the right end of the filmstrip bar opens a popover with **Rating** (**≥** or **=**), **Flag**, **Label**, saved filters, and **Clear**.
 
-While a filter is on, the button becomes a pill that shows what it
-asks in icons: the flags, a star and the rating, the label colors (an
-empty box for No label), a magnifier for words and a column for the
-Metadata columns; a saved filter shows its name. On a narrow bar it
-shows how many of these it asks instead. Click the pill to change the filter, or the **×** at its end
-to clear it.
+When a filter is active, the button becomes a pill showing the active criteria as icons: flags, star rating, color swatches (with an empty box for No label), a magnifying glass for text, and columns for Metadata facets. When a saved filter matches exactly, the pill shows its name instead. On a narrow bar, the pill shows the number of active criteria groups. Click the pill to adjust the filter, or click **×** to clear it.
 
-It is the same filter as the grid's. What you set in the filmstrip
-shows in the grid's header, and the other way round. It is the way
-to filter from the Loupe and Compare.
+This is the same filter as the grid's, so changes in either place stay in sync.
 
 When a rating, flag or label key makes the photo fall outside the
 filter, it leaves the view and the status line says why, such as

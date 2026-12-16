@@ -1105,7 +1105,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§932).
+    // The map's pin of it, which a hidden frame may have too (§936).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1144,7 +1144,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §937): made from the
+/// row's cell to carry it (the map's card, §941): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -2080,6 +2080,14 @@ pub(crate) fn near_shown(st: &mut State, worker: &Worker, first: usize, last: us
 /// the strip or the grid has said what it shows: until then the worker
 /// makes every thumbnail, the frames shown first, rather than none.
 pub(crate) fn send_near(st: &State, worker: &Worker) {
+    // Compare on Developed's tiles, with what a frame with no edit
+    // opens with: the reducer makes those at the one-frame view's edit.
+    let fresh = st.window.fresh();
+    worker.edited().set_tiles(
+        crate::panel::cull::developed_tiles(st)
+            .into_iter()
+            .filter_map(|c| Some((st.key_of(c)?, fresh))),
+    );
     if let Some(cells) = near_cells(st) {
         worker.near_thumbnails(cells);
     }
@@ -3418,6 +3426,7 @@ fn same_base(a: &Edit, b: &Edit) -> bool {
     a.white_balance == b.white_balance
         && a.noise == b.noise
         && a.demosaic == b.demosaic
+        && a.hot_pixels == b.hot_pixels
         && a.highlight_fill == b.highlight_fill
         && a.camera == b.camera
         && a.lens == b.lens
@@ -3949,7 +3958,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§930).
+    // names can follow it (§934).
     let placing = matches!(change, meta::Change::Position(_)).then(|| {
         let was: Vec<_> = frames
             .iter()

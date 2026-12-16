@@ -202,6 +202,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Develop tools and film
 
+- [ ] Presets compared before applying: two or four applied side by
+      side for a moment, or a before/after split for one (issue 419)
+- [ ] A Reset that keeps the crop, straighten, and other geometry,
+      as Capture One's Reset Except Composition (issue 667)
 - [ ] The film's folded table for OkLCh into sRGB: ΔE up to 1.7
       between nodes at 33³ on the compression's creases, 0.27 at
       65³ (§886). Before that path is offered, a larger table for
@@ -379,6 +383,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Library, sidecars, culling, and search
 
+- [ ] Compare on Developed at 1:1 from the raw's own develop, where
+      every tile shows the camera JPEG today, for checking focus on
+      bursts (issues 643 and 654)
+- [ ] Hierarchical keywords, the rest (issue 505): parents that only
+      organize, left out of exports (Lightroom's ~); aliases written
+      with a keyword; a grid of the recently applied; a rename
+      carried to every file and its sidecar, on a prompt
 - [ ] digiKam's pick labels (accepted, pending, rejected) read as
       flags, and its color labels and keyword tree
       (`digiKam:TagsList`, `lr:hierarchicalSubject`) read and
@@ -530,8 +541,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       the same click to clear, and beside them pick and reject as
       buttons, for whoever does not use the keys; in the grid too
       (issue 123, 2026-11-12)
-- [ ] A choice of file types in the Import sheet, such as raws only, so
-      JPEGs or other kinds can be left out of a copy (discussion 59)
 - [ ] A record of the frames ever imported, so a frame deleted from
       disk is not copied again from the same card, behind a switch on
       the Import sheet (issues 539 and 645)
@@ -544,12 +553,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Local previews and thumbnails of a whole folder made ahead of
       time, with an estimate first and a job with Stop, for culling a
       NAS shoot offline (issue 639; a PR was offered)
-- [ ] Choosing which frames an import takes, by hand or by day, not
-      everything on the card (issue 645)
+- [ ] Choosing single frames for an import by hand, from thumbnails
+      on the Import sheet (§923; issue 645)
+- [ ] `--import` flags for the kinds and days an import takes (§923)
 - [ ] A collection that holds other collections as well as frames of
       its own, a tree as folders are (discussion 598)
-- [ ] Keywords, title, and description read from the XMP embedded in a
-      DNG or JPEG, as from a sidecar (issue 558)
 - [ ] The window opened before the startup folder is read, and a
       sleeping drive waited for in the background with a banner
       (issue 565; the launch's look is bounded since issue 641)
@@ -586,6 +594,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Export and interop with other apps
 
+- [ ] Edit in... in the frame menu before any app is set, choosing
+      it adding one on the spot (issue 593)
 - [ ] Lightroom catalogs older than Classic 15.2 imported, Lightroom
       6's first; today any schema but the two tested is refused,
       and it waits on a catalog to read (issue 613)
@@ -1006,8 +1016,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       would cure; no pair rejected by the fit itself; the
       point-sampled resize in the search aliases a 40 MP JPEG
 - [ ] The parity sweep past 2000 edits still fails at four of the default seed's first 5000 (2029, 4331, 4771, 4946; 4 to 24 levels, all under color curves, grading, and locals, two of them blacks with a green cast on the CPU), older than the gamut edges' fix; and the op's seam where all three cones are at or under zero remains
-- [ ] Camera match's Fit N groups button counts checked groups that
-      will be skipped as under the 20 frames a fit needs (PR 570)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1271,16 +1279,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§940)
+      1:1, would make the pill true of every tile (§944)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§932)
+      was looked up for the old spot, as a move replaces them? (§936)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§932)
+      the view kept from the last run, at the same zoom (§936)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§932)
+      folders have no index, so `has!=gps` passes every file there (§936)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§935)
+      the list's order: wants the capture time as a pin property (§939)
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over
@@ -1295,6 +1303,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       share at once (issue 615)
 - [ ] "isn't reachable" is said of a root whose pass was only set
       aside as slow; it wants words of its own (issue 615)
+- [ ] After a pick on a share (issues 615, 648): a picture file
+      (TIFF, JPEG, HEIF) still keeps the picture before, as its local
+      preview is not asked; an offline frame's open starts no
+      stand-in; the Navigator keeps its last image while the view is
+      empty; the strip's thumbnail is not used as a stand-in; a
+      hidden row waits empty though its picture is held
 - [ ] A sidecar deleted by hand on a share, of a frame the index
       has one on record for, is refused until a pass clears the
       row, a marks-only frame now among them; a pass takes a
@@ -1398,7 +1412,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§944): take the parameter
+- [ ] Compare's `top` room, now always 0 (§948): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 - [ ] The undo's develop test on a raw under a film is untested (the
       outcome hangs on the film pack's state), and the neighbors'
@@ -1408,6 +1422,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       listing still holds the start; the launch's listing off the
       main thread, as a folder opened later is (issue 641)
 - [ ] A root that is another program's package, or lies in one, is absorbed by a parent root added later: its rows are forgotten or go stale by the order of things, and no walk reaches it again; refuse the absorbing (needs words), and the same staleness holds for a frame opened by hand in a package (§920)
+
+- [ ] Compare on Developed, never-edited tiles (§921): a raw with a
+      Lightroom XMP not yet taken shows our default, not Lightroom's
+      edit; a change of the lens default leaves the tiles on the
+      camera JPEG until the next step; and stepping through
+      thousands of them can push edited frames' kept pictures out of
+      the cache
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1478,6 +1499,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Speed and memory
 
+- [ ] On Metal one viewport variant (look table, profile curve, and
+      gamut together) draws through the full shader, at the speed
+      before variants; unmeasured. The cause reads as Metal's fast
+      math, which wgpu 30 cannot turn off: ask wgpu for the switch,
+      then drop the bypass (issue 620, PR 657)
 - [ ] The sooner prefetch counts its 0.2 s wait from a quick small
       frame's develop, short for a much larger neighbor (§903)
 - [ ] A sidecar of many snapshots or versions still costs a whole
@@ -1531,6 +1557,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `stack.rs` and `register.rs` warps: rows written the way the lens
       correction's were, with captured models re-read per pixel; the
       lens gain (§165) says they are the next place to look
+
+- [ ] The lens blur's longest submission on an integrated card is a
+      third of a second against the quarter aimed at (§922): its
+      strips mix kernels whose cost varies with the picture; a rate
+      by kernel and size did not help
+- [ ] A log of GPU submissions that names the ones over half a
+      second and the unfinished ones at a loss, to say which pass a
+      lost device was in (issue 434)
 
 ### Platforms, packaging, and code health
 
@@ -1639,24 +1673,37 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a vector component is not looked at. The two shaders' fix is
       unproven until a Windows machine without DXC runs the GPU tests
       (issue 600)
+- [ ] A launch into a hung editor waits about 25 s before it opens
+      its own window, and that window does not listen for launches,
+      so each later launch waits again
+- [ ] The export queue between two editors: the last writer wins and
+      a set queued in both runs twice; a merge needs a lasting id an
+      entry and a claim on each while it runs
+- [ ] Fixed-name temporary files two editors could cross, in
+      `panel/filter_presets.rs`, `ai/rasters.rs`, `ai/depth.rs`, and
+      `greycard-ai/src/cache.rs`; the export queue's is per process
 
 ### The interface
 
 - [ ] Settings' other choices of three or more (Theme, scroll bar
       width, the profiles, where presets apply, crop aspect, the heal
-      method, export format and color space) as a `ChoiceRow` (§950),
+      method, export format and color space) as a `ChoiceRow` (§954),
       once the Filmstrip page has been lived with
-- [ ] The filmstrip's look (§950): the bar's menu shuts after each
+- [ ] The filmstrip's look (§954): the bar's menu shuts after each
       choice, so hiding both lines is two right-clicks
-- [ ] The filmstrip's look (§950): a right-click on the bar's source,
+- [ ] The filmstrip's look (§954): a right-click on the bar's source,
       count's marks or filter does not open the menu, only the bar's
       bare room does
-- [ ] The filmstrip's look (§950): with no bottom line a rating's
+- [ ] The filmstrip's look (§954): with no bottom line a rating's
       pill gives way to a stack's control on a picture too narrow for
       both, and every member of an open stack carries the control
-- [ ] The filmstrip's look (§950): a fitted strip's reveal brings a
+- [ ] The filmstrip's look (§954): a fitted strip's reveal brings a
       frame flush with the strip's edge, with nothing of its neighbor
       showing
+- [ ] One section open at a time, turned on (issue 669): after a tab
+      switch or a restart the section kept is the last in the panel,
+      not the last opened, and a tab shown later can fold the one
+      kept through its shared sections
 - [ ] The Navigator's zooms (§913): Fill is no mode. Space, Z, and a
       click on the picture go back to Fit with Fill chosen, and a
       resize or full screen at Fill overwrites the custom level
@@ -1678,14 +1725,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       checks only that the menus shut, not the flag
 - [ ] In-window menus (§907): the wheel does not scroll a parent menu
       while a submenu is open
-- [ ] In-window menus (§952): a row that is off under a submenu neither
+- [ ] In-window menus (§956): a row that is off under a submenu neither
       lights nor shuts the submenu, however long the pointer rests
-- [ ] In-window menus (§952): the times (200 ms to open, 300 ms for a
+- [ ] In-window menus (§956): the times (200 ms to open, 300 ms for a
       stop on the way and for a submenu to stay) are untried on a
       trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
-- [ ] In-window menus (§953): a menu opened while a popover it is not
+- [ ] In-window menus (§957): a menu opened while a popover it is not
       in stands topmost would be placed from that popover's corner; none
       does today
 - [ ] In-window menus (§907): Esc closes every level where the system's
@@ -1748,7 +1795,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§940)
+      that the Loupe's FILTER section is gone; remove it (§944)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)
 - [ ] Focus peaking measured once on the full-size picture, against

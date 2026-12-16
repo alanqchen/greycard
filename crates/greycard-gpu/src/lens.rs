@@ -192,7 +192,7 @@ impl Context {
         let pacer = self.pacer();
         let paced = pacer.budget().map(|budget| {
             let rate = pacer.rate(PIXEL).map(|r| r * f64::from(w));
-            crate::pace::piece_rows(h, h, rate, budget)
+            crate::stage_pace::piece_rows(h, h, rate, budget)
         });
         let band = band_rows
             .or(paced.map(|rows| rows.min(BAND_BYTES / row)))

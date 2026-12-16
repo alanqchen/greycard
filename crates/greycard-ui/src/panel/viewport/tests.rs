@@ -2186,14 +2186,14 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (false, false, false), "a glance at the strip");
 
-    // Tab in the loupe, then Library, whose sidebars and Tab are its
-    // own (§756): its Tab the left pane's alone; back in the loupe its
-    // panes as Tab left them, and the next Tab brings all three back.
+    // Tab in the loupe, then Library (which keeps its own sidebars and
+    // Tab state, and the grid its own strip): its Tab puts the left
+    // pane and the grid's strip away, and back in Develop its panes are
+    // as Tab left them, so the next Tab brings all three back.
     crate::testing::press(&app, tab);
     app.set_grid_open(true);
     crate::testing::settle(&app);
-    // Library's right sidebar folded, as the test window has it.
-    assert_eq!(hidden(&app), (false, true, true), "Library's own");
+    assert_eq!(hidden(&app), (false, true, false), "Library's own");
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (true, true, true), "Library's Tab");
     app.set_grid_open(false);
@@ -2237,17 +2237,17 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, false), "not under a sheet");
     app.set_export_open(false);
 
-    // In Library Tab is the Loupe's, all three away, and F6 the
-    // strip's, which Library keeps under the grid (§756).
+    // In Library's grid the strip stays under the sheet, and F6 and
+    // Tab reach it there as in the Loupe. The grid's own strip is as
+    // Library's Tab left it above: away.
     app.set_grid_open(true);
     crate::testing::settle(&app);
-    crate::testing::press(&app, tab);
+    let before = hidden(&app);
+    assert!(before.2, "the grid's strip, as its Tab left it");
     crate::testing::press(&app, Key::F6);
-    assert_eq!(
-        hidden(&app),
-        (true, true, false),
-        "Library's Tab the Loupe's, F6 the strip's"
-    );
+    assert_eq!(hidden(&app), (before.0, before.1, false), "F6 in the grid");
+    crate::testing::press(&app, Key::F6);
+    assert_eq!(hidden(&app), before);
 }
 
 #[test]
@@ -5812,8 +5812,9 @@ fn each_workspace_captured_when_asked() {
 
 /// The sidebars are each workspace's own (§756): the left pane put
 /// away in Develop is out again in Library and away again back in
-/// Develop; the strip is one for all; the settings keep each
-/// workspace's, the one on screen's as shown.
+/// Develop; the strip is the grid's own or one picture's, whatever
+/// the workspace; the settings keep each workspace's, the one on
+/// screen's as shown.
 #[test]
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
@@ -5829,7 +5830,7 @@ fn each_workspace_keeps_its_own_sidebars() {
     crate::testing::settle(&app);
     assert_eq!(app.get_workspace(), "library");
     assert_eq!(shown(&app), (false, false), "Library's own");
-    assert!(app.get_strip_hidden(), "the strip one for all");
+    assert!(!app.get_strip_hidden(), "the grid's own strip");
     crate::testing::press(&app, slint::platform::Key::F7);
     crate::testing::press(&app, "d");
     crate::testing::settle(&app);

@@ -71,7 +71,7 @@ struct Bands {
 
 impl Bands {
     /// Bands of at most `bytes` each, at least a row: under the pacing,
-    /// what an upload's budget holds ([`crate::pace::Pacer::bytes`]).
+    /// what an upload's budget holds ([`crate::stage_pace::Pacer::bytes`]).
     fn at_most(self, bytes: u64) -> Self {
         let rows = (bytes / (self.pitch * u64::from(self.region.layers)))
             .clamp(1, u64::from(self.rows)) as u32;
@@ -223,7 +223,7 @@ impl Context {
     /// after another, `region.row_bytes()` bytes each, in a scratch row
     /// of its own. The copies are submitted and not waited for, but the
     /// next band's filling waits for the copy of the band before last.
-    /// Under the pacing ([`crate::pace`]) a band is what the upload's
+    /// Under the pacing ([`crate::stage_pace`]) a band is what the upload's
     /// budget holds and each is waited for, its speed learned, so the
     /// copies do not queue ahead of the window's frames.
     pub(crate) fn write_region<T: Sync>(

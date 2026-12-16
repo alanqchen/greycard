@@ -31,8 +31,12 @@
 //! applied, a pair a workgroup, so the dehaze's stats mean what the
 //! reference's do: the full-size transmission's mean and least.
 //!
-//! Nothing is kept between runs: the sums, the model and the pairs
-//! are a few tens of MB and made for each run.
+//! Both halves run in bands of rows, each submission held to
+//! [`crate::SUBMIT_BUDGET`] as the sharpen's are ([`Paced`]).
+//!
+//! Nothing is kept between runs but the passes' measured speed: the
+//! sums, the model and the pairs are a few tens of MB and made for
+//! each run.
 
 use std::sync::OnceLock;
 
@@ -41,6 +45,7 @@ use greycard_core::develop::dehaze::{
 };
 use greycard_core::image::WorkingImage;
 
+use crate::pace::{Paced, PacedRun};
 use crate::plumbing::{
     PICTURE, PICTURE_OUT, STORAGE_BUFFER, STORAGE_BUFFER_READ, groups, layout_at, picture_texture,
     picture_view, pipeline, storage_texture, uniform,
@@ -56,9 +61,9 @@ struct Params {
     factor: u32,
     strength: f32,
     min_transmission: f32,
-    /// The first row of workgroups a dispatch works, the shader's
-    /// `row0`.
-    row0: u32,
+    /// A band of the dispatch's rows ([`Paced`]): its first row of
+    /// workgroups.
+    band: u32,
     airlight: [f32; 4],
     luma: [f32; 4],
 }
@@ -77,6 +82,10 @@ struct Tap {
 
 /// The apply's workgroup, the shader's: a pair of stats a workgroup.
 const GROUP: u32 = 16;
+
+/// The kernels as [`Paced`] times them.
+const SUMS: usize = 0;
+const APPLY: usize = 1;
 
 /// Maximum reduction factor specialized with unrolled `factor x factor` block
 /// sums (covers up to 12288px / 102 MP). Larger factors fall back to
@@ -144,13 +153,13 @@ impl Pipelines {
         let sums_layout = layout_at(
             device,
             "dehaze block sums",
-            &[(0, uniform(false)), (1, PICTURE), (2, STORAGE_BUFFER)],
+            &[(0, uniform(true)), (1, PICTURE), (2, STORAGE_BUFFER)],
         );
         let apply_layout = layout_at(
             device,
             "dehaze apply",
             &[
-                (0, uniform(false)),
+                (0, uniform(true)),
                 (1, PICTURE),
                 (3, STORAGE_BUFFER_READ),
                 (4, STORAGE_BUFFER_READ),
@@ -251,46 +260,59 @@ impl Context {
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
                 mapped_at_creation: false,
             });
-            let of = Params {
+            let params = Params {
                 size: [w, h],
                 grid: [gw, gh],
                 factor,
                 ..Default::default()
             };
-            let params = self.dehaze_params(of);
             let view = picture_view(&image.texture);
-            let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("dehaze block sums"),
-                layout: &self.dehaze.sums_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: params.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(&view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: buffer.as_entire_binding(),
-                    },
-                ],
-            });
             let block_sums = if self.shaders_unoptimized() {
                 self.dehaze.block_sums.clone()
             } else {
                 self.dehaze.sums_for(&self.device, factor)?
             };
             self.probe_settle("dehaze: wait for what came before")?;
-            // A row of workgroups reads sixteen rows of blocks.
-            let per_row = f64::from(w) * f64::from(GROUP * factor);
-            let rows = ("dehaze: block_sums", groups(gh, GROUP), per_row);
-            self.dehaze_rows((&params, of), rows, &|pass, n| {
-                pass.set_pipeline(&block_sums);
-                pass.set_bind_group(0, &group, &[]);
-                pass.dispatch_workgroups(groups(gw, GROUP), n, 1);
-            })?;
+            let mut paced = Paced::new(self, "dehaze block sums", &self.dehaze_pace, 2, 1);
+            // A block's pixels an invocation.
+            let per_row = f64::from(groups(gw, GROUP) * GROUP * GROUP) * f64::from(factor).powi(2);
+            paced.rows(
+                SUMS,
+                groups(gh, GROUP),
+                per_row,
+                &mut |encoder, uniforms, first, count| {
+                    let offset = uniforms.push(
+                        &self.queue,
+                        &Params {
+                            band: first,
+                            ..params
+                        },
+                    );
+                    let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("dehaze block sums"),
+                        layout: &self.dehaze.sums_layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 0,
+                                resource: uniforms.binding(),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 1,
+                                resource: wgpu::BindingResource::TextureView(&view),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: buffer.as_entire_binding(),
+                            },
+                        ],
+                    });
+                    let mut pass = encoder.begin_compute_pass(&Default::default());
+                    pass.set_pipeline(&block_sums);
+                    pass.set_bind_group(0, &group, &[offset]);
+                    pass.dispatch_workgroups(groups(gw, GROUP), count, 1);
+                },
+            )?;
+            paced.submit();
             self.read_buffer(&buffer, 0, len)
         })?;
         let sums: Vec<f32> = bytemuck::cast_slice(&sums).to_vec();
@@ -368,44 +390,19 @@ impl Context {
         Ok(stats)
     }
 
-    /// One of the dehaze's kernels over its rows of workgroups,
-    /// submitted: whole, or under the pacing ([`crate::pace`]) in
-    /// pieces of rows, each a submission waited for, the uniform
-    /// written again with the piece's first row ahead of each. `rows`
-    /// is the kernel's name, its rows, and the pixels a row reads.
-    fn dehaze_rows(
-        &self,
-        (buffer, params): (&wgpu::Buffer, Params),
-        (name, rows, per_row): (&'static str, u32, f64),
-        record: &dyn Fn(&mut wgpu::ComputePass<'_>, u32),
-    ) -> Result<()> {
-        let mut encoder = self.encoder("dehaze");
-        if crate::probe::on() {
-            self.kernel(&mut encoder, name, |pass| record(pass, rows))?;
-        } else {
-            let pacer = self.pacer();
-            pacer.rows(&mut encoder, name, rows, per_row, &|pass, row0, n| {
-                if row0 > 0 {
-                    let at = Params { row0, ..params };
-                    self.queue.write_buffer(buffer, 0, bytemuck::bytes_of(&at));
-                }
-                record(pass, n);
-            })?;
-        }
-        self.queue.submit(Some(encoder.finish()));
-        Ok(())
+    /// Every band of the dehaze's dispatches `rows` rows of
+    /// workgroups, each alone in its submission (none: as many as
+    /// [`crate::SUBMIT_BUDGET`] holds), for a test: the picture must not
+    /// depend on them.
+    #[doc(hidden)]
+    pub fn dehaze_rows_a_submission(&self, rows: Option<u32>) {
+        self.dehaze_pace.force_rows(rows);
     }
 
-    fn dehaze_params(&self, params: Params) -> wgpu::Buffer {
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("dehaze params"),
-            size: std::mem::size_of::<Params>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        self.queue
-            .write_buffer(&buffer, 0, bytemuck::bytes_of(&params));
-        buffer
+    /// How the dehaze's runs since the last call were split.
+    #[doc(hidden)]
+    pub fn take_dehaze_run(&self) -> PacedRun {
+        self.dehaze_pace.take_run()
     }
 
     /// A storage buffer holding `data`, for the shader to read.
@@ -424,7 +421,7 @@ impl Context {
     fn dehaze_into(&self, image: &Image, model: &Model, out: Output<'_>) -> Result<DehazeStats> {
         let p = &self.dehaze;
         // The texture the result goes to, filled on its own under the
-        // pacing.
+        // stage pacing.
         match &out {
             Output::Half(t) | Output::Full(t) => self.prime(&self.pacer(), &[t])?,
         }
@@ -447,13 +444,13 @@ impl Context {
                 .collect()
         };
         let a = model.airlight();
-        let of = Params {
+        let params = Params {
             size: [w, h],
             grid: [gw as u32, gh as u32],
             factor: factor as u32,
             strength: model.strength(),
             min_transmission: reference::MIN_TRANSMISSION,
-            row0: 0,
+            band: 0,
             airlight: [a[0], a[1], a[2], 0.0],
             luma: [
                 reference::LUMA[0],
@@ -462,7 +459,6 @@ impl Context {
                 0.0,
             ],
         };
-        let params = self.dehaze_params(of);
         let slope = self.dehaze_buffer("dehaze slope", model.slope());
         let intercept = self.dehaze_buffer("dehaze intercept", model.intercept());
         let columns = self.dehaze_buffer("dehaze columns", &taps(w, gw));
@@ -479,59 +475,75 @@ impl Context {
             Output::Half(t) => (t, &p.spare_full),
             Output::Full(t) => (&p.spare_half, t),
         };
-        let view = |t: &wgpu::Texture| t.create_view(&Default::default());
-        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("dehaze apply"),
-            layout: &p.apply_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: params.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&picture_view(&image.texture)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: slope.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: intercept.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: columns.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: rows.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: partial.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: wgpu::BindingResource::TextureView(&view(out_half)),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 9,
-                    resource: wgpu::BindingResource::TextureView(&picture_view(out_full)),
-                },
-            ],
-        });
+        let picture = picture_view(&image.texture);
+        let half_view = out_half.create_view(&Default::default());
+        let full_view = picture_view(out_full);
         self.probe_settle("dehaze: wait for what came before")?;
-        let rows = ("dehaze: apply", gy, f64::from(w) * f64::from(GROUP));
-        self.dehaze_rows((&params, of), rows, &|pass, n| {
-            pass.set_pipeline(match out {
-                Output::Half(_) => &p.apply_half,
-                Output::Full(_) => &p.apply_full,
-            });
-            pass.set_bind_group(0, &group, &[]);
-            pass.dispatch_workgroups(gx, n, 1);
-        })?;
+        let mut paced = Paced::new(self, "dehaze apply", &self.dehaze_pace, 2, 1);
+        paced.rows(
+            APPLY,
+            gy,
+            f64::from(gx * GROUP * GROUP),
+            &mut |encoder, uniforms, first, count| {
+                let offset = uniforms.push(
+                    &self.queue,
+                    &Params {
+                        band: first,
+                        ..params
+                    },
+                );
+                let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("dehaze apply"),
+                    layout: &p.apply_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: uniforms.binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::TextureView(&picture),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: slope.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 4,
+                            resource: intercept.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 5,
+                            resource: columns.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 6,
+                            resource: rows.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 7,
+                            resource: partial.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 8,
+                            resource: wgpu::BindingResource::TextureView(&half_view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 9,
+                            resource: wgpu::BindingResource::TextureView(&full_view),
+                        },
+                    ],
+                });
+                let mut pass = encoder.begin_compute_pass(&Default::default());
+                pass.set_pipeline(match out {
+                    Output::Half(_) => &p.apply_half,
+                    Output::Full(_) => &p.apply_full,
+                });
+                pass.set_bind_group(0, &group, &[offset]);
+                pass.dispatch_workgroups(gx, count, 1);
+            },
+        )?;
+        paced.submit();
         // The pairs, summed as the reference sums its rows, in f64.
         let pairs = self.read_buffer(&partial, 0, partial_len)?;
         let pairs: &[f32] = bytemuck::cast_slice(&pairs);
@@ -586,7 +598,7 @@ mod tests {
         assert_eq!(offset_of!(Params, factor), 16);
         assert_eq!(offset_of!(Params, strength), 20);
         assert_eq!(offset_of!(Params, min_transmission), 24);
-        assert_eq!(offset_of!(Params, row0), 28);
+        assert_eq!(offset_of!(Params, band), 28);
         assert_eq!(offset_of!(Params, airlight), 32);
         assert_eq!(offset_of!(Params, luma), 48);
         assert_eq!(std::mem::size_of::<Params>(), 64);
@@ -604,7 +616,7 @@ mod tests {
         let naga::TypeInner::Struct { members, .. } = &ty.inner else {
             panic!("dehaze_sums.wgsl Params is not a struct");
         };
-        for (field, offset) in [("size", 0u32), ("grid", 8), ("row0", 28)] {
+        for (field, offset) in [("size", 0u32), ("grid", 8), ("band", 28)] {
             let member = members
                 .iter()
                 .find(|m| m.name.as_deref() == Some(field))

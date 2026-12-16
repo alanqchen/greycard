@@ -1,5 +1,5 @@
 // Filmstrip header bar: the source menu and the count on the left, the
-// marks of the photos selected in the middle (§922), and the filter and
+// marks of the photos selected in the middle (§926), and the filter and
 // the button that shuts the filmstrip on the right.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
@@ -14,13 +14,14 @@ import { SelectionMarks, MarksButton, MarkFlags, MarkStars, MarkLabels } from ".
 import { PopoverCard } from "../kit/mod.slint";
 
 export component StripBar inherits Rectangle {
+    in property <bool> queue-view: false;
     in property <string> open-folder-name;
     in property <[CollectionChip]> collections;
     in property <[RecentFolder]> recent-folders;
     in property <int> thumb-count;
     in property <int> set-count;
     in property <string> file-name;
-    /// The photo open, for the marks' popover's head with one chosen.
+    /// Active filename, used as the marks popover title for a single selection.
     in property <string> open-name;
 
     callback library-root-picked(string);
@@ -31,29 +32,24 @@ export component StripBar inherits Rectangle {
     callback collapse-strip();
 
     background: Theme.base;
-    /// The most of the left text (the source, the count and the file's
-    /// name) the centre group keeps room for on each side: past it the
-    /// text is cut short, and the group stays.
+    /// Maximum width reserved on each side for left-side text before
+    /// collapsing the inline marks group into the compact Marks button.
     property <length> left-text-cap: 360px;
-    property <length> summary-x: Theme.space-2 + source-words.preferred-width + 16px
-        + Theme.space-3;
-    // The left text's width at full length, up to its cap.
+    property <length> source-natural: root.queue-view ? 0px : source-words.preferred-width + 16px;
     property <length> left-text: min(root.left-text-cap,
-        source-words.preferred-width + 16px + Theme.space-3 + summary.preferred-width);
-    // The full group, or one marks button in its place: never a step
-    // between. The group wants its width and the left text's room on
-    // both sides of it.
+        (root.queue-view ? 0px : root.source-natural + Theme.space-3) + summary.preferred-width);
     property <bool> marks-full: root.width >= marks.preferred-width + 2 * root.left-text;
-    property <length> centre-w: root.marks-full ? marks.preferred-width : marks-button.natural-width;
-    property <length> centre-x: (root.width - root.centre-w) / 2;
-    // Shown while the pointer is over the filmstrip, a press on the
-    // group is held or one begun there is, or the button's popover is
-    // open.
-    property <bool> marks-shown: StripMarks.count > 0
+    property <length> center-w: root.marks-full ? marks.preferred-width : marks-button.natural-width;
+    property <length> center-x: (root.width - root.center-w) / 2;
+    property <length> source-w: root.queue-view ? 0px
+        : min(root.source-natural, max(0px, root.center-x - Theme.space-3 - Theme.space-2));
+    property <length> summary-x: Theme.space-2
+        + (root.queue-view ? 0px : root.source-w + Theme.space-3);
+    property <bool> marks-shown: !root.queue-view && StripMarks.count > 0
         && (StripMarks.pointer-in || marks.pressed || marks-button.pressed
             || marks-pop.is-open);
     // A right-click on the bar, where none of its controls is: the
-    // filmstrip's look (§950). File names stays in the menu under
+    // filmstrip's look (§954). File names stays in the menu under
     // Fitted, which has no names, greyed and off, and comes back as
     // chosen with the tiles.
     TouchArea {
@@ -157,13 +153,15 @@ export component StripBar inherits Rectangle {
         padding-right: Theme.space-2;
         spacing: Theme.space-3;
         strip-source := Rectangle {
+            visible: !root.queue-view;
             accessible-role: button;
             // The strip's bar: what the strip and the grid show
-            accessible-label: @tr("Source: {}", root.open-folder-name);
-            accessible-action-default => { strip-source-menu.open(0, self.height); }
-            min-width: source-words.preferred-width + 16px;
+            accessible-label: @tr("Source: {}", source-words.text);
+            accessible-action-default => { if (!root.queue-view) { strip-source-menu.open(0, self.height); } }
+            width: root.source-w;
             horizontal-stretch: 0;
             source-touch := TouchArea {
+                enabled: !root.queue-view;
                 mouse-cursor: pointer;
                 clicked => { strip-source-menu.open(0, parent.height); }
             }
@@ -175,6 +173,8 @@ export component StripBar inherits Rectangle {
                     font-size: Theme.font-sm;
                     font-weight: Theme.weight-medium;
                     vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
                     accessible-role: none;
                 }
                 Image {
@@ -192,7 +192,7 @@ export component StripBar inherits Rectangle {
                 height: 0px;
                     PopItem {
                         // The strip's source menu: every root's frames
-                        text: @tr("All photographs");
+                        text: @tr("All frames");
                         activated => { root.library-root-picked(""); root.menu-done(); }
                     }
                     if root.collections.length > 0: PopLine { }
@@ -201,8 +201,7 @@ export component StripBar inherits Rectangle {
                         activated => { root.collection-picked(c.id); root.menu-done(); }
                     }
                     if root.recent-folders.length > 0: PopLine { }
-                    // As many as the window holds beside the menu's own rows:
-                    // a menu past the device's texture limit is never drawn.
+                    // Cap recent folders to fit the window's menu row budget.
                     for i in min(root.recent-folders.length,
                             MenuFit.rows(3 + min(root.collections.length, 1)
                                 + root.collections.length)): PopItem {
@@ -218,8 +217,8 @@ export component StripBar inherits Rectangle {
             }
         }
         summary := Text {
-            text: (FilterState.on ? @tr("{} of {} photos", FilterState.shown, FilterState.total)
-                    : @tr("{n} photo" | "{n} photos" % root.thumb-count))
+            text: (FilterState.on ? @tr("{} of {} frames", FilterState.shown, FilterState.total)
+                    : @tr("{n} frame" | "{n} frames" % root.thumb-count))
                 + (root.set-count > 1 ? " / " + @tr("{n} selected" | "{n} selected" % root.set-count) : "")
                 + (root.file-name != "" ? " / " + root.file-name : "");
             color: Theme.text-secondary;
@@ -227,18 +226,14 @@ export component StripBar inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
-            // Cut short of the centre group, which is laid over the bar.
-            max-width: max(0px, root.centre-x - Theme.space-3 - root.summary-x);
+            // Elide before reaching the centered marks group.
+            max-width: max(0px, root.center-x - Theme.space-3 - root.summary-x);
         }
-        // The middle is the centre group's; the filter keeps to the right.
         Rectangle { horizontal-stretch: 1; }
-        // The strip's filter (§765): adaptive inline controls + popover.
-        strip-filter := StripFilter {
+        if !root.queue-view: strip-filter := StripFilter {
             y: (parent.height - self.height) / 2;
             bar-width: root.width;
         }
-        // Last on the bar (§769): the filmstrip shut; shut,
-        // its handle along the foot brings it back.
         strip-collapse := IconButton {
             width: Theme.icon + 2 * Theme.space-1 + 6px;
             height: parent.height;
@@ -250,16 +245,14 @@ export component StripBar inherits Rectangle {
             clicked => { root.collapse-strip(); }
         }
     }
-    // The marks of the photos selected (§922), centred on the bar's
-    // width: what they share shown, a click setting it on all of them.
-    // Faded out it keeps its place and takes no clicks.
+    // Inline marks group, centered over the bar. Ignores pointer events when
+    // faded out while keeping its layout slot.
     marks := SelectionMarks {
-        x: root.centre-x;
+        x: root.center-x;
         y: 0;
         height: root.height;
-        // No width while the button stands in for it.
-        width: root.marks-full ? self.preferred-width : 0px;
-        visible: root.marks-full;
+        width: root.marks-full && !root.queue-view ? self.preferred-width : 0px;
+        visible: root.marks-full && !root.queue-view;
         rating: StripMarks.rating;
         flag: StripMarks.flag;
         label: StripMarks.label;
@@ -270,12 +263,11 @@ export component StripBar inherits Rectangle {
         flagged(f) => { StripMarks.set("flag", f); }
         labelled(l) => { StripMarks.set("label", l); }
     }
-    // On a bar too narrow for the group, one button in its place.
     marks-button := MarksButton {
-        x: root.centre-x;
+        x: root.center-x;
         y: (root.height - self.height) / 2;
-        width: root.marks-full ? 0px : self.natural-width;
-        visible: !root.marks-full;
+        width: !root.marks-full && !root.queue-view ? self.natural-width : 0px;
+        visible: !root.marks-full && !root.queue-view;
         rating: StripMarks.rating;
         flag: StripMarks.flag;
         label: StripMarks.label;
@@ -285,11 +277,10 @@ export component StripBar inherits Rectangle {
         clicked => { marks-pop.show(); }
     }
     property <length> pop-w: 260px;
-    property <length> pop-h: 132px;
-    // Above the bar, centred on the button; open while marks are set,
-    // so several go on in a row.
+    property <length> pop-h: 140px;
     marks-pop := PopupWindow {
-        x: root.centre-x + marks-button.natural-width / 2 - root.pop-w / 2;
+        x: clamp(root.center-x + marks-button.natural-width / 2 - root.pop-w / 2,
+            4px, max(4px, root.width - root.pop-w - 4px));
         y: -root.pop-h - 4px;
         width: root.pop-w;
         height: root.pop-h;
