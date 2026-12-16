@@ -4466,13 +4466,12 @@ export component App inherits Window {
             if (!root.menu-shown() && root.bar-free) { root.bar-facts-asked(); }
         }
     }
-    // Ask for the refresh once things have been still for the interval.
-    // `restart()` alone does nothing on a timer that is not running.
+    // Debounce menu-bar fact refreshes. `restart()` is a no-op on a stopped timer.
     function bar-refresh() {
         bar-facts.stop();
         bar-facts.start();
     }
-    // A closed context menu leaves the right-clicked photo's facts behind.
+    // Refresh after a context menu closes so the right-clicked photo's facts do not linger.
     changed menu-up => { if (!root.menu-up) { root.bar-refresh(); } }
     changed bar-free => { if (root.bar-free) { root.bar-refresh(); } }
     changed set-count => { root.bar-refresh(); }
@@ -4701,9 +4700,8 @@ export component App inherits Window {
                 MenuItem {
                     // Menu bar: Edit › Stack, group selected photos into a stack
                     title: @tr("Stack selected photos");
-                    // By the window's own count, never the refreshed
-                    // facts, which trail the selection: a greyed item
-                    // may swallow its shortcut.
+                    // Use live selection count rather than debounced bar facts
+                    // so Ctrl+G is never disabled while stale.
                     enabled: root.set-count > 1;
                     shortcut: root.menu-key("Ctrl+G", root.keys-rev, root.menu-live);
                     activated => { root.menu-chord("Ctrl+G", false); }
@@ -5282,8 +5280,8 @@ export component App inherits Window {
             let chord = root.key-chord(e.text, e.modifiers.control, e.modifiers.shift,
                 e.modifiers.alt, e.modifiers.meta);
             if (chord == "") { return reject; }
-            // A key can change what the bar greys by without moving the
-            // selection: a stack opened, a version made.
+            // Refresh menu-bar state after key presses that mutate state
+            // without changing selection, such as a stack toggle or a new version.
             root.bar-refresh();
             return keys.on-chord(chord, e.text, e.repeat, e.modifiers.shift);
         }

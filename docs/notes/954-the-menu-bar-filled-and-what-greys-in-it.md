@@ -133,15 +133,16 @@ the Depth mask when unavailable on the current machine.
 
 Notes on specific items:
 
-- **Stack selected photos / Unstack** carry Ctrl+G and Ctrl+Shift+G, and a
-  disabled item's shortcut may be swallowed by the bar. Both are therefore
-  greyed only by window state that is current at the key press: Stack by the
-  selection count, Unstack by nothing beyond a photo being open. Unstack on a
-  photo outside a stack does nothing, as the key always has.
-- **Advance after rating or flagging** and **Jobs** are disabled while a sheet
-  is open, like the rest of the bar. Jobs also needs a job to show.
-- **New mask** opens the Masks tool first when another tool is open, and
-  returns key focus to the window afterwards.
+- **Stack selected photos / Unstack:** These bind `Ctrl+G` and
+  `Ctrl+Shift+G`, and a disabled menu item can swallow its shortcut. So they
+  rely only on live window state, not on debounced selection facts. Stack
+  requires more than one selected photo. Unstack stays enabled whenever an
+  editable photo is open, and does nothing on a photo outside a stack, matching
+  the shortcut.
+- **Advance after rating, flag, or label** and **Jobs:** Disabled while a modal
+  sheet is open. Jobs also requires at least one job.
+- **New mask:** Disabled while cropping. Opens the Masks tool first if another
+  tool is active, then restores window focus.
 
 - **Reset to Original** stays enabled anywhere a photo is editable, matching the
   context menu.
@@ -165,17 +166,14 @@ menus. The context menu calls it through `show_facts`, which adds the
 properties only that menu reads (file name, rating, flag, label, counts). The
 menu bar calls it alone, through `bar-facts-asked`, for the selected photo.
 
-The menu bar asks 150 ms after the last of these: a selection, workspace,
-selection count, freeze, or undo change, a key press handled by the window, a
-menu bar item being picked, and a context menu closing. That last one matters
-because a context menu overwrites the properties for the photo right-clicked,
-which may not be the selected one, and dismissing it changes nothing else. A
-refresh is skipped while a context menu is open. It is also skipped while a
-sheet is open, because a sheet opened from a context menu (All archives...)
-still acts on that menu's properties, and it runs when the sheet closes. The
-timer is stopped and
-started for each trigger, because `restart()` does nothing on a Slint timer
-that is not running.
+The menu bar refreshes 150 ms after the latest selection, workspace,
+selection-count, freeze, or undo change, as well as after handled key presses,
+menu-bar actions, and context menu dismissal (which otherwise leaves the
+right-clicked photo's properties populated). Refreshes are skipped while a
+context menu or modal sheet is open, because a sheet opened from a context
+menu (such as "All archives...") still depends on that menu's properties. The
+refresh runs once the sheet closes. `bar-refresh()` explicitly stops and starts the timer because
+Slint's `Timer::restart()` is a no-op when the timer is stopped.
 
 `menu_asked` stores the right-clicked photo in `views.menu_file`, and Reveal,
 Edit in, Go to folder, stacks, and versions prefer `menu_file` over

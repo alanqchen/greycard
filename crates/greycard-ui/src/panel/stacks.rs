@@ -1023,12 +1023,8 @@ mod tests {
         teardown(s);
     }
 
-    /// Culling's arrows step over a closed stack as one frame and through
-    /// an open one's members; closing it from a member opens its top.
-    /// The menu bar's stack items are enabled by the photo on screen
-    /// (§954). A context menu opened on another photo of the selection
-    /// shows that photo's stack, and the bar's state comes back once
-    /// the menu has closed.
+    /// Verify that menu-bar stack state tracks the active photo (§954) and
+    /// restores after dismissing a context menu opened on another photo.
     #[test]
     fn the_bars_stack_state_follows_the_selection_and_returns_after_a_context_menu() {
         let s = setup("bar-facts");
@@ -1044,16 +1040,16 @@ mod tests {
         app.invoke_bar_facts_asked();
         assert_eq!(app.get_menu_stack(), 0);
 
-        // x3 on screen with the stack's top also chosen: a right-click
-        // on the top keeps the selection and reads the top's stack.
+        // Select x3 while also including the stack top (x2); right-clicking x2
+        // keeps the selection and loads x2's stack state.
         choose(&s, 3, &[2]);
         app.set_menu_up(true);
         app.invoke_frame_menu_asked(row(&s, cell(&s, 2)));
         assert_eq!(app.get_menu_stack(), 2);
-        // While the menu is up the refresh is skipped.
+        // Refreshes are skipped while the context menu is open.
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
         assert_eq!(app.get_menu_stack(), 2);
-        // Closed without a pick: the bar reads x3 again.
+        // After closing the menu without picking an item, bar state returns to x3.
         app.set_menu_up(false);
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(10));
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(400));
@@ -1061,6 +1057,8 @@ mod tests {
         teardown(s);
     }
 
+    /// Culling's arrows step over a closed stack as one frame and through
+    /// an open one's members; closing it from a member opens its top.
     #[test]
     fn culling_steps_over_a_closed_stack_and_through_an_open_one() {
         let s = setup("cull");

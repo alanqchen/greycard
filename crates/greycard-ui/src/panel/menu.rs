@@ -232,8 +232,7 @@ pub(crate) fn menu_asked(state: &Rc<Shared>, app: &App, row: i32) {
     show_facts(&mut st, app, file);
 }
 
-/// Set every property the frame menu reads, for the selection and the
-/// right-clicked cell `file`.
+/// Populate all frame-menu properties for the active selection and right-clicked `file`.
 fn show_facts(st: &mut State, app: &App, file: usize) {
     show_bar_facts(st, app, file);
     let frames = chosen_frames(st);
@@ -264,10 +263,8 @@ fn show_facts(st: &mut State, app: &App, file: usize) {
     crate::panel::cull::show_back(st, app);
 }
 
-/// Set the properties the menu bar's enabled states read (§954), for
-/// the selection and cell `file`: history, versions, stacks, Go to
-/// folder, the archives and Edit in's apps. The frame menu reads them
-/// too, so both menus enable the same items.
+/// Populate selection-dependent properties shared by the menu bar and frame menu
+/// (§954): history, versions, stacks, Go to folder, archives, and Edit in apps.
 fn show_bar_facts(st: &mut State, app: &App, file: usize) {
     app.set_menu_can_clear_history(crate::panel::history::can_clear_history(st, file));
     app.set_menu_compare(
@@ -281,9 +278,8 @@ fn show_bar_facts(st: &mut State, app: &App, file: usize) {
     crate::panel::edit_in::offer(app, &mut st.work.edit_in);
 }
 
-/// Refresh the menu bar's properties for the photo on screen. Does
-/// nothing with no photo open, where the bar's items are disabled by
-/// `selected` alone.
+/// Refresh menu-bar properties for the active photo. No-op when no photo is open
+/// (items already disable via `selected >= 0`).
 pub(crate) fn selection_facts(state: &Rc<Shared>, app: &App) {
     let mut st = state.borrow_mut();
     if let Some(file) = st.current {
@@ -742,8 +738,8 @@ mod tests {
 
         app.invoke_bar_aimed();
         assert_eq!(state.borrow().views.menu_file, None);
-        // The bar's refresh names no target and leaves the frame menu's
-        // own properties alone.
+        // bar-facts-asked does not set menu_file and leaves frame-menu-only
+        // properties untouched.
         app.invoke_bar_facts_asked();
         assert_eq!(state.borrow().views.menu_file, None);
         assert_eq!(app.get_menu_file(), "IMG_0003.CR3");
