@@ -3820,7 +3820,9 @@ export component App inherits Window {
     /// `changed grid-open` misses a handler that writes `grid-open` and
     /// writes it back (out of the lightbox's loupe: `lightbox-leave`
     /// opens the grid, and Develop or the Loupe closes it again), so
-    /// those call `swap-strip` themselves; it does nothing twice.
+    /// those call `swap-strip` themselves. A call when the strip
+    /// already matches returns at once; a trip to the grid and back
+    /// swaps twice, which leaves it as it was.
     in-out property <bool> strip-for-grid: false;
     in-out property <bool> grid-strip-away: false;
     in-out property <bool> view-strip-away: false;
