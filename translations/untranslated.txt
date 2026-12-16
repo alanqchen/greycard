@@ -30,3 +30,8 @@ view
 
 # Top bar update button's StripIcon entry id, never shown.
 "update"
+
+# The top bar's Export menu: a row's key for automation, and the
+# action id its Ctrl+E row looks the chord up by, never shown.
+code
+"export-again"
