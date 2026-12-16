@@ -2101,12 +2101,12 @@ msgstr ""
 msgid "Fixed tiles"
 msgstr ""
 
-#. Settings: the filmstrip's three layouts
+#. The filmstrip's menu: each photo in a tile as wide as it is
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Flexible tiles"
 msgstr ""
 
-#. Settings: the filmstrip's three layouts
+#. The filmstrip's menu: photos side by side at their own shape
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Edge-to-edge"
 msgstr ""
@@ -2116,14 +2116,29 @@ msgstr ""
 msgid "File names"
 msgstr ""
 
-#. The filmstrip's menu: the line under a tile's photo
+#. The filmstrip's menu: where each photo shows its rating and flag
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Ratings and flags"
 msgstr ""
 
+#. The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Below the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "On the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hidden"
+msgstr ""
+
 #. The filmstrip's menu: the badges on a photo's corner
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Photo badges"
+msgid "Edit badges"
 msgstr ""
 
 #. The filmstrip's menu: the 1 px divider line between thumbnails
@@ -3566,6 +3581,11 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
+#. Settings, Filmstrip: why a rating can't show below the photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Edge-to-edge has no space below the thumbnail."
+msgstr ""
+
 #. Settings: where a double-click on a photo in Library opens it
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Double-click opens"
@@ -3961,18 +3981,6 @@ msgid "Layout"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Every photo in a tile of the same width"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Each tile adapts to its photo's aspect ratio"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Photos side by side at their own aspect ratio, with no text rows"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Photos side by side at their own aspect ratio, with no text rows."
 msgstr ""
 
@@ -3986,10 +3994,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Shows a divider between thumbnails."
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "When off, ratings and flags appear as a badge on the photo."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

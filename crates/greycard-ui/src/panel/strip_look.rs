@@ -1,5 +1,6 @@
 //! The filmstrip's look (§950): even tiles, shaped tiles or pictures
-//! fitted side by side, a tile's two lines, and the status marks, as chosen
+//! fitted side by side, a tile's name line, where a rating shows, and
+//! the edit badges, as chosen
 //! in the strip bar's menu and in Settings.
 //!
 //! The choices live in the window's `StripLook`, which draws the cells
@@ -14,8 +15,8 @@ use std::rc::Rc;
 use slint::ComponentHandle;
 
 use crate::panel::prefs::keep;
-use crate::strip::Tiling;
-use crate::{App, Shared, StripLook, StripTiling, settings, strip};
+use crate::strip::{Ratings, Tiling};
+use crate::{App, Shared, StripLook, StripRatings, StripTiling, settings, strip};
 
 /// The window's word for a layout, and the arithmetic's.
 fn shown(tiling: Tiling) -> StripTiling {
@@ -34,13 +35,30 @@ fn read(tiling: StripTiling) -> Tiling {
     }
 }
 
+/// The window's word for where a rating shows, and the file's.
+fn placed(ratings: Ratings) -> StripRatings {
+    match ratings {
+        Ratings::Below => StripRatings::Below,
+        Ratings::Photo => StripRatings::Photo,
+        Ratings::Hidden => StripRatings::Hidden,
+    }
+}
+
+fn place(ratings: StripRatings) -> Ratings {
+    match ratings {
+        StripRatings::Below => Ratings::Below,
+        StripRatings::Photo => Ratings::Photo,
+        StripRatings::Hidden => Ratings::Hidden,
+    }
+}
+
 /// The look the row is laid out in, as the window has it.
 pub(crate) fn look(app: &App) -> strip::Look {
     let look = app.global::<StripLook>();
     strip::Look::new(
         read(look.get_tiling()),
         look.get_names(),
-        look.get_ratings(),
+        look.get_ratings() == StripRatings::Below,
     )
     .with_dividers(look.get_dividers())
 }
@@ -50,7 +68,7 @@ pub(crate) fn show(app: &App, kept: settings::StripLook) {
     let look = app.global::<StripLook>();
     look.set_tiling(shown(kept.layout));
     look.set_names(kept.names);
-    look.set_ratings(kept.ratings);
+    look.set_ratings(placed(kept.ratings));
     look.set_marks(kept.marks);
     look.set_dividers(kept.dividers);
 }
@@ -62,7 +80,7 @@ fn chosen(app: &App) -> settings::StripLook {
     settings::StripLook {
         layout: read(look.get_tiling()),
         names: look.get_names(),
-        ratings: look.get_ratings(),
+        ratings: place(look.get_ratings()),
         marks: look.get_marks(),
         dividers: look.get_dividers(),
     }

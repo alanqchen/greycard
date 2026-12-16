@@ -42,7 +42,7 @@ fn the_row_is_laid_out_in_the_windows_look() {
     let kept = settings::StripLook {
         layout: Tiling::Even,
         names: false,
-        ratings: true,
+        ratings: Ratings::Below,
         marks: false,
         dividers: false,
     };
@@ -75,7 +75,9 @@ fn the_strip_is_as_tall_as_its_look_needs() {
     let foot = all - 4.0 - 18.0 - (strip::PHOTO + 2.0 * strip::RING) - 18.0;
     assert!(foot >= 12.0, "{foot}");
     assert_eq!(app.get_strip_photo_top(), 4.0 + 18.0 + strip::RING);
-    look.set_ratings(false);
+    look.set_ratings(StripRatings::Photo);
+    assert_eq!(app.get_strip_h(), all - 18.0);
+    look.set_ratings(StripRatings::Hidden);
     assert_eq!(app.get_strip_h(), all - 18.0);
     look.set_names(false);
     assert_eq!(app.get_strip_h(), all - 36.0 + 3.0);
@@ -85,7 +87,7 @@ fn the_strip_is_as_tall_as_its_look_needs() {
     assert_eq!(app.get_strip_photo_top(), 0.0);
     // The lines chosen add nothing to a fitted strip.
     look.set_names(true);
-    look.set_ratings(true);
+    look.set_ratings(StripRatings::Below);
     assert_eq!(app.get_strip_h(), strip::PHOTO + 3.0 + foot);
     lay(&app, Tiling::Shaped);
     assert_eq!(app.get_strip_h(), all);
@@ -143,10 +145,11 @@ fn a_cell_draws_the_lines_its_look_has() {
     assert_eq!(lefts(&app)[1].0 - lefts(&app)[0].0, 137.0);
 }
 
-/// With no bottom line a rating and a flag are read on the picture,
-/// the stars as a count, and a frame with neither shows nothing there.
+/// On the photo, or edge to edge, a rating and a flag are read on the
+/// picture, the stars as a count, and a frame with neither shows
+/// nothing there. Hidden hides them in every layout.
 #[test]
-fn a_rating_is_read_on_the_picture_where_its_line_is_away() {
+fn a_rating_is_read_where_its_place_puts_it() {
     let app = strip(3);
     cells::set_rows(
         &app,
@@ -176,16 +179,17 @@ fn a_rating_is_read_on_the_picture_where_its_line_is_away() {
             .collect::<Vec<_>>()
     };
     assert!(marks(&app).is_empty(), "the bottom line holds them");
-    for fitted in [false, true] {
-        lay(
-            &app,
-            if fitted {
-                Tiling::Fitted
-            } else {
-                Tiling::Shaped
-            },
-        );
-        look.set_ratings(false);
+    // Hidden, a tile shows them nowhere.
+    look.set_ratings(StripRatings::Hidden);
+    settle();
+    assert!(marks(&app).is_empty(), "{:?}", marks(&app));
+    // On a tile's photo, and below the photo read on it edge to edge.
+    for (tiling, ratings) in [
+        (Tiling::Shaped, StripRatings::Photo),
+        (Tiling::Fitted, StripRatings::Below),
+    ] {
+        lay(&app, tiling);
+        look.set_ratings(ratings);
         settle();
         let said = marks(&app);
         assert_eq!(said.len(), 1, "{said:?}");
@@ -202,6 +206,50 @@ fn a_rating_is_read_on_the_picture_where_its_line_is_away() {
         assert!(
             *width + 4.0 <= strip::photo_width(10.0, strip::PHOTO),
             "{width}"
+        );
+    }
+    // Hidden edge to edge too.
+    look.set_ratings(StripRatings::Hidden);
+    settle();
+    assert!(marks(&app).is_empty(), "{:?}", marks(&app));
+}
+
+/// A stack's control shows wherever the ratings are: on the tile's
+/// line below the photo, and on the picture's corner when there is no
+/// line, with the ratings on the photo, hidden, or edge to edge.
+#[test]
+fn a_stacks_control_shows_wherever_the_ratings_are() {
+    let app = strip(3);
+    cells::set_rows(
+        &app,
+        (0..3)
+            .map(|i| Thumb {
+                name: "IMG_0000.CR3".into(),
+                image: slint::Image::default(),
+                stack: if i == 0 { 3 } else { 0 },
+                stack_place: if i == 0 { 1 } else { 0 },
+                ..Default::default()
+            })
+            .collect(),
+    );
+    let (_state, _worker) = state_for(&app, folder(3));
+    let look = app.global::<StripLook>();
+    settle();
+    assert_eq!(drawn(&app, "Filmstrip::strip-stack"), 1, "on the line");
+    assert_eq!(drawn(&app, "Filmstrip::over-stack"), 0);
+    for (tiling, ratings) in [
+        (Tiling::Shaped, StripRatings::Photo),
+        (Tiling::Shaped, StripRatings::Hidden),
+        (Tiling::Fitted, StripRatings::Below),
+        (Tiling::Fitted, StripRatings::Hidden),
+    ] {
+        lay(&app, tiling);
+        look.set_ratings(ratings);
+        settle();
+        assert_eq!(
+            drawn(&app, "Filmstrip::over-stack"),
+            1,
+            "{tiling:?}, {ratings:?}"
         );
     }
 }
@@ -230,9 +278,10 @@ fn another_look_keeps_the_selected_frame_where_it_was() {
     assert_eq!(at(&app), was, "back to tiles");
 }
 
-/// A right-click on the strip's bar lists the two layouts, the three
-/// things a cell may show and the way to shut the strip. Under Fitted
-/// the tiles' two lines stay listed, greyed and as they were chosen.
+/// A right-click on the strip's bar lists the three layouts, what a
+/// cell may show, with where a rating shows in a submenu, and the way
+/// to shut the strip. Edge-to-edge greys File names off and Below the
+/// photo, and the tiles get both back as they were chosen.
 #[test]
 fn the_bars_menu_chooses_the_look() {
     let app = strip(6);
@@ -250,11 +299,12 @@ fn the_bars_menu_chooses_the_look() {
             at.x + size.width - 4.0,
             at.y + size.height / 2.0,
         );
-        crate::testing::menu_entries(app)
     };
-    let said = |entries: &[ElementHandle]| {
-        entries
+    // The rows up, by name: checked and enabled.
+    let said = |app: &App| {
+        crate::testing::menu_entries(app)
             .iter()
+            .filter(|e| e.size().width > 0.0)
             .map(|e| {
                 (
                     e.accessible_label().unwrap_or_default().to_string(),
@@ -264,77 +314,105 @@ fn the_bars_menu_chooses_the_look() {
             })
             .collect::<Vec<_>>()
     };
+    let pick = |app: &App, name: &str| {
+        crate::testing::menu_entries(app)
+            .into_iter()
+            .find(|e| e.size().width > 0.0 && e.accessible_label().as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("no {name:?} in {:?}", said(app)))
+            .invoke_accessible_default_action();
+        settle();
+    };
+    // A place for the ratings: the bar's menu, its submenu, the row.
+    let place = |app: &App, name: &str| {
+        open(app);
+        pick(app, "Ratings and flags");
+        pick(app, name);
+    };
     let row = |name: &str, checked: bool, enabled: bool| (name.to_string(), checked, enabled);
-    let entries = open(&app);
+    open(&app);
     assert_eq!(
-        said(&entries),
+        said(&app),
         vec![
             row("Fixed tiles", false, true),
             row("Flexible tiles", true, true),
             row("Edge-to-edge", false, true),
             row("File names", true, true),
-            row("Ratings and flags", true, true),
-            row("Photo badges", true, true),
+            row("Ratings and flags", false, true),
+            row("Edit badges", true, true),
             row("Divider lines", true, true),
             row("Hide filmstrip", false, true),
         ]
     );
-    entries[4].invoke_accessible_default_action();
-    settle();
-    assert!(!look.get_ratings());
+    pick(&app, "Ratings and flags");
+    let places = |app: &App| {
+        said(app)
+            .into_iter()
+            .filter(|(n, ..)| ["Below the photo", "On the photo", "Hidden"].contains(&n.as_str()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        places(&app),
+        vec![
+            row("Below the photo", true, true),
+            row("On the photo", false, true),
+            row("Hidden", false, true),
+        ]
+    );
+    pick(&app, "On the photo");
+    assert_eq!(look.get_ratings(), StripRatings::Photo);
     assert_eq!(
         super::look(&app),
         strip::Look::new(Tiling::Shaped, true, false)
     );
-    let entries = open(&app);
-    entries[0].invoke_accessible_default_action();
-    settle();
+    place(&app, "Hidden");
+    assert_eq!(look.get_ratings(), StripRatings::Hidden);
+    place(&app, "Below the photo");
+    assert_eq!(super::look(&app), strip::Look::default());
+    open(&app);
+    pick(&app, "Fixed tiles");
     assert_eq!(
         super::look(&app),
-        strip::Look::new(Tiling::Even, true, false)
+        strip::Look::new(Tiling::Even, true, true)
     );
-    let entries = open(&app);
-    entries[2].invoke_accessible_default_action();
-    settle();
+    open(&app);
+    pick(&app, "Edge-to-edge");
     assert!(look.get_fitted());
     assert_eq!(super::look(&app), strip::Look::fitted());
-    let entries = open(&app);
+    open(&app);
+    let rows = said(&app);
+    // Edge-to-edge has no names and no line below: off and greyed,
+    // whatever the tiles' choice, and a rating reads on the photo.
+    assert!(rows.contains(&row("File names", false, false)), "{rows:?}");
+    pick(&app, "Ratings and flags");
     assert_eq!(
-        said(&entries),
+        places(&app),
         vec![
-            row("Fixed tiles", false, true),
-            row("Flexible tiles", false, true),
-            row("Edge-to-edge", true, true),
-            // Edge-to-edge has no names, and its ratings and flags
-            // always show, on the picture: both greyed, whatever the
-            // tiles' choice.
-            row("File names", false, false),
-            row("Ratings and flags", true, false),
-            row("Photo badges", true, true),
-            row("Divider lines", true, true),
-            row("Hide filmstrip", false, true),
+            row("Below the photo", false, false),
+            row("On the photo", true, true),
+            row("Hidden", false, true),
         ]
     );
-    entries[5].invoke_accessible_default_action();
-    settle();
+    pick(&app, "Hidden");
+    assert_eq!(look.get_ratings(), StripRatings::Hidden);
+    open(&app);
+    pick(&app, "Edit badges");
     assert!(!look.get_marks());
     assert!(look.get_fitted());
-    let entries = open(&app);
-    entries[6].invoke_accessible_default_action();
-    settle();
+    open(&app);
+    pick(&app, "Divider lines");
     assert!(!look.get_dividers());
     assert_eq!(
         super::look(&app),
         strip::Look::fitted().with_dividers(false)
     );
-    // Back in tiles the lines are as they were chosen: the name's on,
-    // the rating's still off.
-    let entries = open(&app);
-    entries[1].invoke_accessible_default_action();
-    settle();
-    let entries = open(&app);
-    assert_eq!(said(&entries)[3], row("File names", true, true));
-    assert_eq!(said(&entries)[4], row("Ratings and flags", false, true));
+    // Back in tiles the name's line is as it was chosen, and the
+    // ratings stay hidden.
+    open(&app);
+    pick(&app, "Flexible tiles");
+    open(&app);
+    let rows = said(&app);
+    assert!(rows.contains(&row("File names", true, true)), "{rows:?}");
+    assert_eq!(look.get_ratings(), StripRatings::Hidden);
 }
 
 /// Right-clicking a filmstrip thumbnail includes the Filmstrip submenu

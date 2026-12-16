@@ -16,6 +16,10 @@ export component DropdownButton inherits Rectangle {
     in property <string> text;
     in property <string> current: "";
     in property <[MenuOption]> options: [];
+    /// Why each of `options` cannot be chosen, by index: one with words
+    /// is greyed in the menu and takes no click. The owner says the
+    /// words where the row shows them.
+    in property <[string]> why-not: [];
     in property <[string]> items: [];
     /// Plain entries under the choices, after a separator: what the
     /// menu does rather than what it picks.
@@ -74,8 +78,9 @@ export component DropdownButton inherits Rectangle {
     }
 
     menu := PopMenu {
-        for opt in root.options: PopItem {
+        for opt[i] in root.options: PopItem {
             text: opt.label;
+            enabled: root.why-not[i] == "";
             checkable: true;
             checked: opt.key == root.current;
             activated => { root.selected(opt.key); }
@@ -91,5 +96,49 @@ export component DropdownButton inherits Rectangle {
             text: act.label;
             activated => { root.action(act.key); }
         }
+    }
+}
+
+/// A setting that picks one of several, on one line as a switch's row
+/// is: its name, and at the switches' column a `DropdownButton` saying
+/// the choice. For three choices or more, where a row of segments
+/// would take the sheet's width.
+export component ChoiceRow inherits Rectangle {
+    in property <string> label;
+    /// Where the button starts, the column a section's switches share
+    /// (`Toggle.column`); the label's width when 0.
+    in property <length> column: 0px;
+    /// The choice's key, and its words on the button.
+    in property <string> current;
+    in property <string> value;
+    in property <[MenuOption]> options;
+    in property <[string]> why-not: [];
+    in property <bool> enabled: true;
+    out property <length> label-preferred: words.preferred-width;
+    callback selected(string);
+
+    height: max(Theme.input-height, words.preferred-height);
+    accessible-role: none;
+    words := Text {
+        accessible-role: none;
+        x: 0;
+        width: min(self.preferred-width, max(0, button.x - Theme.space-2));
+        height: 100%;
+        text: root.label;
+        color: root.enabled ? Theme.text : Theme.text-muted;
+        font-size: Theme.font-sm;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    button := DropdownButton {
+        x: root.column > 0 ? root.column : words.preferred-width + Theme.space-2;
+        y: (parent.height - self.height) / 2;
+        text: root.value;
+        current: root.current;
+        options: root.options;
+        why-not: root.why-not;
+        enabled: root.enabled;
+        accessible-name: root.label;
+        selected(key) => { root.selected(key); }
     }
 }

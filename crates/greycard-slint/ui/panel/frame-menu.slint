@@ -1,6 +1,6 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { CollectionChoice, CollectionHeld } from "../structs.slint";
-import { StripLook, StripTiling } from "../stores/strip-look.slint";
+import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
 import { MenuFit } from "../theme.slint";
 
 // The frame menu: what a right-click over a frame in the strip, the
@@ -510,15 +510,34 @@ export component FrameMenu inherits Rectangle {
                 checked: StripLook.names-on;
                 activated => { StripLook.names = !StripLook.names; root.strip-look-changed(); }
             }
-            PopItem {
+            PopSub {
+                // The filmstrip's menu: where each photo shows its rating and flag
                 text: @tr("Ratings and flags");
-                checkable: true;
-                enabled: !StripLook.fitted;
-                checked: StripLook.ratings-checked;
-                activated => { StripLook.ratings = !StripLook.ratings; root.strip-look-changed(); }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+                    text: @tr("Below the photo");
+                    checkable: true;
+                    enabled: !StripLook.fitted;
+                    checked: StripLook.ratings-at == StripRatings.below;
+                    activated => { StripLook.ratings = StripRatings.below; root.strip-look-changed(); }
+                }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+                    text: @tr("On the photo");
+                    checkable: true;
+                    checked: StripLook.ratings-at == StripRatings.photo;
+                    activated => { StripLook.ratings = StripRatings.photo; root.strip-look-changed(); }
+                }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: not shown
+                    text: @tr("Hidden");
+                    checkable: true;
+                    checked: StripLook.ratings-at == StripRatings.hidden;
+                    activated => { StripLook.ratings = StripRatings.hidden; root.strip-look-changed(); }
+                }
             }
             PopItem {
-                text: @tr("Photo badges");
+                text: @tr("Edit badges");
                 checkable: true;
                 checked: StripLook.marks;
                 activated => { StripLook.marks = !StripLook.marks; root.strip-look-changed(); }

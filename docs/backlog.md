@@ -1642,6 +1642,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### The interface
 
+- [ ] Settings' other choices of three or more (Theme, scroll bar
+      width, the profiles, where presets apply, crop aspect, the heal
+      method, export format and color space) as a `ChoiceRow` (§950),
+      once the Filmstrip page has been lived with
 - [ ] The filmstrip's look (§950): the bar's menu shuts after each
       choice, so hiding both lines is two right-clicks
 - [ ] The filmstrip's look (§950): a right-click on the bar's source,

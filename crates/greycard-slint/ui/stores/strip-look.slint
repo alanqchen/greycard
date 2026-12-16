@@ -1,8 +1,8 @@
 // The filmstrip's layout and what its cells carry (§950): tiles, of
 // one width or as wide as their pictures, with a line for the name
-// above the picture and one for the rating below, either of which may
-// be put away, or pictures fitted side by side with neither and a thin
-// divider between. Chosen in the strip bar's menu and in
+// above the picture that may be put away and the rating below it, on
+// the picture or nowhere, or pictures fitted side by side with no
+// line and a thin divider between. Chosen in the strip bar's menu and in
 // Settings; Rust lays the row out from the same choices
 // (`strip::Look`) and keeps them.
 
@@ -10,15 +10,19 @@
 /// tiles as wide as their pictures, and pictures alone.
 export enum StripTiling { even, shaped, fitted }
 
+/// Where a frame's rating and flag show, Rust's `strip::Ratings`: on a
+/// tile's line below its picture, on the picture's corner, or nowhere.
+export enum StripRatings { below, photo, hidden }
+
 export global StripLook {
     in-out property <StripTiling> tiling: StripTiling.shaped;
     /// Pictures side by side at their own shapes; else tiles.
     out property <bool> fitted: self.tiling == StripTiling.fitted;
-    /// A tile's lines, as chosen. Fitted has neither and leaves the
-    /// choices as they are for the tiles' return.
+    /// A tile's name line, as chosen, and where a rating shows. Fitted
+    /// has no line and leaves both as they are for the tiles' return.
     in-out property <bool> names: true;
-    in-out property <bool> ratings: true;
-    /// The photo badges on the picture's corner, in either layout.
+    in-out property <StripRatings> ratings: StripRatings.below;
+    /// The edit badges on the picture's corner, in any layout.
     in-out property <bool> marks: true;
     /// Whether the 1 px divider line separates adjacent thumbnails.
     in-out property <bool> dividers: true;
@@ -27,10 +31,11 @@ export global StripLook {
 
     /// The lines a cell draws.
     out property <bool> names-on: !self.fitted && self.names;
-    out property <bool> ratings-on: !self.fitted && self.ratings;
-    /// The Ratings and flags switch: edge to edge, a rating and a flag
-    /// always show, on the picture, so it reads on and locked.
-    out property <bool> ratings-checked: self.fitted || self.ratings;
+    out property <bool> ratings-on: !self.fitted && self.ratings == StripRatings.below;
+    /// Where a rating shows in this layout: below reads as on the
+    /// picture for a fitted one, which has no line.
+    out property <StripRatings> ratings-at: self.fitted && self.ratings == StripRatings.below
+        ? StripRatings.photo : self.ratings;
     /// A cell with a line has a plate for a color label to tint; one
     /// without wears the label as a band under its picture.
     out property <bool> plate: self.names-on || self.ratings-on;

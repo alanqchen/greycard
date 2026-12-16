@@ -83,6 +83,36 @@ impl Tiling {
     }
 }
 
+/// Where a frame's rating and flag show (§950): on a tile's line
+/// below its picture, on the picture's corner, or nowhere. An
+/// edge-to-edge picture has no line, so there `Below` reads as `Photo`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ratings {
+    #[default]
+    Below,
+    Photo,
+    Hidden,
+}
+
+impl Ratings {
+    pub const ALL: [Ratings; 3] = [Ratings::Below, Ratings::Photo, Ratings::Hidden];
+
+    /// Its name in the settings file.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Ratings::Below => "below",
+            Ratings::Photo => "photo",
+            Ratings::Hidden => "hidden",
+        }
+    }
+
+    /// The place of that name, none for any other word.
+    pub fn named(name: &str) -> Option<Ratings> {
+        Ratings::ALL.into_iter().find(|r| r.name() == name)
+    }
+}
+
 /// How the strip's cells are laid out and which lines they carry
 /// (§950). The lines are a tile's: a fitted look has neither, so two
 /// looks that draw alike are equal.

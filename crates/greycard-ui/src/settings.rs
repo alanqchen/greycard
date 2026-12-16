@@ -701,13 +701,14 @@ where
 /// The filmstrip's look (§950): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
-/// pictures have neither of and leave as chosen; and the status marks
-/// on the picture. Shaped tiles with everything shown by default.
+/// pictures have neither of and leave as chosen, and where a rating
+/// and a flag show; and the edit badges on the picture. Shaped tiles
+/// with everything shown, ratings below, by default.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) struct StripLook {
     pub(crate) layout: crate::strip::Tiling,
     pub(crate) names: bool,
-    pub(crate) ratings: bool,
+    pub(crate) ratings: crate::strip::Ratings,
     pub(crate) marks: bool,
     pub(crate) dividers: bool,
 }
@@ -717,7 +718,7 @@ impl Default for StripLook {
         StripLook {
             layout: crate::strip::Tiling::default(),
             names: true,
-            ratings: true,
+            ratings: crate::strip::Ratings::Below,
             marks: true,
             dividers: true,
         }
@@ -760,10 +761,24 @@ where
                 default.layout
             }),
     };
+    // A place by name; a switch from before there were three: on was
+    // the line below, off the picture's corner.
+    let ratings = match map.get("ratings") {
+        None => default.ratings,
+        Some(serde_json::Value::Bool(true)) => crate::strip::Ratings::Below,
+        Some(serde_json::Value::Bool(false)) => crate::strip::Ratings::Photo,
+        Some(value) => value
+            .as_str()
+            .and_then(crate::strip::Ratings::named)
+            .unwrap_or_else(|| {
+                tracing::warn!("settings: strip_look.ratings: {value} is no place");
+                default.ratings
+            }),
+    };
     Ok(StripLook {
         layout,
         names: switch("names", default.names),
-        ratings: switch("ratings", default.ratings),
+        ratings,
         marks: switch("marks", default.marks),
         dividers: switch("dividers", default.dividers),
     })
@@ -1771,7 +1786,7 @@ mod tests {
             strip_look: StripLook {
                 layout: crate::strip::Tiling::Fitted,
                 names: false,
-                ratings: true,
+                ratings: crate::strip::Ratings::Hidden,
                 marks: false,
                 dividers: false,
             },
@@ -2378,6 +2393,49 @@ mod tests {
                 ..StripLook::default()
             }
         );
+        // Where a rating shows, by name, and as the switch it was:
+        // on for the line below, off for the picture's corner.
+        for (text, ratings) in [
+            (
+                r#"{"strip_look": {"ratings": "photo"}}"#,
+                crate::strip::Ratings::Photo,
+            ),
+            (
+                r#"{"strip_look": {"ratings": "hidden"}}"#,
+                crate::strip::Ratings::Hidden,
+            ),
+            (
+                r#"{"strip_look": {"ratings": true}}"#,
+                crate::strip::Ratings::Below,
+            ),
+            (
+                r#"{"strip_look": {"ratings": false}}"#,
+                crate::strip::Ratings::Photo,
+            ),
+            (
+                r#"{"strip_look": {"ratings": "above"}}"#,
+                crate::strip::Ratings::Below,
+            ),
+            (
+                r#"{"strip_look": {"ratings": 2}}"#,
+                crate::strip::Ratings::Below,
+            ),
+        ] {
+            let read: Settings = serde_json::from_str(text).expect(text);
+            assert_eq!(read.strip_look.ratings, ratings, "{text}");
+        }
+        let hidden = StripLook {
+            ratings: crate::strip::Ratings::Hidden,
+            ..StripLook::default()
+        };
+        let written = serde_json::to_string(&Settings {
+            strip_look: hidden,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert!(written.contains(r#""ratings":"hidden""#), "{written}");
+        let again: Settings = serde_json::from_str(&written).unwrap();
+        assert_eq!(again.strip_look, hidden);
         for text in [
             r#"{"ui_scale": 150, "strip_look": "fitted"}"#,
             r#"{"ui_scale": 150, "strip_look": null}"#,

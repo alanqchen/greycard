@@ -9,7 +9,7 @@ import { IconButton } from "../kit/mod.slint";
 import { StripFilter } from "filter.slint";
 import { FilterState } from "../stores/filters.slint";
 import { StripMarks } from "../stores/marks.slint";
-import { StripLook, StripTiling } from "../stores/strip-look.slint";
+import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
 import { SelectionMarks, MarksButton, MarkFlags, MarkStars, MarkLabels } from "../widgets/rating-controls.slint";
 import { PopoverCard } from "../kit/mod.slint";
 
@@ -53,8 +53,9 @@ export component StripBar inherits Rectangle {
         && (StripMarks.pointer-in || marks.pressed || marks-button.pressed
             || marks-pop.is-open);
     // A right-click on the bar, where none of its controls is: the
-    // filmstrip's look (§950). The tiles' two lines stay in the menu
-    // under Fitted, which has neither, greyed and as they were chosen.
+    // filmstrip's look (§950). File names stays in the menu under
+    // Fitted, which has no names, greyed and off, and comes back as
+    // chosen with the tiles.
     TouchArea {
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
@@ -92,17 +93,35 @@ export component StripBar inherits Rectangle {
                 checked: StripLook.names-on;
                 activated => { StripLook.names = !StripLook.names; root.look-chosen(); }
             }
-            look-ratings := PopItem {
-                // The filmstrip's menu: the line under a tile's photo
+            PopSub {
+                // The filmstrip's menu: where each photo shows its rating and flag
                 text: @tr("Ratings and flags");
-                checkable: true;
-                enabled: !StripLook.fitted;
-                checked: StripLook.ratings-checked;
-                activated => { StripLook.ratings = !StripLook.ratings; root.look-chosen(); }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+                    text: @tr("Below the photo");
+                    checkable: true;
+                    enabled: !StripLook.fitted;
+                    checked: StripLook.ratings-at == StripRatings.below;
+                    activated => { StripLook.ratings = StripRatings.below; root.look-chosen(); }
+                }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+                    text: @tr("On the photo");
+                    checkable: true;
+                    checked: StripLook.ratings-at == StripRatings.photo;
+                    activated => { StripLook.ratings = StripRatings.photo; root.look-chosen(); }
+                }
+                PopItem {
+                    // The filmstrip's menu, Ratings and flags: not shown
+                    text: @tr("Hidden");
+                    checkable: true;
+                    checked: StripLook.ratings-at == StripRatings.hidden;
+                    activated => { StripLook.ratings = StripRatings.hidden; root.look-chosen(); }
+                }
             }
             look-marks := PopItem {
                 // The filmstrip's menu: the badges on a photo's corner
-                text: @tr("Photo badges");
+                text: @tr("Edit badges");
                 checkable: true;
                 checked: StripLook.marks;
                 activated => { StripLook.marks = !StripLook.marks; root.look-chosen(); }

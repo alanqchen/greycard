@@ -38,9 +38,10 @@ start right under the strip's bar. A fitted cell has neither
 line. The strip is 110 px tall at the default where tiles with both
 lines are 147.
 
-**Photo badges.** The marks on the picture's top right corner (an
+**Edit badges.** The marks on the picture's top right corner (an
 edit, a crop, denoising, a collection, a location) can be put away in
-any layout.
+any layout. They were first called Photo badges, which did not tell
+them from the rating's badge on the bottom left corner.
 
 **Divider lines.** The 1 px divider can be turned off in any layout,
 and its pixel goes with it, so neighbors touch.
@@ -56,10 +57,31 @@ was first renamed Photos only, which said less than it showed: a
 rating and a flag still sit on each picture. Edge-to-edge names what
 sets it apart, photos touching each other and the bar.
 
-## What moves when a line is away
+## Ratings and flags, and the stack's control
 
-With no bottom line, in tiles or fitted, a rating and a flag are read
-on the picture's bottom left corner in the pill the loupe uses
+Ratings and flags is one choice of three places, the same in every
+layout: **Below the photo**, on a tile's bottom line, **On the
+photo**, a badge on the picture's bottom left corner, and **Hidden**,
+drawn nowhere. The keys, the frame menu and the bar's marks set a
+rating in any of them. Edge-to-edge has no bottom line, so there
+Below the photo is greyed, with "Edge-to-edge has no space below the
+thumbnail" under the row in Settings, and a choice of Below reads as On the
+photo. Going back to tiles brings Below back, as File names comes
+back. In the file it is `ratings`: `below`, `photo` or `hidden`. A
+file from before, when it was a switch, reads on as `below` and off
+as `photo`, which is what the switch did then.
+
+Two forms came first. In one, a switch put away a tile's line, the
+rating moving onto the picture, and was locked on edge to edge, where
+there is no line. The switch meant the line in one layout and the
+rating in another, so no note under it was true in both. In the
+other, the switch meant shown or hidden everywhere, which lost a tile
+with its rating on the picture. Three places say where without a
+second switch, each choice means the same in every layout, and the
+only one a layout takes away is greyed and says why.
+
+Edge to edge, a rating and a flag are read on the picture's bottom
+left corner in the pill the loupe uses
 (`ThumbBadges`), at the glyph size the top right badges take for the
 picture's height (`MarkFit.glyph`, at most 12 px), so the two corners
 match. The stars as a count and one star so the pill fits
@@ -67,7 +89,9 @@ the 46 px sliver that is the narrowest picture the strip draws. They
 are set by the keys, the frame menu, and the bar's marks (§922). The
 stack's control sits on the picture's bottom right corner, on every
 member, since a member's place in plain words does not read over a
-picture. Where the pill and the control do not both fit, the pill
+picture. It shows there on a tile whose rating is on the photo or
+hidden, since the bottom line that held it is gone, so a stack can
+always be opened. Where the pill and the control do not both fit, the pill
 gives way.
 
 A cell with a line has a plate, and a color label tints it (§774). A
@@ -82,19 +106,24 @@ over them, since there is no room above the row to hold it.
 ## The menu
 
 The menu lists Flexible tiles, Fixed tiles and Edge-to-edge, then
-Divider lines, then File names, Ratings and flags, and Photo badges.
+Divider lines, then File names, Ratings and flags, a submenu of its
+three places so the menu keeps its length, and Edit badges.
 It opens from a right-click on the strip's bar (with Hide filmstrip
 under it) and on the strip's empty space, and a thumbnail's own frame
 menu has it as a Filmstrip submenu, since a right-click on the strip
-mostly lands on a photo. Under Edge-to-edge the two lines stay listed
-and greyed. File names reads off, since the layout has no names.
-Ratings and flags reads on, since a rating and a flag still show, on
-the picture's corner. The menu
-keeps one length in every layout, and going back to tiles brings back
-the lines as they were. Settings has the same rows in a category of
+mostly lands on a photo. Under Edge-to-edge File names stays listed,
+greyed and off, since the layout has no names, and going back to
+tiles brings it back as it was. Below the photo is greyed there the
+same way. The menu keeps one length in every layout. Settings has the same rows in a category of
 its own, Filmstrip, after Library: Layout and Divider lines, then the
 three things a thumbnail shows. Under Library they made a long sheet
-longer and were hard to find. The look is kept
+longer and were hard to find. Layout and Ratings and flags are each
+a `ChoiceRow`: the name, and at the switches' column a small button
+saying the choice that opens the drawn menu of all of them, a greyed
+one for a choice the layout takes away. A row of segments the sheet's
+width, as the rest of Settings has, weighed more than the switches
+round it and took two lines a setting. The Filmstrip page tries it
+first, before the sheet's other choices of three or more. The look is kept
 in the settings file as `strip_look`, written as a choice is made and
 only when it is not the default.
 
@@ -135,7 +164,9 @@ touch with the dividers off.
 `panel::strip_look::tests` check in the window that the strip is as
 tall as its look needs, that a cell draws the lines its look has and
 sits where the layout puts it, that a rating reads on the picture
-where its line is away and fits the narrowest picture, that another
+where its place puts it and fits the narrowest one and is hidden in
+every layout when hidden, that a stack's control shows wherever the
+ratings are, that another
 look keeps the selected frame where it was, and that the bar's menu
 lists and sets the choices, and that a thumbnail's frame menu offers
 the Filmstrip submenu. `settings::tests` read the look

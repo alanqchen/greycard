@@ -308,8 +308,8 @@ thumbnail (under **Filmstrip**) has the same choices. See
 | **Layout** | Flexible tiles | **Flexible tiles** adapts each tile to its photo's aspect ratio. **Fixed tiles** puts every photo in a tile of the same width. **Edge-to-edge** puts photos side by side at their own aspect ratio, with no text rows. |
 | **Divider lines** | On | Shows a divider between thumbnails. |
 | **File names** | On | The line above a tile's photo: its name and kind. Off and greyed out under Edge-to-edge. |
-| **Ratings and flags** | On | The line below a tile's photo: its stars, flag and stack button. When off, ratings and flags appear as a badge on the photo's bottom left corner. On and greyed out under Edge-to-edge, which always shows them on the photo. |
-| **Photo badges** | On | Icons on a photo's top right corner for edits, crops, denoising, collections, and location. |
+| **Ratings and flags** | Below the photo | Where each photo's stars and flag show. **Below the photo** puts them in the line under a tile's photo. **On the photo** puts them in a badge on its bottom left corner, and the filmstrip is shorter. **Hidden** shows them nowhere. Under Edge-to-edge, Below the photo is greyed out and they show on the photo. Without the line below, a stack's button moves onto the photo. |
+| **Edit badges** | On | Icons on a photo's top right corner for edits, crops, denoising, collections, and location. |
 
 ## Editing
 

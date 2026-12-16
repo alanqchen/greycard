@@ -433,23 +433,27 @@ choose how the filmstrip lays out its photos and what each one shows.
 - **Edge-to-edge** puts the photos side by side at their own aspect
   ratio with nothing above or below. It shows the most photos in the
   least room.
-- **File names** and **Ratings and flags** hide or show a tile's two
-  lines. Each one hidden makes the filmstrip shorter and the picture
-  above it taller. Under Edge-to-edge they're greyed out: File names
-  shows off, and Ratings and flags on, since a photo's rating and flag
-  still show on it. They come back as you left them when you choose
-  tiles again.
-- **Photo badges** hides or shows the icons on a photo's top right
+- **File names** hides or shows the line above a tile's photo. Hidden,
+  the filmstrip is shorter and the picture above it taller. Under
+  Edge-to-edge it's off and greyed out, and it comes back as you left
+  it when you choose tiles again.
+- **Ratings and flags** sets where each photo's stars and flag show:
+  **Below the photo**, **On the photo** or **Hidden**. The last two
+  make a tile's filmstrip shorter. Under Edge-to-edge, Below the photo
+  is greyed out, since there's no space below the thumbnail, and they
+  show on the photo. It comes back when you choose tiles again.
+- **Edit badges** hides or shows the icons on a photo's top right
   corner (edits, crops, denoising, collections, and location), in every
   layout.
 - **Divider lines** shows or hides the thin line between neighboring
   thumbnails.
 
-With the ratings line hidden, or under Edge-to-edge, a photo's rating
-and flag show on its bottom left corner as a count and a star, **4★**,
-to read and not to click. Set them with the keys, the right-click menu
-or the middle of the filmstrip's bar. A stack's button moves to the
-photo's bottom right corner.
+On the photo, a photo's rating and flag show on its bottom left
+corner as a count and a star, **4★**, to read and not to click. Set
+them with the keys, the right-click menu or the middle of the
+filmstrip's bar, which also works while they're hidden. With no line
+below the photo, a stack's button moves to the photo's bottom right
+corner, so you can always open a stack.
 
 ### The filmstrip's filter
 

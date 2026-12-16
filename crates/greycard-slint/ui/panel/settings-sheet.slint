@@ -36,9 +36,9 @@ import { Theme } from "../theme.slint";
 import { BindRow, CacheLine, ModelLine } from "../structs.slint";
 import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
-import { StripLook, StripTiling } from "../stores/strip-look.slint";
+import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
 import { MapLink } from "map-consent.slint";
-import { DropdownButton, PopoverCard } from "../kit/mod.slint";
+import { ChoiceRow, DropdownButton, PopoverCard } from "../kit/mod.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane, Meter, Heading, Rule, IconChoice, TextField } from "../controls.slint";
 
 // The Language row's first choice, in the window's language: the Rust
@@ -137,8 +137,11 @@ export component SettingsSheet inherits Rectangle {
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
     // The filmstrip's Display toggles (§950), sharing one label column.
-    property <length> strip-label-w: max(root.label-w, strip-names-toggle.label-preferred,
-        strip-ratings-toggle.label-preferred, strip-marks-toggle.label-preferred);
+    property <length> strip-label-w: max(root.label-w, strip-layout-row.label-preferred,
+        strip-dividers-toggle.label-preferred, strip-names-toggle.label-preferred,
+        strip-ratings-row.label-preferred, strip-marks-toggle.label-preferred);
+    // Settings, Filmstrip: why a rating can't show below the photo
+    property <string> no-room-below: @tr("Edge-to-edge has no space below the thumbnail.");
     // Settings: where a double-click on a photo in Library opens it
     property <string> double-click-label: @tr("Double-click opens");
     // Settings: the view Library comes back to from another module
@@ -1280,22 +1283,20 @@ export component SettingsSheet inherits Rectangle {
                                 spacing: root.row-gap;
                                 VerticalLayout {
                                     spacing: Theme.space-1;
-                                    strip-layout-row := Segmented {
-                                        height: Theme.input-height;
+                                    strip-layout-row := ChoiceRow {
                                         // Settings: how the filmstrip lays out its photos
-                                        name: @tr("Layout");
-                                        options: ["Fixed tiles", "Flexible tiles", "Edge-to-edge"];
-                                        // Settings: the filmstrip's three layouts
-                                        labels: [@tr("Fixed tiles"), @tr("Flexible tiles"), @tr("Edge-to-edge")];
-                                        tips: [
-                                            @tr("Every photo in a tile of the same width"),
-                                            @tr("Each tile adapts to its photo's aspect ratio"),
-                                            @tr("Photos side by side at their own aspect ratio, with no text rows"),
+                                        label: @tr("Layout");
+                                        column: root.strip-label-w + Theme.space-2;
+                                        options: [
+                                            // Settings: the filmstrip's three layouts
+                                            { key: "even", label: @tr("Fixed tiles") },
+                                            { key: "shaped", label: @tr("Flexible tiles") },
+                                            { key: "fitted", label: @tr("Edge-to-edge") },
                                         ];
-                                        current: StripLook.fitted ? "Edge-to-edge" : StripLook.tiling == StripTiling.even ? "Fixed tiles" : "Flexible tiles";
-                                        picks: false;
+                                        current: StripLook.fitted ? "fitted" : StripLook.tiling == StripTiling.even ? "even" : "shaped";
+                                        value: StripLook.fitted ? @tr("Edge-to-edge") : StripLook.tiling == StripTiling.even ? @tr("Fixed tiles") : @tr("Flexible tiles");
                                         selected(c) => {
-                                            StripLook.tiling = c == "Edge-to-edge" ? StripTiling.fitted : c == "Fixed tiles" ? StripTiling.even : StripTiling.shaped;
+                                            StripLook.tiling = c == "fitted" ? StripTiling.fitted : c == "even" ? StripTiling.even : StripTiling.shaped;
                                             StripLook.chosen();
                                         }
                                     }
@@ -1314,6 +1315,7 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: Theme.space-1;
                                     strip-dividers-toggle := Toggle {
                                         label: @tr("Divider lines");
+                                        column: root.strip-label-w + Theme.space-2;
                                         checked <=> StripLook.dividers;
                                         toggled => { StripLook.chosen(); }
                                     }
@@ -1330,11 +1332,13 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
-                                // The tiles' two lines: Edge-to-edge has
-                                // neither. Names read off and ratings on,
-                                // since a rating shows on the picture, both
-                                // greyed, and the choices come back with
-                                // the tiles.
+                                // File names is the tiles' top line, which
+                                // Edge-to-edge has not: off and greyed there,
+                                // and the choice comes back with the tiles.
+                                // Ratings and flags: below a tile's photo, on
+                                // the photo or hidden. Edge-to-edge has no
+                                // line, so Below stands down there and the
+                                // choice comes back with the tiles.
                                 strip-names-toggle := Toggle {
                                     label: @tr("File names");
                                     column: root.strip-label-w + Theme.space-2;
@@ -1345,16 +1349,27 @@ export component SettingsSheet inherits Rectangle {
                                 }
                                 VerticalLayout {
                                     spacing: Theme.space-1;
-                                    strip-ratings-toggle := Toggle {
+                                    strip-ratings-row := ChoiceRow {
                                         label: @tr("Ratings and flags");
                                         column: root.strip-label-w + Theme.space-2;
-                                        enabled: !StripLook.fitted;
-                                        follows: true;
-                                        checked: StripLook.ratings-checked;
-                                        toggled => { StripLook.ratings = !StripLook.ratings; StripLook.chosen(); }
+                                        options: [
+                                            // Settings, Filmstrip: where each photo shows its rating and flag
+                                            { key: "below", label: @tr("Below the photo") },
+                                            { key: "photo", label: @tr("On the photo") },
+                                            { key: "hidden", label: @tr("Hidden") },
+                                        ];
+                                        why-not: [StripLook.fitted ? root.no-room-below : "", "", ""];
+                                        current: StripLook.ratings-at == StripRatings.below ? "below"
+                                            : StripLook.ratings-at == StripRatings.photo ? "photo" : "hidden";
+                                        value: StripLook.ratings-at == StripRatings.below ? @tr("Below the photo")
+                                            : StripLook.ratings-at == StripRatings.photo ? @tr("On the photo") : @tr("Hidden");
+                                        selected(c) => {
+                                            StripLook.ratings = c == "below" ? StripRatings.below : c == "photo" ? StripRatings.photo : StripRatings.hidden;
+                                            StripLook.chosen();
+                                        }
                                     }
-                                    Text {
-                                        text: @tr("When off, ratings and flags appear as a badge on the photo.");
+                                    if StripLook.fitted: Text {
+                                        text: root.no-room-below;
                                         font-size: Theme.font-xs;
                                         color: Theme.text-muted;
                                         wrap: word-wrap;
@@ -1363,7 +1378,7 @@ export component SettingsSheet inherits Rectangle {
                                 VerticalLayout {
                                     spacing: Theme.space-1;
                                     strip-marks-toggle := Toggle {
-                                        label: @tr("Photo badges");
+                                        label: @tr("Edit badges");
                                         column: root.strip-label-w + Theme.space-2;
                                         checked <=> StripLook.marks;
                                         toggled => { StripLook.chosen(); }
