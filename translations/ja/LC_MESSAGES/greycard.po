@@ -107,10 +107,19 @@ msgstr "後で"
 msgid "Download all"
 msgstr "すべてダウンロード"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Edit in"
+msgstr "外部編集"
+
 #. File menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Open folder..."
 msgstr "フォルダーを開く..."
+
+#. Menu bar: File, the folders opened lately
+#: crates/greycard-slint/ui/app.slint
+msgid "Recently opened"
+msgstr "最近開いた項目"
 
 #. Menu bar: File
 #: crates/greycard-slint/ui/app.slint
@@ -132,6 +141,20 @@ msgstr "書き出し..."
 #: crates/greycard-slint/ui/app.slint
 msgid "Export with the last settings"
 msgstr "前回の設定で書き出し"
+
+#. sheet lists the apps
+#: crates/greycard-slint/ui/app.slint
+msgid "Edit in..."
+msgstr "外部アプリで編集..."
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Reveal in file manager"
+msgstr "ファイルマネージャーで表示"
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Go to folder"
+msgstr "保存先フォルダー："
 
 #. Menu bar: File; on a Mac, the application menu's
 #: crates/greycard-slint/ui/app.slint
@@ -157,25 +180,115 @@ msgstr "やり直し"
 
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
-msgid "Copy settings"
-msgstr "設定をコピー"
-
-#. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint
-msgid "Paste settings"
-msgstr "設定をペースト"
-
-#. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Sync settings..."
-msgstr "設定を同期"
-
-#. Menu bar: Edit
-#: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Select all"
 msgstr "すべてリセット"
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Previous photo"
+msgstr "前または次の写真"
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Next photo"
+msgstr "{n}枚"
+
+#. Menu bar: Edit, the collections the frames chosen go in
+#: crates/greycard-slint/ui/app.slint
+msgid "Add to collection"
+msgstr "コレクションに追加"
+
+#. used, or out of it when all are in it
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Add to or remove from collection"
+msgstr "コレクションに追加"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "All collections..."
+msgstr "すべてのコレクション..."
+
+#. Its + menu (§766).
+#: crates/greycard-slint/ui/app.slint
+msgid "New collection..."
+msgstr "新規コレクション..."
+
+#. Menu bar: Edit, the stacks
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Stack"
+msgstr "スタックを解除"
+
+#. Menu bar: Edit › Stack, the frames chosen made one
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Stack selected photos"
+msgstr "選択した写真をスタック"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Unstack"
+msgstr "スタックを解除"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Collapse stack"
+msgstr "スタックを折りたたむ"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Expand stack"
+msgstr "スタックを展開"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Set as top of stack"
+msgstr "スタックの先頭に設定"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Remove from stack"
+msgstr "スタックから外す"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Compare stack"
+msgstr "スタックを比較"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Stack bursts"
+msgstr "連写をスタック"
+
+#. Menu bar: Edit
+#: crates/greycard-slint/ui/app.slint
+msgid "New version"
+msgstr "新規バージョン"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "New version from the original"
+msgstr "元画像から新規バージョン"
+
+#. Menu bar: Edit
+#: crates/greycard-slint/ui/app.slint
+msgid "Delete..."
+msgstr "削除..."
+
+#. or brought back from one; {} is Back up or Bring back
+#: crates/greycard-slint/ui/app.slint
+msgid "Back up"
+msgstr "バックアップ"
+
+#. or brought back from one; {} is Back up or Bring back
+#: crates/greycard-slint/ui/app.slint
+msgid "{} to"
+msgstr "{}先"
+
+#. Menu bar: Edit, the folder's rejects moved out of it
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Move rejected photos..."
+msgstr "除外した写真を移動しますか？"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Remove from queue..."
+msgstr "キューから削除..."
 
 #. Menu bar: Edit; on a Mac, the application menu's
 #: crates/greycard-slint/ui/app.slint
@@ -186,21 +299,6 @@ msgstr "設定..."
 #: crates/greycard-slint/ui/app.slint
 msgid "Photo"
 msgstr ""
-
-#. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint
-msgid "Pick"
-msgstr "採用"
-
-#. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint
-msgid "Reject"
-msgstr "除外"
-
-#. Menu bar: Photo, a flag
-#: crates/greycard-slint/ui/app.slint
-msgid "Unflag"
-msgstr "フラグを解除"
 
 #. Menu bar: Photo, the stars
 #: crates/greycard-slint/ui/app.slint
@@ -218,21 +316,181 @@ msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "星{n}つ"
 
+#. Menu bar: Photo, the pick and the reject
+#: crates/greycard-slint/ui/app.slint
+msgid "Flag"
+msgstr "フラグ"
+
+#. Menu bar: Photo › Flag
+#: crates/greycard-slint/ui/app.slint
+msgid "Pick"
+msgstr "採用"
+
+#. Menu bar: Photo › Flag
+#: crates/greycard-slint/ui/app.slint
+msgid "Reject"
+msgstr "除外"
+
+#. Menu bar: Photo › Flag
+#: crates/greycard-slint/ui/app.slint
+msgid "Unflag"
+msgstr "フラグを解除"
+
+#. Menu bar: Photo, the colour labels
+#: crates/greycard-slint/ui/app.slint
+msgid "Label"
+msgstr "ラベル"
+
+#. Black & white: the color filters, None for no filter
+#: crates/greycard-slint/ui/app.slint
+msgid "Blue"
+msgstr "ブルー"
+
+#. Black & white: the color filters, None for no filter
+#: crates/greycard-slint/ui/app.slint
+msgid "Green"
+msgstr "グリーン"
+
+#. Black & white: the color filters, None for no filter
+#: crates/greycard-slint/ui/app.slint
+msgid "None"
+msgstr "なし"
+
+#. Label menu: the fifth label; the four others are in Color
+#: crates/greycard-slint/ui/app.slint
+msgid "Purple"
+msgstr "パープル"
+
+#. Black & white: the color filters, None for no filter
+#: crates/greycard-slint/ui/app.slint
+msgid "Red"
+msgstr "レッド"
+
+#. Black & white: the color filters, None for no filter
+#: crates/greycard-slint/ui/app.slint
+msgid "Yellow"
+msgstr "イエロー"
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Advance to next photo after rating, flag, or label"
+msgstr "レーティング、フラグ、ラベルの後に次へ進む"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Shift capture time..."
+msgstr "撮影日時をずらす..."
+
+#. Menu bar: Photo, a metadata preset laid on the selection
+#: crates/greycard-slint/ui/app.slint
+msgid "Apply metadata preset"
+msgstr ""
+
+#. Menu bar: Photo, the metadata presets' editor
+#: crates/greycard-slint/ui/app.slint
+msgid "Edit metadata presets..."
+msgstr ""
+
+#. off it, the files left alone
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Remove location"
+msgstr "コレクションの名前を変更"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Turn left"
+msgstr "左に向ける"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Turn right"
+msgstr "右に向ける"
+
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
-msgid "New version"
-msgstr "新規バージョン"
+msgid "Copy settings"
+msgstr "設定をコピー"
+
+#. Menu bar: Photo
+#: crates/greycard-slint/ui/app.slint
+msgid "Paste settings"
+msgstr "設定をペースト"
 
 #. Menu bar: Photo
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Stack"
-msgstr "スタックを解除"
+msgid "Sync settings..."
+msgstr "設定を同期"
 
-#. Menu bar: Photo
+#. takes the edit as it is now
 #: crates/greycard-slint/ui/app.slint
-msgid "Unstack"
-msgstr "スタックを解除"
+msgid "Use current edit"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Reset to Original"
+msgstr "元の状態にリセット"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Clear history"
+msgstr "ヒストリーをクリア"
+
+#. Menu bar: Photo, the frame in black and white and back
+#: crates/greycard-slint/ui/app.slint
+msgid "Black and white"
+msgstr "白黒"
+
+#. Menu bar: Photo, a mask made of one kind
+#: crates/greycard-slint/ui/app.slint
+msgid "New mask"
+msgstr "新規マスク"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Sky"
+msgstr "空"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Subject"
+msgstr "被写体"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Background"
+msgstr "背景"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Landscape"
+msgstr "風景"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Object"
+msgstr "オブジェクト"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Depth"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Brush"
+msgstr "ブラシ"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Linear"
+msgstr "線形"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Radial"
+msgstr "円形"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Color"
+msgstr "カラー"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Luminance"
+msgstr "輝度"
+
+#. Masks: the copied mask, pasted onto a photo with none
+#: crates/greycard-slint/ui/app.slint
+msgid "Paste mask"
+msgstr "マスクをペースト"
 
 #. Menu bar: Photo, the merges
 #: crates/greycard-slint/ui/app.slint
@@ -251,53 +509,6 @@ msgstr "パノラマ合成"
 msgid "Merge to Focus stack"
 msgstr "深度合成"
 
-#: crates/greycard-slint/ui/app.slint
-msgid "Turn left"
-msgstr "左に向ける"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Turn right"
-msgstr "右に向ける"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "No rejects to move"
-msgstr "移動する除外写真はありません"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Move {n} reject..."
-msgid_plural "Move {n} rejects..."
-msgstr[0] "除外した{n}枚を移動..."
-
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Advance to next photo after rating, flag, or label"
-msgstr "レーティング、フラグ、ラベルの後に次へ進む"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Shift capture time..."
-msgstr "撮影日時をずらす..."
-
-#. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Add to or remove from collection"
-msgstr "コレクションに追加"
-
-#. Menu bar: Photo, a metadata preset laid on the selection
-#: crates/greycard-slint/ui/app.slint
-msgid "Apply metadata preset"
-msgstr ""
-
-#. Menu bar: Photo, the metadata presets' editor
-#: crates/greycard-slint/ui/app.slint
-msgid "Edit metadata presets..."
-msgstr ""
-
-#. Menu bar: Photo
-#: crates/greycard-slint/ui/app.slint
-msgid "Delete..."
-msgstr "削除..."
-
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -314,6 +525,16 @@ msgstr "ライブラリ"
 msgid "Develop"
 msgstr "現像"
 
+#. The map, to a screen reader
+#: crates/greycard-slint/ui/app.slint
+msgid "Map"
+msgstr ""
+
+#. Menu bar: View, the Export module
+#: crates/greycard-slint/ui/app.slint
+msgid "Export queue"
+msgstr "書き出しキュー"
+
 #. Settings: the view Library comes back to
 #: crates/greycard-slint/ui/app.slint
 msgid "Grid"
@@ -329,51 +550,70 @@ msgstr "ルーペ"
 msgid "Compare"
 msgstr "比較"
 
-#. Menu bar: View, the Export module
-#: crates/greycard-slint/ui/app.slint
-msgid "Export queue"
-msgstr "書き出しキュー"
-
 #. Library's view switch: the grid alone on the whole window
 #: crates/greycard-slint/ui/app.slint
 msgid "Lightbox"
 msgstr "ライトボックス"
 
-#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Hide the left panel"
-msgstr "パネルを隠す"
+msgid "Compare versions"
+msgstr "バージョンを比較"
 
-#. Menu bar: View
+#. Menu bar: View, the filter's words
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Show the left panel"
-msgstr "パネルを表示"
+msgid "Filter"
+msgstr "フィルター"
 
-#. Menu bar: View
+#. Menu bar: View, the panels of the right sidebar
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Hide the right panel"
-msgstr "パネルを隠す"
+msgid "Tools"
+msgstr ""
 
-#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Show the right panel"
-msgstr "フィルターバーを表示"
+msgid "Crop and Transform"
+msgstr "切り抜き、および完了"
 
-#. Menu bar: View
+#. where edits are kept
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Hide the filmstrip"
-msgstr "フィルムストリップを隠す"
+msgid "Masks"
+msgstr "マスク"
 
-#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint
+msgid "Retouch"
+msgstr "レタッチ"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Effects"
+msgstr ""
+
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Show the filmstrip"
-msgstr "フィルムストリップを表示"
+msgid "Film"
+msgstr "フィルムストリップ"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Info"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Location"
+msgstr "コレクション"
+
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Left panel"
+msgstr "左パネル"
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Right panel"
+msgstr "右パネル"
+
+#. View menu: the filmstrip
+#: crates/greycard-slint/ui/app.slint
+msgid "Filmstrip"
+msgstr "フィルムストリップ"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
@@ -385,6 +625,11 @@ msgstr "全画面表示"
 msgid "Original"
 msgstr "元の状態"
 
+#. Menu bar: View, the Original beside the edit
+#: crates/greycard-slint/ui/app.slint
+msgid "Side by side"
+msgstr ""
+
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
 msgid "Soft proof"
@@ -392,26 +637,20 @@ msgstr "ソフト校正"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
-msgid "Soft proof off"
-msgstr "ソフト校正"
-
-#. Menu bar: View
-#: crates/greycard-slint/ui/app.slint
 msgid "Clipping warnings"
 msgstr ""
 
-#. Menu bar: View
+#. Menu bar: View, the mask chosen shown over the picture
 #: crates/greycard-slint/ui/app.slint
-msgid "Clipping warnings off"
+msgid "Show mask"
+msgstr "マスクを表示"
+
+#. Menu bar: View, on the map: the pins held where they are
+#: crates/greycard-slint/ui/app.slint
+msgid "Lock pins"
 msgstr ""
 
-#. Menu bar: a menu's title
-#: crates/greycard-slint/ui/app.slint
-msgid "Window"
-msgstr ""
-
-#. Menu bar: Window, the list of the work running
+#. Menu bar: View, the list of the work running
 #: crates/greycard-slint/ui/app.slint
 msgid "Jobs"
 msgstr ""
@@ -444,16 +683,23 @@ msgstr ""
 msgid "Camera or lens support..."
 msgstr ""
 
+#. newer release
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Check for updates..."
+msgstr "起動時に新しいバージョンを確認"
+
+#. Menu bar: Help; on a Mac, the application menu's
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "About greycard"
+msgstr "ライトグレー"
+
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Float over photo"
 msgstr "開いている写真"
-
-#. Frame menu: {} is Back up or Bring back, over a list of archives
-#: crates/greycard-slint/ui/app.slint
-msgid "{} to"
-msgstr "{}先"
 
 #. Over the strip, a map pin dragged onto it
 #: crates/greycard-slint/ui/app.slint
@@ -493,11 +739,6 @@ msgstr "読み込み..."
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
-#. View menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Left panel"
-msgstr "左パネル"
-
 #: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr "パネルを表示"
@@ -506,16 +747,6 @@ msgstr "パネルを表示"
 #: crates/greycard-slint/ui/app.slint
 msgid "Modules"
 msgstr ""
-
-#. The tool strip, to a screen reader
-#: crates/greycard-slint/ui/app.slint
-msgid "Tools"
-msgstr ""
-
-#. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint
-msgid "Filmstrip"
-msgstr "フィルムストリップ"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Show filmstrip"
@@ -540,10 +771,6 @@ msgstr "一致するアプリはありません。"
 #: crates/greycard-slint/ui/app.slint
 msgid "No matching archives."
 msgstr "一致するアーカイブはありません。"
-
-#: crates/greycard-slint/ui/app.slint
-msgid "Edit in"
-msgstr "外部編集"
 
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -714,11 +941,6 @@ msgstr "すべてチェック"
 msgid "Uncheck all"
 msgstr "すべてのチェックを外す"
 
-#. where edits are kept
-#: crates/greycard-slint/ui/panel/carry-list.slint
-msgid "Masks"
-msgstr "マスク"
-
 #. Sync sheet: how the masks go across
 #: crates/greycard-slint/ui/panel/carry-list.slint
 msgid "Add to masks"
@@ -730,21 +952,12 @@ msgid "Replace masks"
 msgstr "マスクを置き換え"
 
 #: crates/greycard-slint/ui/panel/collection-picker-sheet.slint
-msgid "Add to collection"
-msgstr "コレクションに追加"
-
-#: crates/greycard-slint/ui/panel/collection-picker-sheet.slint
 msgid "Search collections"
 msgstr "コレクションを検索"
 
 #: crates/greycard-slint/ui/panel/collection-picker-sheet.slint
 msgid "No matching collections."
 msgstr "一致するコレクションはありません。"
-
-#. Its + menu (§766).
-#: crates/greycard-slint/ui/panel/collection-picker-sheet.slint
-msgid "New collection..."
-msgstr "新規コレクション..."
 
 #. Spoken by a screen reader: the kind of a row in the collections list
 #: crates/greycard-slint/ui/panel/collections.slint
@@ -778,16 +991,6 @@ msgstr "コレクションはまだありません"
 msgid "Aqua"
 msgstr "アクア"
 
-#. Black & white: the color filters, None for no filter
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Blue"
-msgstr "ブルー"
-
-#. Black & white: the color filters, None for no filter
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Green"
-msgstr "グリーン"
-
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Magenta"
 msgstr "マゼンタ"
@@ -796,21 +999,6 @@ msgstr "マゼンタ"
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Orange"
 msgstr "オレンジ"
-
-#. Label menu: the fifth label; the four others are in Color
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Purple"
-msgstr "パープル"
-
-#. Black & white: the color filters, None for no filter
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Red"
-msgstr "レッド"
-
-#. Black & white: the color filters, None for no filter
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Yellow"
-msgstr "イエロー"
 
 #. White balance: the dropper's button, click something neutral
 #: crates/greycard-slint/ui/panel/color.slint
@@ -890,16 +1078,8 @@ msgid "COLOR MIXER"
 msgstr "カラーミキサー"
 
 #: crates/greycard-slint/ui/panel/color.slint
-msgid "Color"
-msgstr "カラー"
-
-#: crates/greycard-slint/ui/panel/color.slint
 msgid "Hue"
 msgstr "色相"
-
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Luminance"
-msgstr "輝度"
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgctxt "picker"
@@ -909,16 +1089,6 @@ msgstr "スポイト"
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "BLACK & WHITE"
 msgstr "白黒"
-
-#. color filters
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Filter"
-msgstr "フィルター"
-
-#. Black & white: the color filters, None for no filter
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "None"
-msgstr "なし"
 
 #. Black & white: the filter's slider
 #: crates/greycard-slint/ui/panel/color.slint
@@ -1430,12 +1600,6 @@ msgctxt "metadata"
 msgid "None"
 msgstr "なし"
 
-#. Export metadata: leave out where the photo was taken
-#: crates/greycard-slint/ui/panel/deliver.slint
-#, fuzzy
-msgid "Remove location"
-msgstr "コレクションの名前を変更"
-
 #. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Name and path"
@@ -1718,11 +1882,6 @@ msgstr "反復回数"
 msgid "Auto threshold"
 msgstr "自動しきい値"
 
-#. Sharpen: show where the sharpen lands
-#: crates/greycard-slint/ui/panel/edit.slint
-msgid "Show mask"
-msgstr "マスクを表示"
-
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "OUTPUT SHARPEN"
 msgstr "出力シャープ"
@@ -1923,11 +2082,6 @@ msgstr "RAW"
 msgid "Not raw"
 msgstr "後で"
 
-#. The Attribute section: the flags' group
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Flag"
-msgstr "フラグ"
-
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "exactly"
 msgstr "のみ"
@@ -1941,11 +2095,6 @@ msgstr "以上"
 #, fuzzy
 msgid "Unrated"
 msgstr "レーティングなし"
-
-#. The Attribute section: the color labels' group
-#: crates/greycard-slint/ui/panel/filter.slint
-msgid "Label"
-msgstr "ラベル"
 
 #. The Library filter's label, before its sections' toggles
 #: crates/greycard-slint/ui/panel/filter.slint
@@ -1984,10 +2133,6 @@ msgid "Open in Develop"
 msgstr "現像"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Use current edit"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Copy settings of {}"
 msgstr "{}の設定をコピー"
 
@@ -2012,18 +2157,6 @@ msgid "this one"
 msgstr "この写真"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Reset to Original"
-msgstr "元の状態にリセット"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Clear history"
-msgstr "ヒストリーをクリア"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "New version from the original"
-msgstr "元画像から新規バージョン"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Rename version..."
 msgstr "バージョン名を変更..."
 
@@ -2036,37 +2169,9 @@ msgid "Delete version..."
 msgstr "バージョンを削除..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Compare versions"
-msgstr "バージョンを比較"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Stack {n} photo"
 msgid_plural "Stack {n} photos"
 msgstr[0] "{n}枚をスタック"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Collapse stack"
-msgstr "スタックを折りたたむ"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Expand stack"
-msgstr "スタックを展開"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Set as top of stack"
-msgstr "スタックの先頭に設定"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Remove from stack"
-msgstr "スタックから外す"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Compare stack"
-msgstr "スタックを比較"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Stack bursts"
-msgstr "連写をスタック"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Leave lightbox"
@@ -2078,10 +2183,6 @@ msgid_plural "Shift capture time of {n} photos..."
 msgstr[0] "{n}枚の撮影日時をずらす..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "All collections..."
-msgstr "すべてのコレクション..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Remove {n} photo from {}"
 msgid_plural "Remove {n} photos from {}"
 msgstr[0] "{}から{n}枚を外す"
@@ -2091,26 +2192,9 @@ msgid "Remove from {}"
 msgstr "{}から外す"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Remove from queue..."
-msgstr "キューから削除..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-msgid "Go to folder"
-msgstr "保存先フォルダー："
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Reveal in file manager"
-msgstr "ファイルマネージャーで表示"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Export {n} photo..."
 msgid_plural "Export {n} photos..."
 msgstr[0] "{n}枚を書き出し..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Edit in..."
-msgstr "外部アプリで編集..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All apps..."
@@ -2548,6 +2632,15 @@ msgid_plural "{n} rejects"
 msgstr[0] "除外{n}枚"
 
 #: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "No rejects to move"
+msgstr "移動する除外写真はありません"
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
+msgid "Move {n} reject..."
+msgid_plural "Move {n} rejects..."
+msgstr[0] "除外した{n}枚を移動..."
+
+#: crates/greycard-slint/ui/panel/library-bar.slint
 msgid "Delete rejects folder..."
 msgstr "除外フォルダーを削除..."
 
@@ -2615,23 +2708,6 @@ msgstr ""
 msgid "Agree and continue"
 msgstr ""
 
-#. A stack card's arrow
-#: crates/greycard-slint/ui/panel/map-marks.slint
-#, fuzzy
-msgid "Next photo"
-msgstr "{n}枚"
-
-#. A stack card's arrow
-#: crates/greycard-slint/ui/panel/map-marks.slint
-#, fuzzy
-msgid "Previous photo"
-msgstr "前または次の写真"
-
-#. The map, to a screen reader
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Map"
-msgstr ""
-
 #. The map: put the chosen photos where the menu was opened
 #: crates/greycard-slint/ui/panel/map.slint
 #, fuzzy
@@ -2676,11 +2752,6 @@ msgstr "適用する項目を選んでください"
 #, fuzzy
 msgid "Stop selecting with the lasso"
 msgstr "適用する項目を選んでください"
-
-#. The map: whether the pins can be dragged to move their photos (Ctrl+K)
-#: crates/greycard-slint/ui/panel/map.slint
-msgid "Lock pins"
-msgstr ""
 
 #. The map: whether the pins can be dragged to move their photos (Ctrl+K)
 #: crates/greycard-slint/ui/panel/map.slint
@@ -2748,53 +2819,8 @@ msgid "Use free maps"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
-msgid "New mask"
-msgstr "新規マスク"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Subject"
-msgstr "被写体"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Sky"
-msgstr "空"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Background"
-msgstr "背景"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Landscape"
-msgstr "風景"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Object"
-msgstr "オブジェクト"
-
-#: crates/greycard-slint/ui/panel/mask.slint
 msgid "People"
 msgstr "人物"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Depth"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Brush"
-msgstr "ブラシ"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Linear"
-msgstr "線形"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Radial"
-msgstr "円形"
-
-#. Masks: the copied mask, pasted onto a photo with none
-#: crates/greycard-slint/ui/panel/mask.slint
-msgid "Paste mask"
-msgstr "マスクをペースト"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -3250,11 +3276,6 @@ msgid_plural ""
 "Changes apply to all {n} selected photos. Dimmed keywords are on some photos."
 msgstr[0] ""
 
-#: crates/greycard-slint/ui/panel/meta.slint
-#, fuzzy
-msgid "Location"
-msgstr "コレクション"
-
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -3533,10 +3554,6 @@ msgstr "すべての写真"
 msgid "Overwrite {n} photo that already has edits or ratings"
 msgid_plural "Overwrite {n} photos that already have edits or ratings"
 msgstr[0] ""
-
-#: crates/greycard-slint/ui/panel/recent.slint
-msgid "Recently opened"
-msgstr "最近開いた項目"
 
 #. Recently opened: the root a folder is under, 'in Archive'
 #: crates/greycard-slint/ui/panel/recent.slint
@@ -4200,10 +4217,6 @@ msgid "New crops start with the photo's original aspect ratio."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Retouch"
-msgstr "レタッチ"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Restores removed built-in presets."
 msgstr "削除した組み込みプリセットを復元します。"
 
@@ -4686,11 +4699,6 @@ msgstr "バージョン{}"
 msgid "VIEW"
 msgstr ""
 
-#. VIEW: how many frames Compare shows side by side
-#: crates/greycard-slint/ui/panel/view-section.slint
-msgid "Side by side"
-msgstr ""
-
 #: crates/greycard-slint/ui/panel/view-section.slint
 #, fuzzy
 msgid "Pin this photo on the left"
@@ -4966,12 +4974,6 @@ msgstr "マスク{}"
 msgid "Light"
 msgstr "ライト"
 
-#. Tool strip: the film simulation, a negative printed on a paper
-#: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/sidebars.rs
-#, fuzzy
-msgid "Film"
-msgstr "フィルムストリップ"
-
 #: crates/greycard-ui/src/carry.rs
 msgid "White balance"
 msgstr "ホワイトバランス"
@@ -4987,10 +4989,6 @@ msgstr "ディテール"
 #: crates/greycard-ui/src/carry.rs
 msgid "Color mixer"
 msgstr "カラーミキサー"
-
-#: crates/greycard-ui/src/carry.rs
-msgid "Black and white"
-msgstr "白黒"
 
 #: crates/greycard-ui/src/carry.rs
 msgid "Color grading"
@@ -5841,11 +5839,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
-msgid "Stack selected photos"
-msgstr "選択した写真をスタック"
-
-#: crates/greycard-ui/src/keys.rs
-#, fuzzy
 msgid "Unstack selected photos"
 msgstr "選択した写真をスタック"
 
@@ -6198,10 +6191,6 @@ msgstr "{label}にバックアップ（{count}）..."
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Back up to {label}..."
 msgstr "{label}にバックアップ..."
-
-#: crates/greycard-ui/src/panel/archive.rs
-msgid "Back up"
-msgstr "バックアップ"
 
 #: crates/greycard-ui/src/panel/archive.rs
 msgid "Bring back..."
@@ -11989,22 +11978,6 @@ msgstr "{}を破棄しました：サイドカーを取得できませんでし�
 msgid ": left out"
 msgstr "：対象外"
 
-#. The tool strip: crop, straighten, rotate and perspective
-#: crates/greycard-ui/src/sidebars.rs
-#, fuzzy
-msgid "Crop and Transform"
-msgstr "切り抜き、および完了"
-
-#. The tool strip: vignette, grain, bloom, halation, diffusion and lens blur
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Effects"
-msgstr ""
-
-#. The tool strip: Library's INFO and METADATA
-#: crates/greycard-ui/src/sidebars.rs
-msgid "Info"
-msgstr ""
-
 #. The tool strip: the Export queue module's right panel
 #: crates/greycard-ui/src/sidebars.rs
 #, fuzzy
@@ -12366,6 +12339,34 @@ msgstr "確認中..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
+
+#, fuzzy
+#~ msgid "Hide the left panel"
+#~ msgstr "パネルを隠す"
+
+#, fuzzy
+#~ msgid "Show the left panel"
+#~ msgstr "パネルを表示"
+
+#, fuzzy
+#~ msgid "Hide the right panel"
+#~ msgstr "パネルを隠す"
+
+#, fuzzy
+#~ msgid "Show the right panel"
+#~ msgstr "フィルターバーを表示"
+
+#, fuzzy
+#~ msgid "Hide the filmstrip"
+#~ msgstr "フィルムストリップを隠す"
+
+#, fuzzy
+#~ msgid "Show the filmstrip"
+#~ msgstr "フィルムストリップを表示"
+
+#, fuzzy
+#~ msgid "Soft proof off"
+#~ msgstr "ソフト校正"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""
@@ -14456,9 +14457,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Panel tabs"
 #~ msgstr "パネルのタブ"
-
-#~ msgid "Right panel"
-#~ msgstr "右パネル"
 
 #~ msgid "Library view"
 #~ msgstr "ライブラリ表示"

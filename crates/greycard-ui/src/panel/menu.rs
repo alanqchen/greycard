@@ -17,7 +17,7 @@ use slint::ComponentHandle;
 
 use crate::panel::browser::{chosen_frames, file_name, meta_on_selection};
 use crate::worker::Worker;
-use crate::{App, Shared, selection, tr};
+use crate::{App, Shared, State, selection, tr};
 
 /// What a menu item asks for, as a culling key would: a rating of
 /// `value` stars, the flag whose code is `value`, the label whose
@@ -229,7 +229,14 @@ pub(crate) fn menu_asked(state: &Rc<Shared>, app: &App, row: i32) {
     }
     let mut st = state.borrow_mut();
     st.views.menu_file = Some(file);
-    let frames = chosen_frames(&st);
+    show_facts(&mut st, app, file);
+}
+
+/// Set every property the frame menu reads, for the selection and the
+/// right-clicked cell `file`.
+fn show_facts(st: &mut State, app: &App, file: usize) {
+    show_bar_facts(st, app, file);
+    let frames = chosen_frames(st);
     let metas: Vec<&Meta> = frames
         .iter()
         .filter_map(|&f| st.sidecar_at(f))
@@ -242,29 +249,46 @@ pub(crate) fn menu_asked(state: &Rc<Shared>, app: &App, row: i32) {
             .into(),
     );
     app.set_menu_version(st.version_name(file).unwrap_or_default().into());
-    app.set_menu_can_clear_history(crate::panel::history::can_clear_history(&st, file));
-    app.set_menu_compare(
-        st.file_at(file)
-            .is_some_and(|f| crate::panel::versions::compare_set(&st, f).0.len() > 1),
-    );
-    crate::panel::stacks::menu_asked(&st, app, file);
-    crate::panel::collections::menu_asked(&st);
-    app.set_menu_go_to_folder(crate::panel::go_to_folder::offered(&st, file));
+    crate::panel::collections::menu_asked(st);
     app.set_menu_can_meta(!frames.is_empty());
     app.set_menu_count(frames.len().max(1) as i32);
     app.set_menu_paste_count(
         st.sheets
             .clipboard
             .as_ref()
-            .map_or(0, |clip| clip.targets(&st, &frames).len()) as i32,
+            .map_or(0, |clip| clip.targets(st, &frames).len()) as i32,
     );
     app.set_menu_rating(shared(metas.iter().map(|m| i32::from(m.rating))));
     app.set_menu_flag(shared(metas.iter().map(|m| m.flag.code())));
     app.set_menu_label(shared(metas.iter().map(|m| m.label.code())));
-    crate::panel::archive::menu_asked(&st, app);
-    crate::panel::cull::show_back(&st, app);
-    crate::panel::edit_in::menu_for(&mut st, Some(file));
+    crate::panel::cull::show_back(st, app);
+}
+
+/// Set the properties the menu bar's enabled states read (§954), for
+/// the selection and cell `file`: history, versions, stacks, Go to
+/// folder, the archives and Edit in's apps. The frame menu reads them
+/// too, so both menus enable the same items.
+fn show_bar_facts(st: &mut State, app: &App, file: usize) {
+    app.set_menu_can_clear_history(crate::panel::history::can_clear_history(st, file));
+    app.set_menu_compare(
+        st.file_at(file)
+            .is_some_and(|f| crate::panel::versions::compare_set(st, f).0.len() > 1),
+    );
+    crate::panel::stacks::menu_asked(st, app, file);
+    app.set_menu_go_to_folder(crate::panel::go_to_folder::offered(st, file));
+    crate::panel::archive::menu_asked(st, app);
+    crate::panel::edit_in::menu_for(st, Some(file));
     crate::panel::edit_in::offer(app, &mut st.work.edit_in);
+}
+
+/// Refresh the menu bar's properties for the photo on screen. Does
+/// nothing with no photo open, where the bar's items are disabled by
+/// `selected` alone.
+pub(crate) fn selection_facts(state: &Rc<Shared>, app: &App) {
+    let mut st = state.borrow_mut();
+    if let Some(file) = st.current {
+        show_bar_facts(&mut st, app, file);
+    }
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
@@ -276,6 +300,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         app.on_frame_menu_asked(move |row| {
             if let Some(app) = app_weak.upgrade() {
                 menu_asked(&state, &app, row);
+            }
+        });
+    }
+    // Clear any prior right-click target before a menu-bar action runs,
+    // since several handlers prefer `views.menu_file` over `st.current`.
+    {
+        let state = state.clone();
+        app.on_bar_aimed(move || state.borrow_mut().views.menu_file = None);
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_bar_facts_asked(move || {
+            if let Some(app) = app_weak.upgrade() {
+                selection_facts(&state, &app);
             }
         });
     }
@@ -685,6 +723,30 @@ mod tests {
         assert_eq!(st.sidecars[4].meta.flag, Flag::Pick);
         assert_eq!(st.sidecars[4].meta.label, Label::Purple);
         assert_eq!(st.sidecars[3].meta.flag, Flag::None);
+    }
+
+    /// Menu-bar actions must target the active selection (§954), clearing any
+    /// stale `views.menu_file` left by an earlier right-click.
+    #[test]
+    fn the_bars_items_go_by_the_selection_and_not_the_frame_last_right_clicked() {
+        let app = window(6);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = state_for(&app, folder(6));
+        app.invoke_select(1);
+        state.borrow_mut().views.picked = vec![1, 3];
+        let (x, y) = strip_cell(&app, 3);
+        right_click(&app, x, y);
+        assert_eq!(state.borrow().views.menu_file, Some(3));
+        assert_eq!(app.get_menu_file(), "IMG_0003.CR3");
+
+        app.invoke_bar_aimed();
+        assert_eq!(state.borrow().views.menu_file, None);
+        // The bar's refresh names no target and leaves the frame menu's
+        // own properties alone.
+        app.invoke_bar_facts_asked();
+        assert_eq!(state.borrow().views.menu_file, None);
+        assert_eq!(app.get_menu_file(), "IMG_0003.CR3");
     }
 
     #[test]

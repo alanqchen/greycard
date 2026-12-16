@@ -965,3 +965,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§951. mln-rs 0.0.26, and the map on the window's thread](notes/951-mln-rs-0-0-26-and-the-map-on-the-window-s-thread.md) (2026-12-14)
 - [§952. The way to a submenu, and a pinned one](notes/952-the-way-to-a-submenu-and-a-pinned-one.md) (2026-12-14)
 - [§953. A menu opened from a popover](notes/953-a-menu-opened-from-a-popover.md) (2026-12-14)
+- [§954. Expanded menu bar and enabled states](notes/954-the-menu-bar-filled-and-what-greys-in-it.md) (2026-12-15)
