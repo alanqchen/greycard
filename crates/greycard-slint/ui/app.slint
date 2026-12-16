@@ -935,14 +935,17 @@ export component App inherits Window {
             root.develop-right-away = root.right-hidden;
             root.develop-tab-kept = root.tab-kept;
         }
+        // The strip's part of Tab's memory goes with the strip, the
+        // grid's or one picture's (`swap-strip`), not the workspace.
+        let strip = root.tab-kept.strip;
         if (root.workspace == "library") {
             root.left-hidden = root.library-left-away;
             root.right-hidden = root.library-right-away;
-            root.tab-kept = root.library-tab-kept;
+            root.tab-kept = { left: root.library-tab-kept.left, right: root.library-tab-kept.right, strip: strip };
         } else {
             root.left-hidden = root.develop-left-away;
             root.right-hidden = root.develop-right-away;
-            root.tab-kept = root.develop-tab-kept;
+            root.tab-kept = { left: root.develop-tab-kept.left, right: root.develop-tab-kept.right, strip: strip };
         }
         root.folds-for = root.workspace;
     }
@@ -985,6 +988,7 @@ export component App inherits Window {
                 root.queue-leave(true);
                 root.cull-leave();
             }
+            root.swap-strip();
             return;
         }
         if (w == "library") {
@@ -1006,6 +1010,7 @@ export component App inherits Window {
             root.grid-open = false;
             root.cull-leave();
         }
+        root.swap-strip();
     }
     /// The Loupe's Cull asked for.
     callback cull-asked();
@@ -1015,6 +1020,7 @@ export component App inherits Window {
         if (root.selected >= 0 || root.thumbs.length > 0) {
             root.grid-open = false;
         }
+        root.swap-strip();
     }
     /// Where a double-click on a photo in Library opens it: "Loupe" or
     /// "Develop" (Settings).
@@ -1051,6 +1057,7 @@ export component App inherits Window {
         root.lightbox-leave();
         if (v == "grid") {
             root.grid-open = true;
+            root.swap-strip();
             return;
         }
         root.show-loupe();
@@ -3807,18 +3814,31 @@ export component App inherits Window {
     /// picture (the Loupe, Compare, and Develop): `strip-hidden` is the
     /// one on screen, whose `strip-for-grid` says, and the other waits
     /// in its own flag, handed over as the grid opens or closes. Both
-    /// kept in the settings (`panes::strips`).
+    /// kept in the settings (`panes::strips`). What Tab put away of
+    /// the strip (`tab-kept.strip`) is handed over with it.
+    ///
+    /// `changed grid-open` misses a handler that writes `grid-open` and
+    /// writes it back (out of the lightbox's loupe: `lightbox-leave`
+    /// opens the grid, and Develop or the Loupe closes it again), so
+    /// those call `swap-strip` themselves; it does nothing twice.
     in-out property <bool> strip-for-grid: false;
     in-out property <bool> grid-strip-away: false;
     in-out property <bool> view-strip-away: false;
-    function swap-strip() {
+    property <bool> grid-strip-tab: false;
+    property <bool> view-strip-tab: false;
+    public function swap-strip() {
         if (root.lightbox || root.grid-open == root.strip-for-grid) { return; }
+        let kept = root.tab-kept;
         if (root.strip-for-grid) {
             root.grid-strip-away = root.strip-hidden;
+            root.grid-strip-tab = kept.strip;
             root.strip-hidden = root.view-strip-away;
+            root.tab-kept = { left: kept.left, right: kept.right, strip: root.view-strip-tab };
         } else {
             root.view-strip-away = root.strip-hidden;
+            root.view-strip-tab = kept.strip;
             root.strip-hidden = root.grid-strip-away;
+            root.tab-kept = { left: kept.left, right: kept.right, strip: root.grid-strip-tab };
         }
         root.strip-for-grid = root.grid-open;
     }

@@ -617,6 +617,72 @@ fn the_grid_and_one_picture_keep_their_own_strip() {
     }
 }
 
+/// Out of the lightbox's loupe straight to Develop: the grid opens
+/// and shuts in one handler, and the strip is still handed over, so
+/// Develop shows its own and the settings keep each where it was.
+#[test]
+fn develop_from_the_lightboxs_loupe_has_its_own_strip() {
+    use slint::platform::Key;
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    // Library's Loupe once, so the lightbox's loupe is Library's.
+    crate::testing::press(&app, "g");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(app.get_cull_mode() && app.get_grid_open());
+    crate::testing::press(&app, Key::F6);
+    assert!(app.get_strip_hidden(), "the grid's, away");
+    crate::testing::press(&app, "l");
+    crate::testing::press(&app, Key::Return);
+    assert!(app.get_lightbox_loupe(), "the lightbox's loupe");
+    crate::testing::press(&app, "d");
+    crate::testing::settle(&app);
+    assert_eq!(app.get_workspace(), "develop");
+    assert!(!app.get_lightbox() && !app.get_grid_open(), "in Develop");
+    assert!(!app.get_strip_hidden(), "Develop's own, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(kept.hide_grid_strip && !kept.hide_strip);
+    crate::testing::press(&app, Key::F6);
+    let kept = crate::panel::startup::remember(&app);
+    assert!(
+        kept.hide_grid_strip && kept.hide_strip,
+        "F6 put Develop's away"
+    );
+}
+
+/// What Tab put away of the strip goes with the strip: the grid's,
+/// put away by Tab, comes back by Tab after a visit to the Loupe and
+/// its own Tabs there.
+#[test]
+fn tab_brings_back_the_grids_strip_after_the_loupe() {
+    use slint::platform::Key;
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    assert!(!app.get_strip_hidden());
+    crate::testing::press(&app, Key::Tab);
+    assert!(app.get_strip_hidden(), "Tab puts the grid's away");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(!app.get_grid_open());
+    assert!(!app.get_strip_hidden(), "the Loupe's own, showing");
+    crate::testing::press(&app, Key::Tab);
+    crate::testing::press(&app, Key::Tab);
+    assert!(!app.get_strip_hidden(), "the Loupe's Tab, out and back");
+    crate::testing::press(&app, "g");
+    crate::testing::settle(&app);
+    assert!(app.get_grid_open());
+    assert!(app.get_strip_hidden(), "the grid's, as its Tab left it");
+    crate::testing::press(&app, Key::Tab);
+    crate::testing::press(&app, Key::Tab);
+    assert!(!app.get_strip_hidden(), "Tab brings the grid's back");
+}
+
 #[test]
 fn excluding_all_flags_or_labels_emits_no_empty_group_or_stray_dot() {
     let filter = Filter {
