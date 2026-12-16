@@ -94,6 +94,7 @@ export global MenuState {
     callback shut-above(int);
     /// The row at `want` of menu `menu`, going `dir`, asked for.
     public function ask(menu: int, want: length, dir: int) {
+        root.reach(menu);
         root.want-menu = menu;
         root.want = want;
         root.dir = dir;
@@ -120,8 +121,16 @@ export global MenuState {
             root.handing = false;
         }
     }
+    /// Clear any stale close-grace hover highlight in `menu` once direct
+    /// pointer or keyboard input reaches that menu.
+    public function reach(menu: int) {
+        if (root.hot-menu == menu) {
+            root.cool();
+        }
+    }
     public function cool() {
         root.hot-menu = 0;
+        root.handing = false;
     }
     public function see(menu: int, top: length, foot: length) {
         root.seen-menu = menu;
@@ -387,8 +396,16 @@ export component PopMenu inherits Rectangle {
             drop-shadow-blur: 16px;
             drop-shadow-offset-y: 4px;
             drop-shadow-color: Theme.shadow-md;
-            // The padding round the rows takes its clicks.
-            TouchArea { }
+            // Absorb clicks on card padding and clear any stale
+            // close-grace highlight when moving over padding,
+            // separators, or disabled rows.
+            TouchArea {
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.move) {
+                        MenuState.reach(root.number);
+                    }
+                }
+            }
             // Made at each opening, so it takes the keys then: Down
             // reaches the first row.
             keys := FocusScope {
@@ -555,6 +572,7 @@ export component PopItem inherits Rectangle {
         enabled: root.enabled;
         changed has-hover => {
             if (self.has-hover) {
+                MenuState.reach(root.menu);
                 fs.focus();
             }
         }
@@ -729,6 +747,7 @@ export component PopSub inherits Rectangle {
         enabled: root.enabled;
         changed has-hover => {
             if (self.has-hover) {
+                MenuState.reach(root.menu);
                 fs.focus();
             }
         }

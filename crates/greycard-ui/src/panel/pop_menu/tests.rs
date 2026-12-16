@@ -772,3 +772,102 @@ fn a_dropdown_in_a_popover_opens_its_menu_under_its_button() {
     assert!(rows(&app).is_empty());
     assert_eq!(WindowInner::from_pub(app.window()).active_popups().len(), 1);
 }
+
+/// Returns center coordinates for the first disabled row and the first
+/// separator gap in the open menu.
+fn disabled_row_and_separator(app: &App) -> ((f32, f32), (f32, f32)) {
+    let mut found: Vec<(f32, f32, f32, bool)> =
+        ElementHandle::find_by_element_type_name(app, "PopItem")
+            .chain(ElementHandle::find_by_element_type_name(app, "PopSub"))
+            .map(|r| {
+                let (at, size) = (r.absolute_position(), r.size());
+                (
+                    at.x + size.width / 2.0,
+                    at.y,
+                    at.y + size.height,
+                    r.accessible_enabled().unwrap_or(true),
+                )
+            })
+            .collect();
+    found.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let disabled = found
+        .iter()
+        .find(|r| !r.3)
+        .map(|r| (r.0, (r.1 + r.2) / 2.0))
+        .expect("a disabled row in the frame menu");
+    let separator = found
+        .windows(2)
+        .find(|w| w[1].1 - w[0].2 > 4.0)
+        .map(|w| (w[0].0, (w[0].2 + w[1].1) / 2.0))
+        .expect("a separator in the frame menu");
+    (disabled, separator)
+}
+
+/// After a close-grace handoff leaves a sibling submenu row hot, moving
+/// away by pointer or keyboard clears the stale hot state so the submenu
+/// does not open behind the user and no row stays double-highlighted.
+/// Moving off the menu was already cleared by the root backdrop; the
+/// other cases need `MenuState.reach`.
+#[test]
+fn close_grace_handoff_clears_hot_state_when_leaving_row() {
+    for action in [
+        "plain_row",
+        "disabled_row",
+        "separator",
+        "padding",
+        "keyboard",
+        "outside",
+    ] {
+        let (app, _state, _worker) = rating_hovered();
+        let rating = row_middle(&app, &text("Rating"));
+        let pick = row_middle(&app, &text("Pick"));
+        let label = row_middle(&app, &text("Label"));
+        point(&app, rating.0, pick.1);
+        wait(250);
+        point(&app, label.0, label.1);
+        // Rating's close grace expires while the pointer is on Label.
+        wait(100);
+        assert!(!has_row(&app, &text("No stars")), "Rating closed");
+        let menus = app.global::<crate::MenuState>();
+        assert_ne!(menus.get_hot_menu(), 0, "Label left hot by the handoff");
+        // Leave Label before its 200 ms hover-open timer fires.
+        match action {
+            "plain_row" => {
+                let reject = row_middle(&app, &text("Reject"));
+                point(&app, reject.0, reject.1);
+            }
+            "disabled_row" => {
+                let (disabled, _) = disabled_row_and_separator(&app);
+                point(&app, disabled.0, disabled.1);
+            }
+            "separator" => {
+                let (_, separator) = disabled_row_and_separator(&app);
+                point(&app, separator.0, separator.1);
+            }
+            "padding" => {
+                let [(card_at, _)] = cards(&app)[..] else {
+                    panic!("parent menu card up");
+                };
+                point(&app, card_at.x + 2.0, card_at.y + 2.0);
+            }
+            // Avoid `settle()` here: it moves the pointer to the window
+            // corner, which would clear hot state via the backdrop
+            // instead of the key press.
+            "keyboard" => press(&app, Key::DownArrow),
+            "outside" => point(&app, 20.0, 20.0),
+            _ => unreachable!(),
+        }
+        // A row's hover handler runs on a later turn of the loop.
+        turns();
+        assert_eq!(
+            menus.get_hot_menu(),
+            0,
+            "stale hot state cleared ({action})"
+        );
+        wait(500);
+        assert!(
+            !has_row(&app, &text("Red")),
+            "Label did not open after leaving ({action})"
+        );
+    }
+}
