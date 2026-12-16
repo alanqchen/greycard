@@ -385,7 +385,7 @@ range is on.
 
 ### The filmstrip bar
 
-A bar runs along the top of the filmstrip. On the left, the source menu shows what the filmstrip and grid are displaying. Click it to switch to **All photographs**, a collection, or a recent folder, or choose **Clear recent folders** to empty that list. Next to it are the photo count, the number of selected photos, and the active photo's name (or the name of the thumbnail under the pointer).
+A bar runs along the top of the filmstrip. On the left, the source menu shows what the filmstrip and grid are displaying. Click it to switch to **All frames**, a collection, or a recent folder, or choose **Clear recent folders** to empty that list. Next to it are the photo count, the number of selected photos, and the active photo's name (or the name of the thumbnail under the pointer).
 
 Scroll the filmstrip with the wheel, the trackpad, or its scrollbar. Dragging along it with the mouse does not scroll it, so a press on a thumbnail always selects that photo.
 

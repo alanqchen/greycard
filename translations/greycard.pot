@@ -118,11 +118,6 @@ msgstr ""
 
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
-msgid "Hide filmstrip"
-msgstr ""
-
-#. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint
 msgid "Show filmstrip"
 msgstr ""
 
@@ -1787,7 +1782,7 @@ msgstr ""
 msgid "No stars"
 msgstr ""
 
-#. Spoken by a screen reader for a thumbnail: its stars
+#. The strip bar's stars: the rating a click sets on the photos selected
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "{n} star"
 msgid_plural "{n} stars"
@@ -3408,7 +3403,7 @@ msgstr ""
 
 #. The strip's source menu: every root's frames
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "All photographs"
+msgid "All frames"
 msgstr ""
 
 #. The strip's source menu
@@ -3417,20 +3412,19 @@ msgid "Clear recent folders"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "{} of {} photos"
+msgid "{} of {} frames"
 msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "{n} photo"
-msgid_plural "{n} photos"
-msgstr[0] ""
-msgstr[1] ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
 msgstr[1] ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "Hide filmstrip"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"

@@ -125,11 +125,6 @@ msgstr "필름 스트립"
 
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
-msgid "Hide filmstrip"
-msgstr "필름 스트립 숨기기"
-
-#. View menu: the filmstrip
-#: crates/greycard-slint/ui/app.slint
 msgid "Show filmstrip"
 msgstr "필름 스트립 표시"
 
@@ -1811,7 +1806,7 @@ msgstr "라이트 박스"
 msgid "No stars"
 msgstr "별 없음"
 
-#. Spoken by a screen reader for a thumbnail: its stars
+#. The strip bar's stars: the rating a click sets on the photos selected
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "{n} star"
 msgid_plural "{n} stars"
@@ -3454,8 +3449,9 @@ msgstr ""
 
 #. The strip's source menu: every root's frames
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "All photographs"
-msgstr ""
+#, fuzzy
+msgid "All frames"
+msgstr "모든 사진"
 
 #. The strip's source menu
 #: crates/greycard-slint/ui/panel/strip-bar.slint
@@ -3463,18 +3459,19 @@ msgid "Clear recent folders"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "{} of {} photos"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "{n} photo"
-msgid_plural "{n} photos"
-msgstr[0] ""
+#, fuzzy
+msgid "{} of {} frames"
+msgstr "{name}을(를) 사진 {n}장에 적용"
 
 #: crates/greycard-slint/ui/panel/strip-bar.slint
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/strip-bar.slint
+msgid "Hide filmstrip"
+msgstr "필름 스트립 숨기기"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
