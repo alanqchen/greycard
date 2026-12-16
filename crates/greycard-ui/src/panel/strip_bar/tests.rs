@@ -572,6 +572,51 @@ fn the_bars_button_shuts_the_filmstrip() {
     );
 }
 
+/// The strip put away over the grid stays showing under one picture,
+/// and the reverse; the settings keep each, and a new window opens
+/// each where it was left.
+#[test]
+fn the_grid_and_one_picture_keep_their_own_strip() {
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, folder(3));
+    app.invoke_select(0);
+    crate::testing::settle(&app);
+    let open_grid = |open: bool| {
+        app.set_grid_open(open);
+        crate::testing::settle(&app);
+    };
+    open_grid(true);
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
+    assert!(app.get_strip_hidden());
+    open_grid(false);
+    assert!(!app.get_strip_hidden(), "the Loupe's own, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(kept.hide_grid_strip && !kept.hide_strip);
+    open_grid(true);
+    assert!(app.get_strip_hidden(), "the grid's, still away");
+
+    // The other way: away under the picture, showing over the grid.
+    crate::testing::click_id(&app, "App::bottom-strip");
+    open_grid(false);
+    crate::testing::click_id(&app, "StripBar::strip-collapse");
+    open_grid(true);
+    assert!(!app.get_strip_hidden(), "the grid's, showing");
+    let kept = crate::panel::startup::remember(&app);
+    assert!(!kept.hide_grid_strip && kept.hide_strip);
+
+    // A window opened from those settings, on either view.
+    for grid in [false, true] {
+        let next = window(3);
+        next.set_grid_open(grid);
+        crate::testing::settle(&next);
+        crate::panes::show_strips(&next, &kept, false);
+        assert_eq!(next.get_strip_hidden(), !grid, "grid open: {grid}");
+        next.set_grid_open(!grid);
+        crate::testing::settle(&next);
+        assert_eq!(next.get_strip_hidden(), grid, "the other, {grid}");
+    }
+}
+
 #[test]
 fn excluding_all_flags_or_labels_emits_no_empty_group_or_stray_dot() {
     let filter = Filter {

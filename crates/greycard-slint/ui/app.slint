@@ -592,6 +592,7 @@ export component App inherits Window {
     callback grid-range(length, length, int, length);
     changed grid-open => {
         if (root.grid-open) { root.library-in-loupe = false; } else if (root.cull-mode) { root.library-in-loupe = true; }
+        root.swap-strip();
         root.library-right-default();
         // A field or a slider in the panel lets go of the keys: the
         // grid takes the window.
@@ -727,6 +728,7 @@ export component App inherits Window {
         root.tab-kept = root.lightbox-tab-was;
         root.grid-open = true;
         root.swap-folds();
+        root.swap-strip();
         root.lightbox-changed();
     }
     /// The loupe on the frame chosen, and back.
@@ -3801,6 +3803,25 @@ export component App inherits Window {
     in-out property <bool> left-hidden: false;
     in-out property <bool> right-hidden: false;
     in-out property <bool> strip-hidden: false;
+    /// The strip is put away apart over Library's grid and over one
+    /// picture (the Loupe, Compare, and Develop): `strip-hidden` is the
+    /// one on screen, whose `strip-for-grid` says, and the other waits
+    /// in its own flag, handed over as the grid opens or closes. Both
+    /// kept in the settings (`panes::strips`).
+    in-out property <bool> strip-for-grid: false;
+    in-out property <bool> grid-strip-away: false;
+    in-out property <bool> view-strip-away: false;
+    function swap-strip() {
+        if (root.lightbox || root.grid-open == root.strip-for-grid) { return; }
+        if (root.strip-for-grid) {
+            root.grid-strip-away = root.strip-hidden;
+            root.strip-hidden = root.view-strip-away;
+        } else {
+            root.view-strip-away = root.strip-hidden;
+            root.strip-hidden = root.grid-strip-away;
+        }
+        root.strip-for-grid = root.grid-open;
+    }
     // The widths a drag on the panes' inner edges asked for, kept in
     // the settings beside the hidden flags; a double-click on an edge
     // goes back to the default.

@@ -2144,13 +2144,13 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, false), "a glance at the strip");
 
     // Tab in the loupe, then Library (which keeps its own sidebars and
-    // Tab state): its Tab hides the left pane without touching the
-    // filmstrip, and back in Develop its panes are as Tab left them, so
-    // the next Tab brings all three back.
+    // Tab state, and the grid its own strip): its Tab puts the left
+    // pane and the grid's strip away, and back in Develop its panes are
+    // as Tab left them, so the next Tab brings all three back.
     crate::testing::press(&app, tab);
     app.set_grid_open(true);
     crate::testing::settle(&app);
-    assert_eq!(hidden(&app), (false, true, true), "Library's own");
+    assert_eq!(hidden(&app), (false, true, false), "Library's own");
     crate::testing::press(&app, tab);
     assert_eq!(hidden(&app), (true, true, true), "Library's Tab");
     app.set_grid_open(false);
@@ -2195,13 +2195,14 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     app.set_export_open(false);
 
     // In Library's grid the strip stays under the sheet, and F6 and
-    // Tab reach it there as in the Loupe.
+    // Tab reach it there as in the Loupe. The grid's own strip is as
+    // Library's Tab left it above: away.
     app.set_grid_open(true);
     crate::testing::settle(&app);
     let before = hidden(&app);
-    assert!(!before.2, "the strip under the grid");
+    assert!(before.2, "the grid's strip, as its Tab left it");
     crate::testing::press(&app, Key::F6);
-    assert_eq!(hidden(&app), (before.0, before.1, true), "F6 in the grid");
+    assert_eq!(hidden(&app), (before.0, before.1, false), "F6 in the grid");
     crate::testing::press(&app, Key::F6);
     assert_eq!(hidden(&app), before);
 }
