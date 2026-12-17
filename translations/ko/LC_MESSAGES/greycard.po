@@ -108,6 +108,16 @@ msgstr ""
 "내보내기 대기 중이라 내보낼 모습으로 표시합니다. 편집은 해당 폴더에서 하십시"
 "오."
 
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Export..."
+msgstr "내보내기..."
+
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Stop export"
+msgstr "내보내기 중지"
+
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
 msgid "Filmstrip"
@@ -137,7 +147,7 @@ msgstr "가져오기..."
 msgid "Stop import"
 msgstr "가져오기 중지"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "중지하는 중..."
@@ -168,7 +178,7 @@ msgstr "패널 숨기기"
 msgid "Show panel"
 msgstr "패널 표시"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "중지"
@@ -347,6 +357,11 @@ msgstr "이 룩 제거..."
 
 #: crates/greycard-slint/ui/panel/assets.slint
 msgid "Fit this camera's look..."
+msgstr "룩 맞추기..."
+
+#: crates/greycard-slint/ui/panel/assets.slint
+#, fuzzy
+msgid "Fitting look..."
 msgstr "룩 맞추기..."
 
 #. Spoken by a screen reader: a box with some of its parts checked
@@ -1601,6 +1616,105 @@ msgid ""
 "does not read"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "NEGATIVE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Film type"
+msgstr "파일"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Black and white negative"
+msgstr "흑백"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Color negative"
+msgstr "컬러 그레이딩"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Slide"
+msgstr "슬라이더"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "A slide is shown as it is."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: sampled"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: manual"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: fallback"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so color is approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so tones are approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Sample film base"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base red"
+msgstr "다시 실행"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base green"
+msgstr "초록"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base blue"
+msgstr "파랑"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Plus brightens that channel in the positive."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance red"
+msgstr "균형"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance green"
+msgstr "균형"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance blue"
+msgstr "균형"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Auto black and white points"
+msgstr "흑백"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Use this base for the roll"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Raw scans and 16-bit TIFFs only."
+msgstr ""
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -1907,10 +2021,6 @@ msgstr "파일 관리자에서 보기"
 msgid "Export {n} frame..."
 msgid_plural "Export {n} frames..."
 msgstr[0] "사진 {n}장 내보내기..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Export..."
-msgstr "내보내기..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Edit in..."
@@ -2766,7 +2876,6 @@ msgstr "그룹에서 제거"
 msgid "Group name"
 msgstr "그룹 이름"
 
-#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "프리셋"
@@ -3658,28 +3767,6 @@ msgstr ""
 msgid "Not now: do not offer {} again"
 msgstr "나중에: {} 버전 다시 알리지 않기"
 
-#. The Export menu: under Export..., what its dialog is for
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Choose format, size and more"
-msgstr "브러시 페더, 적게 및 많이"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Export with the last settings"
-msgstr "마지막 설정으로 내보내기"
-
-#. The Export menu: over the two exports that need no settings
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "QUICK EXPORT"
-msgstr "내보내기"
-
-#. The Export menu: opens the presets not listed in it
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "More presets"
-msgstr "프리셋 가져오기"
-
 #. Help menu: opens the keyboard shortcuts sheet
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
@@ -3995,6 +4082,11 @@ msgid "Black and white"
 msgstr "흑백"
 
 #: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Negative"
+msgstr "상대"
+
+#: crates/greycard-ui/src/carry.rs
 msgid "Color grading"
 msgstr "컬러 그레이딩"
 
@@ -4032,6 +4124,17 @@ msgstr "카메라 프로필"
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "마스크"
+
+#. Sync sheet: the Negative section's parts
+#: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Film base"
+msgstr "필름 스트립"
+
+#: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Black and white points"
+msgstr "흑백"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -4179,28 +4282,6 @@ msgid_plural ""
 "; {n} camera JPEGs left where they were when their raws went ({name}: {why})"
 msgstr[0] ""
 "; RAW를 삭제할 때 카메라 JPEG {n}장이 원래 위치에 남았습니다 ({name}: {why})"
-
-#. Export menu: format and quality
-#: crates/greycard-ui/src/export_menu.rs
-msgid "{format}, quality {quality}"
-msgstr ""
-
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{n} px"
-msgstr "항목 {n}개"
-
-#. Export menu: subfolder destination next to each original
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{}, next to each original"
-msgstr "{sheet}, 각 원본 옆"
-
-#. Export menu: original/unresized output
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "Full size"
-msgstr "셀 크기"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -4909,6 +4990,10 @@ msgstr "폴더 열기"
 #: crates/greycard-ui/src/keys.rs
 msgid "Import from a card"
 msgstr "카드에서 가져오기"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Export with the last settings"
+msgstr "마지막 설정으로 내보내기"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The keys sheet"
@@ -7033,6 +7118,11 @@ msgid "Making the depth map…"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "failed: {message}; {why}"
+msgstr "실패: {message}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{provider}에서 {name} 찾음({seconds}초)"
 
@@ -7111,7 +7201,6 @@ msgid "{title}: overwrite?"
 msgstr "{title}: 덮어쓰시겠습니까?"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "내보내기를 취소했습니다"
 
@@ -7137,7 +7226,6 @@ msgid "{folder} cannot be written to"
 msgstr "{folder}에 쓸 수 없습니다"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "내보낼 폴더 선택 중..."
 
@@ -7173,17 +7261,17 @@ msgstr "내보내기 프리셋 '{name}'을(를) 저장했습니다"
 msgid "export preset {name} deleted"
 msgstr "내보내기 프리셋 '{name}'을(를) 삭제했습니다"
 
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "내보내지 않았습니다: {why}"
-
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "아무것도 내보내지 않습니다"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "내보내지 않았습니다: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -7261,17 +7349,6 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{}({}에서)"
-
-#. Export menu: JPEG with 2048 px long edge
-#: crates/greycard-ui/src/panel/export_menu.rs
-#, fuzzy
-msgid "Small JPEG"
-msgstr "카메라 JPEG"
-
-#. Export menu: JPEG at original size
-#: crates/greycard-ui/src/panel/export_menu.rs
-msgid "Full-size JPEG"
-msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -8012,6 +8089,12 @@ msgstr[0] "; 폴더 {n}개를 읽을 수 없습니다"
 
 #: crates/greycard-ui/src/panel/local_previews.rs
 msgid "The previews' cache is off in Settings; nothing was made."
+msgstr ""
+
+#. Jobs list: a local previews' run made no more thumbnails,
+#. since more would evict its first ones; its previews went on
+#: crates/greycard-ui/src/panel/local_previews.rs
+msgid "thumbnails stopped: the thumbnails' cache is full"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/local_previews.rs
@@ -9683,6 +9766,11 @@ msgid "defringe"
 msgstr "언저리 제거"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+msgid "negative"
+msgstr "상대"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "color mixer"
 msgstr "색상 혼합"
 
@@ -9704,6 +9792,11 @@ msgid ""
 msgstr ""
 "선택하는 동안 언저리 제거가 꺼집니다. 1:1로 확대하고 언저리를 클릭, Esc로 끝"
 "내기"
+
+#: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+msgid "click clear unexposed film; Esc to finish"
+msgstr "중립색 부분을 클릭, Esc로 끝내기"
 
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid ""
@@ -10566,13 +10659,6 @@ msgstr "확인 중..."
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
-#~ msgid "Stop export"
-#~ msgstr "내보내기 중지"
-
-#, fuzzy
-#~ msgid "Negative"
-#~ msgstr "상대"
-
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "카메라 JPEG 이미지"
 
@@ -10861,6 +10947,9 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "RAW 옆의 JPEG를 별도의 사진으로 취급"
+
+#~ msgid "EXPORT"
+#~ msgstr "내보내기"
 
 #~ msgid "MODELS"
 #~ msgstr "모델"

@@ -143,7 +143,12 @@ fitted to your camera's JPEGs.
   still needs them.
 - **Remove this look…** moves the chosen look's files to the trash,
   after you confirm.
-- **Reset** goes back to no look at full strength.
+- The switch at the title turns the look off and on, keeping the look
+  you chose and its strength. While it is off, the section is dimmed
+  and looks can't be previewed or picked; groups still fold. Turn it
+  back on to choose another.
+- **Reset**, or the reset arrow at the title, goes back to no look at
+  full strength, with the switch on.
 
 Looks fitted by the camera match are grouped by camera, with the
 open frame's camera first and marked "this camera". Each fitted look
@@ -765,8 +770,8 @@ menu lists only the methods made for it:
 - **markesteijn-1** makes one pass and takes about half the time.
 - **mimizan** separates brightness and color as signals instead of
   filling in missing colors, using a model it fits to each frame. It
-  runs on the processor only and takes much longer than the others,
-  so opening an X-Trans frame with it chosen is slow. Earlier
+  takes much longer than the others: a few seconds a frame on a fast
+  graphics card, and about ten times that without one. Earlier
   versions of greycard open a frame that uses it read-only.
 - **bilinear** is the softest.
 

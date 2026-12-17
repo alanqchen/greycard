@@ -72,6 +72,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Fit this camera's look offered from the Library view too, using
       the default display curve when no photo is open (discussion 89,
       2026-12-16)
+- [ ] A tick all and an untick all in Fit this camera's look's list of
+      groups (issue 706)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -442,8 +444,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A filter term for a version's name, `version:` for contains and
       `version=` for the exact name, in the bar, a smart collection,
       and `greycard library list` (issue 549)
-- [ ] Frames renamed on disk from the Library, their sidecars with them
-      (pixls, 2026-12-08)
+- [ ] Frames renamed on disk from the Library, their sidecars with them,
+      by the import's name tokens with a preview (pixls, 2026-12-08;
+      issue 711)
 - [ ] Filter chips for edited and unedited frames, and for frames with
       and without keywords (pixls, 2026-12-08)
 - [ ] A time zone set for a camera that records none, so its frames'
@@ -596,6 +599,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] While culling a stack's frames, the frame's place in it shown (3
       of 7), so the end of a burst is seen before the next one starts
       (issue 684)
+- [ ] Sigma X3F raws (the Merrills) listed in the Library by their
+      embedded preview, though not developed, so a folder of them never
+      looks empty (issue 706)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -706,6 +712,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       PhotoLab's export to Affinity does (issue 593)
 - [ ] An export preset that keeps its Folder too, by a choice in the preset (an email, 2026-12-13)
 - [ ] A help button by the export's Name listing its tokens with examples, as the import menu's hint does (an email, 2026-12-13)
+- [ ] Edit in with a color space of its own, set under Settings > Export
+      > Edit in, in place of the Export menu's (issue 705)
 - [ ] A Publish to module in the left sidebar for web services,
       Immich and Flickr among them, after the post-export command
       (discussion 292, issue 265); no service logins in settings
@@ -995,6 +1003,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Themes of one's own: colors, font, size, and corner radius, saved
       as a file and shared; the UI font chosen alone among them
       (discussion 59, 2026-12-07 and 2026-12-16)
+- [ ] Keys that step each side through hiding its panel, then its icon
+      toolbar, then showing both, and the same for the top bar, as
+      darktable's Shift+Ctrl+T and B do (discussion 602, 2026-12-17)
+- [ ] The scopes in a section of their own with an icon, every scope one
+      height, and that height dragged taller or shorter (issue 709)
 
 ## Leftovers
 
@@ -1033,12 +1046,31 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A Monochrome look fitted before 0.12.0 is a color table and is
       never offered a refit: flagged in the Camera match sheet where
       its group now reads as monochrome (issue 232)
+- [ ] The grey check's seen stretch excuses the fit's change across it,
+      not the camera's (§936): up to 0.008 of an invented tint placed
+      on the seen greys; measure the camera greys' own change there
+- [ ] The grey check on a real Classic Neg. set of 20 frames or more
+      (§936): the frames we hold are one to three a body, and are
+      refused as before (discussion 247)
 - [ ] A camera match's registration, what §783 left: a scale outside
       the search (a copy cropped 12% passes on a third of frames; a
       panorama's frames register 1% off), which a wider scale range
       would cure; no pair rejected by the fit itself; the
       point-sampled resize in the search aliases a 40 MP JPEG
 - [ ] The parity sweep past 2000 edits still fails at four of the default seed's first 5000 (2029, 4331, 4771, 4946; 4 to 24 levels, all under color curves, grading, and locals, two of them blacks with a green cast on the CPU), older than the gamut edges' fix; and the op's seam where all three cones are at or under zero remains
+- [ ] A renamed fitted look's label, what the fix left: a look borrowed
+      from another body reads as its bare name until a refit, then as
+      its whole title again; a table from before the header drops out
+      of its body's list once renamed; the rename tests' doc at
+      look_rename/tests.rs:330 describes an unmarked table as a fitted
+      one
+- [ ] A develop reduced for the camera match, what the fix left: the
+      finish takes the reduced picture's own width as the frame's, so
+      the span the mixer, black and white, and color windows read from
+      is too wide, and the guide is dropped; passing the full-size
+      width through `finish::render` would keep both (the render
+      already takes a picture smaller than its frame); no caller reads
+      either today
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1308,6 +1340,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Structure's strength judged on real frames (§507): +100 reads
       as about Clarity +35; the gain is one constant (1.5; the review
       suggests 2.5 to 3, or epsilon 0.1 with 2)
+- [ ] A luminance range mask on a scene raw is refined with the stored
+      Exposure even when Light is switched off; the window and the
+      export agree, so only the mask's reach is off
+- [ ] The film's data is one store for the whole process, so a UI test
+      of a raw under a film cannot run beside the others; the Exposure
+      and Light switch tests under the Film use a picture instead
 
 ### Library, sidecars, culling, and search
 
@@ -1644,6 +1682,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       lens test binary with SIGSEGV after its first test (CI,
       2026-11-07); 26.2.6 here passes. CI runs on ubuntu-24.04 until
       the crash is found, as the release already does
+- [ ] A worker test's process killed by SIGSEGV after its test passed,
+      on CI's Linux runner (`a_save_waits_for_its_develop_past_another_job`,
+      2026-12-17): the test said ok, then the exit crashed; not seen
+      here in the gates
 - [ ] A worker test that fails can take the whole test process down
       with SIGABRT, so the run names no cause: seen twice at
       `a_cached_thumbnail_job_finds_what_the_pool_kept` under load

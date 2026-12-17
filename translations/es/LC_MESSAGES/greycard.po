@@ -110,6 +110,16 @@ msgstr ""
 "En la cola de exportación; se muestra como se exportará. Edítela desde su "
 "carpeta."
 
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Export..."
+msgstr "Exportar..."
+
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Stop export"
+msgstr "Detener exportación"
+
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
 msgid "Filmstrip"
@@ -139,7 +149,7 @@ msgstr "Importar..."
 msgid "Stop import"
 msgstr "Detener importación"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "Deteniendo..."
@@ -170,7 +180,7 @@ msgstr "Ocultar panel"
 msgid "Show panel"
 msgstr "Mostrar panel"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "Detener"
@@ -352,6 +362,11 @@ msgstr "Quitar este aspecto..."
 
 #: crates/greycard-slint/ui/panel/assets.slint
 msgid "Fit this camera's look..."
+msgstr "Aspecto de la cámara..."
+
+#: crates/greycard-slint/ui/panel/assets.slint
+#, fuzzy
+msgid "Fitting look..."
 msgstr "Aspecto de la cámara..."
 
 #. Spoken by a screen reader: a box with some of its parts checked
@@ -1610,6 +1625,105 @@ msgid ""
 "does not read"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "NEGATIVE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Film type"
+msgstr "Archivo"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Black and white negative"
+msgstr "Blanco y negro"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Color negative"
+msgstr "Gradación de color"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Slide"
+msgstr "Deslizadores"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "A slide is shown as it is."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: sampled"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: manual"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: fallback"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so color is approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so tones are approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Sample film base"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base red"
+msgstr "el rehacer"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base green"
+msgstr "verde"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Base blue"
+msgstr "azul"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Plus brightens that channel in the positive."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance red"
+msgstr "Equilibrio"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance green"
+msgstr "Equilibrio"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Balance blue"
+msgstr "Equilibrio"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+msgid "Auto black and white points"
+msgstr "Blanco y negro"
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Use this base for the roll"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Raw scans and 16-bit TIFFs only."
+msgstr ""
+
 #. Spoken: a Library filter tab whose criteria apply while it is shut
 #: crates/greycard-slint/ui/panel/filter.slint
 msgid "in use"
@@ -1924,10 +2038,6 @@ msgid "Export {n} frame..."
 msgid_plural "Export {n} frames..."
 msgstr[0] "Exportar {n} foto..."
 msgstr[1] "Exportar {n} fotos..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Export..."
-msgstr "Exportar..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Edit in..."
@@ -2797,7 +2907,6 @@ msgstr "Quitar del grupo"
 msgid "Group name"
 msgstr "Nombre del grupo"
 
-#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "PREAJUSTES"
@@ -3700,28 +3809,6 @@ msgstr ""
 msgid "Not now: do not offer {} again"
 msgstr "Ahora no: no volver a ofrecer {}"
 
-#. The Export menu: under Export..., what its dialog is for
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Choose format, size and more"
-msgstr "Desvanecer del pincel, menos y más"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Export with the last settings"
-msgstr "Exportar con los últimos ajustes"
-
-#. The Export menu: over the two exports that need no settings
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "QUICK EXPORT"
-msgstr "EXPORTAR"
-
-#. The Export menu: opens the presets not listed in it
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "More presets"
-msgstr "Importar preajustes"
-
 #. Help menu: opens the keyboard shortcuts sheet
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
@@ -4040,6 +4127,11 @@ msgid "Black and white"
 msgstr "Blanco y negro"
 
 #: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Negative"
+msgstr "Relativo"
+
+#: crates/greycard-ui/src/carry.rs
 msgid "Color grading"
 msgstr "Gradación de color"
 
@@ -4077,6 +4169,17 @@ msgstr "Perfil de cámara"
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
 msgstr "Máscaras"
+
+#. Sync sheet: the Negative section's parts
+#: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Film base"
+msgstr "Tira"
+
+#: crates/greycard-ui/src/carry.rs
+#, fuzzy
+msgid "Black and white points"
+msgstr "Blanco y negro"
 
 #. Sync sheet: the color mixer's parts
 #: crates/greycard-ui/src/carry.rs
@@ -4233,28 +4336,6 @@ msgstr[0] ""
 msgstr[1] ""
 "; {n} JPEG de la cámara se quedaron donde estaban al irse sus raws ({name}: "
 "{why})"
-
-#. Export menu: format and quality
-#: crates/greycard-ui/src/export_menu.rs
-msgid "{format}, quality {quality}"
-msgstr ""
-
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{n} px"
-msgstr "{n} parte"
-
-#. Export menu: subfolder destination next to each original
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{}, next to each original"
-msgstr "{sheet}, junto a cada original"
-
-#. Export menu: original/unresized output
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "Full size"
-msgstr "Miniatura"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -4989,6 +5070,10 @@ msgstr "Abrir una carpeta"
 #: crates/greycard-ui/src/keys.rs
 msgid "Import from a card"
 msgstr "Importar desde una tarjeta"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Export with the last settings"
+msgstr "Exportar con los últimos ajustes"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The keys sheet"
@@ -7226,6 +7311,11 @@ msgid "Making the depth map…"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+msgid "failed: {message}; {why}"
+msgstr "error: {message}"
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr "{name} encontrado en {provider} en {seconds} s"
 
@@ -7309,7 +7399,6 @@ msgid "{title}: overwrite?"
 msgstr "{title}: ¿sobrescribir?"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "exportación cancelada"
 
@@ -7335,7 +7424,6 @@ msgid "{folder} cannot be written to"
 msgstr "no se puede escribir en {folder}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "eligiendo la carpeta de exportación..."
 
@@ -7371,17 +7459,17 @@ msgstr "preajuste de exportación {name} guardado"
 msgid "export preset {name} deleted"
 msgstr "preajuste de exportación {name} eliminado"
 
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "no exportado: {why}"
-
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "no se exporta nada"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "no exportado: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -7462,17 +7550,6 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{} desde {}"
-
-#. Export menu: JPEG with 2048 px long edge
-#: crates/greycard-ui/src/panel/export_menu.rs
-#, fuzzy
-msgid "Small JPEG"
-msgstr "JPEG de la cámara"
-
-#. Export menu: JPEG at original size
-#: crates/greycard-ui/src/panel/export_menu.rs
-msgid "Full-size JPEG"
-msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -8239,6 +8316,12 @@ msgstr[1] "; no se pudieron leer {n} carpetas"
 
 #: crates/greycard-ui/src/panel/local_previews.rs
 msgid "The previews' cache is off in Settings; nothing was made."
+msgstr ""
+
+#. Jobs list: a local previews' run made no more thumbnails,
+#. since more would evict its first ones; its previews went on
+#: crates/greycard-ui/src/panel/local_previews.rs
+msgid "thumbnails stopped: the thumbnails' cache is full"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/local_previews.rs
@@ -9990,6 +10073,11 @@ msgid "defringe"
 msgstr "desflecar"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+msgid "negative"
+msgstr "Relativo"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "color mixer"
 msgstr "mezclador de color"
 
@@ -10015,6 +10103,11 @@ msgid ""
 msgstr ""
 "desflecar se desactiva al muestrear; amplíe a 1:1 y haga clic en un fleco; "
 "Esc para terminar"
+
+#: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+msgid "click clear unexposed film; Esc to finish"
+msgstr "haga clic en algo neutro; Esc para terminar"
 
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid ""
@@ -10931,13 +11024,6 @@ msgstr "Comprobando..."
 msgid "the release page is open in the browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
 
-#~ msgid "Stop export"
-#~ msgstr "Detener exportación"
-
-#, fuzzy
-#~ msgid "Negative"
-#~ msgstr "Relativo"
-
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Imágenes JPEG de la cámara"
 
@@ -11240,6 +11326,9 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "Tratar un JPEG junto a su raw como una foto aparte"
+
+#~ msgid "EXPORT"
+#~ msgstr "EXPORTAR"
 
 #~ msgid "MODELS"
 #~ msgstr "MODELOS"

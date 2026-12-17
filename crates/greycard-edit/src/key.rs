@@ -484,7 +484,7 @@ impl Edit {
             hasher.update(&(HOT_PIXELS_AGGRESSIVE.len() as u64).to_le_bytes());
             hasher.update(HOT_PIXELS_AGGRESSIVE.as_bytes());
         }
-        if let Some(look_read) = look_read.filter(|_| !self.look_lut.lut.is_none()) {
+        if let Some(look_read) = look_read.filter(|_| self.look_lut.acting().is_some()) {
             hasher.update(b"look read\0");
             hasher.update(&(look_read.len() as u64).to_le_bytes());
             hasher.update(look_read.as_bytes());
@@ -565,6 +565,33 @@ mod tests {
 
     fn key(edit: &Edit, lenses: Option<&str>) -> u64 {
         edit.develop_key_with(&[], lenses)
+    }
+
+    /// The Negative section is in the key when it is on, and out of
+    /// it when it is off: a normal positive's key is the one it had
+    /// before the section existed, because the off section writes
+    /// nothing.
+    #[test]
+    fn a_negative_on_changes_the_key_and_a_negative_off_keeps_it() {
+        let plain = Edit::default();
+        assert!(!plain.to_json().contains("\"negative\""));
+        let plain_key = key(&plain, None);
+        let mut on = plain.clone();
+        on.negative = crate::Negative::on(crate::NegativeKind::ColorNegative);
+        on.negative.base = [0.72, 0.41, 0.26];
+        on.negative.base_source = crate::BaseSource::Sampled;
+        assert_ne!(key(&on, None), plain_key);
+        // Off again, with the base kept for when it goes back on: the
+        // picture is the positive, but the kept base is in the key,
+        // as any other kept value is.
+        on.negative.enabled = false;
+        assert_ne!(key(&on, None), plain_key);
+        // The version is zeroed in the key: two edits differing only
+        // in the version they were written at have the same key.
+        let old = Edit::from_json(r#"{"version": 10, "light": {"exposure": 0.5}}"#).unwrap();
+        let mut v10 = old.clone();
+        v10.version = 10;
+        assert_eq!(key(&old, None), key(&v10, None));
     }
 
     /// A mask's Refine edge is another picture: the key moves with it,
@@ -759,7 +786,10 @@ mod tests {
             key_before_the_aspect_frame(&edit),
             "the key as it was"
         );
-        edit.look_lut.lut = crate::look::LutChoice::None;
+        // Switched off, no table is read.
+        edit.look_lut.enabled = false;
+        assert_eq!(key(&edit, None), key_before_the_aspect_frame(&edit));
+        edit.look_lut = Default::default();
         assert_eq!(key(&edit, None), key_before_the_aspect_frame(&edit));
     }
 

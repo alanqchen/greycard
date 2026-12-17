@@ -340,6 +340,10 @@ msgstr ""
 msgid "Fit this camera's look..."
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/assets.slint
+msgid "Fitting look..."
+msgstr ""
+
 #. Spoken by a screen reader: a box with some of its parts checked
 #: crates/greycard-slint/ui/panel/carry-list.slint
 msgid "partly checked"
@@ -1576,6 +1580,94 @@ msgstr ""
 msgid ""
 "This frame has no hot pixel repair: a linear file, a merge, or a mosaic it "
 "does not read"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "NEGATIVE"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film type"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Black and white negative"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Color negative"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Slide"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "A slide is shown as it is."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: sampled"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: manual"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base: fallback"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so color is approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Film base not sampled, so tones are approximate."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Sample film base"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base red"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base green"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Base blue"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Plus brightens that channel in the positive."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Balance red"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Balance green"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Balance blue"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Auto black and white points"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Use this base for the roll"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Raw scans and 16-bit TIFFs only."
 msgstr ""
 
 #. Spoken: a Library filter tab whose criteria apply while it is shut
@@ -3924,6 +4016,10 @@ msgid "Black and white"
 msgstr ""
 
 #: crates/greycard-ui/src/carry.rs
+msgid "Negative"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs
 msgid "Color grading"
 msgstr ""
 
@@ -3959,6 +4055,15 @@ msgstr ""
 #: crates/greycard-ui/src/carry.rs crates/greycard-ui/src/panel/models.rs
 #: crates/greycard-ui/src/sidebars.rs
 msgid "Masks"
+msgstr ""
+
+#. Sync sheet: the Negative section's parts
+#: crates/greycard-ui/src/carry.rs
+msgid "Film base"
+msgstr ""
+
+#: crates/greycard-ui/src/carry.rs
+msgid "Black and white points"
 msgstr ""
 
 #. Sync sheet: the color mixer's parts
@@ -6901,6 +7006,10 @@ msgid "Making the depth map…"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
+msgid "failed: {message}; {why}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
 msgstr ""
 
@@ -7862,6 +7971,12 @@ msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/local_previews.rs
 msgid "The previews' cache is off in Settings; nothing was made."
+msgstr ""
+
+#. Jobs list: a local previews' run made no more thumbnails,
+#. since more would evict its first ones; its previews went on
+#: crates/greycard-ui/src/panel/local_previews.rs
+msgid "thumbnails stopped: the thumbnails' cache is full"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/local_previews.rs
@@ -9495,6 +9610,10 @@ msgid "defringe"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
+msgid "negative"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "color mixer"
 msgstr ""
 
@@ -9513,6 +9632,10 @@ msgstr ""
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid ""
 "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to finish"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/viewport.rs
+msgid "click clear unexposed film; Esc to finish"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
