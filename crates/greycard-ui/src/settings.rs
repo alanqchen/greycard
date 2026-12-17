@@ -43,6 +43,7 @@ pub struct Settings {
     pub exported: bool,
     /// Recently used export preset names, most recent first. Displayed at the
     /// top of the Export menu's Presets section and pruned of deleted names on read.
+    #[serde(deserialize_with = "strings_leniently")]
     pub export_recent_presets: Vec<String>,
     /// The apps Edit in hands a frame to, as added on the Settings
     /// sheet and in that order: application bundles, programs, or
@@ -1982,6 +1983,30 @@ mod tests {
             assert_eq!(read.ui_scale, 150, "{text}");
             assert_eq!(read.start_folder, "", "{text}");
             assert!(read.filter_bar, "{text}");
+        }
+    }
+
+    /// The Export menu's recent presets: a list's names kept, anything
+    /// else in it left out, and a value that is no list reads as none,
+    /// at no cost to the rest of the file.
+    #[test]
+    fn the_recent_export_presets_are_read_leniently() {
+        let read: Settings =
+            serde_json::from_str(r#"{"export_recent_presets": ["Web", "Print"]}"#).unwrap();
+        assert_eq!(read.export_recent_presets, ["Web", "Print"]);
+        let read: Settings =
+            serde_json::from_str(r#"{"ui_scale": 150, "export_recent_presets": ["Web", 3, null]}"#)
+                .unwrap();
+        assert_eq!(read.ui_scale, 150);
+        assert_eq!(read.export_recent_presets, ["Web"]);
+        for text in [
+            r#"{"ui_scale": 150, "export_recent_presets": "Web"}"#,
+            r#"{"ui_scale": 150, "export_recent_presets": null}"#,
+            r#"{"ui_scale": 150, "export_recent_presets": {"Web": 1}}"#,
+        ] {
+            let read: Settings = serde_json::from_str(text).expect(text);
+            assert_eq!(read.ui_scale, 150, "{text}");
+            assert!(read.export_recent_presets.is_empty(), "{text}");
         }
     }
 
