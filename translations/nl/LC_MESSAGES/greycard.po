@@ -110,16 +110,6 @@ msgstr ""
 "In de wachtrij voor export. De weergave toont het exportresultaat. Bewerk de "
 "foto vanuit de oorspronkelijke map."
 
-#. File menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Export..."
-msgstr "Exporteren..."
-
-#. File menu
-#: crates/greycard-slint/ui/app.slint
-msgid "Stop export"
-msgstr "Export stoppen"
-
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
 msgid "Filmstrip"
@@ -149,7 +139,7 @@ msgstr "Import..."
 msgid "Stop import"
 msgstr "Import stoppen"
 
-#. Escape and the panel's Stop export are the same stop.
+#. Its Stop and Escape are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "Stoppen..."
@@ -181,7 +171,7 @@ msgstr "Paneel verbergen"
 msgid "Show panel"
 msgstr "Paneel tonen"
 
-#. Escape and the panel's Stop export are the same stop.
+#. Its Stop and Escape are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "Stoppen"
@@ -2048,6 +2038,10 @@ msgstr[0] "{n} foto exporteren..."
 msgstr[1] "{n} foto's exporteren..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Export..."
+msgstr "Exporteren..."
+
+#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Edit in..."
 msgstr "Bewerken in..."
 
@@ -2915,6 +2909,7 @@ msgstr "Uit groep verwijderen"
 msgid "Group name"
 msgstr "Groepsnaam"
 
+#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "VOORINSTELLINGEN"
@@ -3821,6 +3816,28 @@ msgstr ""
 msgid "Not now: do not offer {} again"
 msgstr "Niet nu: {} niet meer aanbieden"
 
+#. The Export menu: under Export..., what its dialog is for
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "Choose format, size and more"
+msgstr "Doezelaar van het penseel, minder en meer"
+
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Export with the last settings"
+msgstr "Exporteren met de laatste instellingen"
+
+#. The Export menu: over the two exports that need no settings
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "QUICK EXPORT"
+msgstr "EXPORTEREN"
+
+#. The Export menu: opens the presets not listed in it
+#: crates/greycard-slint/ui/panel/top-bar.slint
+#, fuzzy
+msgid "More presets"
+msgstr "Voorinstellingen importeren"
+
 #. Help menu: opens the keyboard shortcuts sheet
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Keys (?)"
@@ -4346,6 +4363,28 @@ msgid_plural ""
 msgstr[0] "; {n} camera-JPEG bleef staan toen de raw wegging ({name}: {why})"
 msgstr[1] ""
 "; {n} camera-JPEG's bleven staan toen hun raws weggingen ({name}: {why})"
+
+#. Export menu: format and quality
+#: crates/greycard-ui/src/export_menu.rs
+msgid "{format}, quality {quality}"
+msgstr ""
+
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+msgid "{n} px"
+msgstr "{n} onderdeel"
+
+#. Export menu: subfolder destination next to each original
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+msgid "{}, next to each original"
+msgstr "{sheet}, naast elk origineel"
+
+#. Export menu: original/unresized output
+#: crates/greycard-ui/src/export_menu.rs
+#, fuzzy
+msgid "Full size"
+msgstr "Celgrootte"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -5080,10 +5119,6 @@ msgstr "Een map openen"
 #: crates/greycard-ui/src/keys.rs
 msgid "Import from a card"
 msgstr "Van een geheugenkaart importeren"
-
-#: crates/greycard-ui/src/keys.rs
-msgid "Export with the last settings"
-msgstr "Exporteren met de laatste instellingen"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The keys sheet"
@@ -7435,6 +7470,7 @@ msgid "{title}: overwrite?"
 msgstr "{title}: overschrijven?"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "export geannuleerd"
 
@@ -7460,6 +7496,7 @@ msgid "{folder} cannot be written to"
 msgstr "er kan niet naar {folder} worden geschreven"
 
 #: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "de map voor exports kiezen..."
 
@@ -7495,17 +7532,17 @@ msgstr "exportvoorinstelling {name} opgeslagen"
 msgid "export preset {name} deleted"
 msgstr "exportvoorinstelling {name} verwijderd"
 
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "niet geëxporteerd: {why}"
+
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "er wordt niets geëxporteerd"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "niet geëxporteerd: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -7586,6 +7623,17 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{} van {}"
+
+#. Export menu: JPEG with 2048 px long edge
+#: crates/greycard-ui/src/panel/export_menu.rs
+#, fuzzy
+msgid "Small JPEG"
+msgstr "Camera-JPEG"
+
+#. Export menu: JPEG at original size
+#: crates/greycard-ui/src/panel/export_menu.rs
+msgid "Full-size JPEG"
+msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -11057,6 +11105,9 @@ msgstr "Controleren..."
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
 
+#~ msgid "Stop export"
+#~ msgstr "Export stoppen"
+
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Camera-JPEG's"
 
@@ -11360,9 +11411,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "Een JPEG naast de raw als aparte foto behandelen"
-
-#~ msgid "EXPORT"
-#~ msgstr "EXPORTEREN"
 
 #~ msgid "MODELS"
 #~ msgstr "MODELLEN"
