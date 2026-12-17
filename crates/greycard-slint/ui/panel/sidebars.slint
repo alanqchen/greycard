@@ -3,6 +3,7 @@
 
 import { Theme } from "../theme.slint";
 import { SidebarEntry } from "../structs.slint";
+import { ButtonKeys } from "../kit/globals.slint";
 
 // Hover tooltip beside a strip icon: displays the label and shortcut key
 // after a short hover delay, positioned relative to the icon (`anchor-w`
@@ -100,10 +101,17 @@ export component StripIcon inherits Rectangle {
     in property <length> edge: 0px;
     /// When false, the icon is dimmed and clicks are ignored (tooltip still shows).
     in property <bool> enabled: true;
+    /// Whether Tab reaches it, and Return or Space then press it, as
+    /// the kit's `IconButton` does.
+    in property <bool> focusable: false;
+    /// Whether the keys are the button's.
+    out property <bool> focused: fs.has-focus;
     callback chosen(string);
     width: Theme.strip-button;
     height: Theme.strip-button;
     border-radius: Theme.radius-md;
+    border-width: root.focusable && fs.has-focus ? 1px : 0px;
+    border-color: Theme.focus-ring;
     background: root.lit ? Theme.selection : (ta.has-hover && root.enabled ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
     accessible-role: button;
@@ -135,6 +143,16 @@ export component StripIcon inherits Rectangle {
         height: Theme.strip-icon;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
+    }
+    fs := FocusScope {
+        enabled: root.enabled && root.focusable;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) {
+                if (root.enabled) { root.chosen(root.entry.id); }
+                return accept;
+            }
+            return ButtonKeys.pass(e) ? accept : reject;
+        }
     }
     ta := TouchArea {
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;

@@ -912,3 +912,43 @@ fn the_menu_sits_under_the_bar_and_scrolls_in_a_short_window() {
     press(&app, Key::Escape);
     settle(&app);
 }
+
+/// Tab reaches the Export button from the Develop panel, as it did
+/// the panel's own Export...; Return and Space then open its menu.
+#[test]
+fn tab_reaches_the_button_and_return_or_space_opens_the_menu() {
+    use crate::testing;
+    let app = testing::window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0 + testing::STRIP_BAR));
+    let (state, _worker) = testing::state_for(&app, testing::folder(3));
+    app.invoke_select(0);
+    // The develop done: a dimmed button takes no keys.
+    app.set_busy(false);
+    settle(&app);
+    assert_eq!(button(&app).accessible_enabled(), Some(true));
+    let reach = |app: &App| {
+        let (x, y) = testing::slider_label(app, "LightSection::exposure");
+        testing::click(app, x, y);
+        for _ in 0..400 {
+            if app.get_export_button_focused() {
+                return;
+            }
+            press(app, Key::Tab);
+        }
+        panic!("Tab never reached the Export button");
+    };
+    let keys: [slint::SharedString; 2] = [Key::Return.into(), " ".into()];
+    for key in keys {
+        reach(&app);
+        assert!(rows(&app).is_empty(), "{key:?}: no menu yet");
+        press(&app, key.clone());
+        settle(&app);
+        assert_eq!(rows(&app)[..3], ["dialog", "small", "full"], "{key:?}");
+        assert!(button(&app).accessible_expanded().unwrap_or_default());
+        press(&app, Key::Escape);
+        settle(&app);
+        assert!(rows(&app).is_empty(), "{key:?}: shut");
+    }
+    drop(state);
+}

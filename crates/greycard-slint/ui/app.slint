@@ -3262,6 +3262,8 @@ export component App inherits Window {
     callback models-move(bool);
     // The export sheet.
     in-out property <bool> export-open: false;
+    /// Whether the keys are the top bar's Export button's.
+    out property <bool> export-button-focused: top-bar.export-focused;
     in-out property <string> export-format: "JPEG";
     in-out property <float> export-quality: 92;
     in-out property <string> export-size: "Full";

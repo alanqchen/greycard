@@ -104,6 +104,8 @@ export component TopBar inherits Rectangle {
     /// of selected frames for the menu title.
     in property <bool> export-enabled;
     in property <int> export-count: 1;
+    /// Whether the keys are the Export button's (Tab reaches it).
+    out property <bool> export-focused: export-button.focused;
     /// Fired right before the Export menu opens so `App` can focus `keys`.
     callback export-opening();
     /// Separate callbacks per row type so preset names cannot collide with
@@ -210,6 +212,7 @@ export component TopBar inherits Rectangle {
             spoken: root.export-title;
             card-below: true;
             enabled: root.export-enabled;
+            focusable: true;
             lit: export-menu.shown;
             chosen => { root.export-show(); }
         }
