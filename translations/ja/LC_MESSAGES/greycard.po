@@ -4187,7 +4187,7 @@ msgid_plural ""
 msgstr[0] ""
 "。RAWの削除時に、カメラのJPEG {n}枚が元の場所に残りました（{name}：{why}）"
 
-#. The Export menu: a format and its quality
+#. Export menu: format and quality
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
 msgstr ""
@@ -4197,13 +4197,13 @@ msgstr ""
 msgid "{n} px"
 msgstr "{n}個の項目"
 
-#. The Export menu: a preset's place, its subfolder made next to each original
+#. Export menu: subfolder destination next to each original
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "{}, next to each original"
 msgstr "{sheet}、各元画像と同じ場所"
 
-#. The Export menu: a row's size when it exports at the picture's own size
+#. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "Full size"
@@ -7268,13 +7268,13 @@ msgstr ""
 msgid "{file} back from {app}"
 msgstr "{}（{}から）"
 
-#. The Export menu: a JPEG with a long edge of 2048
+#. Export menu: JPEG with 2048 px long edge
 #: crates/greycard-ui/src/panel/export_menu.rs
 #, fuzzy
 msgid "Small JPEG"
 msgstr "カメラのJPEG"
 
-#. The Export menu: a JPEG at the picture's own size
+#. Export menu: JPEG at original size
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "Full-size JPEG"
 msgstr ""
@@ -10605,8 +10605,8 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
 #~ "compare · Enter develops"
 #~ msgstr ""
-#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 "
-#~ "· Enter 現像"
+#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比"
+#~ "較 · Enter 現像"
 
 #~ msgid "Turn"
 #~ msgstr "向き"

@@ -4162,7 +4162,7 @@ msgid_plural ""
 "; {n} camera JPEGs left where they were when their raws went ({name}: {why})"
 msgstr[0] "；{n} 张相机 JPEG 在其 RAW 文件删除时留在原处（{name}：{why}）"
 
-#. The Export menu: a format and its quality
+#. Export menu: format and quality
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
 msgstr ""
@@ -4172,13 +4172,13 @@ msgstr ""
 msgid "{n} px"
 msgstr "{n} 项"
 
-#. The Export menu: a preset's place, its subfolder made next to each original
+#. Export menu: subfolder destination next to each original
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "{}, next to each original"
 msgstr "{sheet}，到每张原片旁"
 
-#. The Export menu: a row's size when it exports at the picture's own size
+#. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "Full size"
@@ -7169,13 +7169,13 @@ msgstr ""
 msgid "{file} back from {app}"
 msgstr "{} 来自 {}"
 
-#. The Export menu: a JPEG with a long edge of 2048
+#. Export menu: JPEG with 2048 px long edge
 #: crates/greycard-ui/src/panel/export_menu.rs
 #, fuzzy
 msgid "Small JPEG"
 msgstr "相机 JPEG"
 
-#. The Export menu: a JPEG at the picture's own size
+#. Export menu: JPEG at original size
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "Full-size JPEG"
 msgstr ""

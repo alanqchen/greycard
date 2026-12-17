@@ -4244,7 +4244,7 @@ msgstr[0] "; {n} camera-JPEG bleef staan toen de raw wegging ({name}: {why})"
 msgstr[1] ""
 "; {n} camera-JPEG's bleven staan toen hun raws weggingen ({name}: {why})"
 
-#. The Export menu: a format and its quality
+#. Export menu: format and quality
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
 msgstr ""
@@ -4254,13 +4254,13 @@ msgstr ""
 msgid "{n} px"
 msgstr "{n} onderdeel"
 
-#. The Export menu: a preset's place, its subfolder made next to each original
+#. Export menu: subfolder destination next to each original
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "{}, next to each original"
 msgstr "{sheet}, naast elk origineel"
 
-#. The Export menu: a row's size when it exports at the picture's own size
+#. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "Full size"
@@ -6193,8 +6193,8 @@ msgstr "{file} is niet geïmporteerd: {why}."
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} was not imported: there is a preset called \"{name}\" already."
 msgstr ""
-"{file} is niet geïmporteerd: er is al een voorinstelling met de naam "
-"\"{name}\"."
+"{file} is niet geïmporteerd: er is al een voorinstelling met de naam \"{name}"
+"\"."
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be written into the list: {why}."
@@ -7499,13 +7499,13 @@ msgstr ""
 msgid "{file} back from {app}"
 msgstr "{} van {}"
 
-#. The Export menu: a JPEG with a long edge of 2048
+#. Export menu: JPEG with 2048 px long edge
 #: crates/greycard-ui/src/panel/export_menu.rs
 #, fuzzy
 msgid "Small JPEG"
 msgstr "Camera-JPEG"
 
-#. The Export menu: a JPEG at the picture's own size
+#. Export menu: JPEG at original size
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "Full-size JPEG"
 msgstr ""

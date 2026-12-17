@@ -4243,7 +4243,7 @@ msgstr[1] ""
 "; {n} JPEG de l'appareil sont restés à leur place après le déplacement de "
 "leurs RAW ({name} : {why})"
 
-#. The Export menu: a format and its quality
+#. Export menu: format and quality
 #: crates/greycard-ui/src/export_menu.rs
 msgid "{format}, quality {quality}"
 msgstr ""
@@ -4253,13 +4253,13 @@ msgstr ""
 msgid "{n} px"
 msgstr "{n} réglage"
 
-#. The Export menu: a preset's place, its subfolder made next to each original
+#. Export menu: subfolder destination next to each original
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "{}, next to each original"
 msgstr "{sheet}, à côté de chaque original"
 
-#. The Export menu: a row's size when it exports at the picture's own size
+#. Export menu: original/unresized output
 #: crates/greycard-ui/src/export_menu.rs
 #, fuzzy
 msgid "Full size"
@@ -7517,13 +7517,13 @@ msgstr ""
 msgid "{file} back from {app}"
 msgstr "{} depuis {}"
 
-#. The Export menu: a JPEG with a long edge of 2048
+#. Export menu: JPEG with 2048 px long edge
 #: crates/greycard-ui/src/panel/export_menu.rs
 #, fuzzy
 msgid "Small JPEG"
 msgstr "JPEG de l'appareil"
 
-#. The Export menu: a JPEG at the picture's own size
+#. Export menu: JPEG at original size
 #: crates/greycard-ui/src/panel/export_menu.rs
 msgid "Full-size JPEG"
 msgstr ""
@@ -9378,8 +9378,8 @@ msgstr ""
 #: crates/greycard-ui/src/panel/retouch.rs
 msgid "Needs {need} GiB VRAM, {have} available. Use Patch."
 msgstr ""
-"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez « "
-"Correctif »."
+"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez "
+"« Correctif »."
 
 #. A card short of the generative remove by what greycard's own
 #. memory holds, even with other programs closed: its need and the
@@ -9388,8 +9388,8 @@ msgstr ""
 #, fuzzy
 msgid "Needs {need} GiB VRAM, {have} free; greycard holds the rest. Use Patch."
 msgstr ""
-"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez « "
-"Correctif »."
+"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez "
+"« Correctif »."
 
 #. A removal too large for the card whatever is closed or freed;
 #. Patch still works.
