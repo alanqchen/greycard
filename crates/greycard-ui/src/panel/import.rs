@@ -115,11 +115,7 @@ pub(crate) fn scan_facts(scan: &Scan) -> Vec<crate::Fact> {
     // None taken (a card of JPEGs under Raws only, every day unticked):
     // what stays on the card is still said.
     if n > 0 {
-        facts.push(super::fact(
-            n,
-            tr!("count" => "Photo" | "Photos" % n),
-            false,
-        ));
+        facts.push(super::fact(n, tr!("Frame" | "Frames" % n), false));
         // Import sheet: under the count of files, the frames with their JPEGs and XMPs
         facts.push(super::fact(
             scan.files(),
@@ -249,7 +245,7 @@ pub(crate) fn place_facts(held: &Held) -> Vec<crate::Fact> {
     vec![
         super::fact(
             held.frames,
-            tr!("count" => "Photo" | "Photos" % held.frames),
+            tr!("Frame" | "Frames" % held.frames),
             held.frames == 0,
         ),
         super::fact(
@@ -1614,14 +1610,14 @@ mod tests {
         };
         let pair = |v: &str, l: &str| (v.to_string(), l.to_string());
         let mut scan = scan_of(&["a.CR3", "b.JPG"]);
-        assert_eq!(said(&scan), [pair("2", "Photos"), pair("2", "Files")]);
+        assert_eq!(said(&scan), [pair("2", "Frames"), pair("2", "Files")]);
         assert_eq!(scan_rest(&scan), "");
         scan.items[0].companions.push(PathBuf::from("card/a.JPG"));
         scan.left.push(PathBuf::from("card/MVI.MP4"));
         assert_eq!(
             said(&scan),
             [
-                pair("2", "Photos"),
+                pair("2", "Frames"),
                 pair("3", "Files"),
                 pair("1", "Left on the card")
             ]
@@ -1700,7 +1696,7 @@ mod tests {
         assert_eq!(app.get_import_count(), 1);
         assert_eq!(
             crate::panel::told(&app.get_import_facts()),
-            "1 Photo, 1 File"
+            "1 Frame, 1 File"
         );
         assert_eq!(app.get_import_note(), "");
         // An older reading that answers late says nothing.
@@ -2099,7 +2095,7 @@ mod tests {
         assert_eq!(app.get_import_count(), 3);
         assert_eq!(
             crate::panel::told(&app.get_import_facts()),
-            "3 Photos, 4 Files"
+            "3 Frames, 4 Files"
         );
         // The second day's box, found by its date and turned over as
         // Space or a screen reader would.
@@ -2112,7 +2108,7 @@ mod tests {
         assert_eq!(app.get_import_count(), 2);
         assert_eq!(
             crate::panel::told(&app.get_import_facts()),
-            "2 Photos, 3 Files, 1 Left on the card"
+            "2 Frames, 3 Files, 1 Left on the card"
         );
         assert!(!days()[1].2);
         // Raws only: the lone JPEG and the raw's JPEG stay too.
@@ -2121,7 +2117,7 @@ mod tests {
         assert_eq!(app.get_import_count(), 1);
         assert_eq!(
             crate::panel::told(&app.get_import_facts()),
-            "1 Photo, 1 File, 3 Left on the card"
+            "1 Frame, 1 File, 3 Left on the card"
         );
         assert_eq!(
             days(),
@@ -2231,7 +2227,7 @@ mod tests {
         place_read(&mut state.borrow_mut(), &app, generation, read);
         assert_eq!(
             crate::panel::told(&app.get_import_place_facts()),
-            "3 Photos, 3 Subfolders"
+            "3 Frames, 3 Subfolders"
         );
         assert_eq!(app.get_import_place_note(), "");
         assert_eq!(app.get_import_count(), 3);
@@ -2293,7 +2289,7 @@ mod tests {
         place_read(&mut state.borrow_mut(), &app, generation, Ok(held));
         assert_eq!(
             crate::panel::told(&app.get_import_place_facts()),
-            "2 Photos, 2 Subfolders"
+            "2 Frames, 2 Subfolders"
         );
         assert_eq!(app.get_import_place_note(), "1 folder could not be read");
         assert!(app.get_import_ready());
