@@ -3535,18 +3535,15 @@ pub(crate) fn sheet_problem(sheet: &Sheet) -> Option<String> {
     sheet.subfolder().err()
 }
 
-/// Abort an invalid export, report `why` on the status bar, and open the
-/// Export dialog so the user can fix it. For a menu export, loads the menu's
-/// sheet and preset into the dialog first.
-pub(crate) fn refuse(state: &Rc<Shared>, app: &App, menu: Option<&MenuSheet>, why: &str) {
-    if let Some(menu) = menu {
-        let st = state.borrow();
-        show_sheet(app, &menu.sheet);
-        crate::panel::export_profiles::show(&st, app);
-        show_presets_picker(app, &st.work.export_presets, menu.preset.as_deref());
-    }
+/// Abort an invalid export and report `why` on the status bar. The
+/// dialog's own export opens the dialog so the user can fix it; a menu
+/// export leaves the dialog shut and its fields as they were, so its
+/// unsaved settings, and what Ctrl+E sends next, are never the menu's.
+pub(crate) fn refuse(app: &App, menu: bool, why: &str) {
     app.set_status(tr!("not exported: {why}", why = why).into());
-    app.set_export_open(true);
+    if !menu {
+        app.set_export_open(true);
+    }
 }
 
 /// Record `name` at the front of `export_recent_presets` in the settings file.
@@ -3695,7 +3692,7 @@ fn export_gathered(state: &Rc<Shared>, app: &App, raw: PathBuf, frames: SetFrame
         }
     };
     if let Some(why) = sheet_problem(sheet) {
-        refuse(state, app, menu.as_deref(), &why);
+        refuse(app, menu.is_some(), &why);
         return;
     }
     let settings = sheet.settings();
@@ -3727,6 +3724,10 @@ fn export_gathered(state: &Rc<Shared>, app: &App, raw: PathBuf, frames: SetFrame
     // is said, and the chooser asked instead, so the files never go
     // anywhere the row did not name. The look holds nothing up: a
     // later Export or a Choose overtakes it, and its answer is dropped.
+    // A folder the menu's chooser gave is the last folder once it is
+    // known to take files, never before, so a refused one leaves Ctrl+E
+    // and the next chooser where they were.
+    let picked = chosen.is_some();
     let folder = chosen.unwrap_or_else(|| sheet_folder(&state.borrow(), &raw));
     // The frames' edits held while the export waits, so a switch
     // flipped back keeps the state its record will need
@@ -3788,13 +3789,16 @@ fn export_gathered(state: &Rc<Shared>, app: &App, raw: PathBuf, frames: SetFrame
             }
         }
         let Some(why) = problem else {
+            if picked {
+                remember_export_last_folder(&mut state.borrow_mut(), app, &folder);
+            }
             return go(app, folder);
         };
         tracing::warn!("export folder: {why}");
-        // The user just picked this folder in the menu's chooser; open the
-        // Export dialog with the error instead of re-prompting immediately.
-        if let Some(menu) = menu {
-            refuse(&state, app, Some(&menu), &why);
+        // The user just picked this folder in the menu's chooser: say so
+        // rather than ask again at once.
+        if menu.is_some() {
+            refuse(app, true, &why);
             return;
         }
         app.set_status(tr!("{why}: choose another folder", why = why).into());

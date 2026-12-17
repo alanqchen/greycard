@@ -99,10 +99,10 @@ pub(crate) fn show(st: &State, app: &App) {
 /// Export the selection with `sheet` (either a quick export or, when `name` is
 /// `Some`, a saved preset).
 ///
-/// Validates the sheet up front so invalid presets open the dialog instead of
-/// prompting for a folder. Presets with a subfolder export immediately next to
-/// each original; otherwise the folder chooser opens first and remembers the
-/// chosen folder on confirm.
+/// Validates the sheet up front so an invalid preset is refused before any
+/// folder is asked for. Presets with a subfolder export immediately next to
+/// each original; otherwise the folder chooser opens first, and the folder
+/// chosen is remembered once it is known to take files.
 fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, sheet: Sheet, name: Option<String>) {
     let (start, pressed, paths) = {
         let st = state.borrow();
@@ -128,7 +128,7 @@ fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, sheet: Sheet, name
         preset: name,
     });
     if let Some(why) = deliver::sheet_problem(&menu.sheet) {
-        deliver::refuse(state, app, Some(&menu), &why);
+        deliver::refuse(app, true, &why);
         return;
     }
     let beside = menu.sheet.subfolder().ok().flatten().is_some();
@@ -179,7 +179,7 @@ fn picked(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, sheet: Sheet, name
         }
         match chosen {
             Ok(Some(folder)) => {
-                deliver::remember_export_last_folder(&mut state.borrow_mut(), app, &folder);
+                // Remembered once it is known to take files.
                 go(&state, app, &worker, Some(folder));
             }
             Ok(None) => {

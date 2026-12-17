@@ -650,62 +650,98 @@ fn a_preset_exports_and_goes_first_among_the_recent() {
     crate::testing::remove_scratch(state, &dir);
 }
 
+/// A menu export refused, for its own settings or for the folder
+/// picked: said on the status bar, nothing written or remembered, and
+/// the dialog shut with its unsaved fields as they were, so Ctrl+E
+/// sends those, never the menu's.
 #[test]
-fn a_menu_export_that_cannot_run_opens_the_dialog_on_its_settings() {
+fn a_menu_export_that_cannot_run_leaves_the_dialog_as_it_was() {
     let app = crate::testing::window(1);
     let dir = crate::testing::scratch_dir("export-menu-refused");
-    let (state, file, _out) = with_a_picture(&app, &dir);
+    let (state, file, out) = with_a_picture(&app, &dir);
     let unmarked = Sheet {
         size: "1024".into(),
         mark: MARK_TEXT.into(),
         mark_text: "  ".into(),
         ..Sheet::default()
     };
-    let presets = vec![preset("Signed", unmarked.clone())];
-    state.borrow_mut().work.export_presets = presets;
+    // Three, so the menu lists each.
+    let presets = vec![
+        five().remove(3),
+        preset("Signed", unmarked),
+        preset("Print", Sheet::default()),
+    ];
+    state.borrow_mut().work.export_presets = presets.clone();
+    // The dialog as the user left it, a preset edited since, after an
+    // earlier export from it: Ctrl+E sends it with no sheet.
+    show_sheet(&app, &presets[0].sheet);
+    show_presets_picker(&app, &presets, Some("Archive"));
+    app.set_export_quality(55.0);
+    app.set_export_format("PNG".into());
+    settings::Settings::change_at(&file, |s| s.exported = true);
+    state.borrow_mut().work.export_last_folder = Some(out.clone());
     settle(&app);
+    let before = read_sheet(&app);
+    let chosen = app.get_export_preset();
+    let edited = app.get_export_preset_edited();
+    assert!(edited, "the preset edited");
+    let as_it_was = |what: &str| {
+        assert!(!app.get_export_open(), "{what}: no dialog");
+        assert!(
+            app.get_status().starts_with("not exported: "),
+            "{what}: {}",
+            app.get_status()
+        );
+        assert!(state.borrow().work.exporting.is_none(), "{what}");
+        assert!(!state.borrow().work.export_choosing, "{what}");
+        assert_eq!(read_sheet(&app), before, "{what}: the dialog's fields");
+        assert_eq!(app.get_export_preset(), chosen, "{what}: its preset");
+        assert_eq!(app.get_export_preset_edited(), edited, "{what}");
+        assert!(
+            settings::Settings::load_from(&file)
+                .export_recent_presets
+                .is_empty(),
+            "{what}: no recent preset"
+        );
+    };
 
+    // Its own settings: refused before any folder is asked for.
     open(&app);
     pick(&app, "preset:Signed");
     assert!(ASKED.with(|a| a.borrow().is_none()), "no folder asked for");
-    assert!(state.borrow().work.exporting.is_none());
-    assert!(!state.borrow().work.export_choosing);
-    assert!(app.get_export_open(), "the dialog");
-    assert!(
-        app.get_status().starts_with("not exported: "),
-        "{}",
-        app.get_status()
-    );
-    assert_eq!(read_sheet(&app), unmarked, "on the preset's settings");
-    assert_eq!(app.get_export_preset(), "Signed");
-    assert!(!app.get_export_preset_edited());
-    app.set_export_open(false);
-    settle(&app);
+    as_it_was("a mark with no text");
 
-    // Missing output folder: opens the dialog with the error and does not
-    // record the preset in recent presets.
+    // The folder picked is not there: never made.
     let gone = dir.join("unplugged");
-    let valid = preset("Print", Sheet::default());
-    state.borrow_mut().work.export_presets.push(valid);
     CHOSEN.with(|c| *c.borrow_mut() = Some(Some(gone.clone())));
     open(&app);
     pick(&app, "preset:Print");
     assert!(ASKED.with(|a| a.borrow_mut().take()).is_some());
-    assert!(state.borrow().work.exporting.is_none());
-    assert!(!state.borrow().work.export_choosing);
     assert_eq!(
         app.get_status(),
         format!("not exported: {} is not there", gone.display())
     );
-    assert!(app.get_export_open(), "the dialog");
-    assert_eq!(app.get_export_preset(), "Print");
+    as_it_was("a folder gone");
     assert!(!gone.exists(), "never made");
-    assert!(
-        settings::Settings::load_from(&file)
-            .export_recent_presets
-            .is_empty(),
-        "failed export must not update recent presets"
+    assert_eq!(
+        state.borrow().work.export_last_folder.as_deref(),
+        Some(out.as_path()),
+        "the last folder kept"
     );
+
+    // Ctrl+E then sends the dialog's settings.
+    crate::testing::press_ctrl(&app, "e");
+    assert!(!app.get_export_open(), "no dialog");
+    let set = state
+        .borrow()
+        .work
+        .exporting
+        .clone()
+        .unwrap_or_else(|| panic!("no set: {}", app.get_status()));
+    assert_eq!(set.settings, before.settings(), "the dialog's settings");
+    assert_eq!(set.folder.as_deref(), Some(out.as_path()));
+    wait_for(&out.join("frame.png"));
+    set_over(&app, &state);
     crate::testing::remove_scratch(state, &dir);
 }
 
