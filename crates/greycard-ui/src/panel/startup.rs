@@ -655,11 +655,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_one_section(remembered.one_section);
     app.set_quiet_arrows(remembered.quiet_arrows);
     app.set_filter_bar(remembered.filter_bar);
-    let (text_open, attribute_open, metadata_open) =
-        crate::panel::filter_columns::tabs_from(&remembered.filter_tabs);
-    app.set_filter_text_open(text_open);
-    app.set_filter_attribute_open(attribute_open);
-    app.set_filter_metadata_open(metadata_open);
+    crate::panel::filter_columns::show_tabs(&app, &remembered);
     app.set_actual_pixels(remembered.actual_pixels);
     app.set_keep_zoom(remembered.keep_zoom);
     app.set_camera_profiles_all(remembered.profiles_all_cameras);
@@ -1472,6 +1468,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     WORKER.with(|w| {
                         if let Some(w) = &*w.borrow() {
                             crate::panel::viewport::tell_seen(st, &app, zoom, w);
+                            crate::panel::edit::full_when_due(st, &app, w);
                         }
                     });
                     crate::panel::mask::tool_down(st, &app);
@@ -1784,14 +1781,20 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         .filter(|&k| view.locals.get(k).is_some_and(|l| !l.mask.is_empty()));
                     app.set_scope_mask_active(selection.is_some());
                     let weigh_by = selection.filter(|_| app.get_scope_selection());
-                    let (bins, mut in_flight) = renderer.analyze(&view, st.develop.scope, weigh_by);
+                    let vector_zoom = if app.get_vector_zoom() { 2 } else { 1 };
+                    let (bins, mut in_flight) =
+                        renderer.analyze_with_zoom(&view, st.develop.scope, weigh_by, vector_zoom);
                     // Folded away, the head shows no scope and no
                     // lamp: the bins are not drawn, and are asked for
                     // again as it unfolds (`head_unfolded`).
-                    if let Some((taken, bins)) = bins
+                    if let Some((taken, taken_zoom, bins)) = bins
                         && !app.get_head_folded()
                     {
-                        app.set_scope_picture(scope::draw(taken, bins));
+                        app.set_scope_picture(scope::draw_with_zoom(
+                            taken,
+                            bins,
+                            taken_zoom as f32,
+                        ));
                         clipping_read(&app, bins);
                     }
                     // The curve editor's histogram, while it shows: of
@@ -2788,6 +2791,7 @@ fn merged(
         filter_bar,
         filter_columns,
         filter_tabs,
+        filter_tabs_loupe,
         actual_pixels,
         keep_zoom,
         grid_wheel,
@@ -2871,6 +2875,7 @@ fn merged(
     settings.filter_bar = filter_bar;
     settings.filter_columns = filter_columns;
     settings.filter_tabs = filter_tabs;
+    settings.filter_tabs_loupe = filter_tabs_loupe;
     settings.actual_pixels = actual_pixels;
     settings.keep_zoom = keep_zoom;
     settings.grid_wheel = grid_wheel;
@@ -3265,6 +3270,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as they are chosen; the caller keeps the file's.
         filter_columns: Vec::new(),
         filter_tabs: Vec::new(),
+        filter_tabs_loupe: Vec::new(),
         // Written as the tree's switch is flipped.
         folder_tree_subfolders: false,
         // Written as the profile list's switch is flipped.

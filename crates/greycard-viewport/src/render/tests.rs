@@ -366,11 +366,28 @@ fn gpu_bins(
     scope: Scope,
     weigh_by: Option<usize>,
 ) -> Vec<u32> {
+    gpu_bins_zoomed(renderer, view, scope, weigh_by, 1)
+}
+
+/// [`gpu_bins`] at a vectorscope radial zoom (`1` or `2`).
+fn gpu_bins_zoomed(
+    renderer: &mut Renderer,
+    view: &View,
+    scope: Scope,
+    weigh_by: Option<usize>,
+    vector_zoom: u32,
+) -> Vec<u32> {
+    let expected_zoom = if scope == Scope::Vector {
+        vector_zoom.max(1)
+    } else {
+        1
+    };
     for _ in 0..100 {
-        let (bins, in_flight) = renderer.analyze(view, scope, weigh_by);
+        let (bins, in_flight) = renderer.analyze_with_zoom(view, scope, weigh_by, vector_zoom);
         if !in_flight
-            && let Some((taken, bins)) = bins
+            && let Some((taken, taken_zoom, bins)) = bins
             && taken == scope
+            && taken_zoom == expected_zoom
         {
             return bins.to_vec();
         }
@@ -524,6 +541,19 @@ fn the_weighted_scopes_are_the_cpus() {
             if k == 2 {
                 assert!(gpu.iter().all(|&n| n == 0), "{scope:?}: nothing selected");
             }
+        }
+    }
+    // Vectorscope at 2x linear zoom: unweighed and mask-weighed,
+    // checked against `bins_zoomed` and `weighted_bins_zoomed`.
+    let gpu = gpu_bins_zoomed(&mut renderer, &view, Scope::Vector, None, 2);
+    let cpu = scope::bins_zoomed(Scope::Vector, &pixels, aw, ah, 2.0);
+    compare("Vector 2x unweighed", &gpu, &cpu);
+    for (k, coverage) in shots.iter().enumerate() {
+        let gpu = gpu_bins_zoomed(&mut renderer, &view, Scope::Vector, Some(k), 2);
+        let cpu = scope::weighted_bins_zoomed(Scope::Vector, &pixels, coverage, aw, ah, 2.0);
+        compare(&format!("Vector 2x weighed by mask {k}"), &gpu, &cpu);
+        if k == 2 {
+            assert!(gpu.iter().all(|&n| n == 0), "Vector 2x: nothing selected");
         }
     }
 }
@@ -6815,6 +6845,12 @@ fn random_case(
         } else {
             greycard_edit::vignette::Place::Scene
         },
+        // Its center by the number too, for the same reason.
+        center: match k % 4 {
+            2 => [0.2, 0.7],
+            3 => [0.9, 0.35],
+            _ => greycard_edit::vignette::MIDDLE,
+        },
     };
     if has("vignette") {
         edit.vignette = vignette;
@@ -7574,6 +7610,7 @@ fn the_vignette_on_the_display_on_both_sides() {
                     feather: 0.6,
                     roundness: 0.3,
                     place,
+                    center: [0.3, 0.6],
                     ..Vignette::default()
                 };
                 both_sides(&device, &queue, &image, &edit)
@@ -8899,6 +8936,7 @@ fn case_fields(case: &Case, seen: &mut Moved) {
         feather,
         roundness,
         place,
+        center,
     } = vignette;
     mark_off!(
         seen,
@@ -8908,7 +8946,8 @@ fn case_fields(case: &Case, seen: &mut Moved) {
         amount,
         midpoint,
         feather,
-        roundness
+        roundness,
+        center
     );
     for p in greycard_edit::vignette::Place::ALL {
         seen.mark(format!("vignette place {p:?}"), *place == p);
