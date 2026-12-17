@@ -745,24 +745,14 @@ impl Context {
                 learn(sent_at);
                 sent_at = std::time::Instant::now();
             }
-            let mapped = loop {
-                match landed.try_recv() {
-                    Ok(mapped) => break mapped,
-                    // The batch is done and its map has yet to be
-                    // answered: the next poll does.
-                    Err(std::sync::mpsc::TryRecvError::Empty) => self.wait()?,
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        return Err(Error::ReadBack("the map callback never came".into()));
-                    }
-                }
-            };
-            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
-            if ahead == 1 && b + 1 < batches {
-                pending.push_back(submit(b + 1)?.expect("read back"));
-            }
             let (y0, rows) = rows_of(b);
             let bytes = rows as u64 * u64::from(w) * 12;
             let buffer = &staging[b % 2];
+            self.landed(&landed, buffer.slice(..bytes))?
+                .map_err(|e| Error::ReadBack(e.to_string()))?;
+            if ahead == 1 && b + 1 < batches {
+                pending.push_back(submit(b + 1)?.expect("read back"));
+            }
             let data = buffer
                 .slice(..bytes)
                 .get_mapped_range()

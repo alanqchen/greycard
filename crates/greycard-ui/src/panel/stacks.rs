@@ -574,13 +574,13 @@ mod tests {
     use slint::platform::{Key, WindowEvent};
 
     struct Setup {
-        dir: PathBuf,
         /// x0 to x4 in the shoot.
         files: Vec<PathBuf>,
         writer: greycard_library::Library,
         app: App,
         state: Rc<Shared>,
         worker: Rc<Worker>,
+        dir: crate::testing::Scratch,
     }
 
     /// A root of a shoot of five frames, indexed, on a window with the
@@ -1026,7 +1026,7 @@ mod tests {
         teardown(s);
     }
 
-    /// Verify that menu-bar stack state tracks the active photo (§958) and
+    /// Verify that menu-bar stack state tracks the active photo (§964) and
     /// restores after dismissing a context menu opened on another photo.
     #[test]
     fn the_bars_stack_state_follows_the_selection_and_returns_after_a_context_menu() {

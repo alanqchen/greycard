@@ -191,7 +191,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§954). Written as
+    /// The strip's layout and what its cells carry (§960). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -297,6 +297,15 @@ pub(crate) struct Settings {
         deserialize_with = "strings_leniently"
     )]
     pub(crate) filter_tabs: Vec<String>,
+    /// The same for the Loupe and Compare (the one-picture views, the
+    /// lightbox's loupe among them), kept apart from the grid's: empty
+    /// by default, and in a file from before it, so they start shut.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "strings_leniently"
+    )]
+    pub(crate) filter_tabs_loupe: Vec<String>,
     /// Whether a folder chosen in a root's tree in the left pane opens
     /// with the frames of the folders under it too, or only its own.
     /// Off by default: a folder's own frames are the cheap way into a
@@ -701,7 +710,7 @@ where
     }
 }
 
-/// The filmstrip's look (§954): its layout, tiles of one width, tiles
+/// The filmstrip's look (§960): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
 /// pictures have neither of and leave as chosen, and where a rating
@@ -1141,6 +1150,7 @@ impl Default for Settings {
             filter_bar: true,
             filter_columns: Vec::new(),
             filter_tabs: Vec::new(),
+            filter_tabs_loupe: Vec::new(),
             folder_tree_subfolders: false,
             profiles_all_cameras: false,
             thumb_cache_mb: greycard_library::thumbs::DEFAULT_CAP / (1024 * 1024),
@@ -1828,6 +1838,7 @@ mod tests {
             filter_bar: false,
             filter_columns: vec!["iso".into(), "camera".into()],
             filter_tabs: vec!["attribute".into(), "metadata".into()],
+            filter_tabs_loupe: vec!["text".into()],
             folder_tree_subfolders: true,
             profiles_all_cameras: true,
             thumb_cache_mb: 1024,

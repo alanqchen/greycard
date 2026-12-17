@@ -1077,7 +1077,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let set = Set::new(
             1,
-            Some(dir.clone()),
+            Some(dir.to_path_buf()),
             Settings::default(),
             OnExists::Increment,
         );
@@ -1356,7 +1356,7 @@ mod tests {
         s.record_export(&edit, record(&out, 200, "current"));
         let set = Set::new(
             1,
-            Some(dir.clone()),
+            Some(dir.to_path_buf()),
             Settings::default(),
             OnExists::OverwriteIfChanged,
         );
@@ -1439,7 +1439,7 @@ mod tests {
         s.record_export(&edit, record(&out, 200, "laptop"));
         let set = Set::new(
             1,
-            Some(dir.clone()),
+            Some(dir.to_path_buf()),
             Settings::default(),
             OnExists::OverwriteIfChanged,
         );
@@ -1469,7 +1469,7 @@ mod tests {
         s.record_export(&edit, record(&mine, 200, "current"));
         let set = Set::new(
             2,
-            Some(dir.clone()),
+            Some(dir.to_path_buf()),
             Settings::default(),
             OnExists::OverwriteIfChanged,
         )
@@ -1509,7 +1509,7 @@ mod tests {
         s.record_export(&edit, theirs);
         let set = Set::new(
             1,
-            Some(dir.clone()),
+            Some(dir.to_path_buf()),
             Settings::default(),
             OnExists::OverwriteIfChanged,
         );

@@ -3555,7 +3555,7 @@ pub(crate) fn index_pass(st: &State) -> Vec<bool> {
 }
 
 /// [`index_pass`] for `filter`, which need not be the one shown (the
-/// Map's faded pins ask it without its "no position", §936). On a
+/// Map's faded pins ask it without its "no position", §942). On a
 /// failure, the last answer is kept when `shown`, else every file passes.
 pub(crate) fn index_pass_of(st: &State, filter: &crate::filter::Filter, shown: bool) -> Vec<bool> {
     let typed = filter.typed();

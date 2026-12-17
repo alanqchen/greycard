@@ -83,6 +83,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] "the learned denoiser needs a Bayer or X-Trans mosaic" reaches
       the status line untranslated, and the Noise section says
       "learned: failed to run" where nothing failed (§912)
+- [ ] A denoiser for a linear (demosaiced) DNG: the learned one on
+      RGB, or the profiled one measuring the file's own noise as the
+      roadmap's JPEG and TIFF line does (issue 674)
 - [ ] A JPEG's lens found from its own tags and shown with its
       corrections off, so an old camera's uncorrected JPEG is two
       clicks from corrected, not a search (issue 343)
@@ -1239,10 +1242,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       start's read answering and the flag's set misses the re-read
       until the reducer re-keys it; and `Store::use_for_tests` has
       no caller (§917)
-- [ ] The film on the GPU, what §909 left: the spatial passes
-      (halation, diffusion, grain, glare, unsharp mask), the unfolded
-      path for an encoded output with glare, and the tables held by
-      the model's parts in the engine
+- [ ] The film on the GPU, what §928 left: the unfolded path for
+      an encoded output with glare or the unsharp mask (declined to
+      the CPU today), the tables held by the model's parts in the
+      engine (6.6 MB uploaded again each print), and a lower peak
+      than 80 bytes a pixel if integrated cards run short
+- [ ] The film's GPU print is unmeasured on an integrated card: on
+      lavapipe a submission ran 313 to 615 ms against the 250 ms
+      budget while the rates were learned (§928)
 - [ ] The film shader reads cell 0 for a NaN coordinate where the
       reference returns NaN; unreachable while the scene's entry
       turns a NaN pixel black (§909)
@@ -1279,16 +1286,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§944)
+      1:1, would make the pill true of every tile (§950)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§936)
+      was looked up for the old spot, as a move replaces them? (§942)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§936)
+      the view kept from the last run, at the same zoom (§942)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§936)
+      folders have no index, so `has!=gps` passes every file there (§942)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§939)
+      the list's order: wants the capture time as a pin property (§945)
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over
@@ -1412,7 +1419,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§948): take the parameter
+- [ ] Compare's `top` room, now always 0 (§954): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 - [ ] The undo's develop test on a raw under a film is untested (the
       outcome hangs on the film pack's state), and the neighbors'
@@ -1432,6 +1439,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Merge: HDR, panorama, and focus stacks
 
+- [ ] A panorama's cylinder axis is chosen from two span measures 5 degrees apart: a hand-held portrait
+      sweep that is short, tilted, and wobbling over about 4 degrees still takes the wrong cylinder and is
+      refused (three frames 25 degrees apart, tilted 10, read 499 degrees around), and a portrait sweep with
+      `--reference` at an end frame is laid about 340 degrees around. Choose the axis from the plane the
+      frames' optical axes sweep, as leveling fits it (issue 681)
 - [ ] A masked DNG, the rest (§898): the outside painted white or
       left transparent, not only framed out; a turned crop in the
       file's packet honored (the camera frame has no angle); a DNG's
@@ -1565,6 +1577,27 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A log of GPU submissions that names the ones over half a
       second and the unfinished ones at a loss, to say which pass a
       lost device was in (issue 434)
+- [ ] Tests outside the UI crate still read the developer's own data
+      folder (the engine's profiles, lens, and measure tests; edit-io's
+      and the CLI's unit tests), and the UI tests still read the real
+      config and cache folders; the UI tests' scratch data folder is
+      shared by a checkout's runs, so a test that writes there would
+      leak, and its path's length still moves the window's layout
+- [ ] The tests' scratch folders, what the drop guard left: the
+      engine's `edited::Rig` drops its guard without stopping the
+      worker, which can write the folder again; `Scratch` has no
+      `must_use`; and edit-io's `key.rs`, `pp3.rs`, and `looks.rs`
+      helpers and the ad-hoc `temp_dir()` uses are not converted
+- [ ] The i915 error dump from issue 434 (Comet Lake, a 60 MP frame)
+      shows the card hung inside one compute dispatch of ours, the
+      context 30 s into its GPU time: one long dispatch, as §922
+      paces against. It does not say which op; the reporter's log
+      named the demosaic once, which §922 does not pace. Time the
+      demosaic's batches on a weak integrated card
+- [ ] A frame whose CA correction fell back to the CPU misses the
+      learned denoiser's cache: the key hashes the corrected mosaic
+      bit for bit, and the two paths differ in the last bit (issue
+      694)
 
 ### Platforms, packaging, and code health
 
@@ -1687,17 +1720,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 - [ ] Settings' other choices of three or more (Theme, scroll bar
       width, the profiles, where presets apply, crop aspect, the heal
-      method, export format and color space) as a `ChoiceRow` (§954),
+      method, export format and color space) as a `ChoiceRow` (§960),
       once the Filmstrip page has been lived with
-- [ ] The filmstrip's look (§954): the bar's menu shuts after each
+- [ ] The filmstrip's look (§960): the bar's menu shuts after each
       choice, so hiding both lines is two right-clicks
-- [ ] The filmstrip's look (§954): a right-click on the bar's source,
+- [ ] The filmstrip's look (§960): a right-click on the bar's source,
       count's marks or filter does not open the menu, only the bar's
       bare room does
-- [ ] The filmstrip's look (§954): with no bottom line a rating's
+- [ ] The filmstrip's look (§960): with no bottom line a rating's
       pill gives way to a stack's control on a picture too narrow for
       both, and every member of an open stack carries the control
-- [ ] The filmstrip's look (§954): a fitted strip's reveal brings a
+- [ ] The filmstrip's look (§960): a fitted strip's reveal brings a
       frame flush with the strip's edge, with nothing of its neighbor
       showing
 - [ ] One section open at a time, turned on (issue 669): after a tab
@@ -1725,14 +1758,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       checks only that the menus shut, not the flag
 - [ ] In-window menus (§907): the wheel does not scroll a parent menu
       while a submenu is open
-- [ ] In-window menus (§956): a row that is off under a submenu neither
+- [ ] In-window menus (§962): a row that is off under a submenu neither
       lights nor shuts the submenu, however long the pointer rests
-- [ ] In-window menus (§956): the times (200 ms to open, 300 ms for a
+- [ ] In-window menus (§962): the times (200 ms to open, 300 ms for a
       stop on the way and for a submenu to stay) are untried on a
       trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
-- [ ] In-window menus (§957): a menu opened while a popover it is not
+- [ ] In-window menus (§963): a menu opened while a popover it is not
       in stands topmost would be placed from that popover's corner; none
       does today
 - [ ] In-window menus (§907): Esc closes every level where the system's
@@ -1795,7 +1828,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§944)
+      that the Loupe's FILTER section is gone; remove it (§950)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)
 - [ ] Focus peaking measured once on the full-size picture, against

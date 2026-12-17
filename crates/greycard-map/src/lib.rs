@@ -54,7 +54,7 @@ pub use view::{Gpu, MapView, OnImages, OnTiles, Prepared, Pumped, RING, TileNews
 
 /// A frame on the map: the library's id for it, the photo it shows,
 /// where it was taken, whether it is chosen, and whether it is drawn
-/// faded, there only to show where the others are (§936).
+/// faded, there only to show where the others are (§942).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pin {
     pub id: i64,

@@ -1123,24 +1123,14 @@ impl Context {
                 learn(sent_at);
                 sent_at = std::time::Instant::now();
             }
-            let mapped = loop {
-                match landed.try_recv() {
-                    Ok(mapped) => break mapped,
-                    // The band is done and its map has yet to be
-                    // answered: the next poll does.
-                    Err(std::sync::mpsc::TryRecvError::Empty) => self.wait()?,
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        return Err(Error::ReadBack("the map callback never came".into()));
-                    }
-                }
-            };
-            mapped.map_err(|e| Error::ReadBack(e.to_string()))?;
-            if ahead == 1 && k + 1 < bands.len() {
-                pending.push_back(submit(k + 1));
-            }
             let (y0, y1) = bands[k];
             let staged = &staging[k % 2];
             let bytes = (y1 - y0) as u64 * row_bytes;
+            self.landed(&landed, staged.slice(..bytes))?
+                .map_err(|e| Error::ReadBack(e.to_string()))?;
+            if ahead == 1 && k + 1 < bands.len() {
+                pending.push_back(submit(k + 1));
+            }
             let data = staged
                 .slice(..bytes)
                 .get_mapped_range()

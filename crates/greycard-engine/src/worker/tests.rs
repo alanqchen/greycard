@@ -3878,7 +3878,12 @@ fn a_base_taken_back_on_the_gpu_is_uploaded_again_and_develops_as_a_fresh_one() 
 
 /// A scratch folder with linear DNGs of our own named `names`, each
 /// `width` by `height`: raws the worker decodes from the disk.
-fn dngs(what: &str, names: &[&str], width: usize, height: usize) -> (PathBuf, Vec<PathBuf>) {
+fn dngs(
+    what: &str,
+    names: &[&str],
+    width: usize,
+    height: usize,
+) -> (crate::testing::Scratch, Vec<PathBuf>) {
     let dir = crate::testing::scratch_dir(what);
     let paths = names
         .iter()
@@ -5792,7 +5797,8 @@ fn develop_and_walk(
     (greycard_render::export::Rendered, Vec<String>),
     (greycard_render::export::Rendered, Vec<String>),
 ) {
-    let empty = crate::testing::scratch_dir(what).join("models");
+    let dir = crate::testing::scratch_dir(what);
+    let empty = dir.join("models");
     std::fs::create_dir_all(&empty).unwrap();
     let settings = greycard_render::export::Settings {
         format: greycard_render::export::Format::Tiff,
@@ -7160,7 +7166,7 @@ fn fill_worker(
     value: f32,
 ) -> (
     Worker,
-    PathBuf,
+    crate::testing::Scratch,
     PathBuf,
     std::sync::mpsc::Receiver<String>,
     std::sync::mpsc::Sender<()>,
@@ -7175,7 +7181,7 @@ fn fill_worker_at(
     size: (usize, usize),
 ) -> (
     Worker,
-    PathBuf,
+    crate::testing::Scratch,
     PathBuf,
     std::sync::mpsc::Receiver<String>,
     std::sync::mpsc::Sender<()>,
@@ -7197,7 +7203,7 @@ fn fill_worker_noting(
     (width, height): (usize, usize),
 ) -> (
     Worker,
-    PathBuf,
+    crate::testing::Scratch,
     PathBuf,
     std::sync::mpsc::Receiver<String>,
     std::sync::mpsc::Sender<()>,
@@ -8788,7 +8794,12 @@ fn a_canceled_set_is_not_tried_again_at_512() {
 fn sky_frames(
     what: &str,
     names: &[(&str, Option<u8>)],
-) -> (PathBuf, Vec<PathBuf>, Edit, greycard_ai::Store) {
+) -> (
+    crate::testing::Scratch,
+    Vec<PathBuf>,
+    Edit,
+    greycard_ai::Store,
+) {
     use greycard_edit::mask::Component;
     let files: Vec<&str> = names.iter().map(|(n, _)| *n).collect();
     let (dir, paths) = dngs(what, &files, 96, 64);
@@ -10377,7 +10388,7 @@ fn a_neighbor_on_a_network_mount_is_not_read_first() {
             (share == folder).then(|| what.to_string())
         })
     }
-    SHARE.with(|s| *s.borrow_mut() = (dir.clone(), "an automount not mounted yet"));
+    SHARE.with(|s| *s.borrow_mut() = (dir.to_path_buf(), "an automount not mounted yet"));
     let mut peeks = Peeks::default();
     peeks.set_remote(on_share);
     let before = touches();

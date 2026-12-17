@@ -2512,6 +2512,7 @@ dependencies = [
  "greycard-render",
  "greycard-viewport",
  "half",
+ "libm",
  "log",
  "naga",
  "pollster 0.4.0",

@@ -22,6 +22,9 @@ and Diffusion, and a Lens blur by the picture's depth.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
+- [ ] Edit levels 23 and 24 are promised to PRs 619 and 627: before
+      the cut each is merged or its level given up, since a release
+      that knows 25 reads a file at 23 or 24 as its own
 - [ ] The Effects tab's name and key, and its sections' look and
       words, judged in the app and signed off (§874, §875, §894)
 - [ ] The Library filter's words signed off (§893): about 45 strings,
@@ -63,6 +66,11 @@ and Diffusion, and a Lens blur by the picture's depth.
       hot and dead photosites as shot"
 - [ ] The vectorscope's target letters signed off (PR 651): "R", "Mg",
       "B", "Cy", "G", "Yl"
+- [ ] The filmstrip bar's words signed off (§926): "Source: {}", "No
+      folder open", "All frames", "Clear recent folders", "{} of {}
+      frames", "{n} frame", "{n} selected", "{n} criterion in use",
+      "Hide filmstrip", and "Marks"
+- [ ] The demosaic menu's "mimizan" signed off (§927)
 - [ ] The lost-GPU banner's words signed off: the two messages, the
       button, its tooltip, and Dismiss (§887)
 - [ ] The filter's reasons for a bad value signed off: "iso wants a
@@ -189,15 +197,11 @@ What we mean to build, in no order within a theme.
       low end leaves the mottling and color noise it asks to keep;
       the default renders as now, other stored values move, so it
       needs a look at renders first
-- [ ] The X-Trans CA correction's shortfall against Bayer's (86% and
-      98% of the error left where Bayer leaves 80% and 90%, §343): the
-      green the resample reads is the limit, a demosaic's green gains
-      0.4-0.9 dB in experiments; a sharper green that uses the red and
-      blue around each site as Markesteijn's first step does, at a
-      cost the correction can carry, then the vote again (the
-      stand-in's 0.77 under-read; a gain and votes on the sites were
-      both measured and not kept); a GPU version if the CPU's 0.65 s
-      becomes what a develop waits on
+- [ ] A sharper green for the X-Trans CA correction's resample, one
+      that uses the red and blue around each site as Markesteijn's
+      first step does: the corner fringes are fitted as a lens now
+      (§925), and the bench's figure against Bayer's (§343) has not
+      been taken again since
 - [ ] A tool for a broad out-of-focus color cast: §61's lavender bokeh
       discs, which the defringe cannot reach because the cast is wider
       than any local mean it takes (§74)
@@ -413,8 +417,9 @@ What we mean to build, in no order within a theme.
       film; the ochre yellow-greens and Crystal Archive's cyan
       blacks are upstream's own). A first cut of the section and its
       stage is in (§911), the per-pixel model's GPU twin (§909), and
-      the Film tab with the first cut's leftovers paid (§917); next
-      the GPU's spatial passes and the engine's use of the twin.
+      the Film tab with the first cut's leftovers paid (§917), and
+      the print on the GPU, spatial passes and all, whole in a drag
+      where the card is quick (§928).
       Decided 2026-12-13: the print exposure counts from a match
       of mid grey to our display's, not upstream's meter, and Pro
       400H prints on Portra Endura by default; an edit records its
@@ -687,11 +692,6 @@ What we mean to build, in no order within a theme.
 
 ### Export and interop with other apps
 
-- [ ] `develop --dng` with `--ai-denoise` writes the learned
-      denoiser's samples: today the DNG is the plain demosaic and only
-      its embedded preview, `--preview`, and `-o` are denoised, with
-      no word that the flag was passed over (issue 433; PR 413 builds
-      it, with the DNG's highlights left unclipped)
 - [ ] A frame whose export failed leaves the queue (§213) with its
       reason only in the status line, when it is the one failure, and
       in the log; nowhere to read why afterwards
@@ -704,7 +704,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §942)
+      §948)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -990,14 +990,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§958, issue 647): register Help and Window menus with
+- [ ] Menu bar (§964, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§958): add Back/Forward (with navigation history),
+- [ ] Menu bar (§964): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§958): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§964): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§958)
+- [ ] In-window command palette on all platforms (§964)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1037,9 +1037,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§925)
+      through its tile sessions) (§931)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§925)
+      and Edit in carrying a position set by hand (§931)
 
 ## Waiting
 

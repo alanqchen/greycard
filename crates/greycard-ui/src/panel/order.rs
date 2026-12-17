@@ -63,7 +63,7 @@ pub(crate) const VIEWS: &[View] = &[
     },
     View {
         name: "cull",
-        // VIEW (§948) over METADATA: how the frames are shown, then
+        // VIEW (§954) over METADATA: how the frames are shown, then
         // what is said of them.
         first: &["view", "metadata"],
         pane: "cull",

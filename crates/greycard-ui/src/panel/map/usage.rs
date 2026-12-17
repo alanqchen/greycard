@@ -1,4 +1,4 @@
-//! Settings › Map's USAGE (§951): a MapTiler account's requests this
+//! Settings › Map's USAGE (§957): a MapTiler account's requests this
 //! billing period, read with the user's service token, against the
 //! limit of the plan the user says they're on (Free until they pick).
 //! The token goes from the field to the credential store on Save, once
