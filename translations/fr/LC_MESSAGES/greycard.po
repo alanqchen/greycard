@@ -1977,6 +1977,7 @@ msgstr "Quitter la table lumineuse"
 msgid "Lightbox"
 msgstr "Table lumineuse"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "Aucune étoile"
@@ -1988,10 +1989,12 @@ msgid_plural "{n} stars"
 msgstr[0] "{n} étoile"
 msgstr[1] "{n} étoiles"
 
+#. A thumbnail's flag: the pick, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "Retenir"
 
+#. A thumbnail's flag: the reject, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "Rejeter"
@@ -2093,6 +2096,67 @@ msgstr "{} vers {}..."
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All archives..."
 msgstr "Toutes les archives..."
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Fixed tiles"
+msgstr ""
+
+#. The filmstrip's menu: each photo in a tile as wide as it is
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "Fichier"
+
+#. The filmstrip's menu: photos side by side at their own shape
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edge-to-edge"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "aucun nom de fichier"
+
+#. The filmstrip's menu: where each photo shows its rating and flag
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "Notes et tri"
+
+#. The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Below the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "On the photo"
+msgstr "dans le stockage"
+
+#. The filmstrip's menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Hidden"
+msgstr "Dossier masqué"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Edit badges"
+msgstr "Enregistrer les modifications"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "Masquer le film fixe"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -3157,6 +3221,11 @@ msgstr "Sélection"
 msgid "Press a key"
 msgstr "Appuyez sur une touche"
 
+#. Settings, Filmstrip: why a rating can't show below the photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Edge-to-edge has no space below the thumbnail."
+msgstr ""
+
 #. Settings: where a double-click on a photo in Library opens it
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Double-click opens"
@@ -3525,6 +3594,35 @@ msgid "minutes, 0 for never"
 msgstr "minutes, 0 pour jamais"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows a divider between thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
 msgstr ""
 
@@ -3709,11 +3807,6 @@ msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
 msgstr[1] ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "Masquer le film fixe"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -7012,9 +7105,6 @@ msgstr ""
 "une collection dynamique s'enregistre depuis la vue d'un dossier racine, pas "
 "depuis une collection"
 
-#. Two lines that say nothing: the same line twice, or a
-#. pair crossing at the center. Keep the tool in hand
-#. rather than setting a wrong angle silently.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "le guide nécessite deux lignes différentes"
@@ -9541,8 +9631,8 @@ msgstr ""
 #: crates/greycard-ui/src/panel/retouch.rs
 msgid "Needs {need} GiB VRAM, {have} available. Use Patch."
 msgstr ""
-"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez "
-"« Correctif »."
+"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez « "
+"Correctif »."
 
 #. A card short of the generative remove by what greycard's own
 #. memory holds, even with other programs closed: its need and the
@@ -9551,8 +9641,8 @@ msgstr ""
 #, fuzzy
 msgid "Needs {need} GiB VRAM, {have} free; greycard holds the rest. Use Patch."
 msgstr ""
-"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez "
-"« Correctif »."
+"Nécessite {need} Gio de mémoire vidéo, {have} disponibles. Utilisez « "
+"Correctif »."
 
 #. A removal too large for the card whatever is closed or freed;
 #. Patch still works.

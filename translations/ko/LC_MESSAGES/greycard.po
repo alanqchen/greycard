@@ -1965,6 +1965,7 @@ msgstr "라이트 박스 나가기"
 msgid "Lightbox"
 msgstr "라이트 박스"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "별 없음"
@@ -1975,10 +1976,12 @@ msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "별 {n}개"
 
+#. A thumbnail's flag: the pick, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "채택"
 
+#. A thumbnail's flag: the reject, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "제외"
@@ -2075,6 +2078,67 @@ msgstr "{0}: {1}..."
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All archives..."
 msgstr "모든 아카이브..."
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Fixed tiles"
+msgstr ""
+
+#. The filmstrip's menu: each photo in a tile as wide as it is
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "파일"
+
+#. The filmstrip's menu: photos side by side at their own shape
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edge-to-edge"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "파일 이름 없음"
+
+#. The filmstrip's menu: where each photo shows its rating and flag
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "등급 및 정리"
+
+#. The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Below the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "On the photo"
+msgstr "저장됨"
+
+#. The filmstrip's menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Hidden"
+msgstr "숨김 폴더"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Edit badges"
+msgstr "저장 위치"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "필름 스트립 숨기기"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -3120,6 +3184,11 @@ msgstr "선택 영역"
 msgid "Press a key"
 msgstr "키를 누르십시오"
 
+#. Settings, Filmstrip: why a rating can't show below the photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Edge-to-edge has no space below the thumbnail."
+msgstr ""
+
 #. Settings: where a double-click on a photo in Library opens it
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Double-click opens"
@@ -3483,6 +3552,35 @@ msgid "minutes, 0 for never"
 msgstr "분, 0이면 안 함"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows a divider between thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
 msgstr ""
 
@@ -3665,11 +3763,6 @@ msgstr "{name}을(를) 사진 {n}장에 적용"
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "필름 스트립 숨기기"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -6806,9 +6899,6 @@ msgstr "저장할 것이 없습니다: 필터가 모든 사진을 표시합니�
 msgid "a smart collection is saved from a root's view, not a collection's"
 msgstr "스마트 컬렉션은 컬렉션 보기가 아니라 루트 폴더 보기에서 저장합니다"
 
-#. Two lines that say nothing: the same line twice, or a
-#. pair crossing at the center. Keep the tool in hand
-#. rather than setting a wrong angle silently.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "안내선에는 서로 다른 선 두 개가 필요합니다"

@@ -1965,6 +1965,7 @@ msgstr "ライトボックスを閉じる"
 msgid "Lightbox"
 msgstr "ライトボックス"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "星なし"
@@ -1975,10 +1976,12 @@ msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "星{n}つ"
 
+#. A thumbnail's flag: the pick, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "採用"
 
+#. A thumbnail's flag: the reject, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "除外"
@@ -2075,6 +2078,67 @@ msgstr "{1}へ{0}..."
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All archives..."
 msgstr "すべてのアーカイブ..."
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Fixed tiles"
+msgstr ""
+
+#. The filmstrip's menu: each photo in a tile as wide as it is
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "ファイル"
+
+#. The filmstrip's menu: photos side by side at their own shape
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edge-to-edge"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "ファイル名がありません"
+
+#. The filmstrip's menu: where each photo shows its rating and flag
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "レーティングと整理"
+
+#. The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Below the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "On the photo"
+msgstr "保存済み"
+
+#. The filmstrip's menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Hidden"
+msgstr "隠しフォルダー"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Edit badges"
+msgstr "保存先"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "フィルムストリップを隠す"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -3124,6 +3188,11 @@ msgstr "選択"
 msgid "Press a key"
 msgstr "キーを押してください"
 
+#. Settings, Filmstrip: why a rating can't show below the photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Edge-to-edge has no space below the thumbnail."
+msgstr ""
+
 #. Settings: where a double-click on a photo in Library opens it
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Double-click opens"
@@ -3487,6 +3556,35 @@ msgid "minutes, 0 for never"
 msgstr "分ごと、0でしない"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows a divider between thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
 msgstr ""
 
@@ -3669,11 +3767,6 @@ msgstr "{name}を{n}枚に"
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "フィルムストリップを隠す"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -6816,9 +6909,6 @@ msgstr ""
 "スマートコレクションはルートフォルダーの表示から保存します。コレクションの表"
 "示からは保存できません"
 
-#. Two lines that say nothing: the same line twice, or a
-#. pair crossing at the center. Keep the tool in hand
-#. rather than setting a wrong angle silently.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "ガイドには異なる2本の線が必要です"
@@ -10775,8 +10865,8 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
 #~ "compare · Enter develops"
 #~ msgstr ""
-#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比"
-#~ "較 · Enter 現像"
+#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 "
+#~ "· Enter 現像"
 
 #~ msgid "Turn"
 #~ msgstr "向き"

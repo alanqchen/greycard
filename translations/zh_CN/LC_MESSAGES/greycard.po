@@ -1961,6 +1961,7 @@ msgstr "离开灯箱"
 msgid "Lightbox"
 msgstr "灯箱"
 
+#. Spoken by a screen reader for a thumbnail: unrated
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "No stars"
 msgstr "无星级"
@@ -1971,10 +1972,12 @@ msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "{n} 星"
 
+#. A thumbnail's flag: the pick, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Pick"
 msgstr "留用"
 
+#. A thumbnail's flag: the reject, or its button under the pointer
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Reject"
 msgstr "排除"
@@ -2071,6 +2074,67 @@ msgstr "{}到 {}..."
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "All archives..."
 msgstr "所有归档..."
+
+#. Settings: the filmstrip's three layouts
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Fixed tiles"
+msgstr ""
+
+#. The filmstrip's menu: each photo in a tile as wide as it is
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Flexible tiles"
+msgstr "文件"
+
+#. The filmstrip's menu: photos side by side at their own shape
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Edge-to-edge"
+msgstr ""
+
+#. The filmstrip's menu: the line over a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "File names"
+msgstr "没有文件名"
+
+#. The filmstrip's menu: where each photo shows its rating and flag
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Ratings and flags"
+msgstr "星级与排序"
+
+#. The filmstrip's menu, Ratings and flags: in the line under a tile's photo
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Below the photo"
+msgstr ""
+
+#. The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "On the photo"
+msgstr "已在模型库中"
+
+#. The filmstrip's menu, Ratings and flags: not shown
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Hidden"
+msgstr "隐藏文件夹"
+
+#. The filmstrip's menu: the badges on a photo's corner
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+msgid "Edit badges"
+msgstr "编辑存放于"
+
+#. The filmstrip's menu: the 1 px divider line between thumbnails
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Divider lines"
+msgstr ""
+
+#. The filmstrip's bar: the button that shuts it
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Hide filmstrip"
+msgstr "隐藏胶片栏"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -3112,6 +3176,11 @@ msgstr "选区"
 msgid "Press a key"
 msgstr "请按键"
 
+#. Settings, Filmstrip: why a rating can't show below the photo
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Edge-to-edge has no space below the thumbnail."
+msgstr ""
+
 #. Settings: where a double-click on a photo in Library opens it
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Double-click opens"
@@ -3471,6 +3540,35 @@ msgid "minutes, 0 for never"
 msgstr "分钟，0 表示从不"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "LAYOUT"
+msgstr ""
+
+#. Settings: how the filmstrip lays out its photos
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Layout"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Photos side by side at their own aspect ratio, with no text rows."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Every photo in a tile of the same width."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Each tile adapts to its photo's aspect ratio."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Shows a divider between thumbnails."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Icons for edits, crops, denoising, collections, and location."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NEW EDITS"
 msgstr ""
 
@@ -3653,11 +3751,6 @@ msgstr "{name} 已应用到 {n} 张照片"
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
-
-#. The filmstrip's bar: the button that shuts it
-#: crates/greycard-slint/ui/panel/strip-bar.slint
-msgid "Hide filmstrip"
-msgstr "隐藏胶片栏"
 
 #: crates/greycard-slint/ui/panel/strip.slint
 msgid "Strip scroll"
@@ -6724,9 +6817,6 @@ msgstr "没有可保存的内容：过滤条件显示所有照片"
 msgid "a smart collection is saved from a root's view, not a collection's"
 msgstr "智能收藏夹只能从根文件夹的视图保存，不能从收藏夹保存"
 
-#. Two lines that say nothing: the same line twice, or a
-#. pair crossing at the center. Keep the tool in hand
-#. rather than setting a wrong angle silently.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "参考线需要两条不同的线"
