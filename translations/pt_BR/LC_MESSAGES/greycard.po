@@ -108,6 +108,16 @@ msgstr ""
 "Na fila de exportação, mostrada como será exportada. Edite-a a partir da "
 "pasta dela."
 
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Export..."
+msgstr "Exportar..."
+
+#. File menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Stop export"
+msgstr "Parar exportação"
+
 #. View menu: the filmstrip
 #: crates/greycard-slint/ui/app.slint
 msgid "Filmstrip"
@@ -137,7 +147,7 @@ msgstr "Importar..."
 msgid "Stop import"
 msgstr "Parar importação"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stopping..."
 msgstr "Parando..."
@@ -165,10 +175,18 @@ msgid "Hide panel"
 msgstr "Ocultar painel"
 
 #: crates/greycard-slint/ui/app.slint
+msgid "DEVELOP"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "LIBRARY"
+msgstr "BIBLIOTECA"
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr "Mostrar painel"
 
-#. Its Stop and Escape are the same stop.
+#. Escape and the panel's Stop export are the same stop.
 #: crates/greycard-slint/ui/app.slint
 msgid "Stop"
 msgstr "Parar"
@@ -270,6 +288,17 @@ msgstr "Rolar"
 #: crates/greycard-slint/ui/kit/section.slint
 msgid "Reset"
 msgstr "Redefinir"
+
+#. Spoken: a section header's menu of what it adds, imports or saves
+#: crates/greycard-slint/ui/kit/section.slint
+#, fuzzy
+msgid "Add to {}"
+msgstr " para {}"
+
+#. A section header's + button, at the pointer
+#: crates/greycard-slint/ui/kit/section.slint
+msgid "Add, import or save"
+msgstr ""
 
 #. Spoken by a screen reader: the typed value of the slider named {}
 #: crates/greycard-slint/ui/kit/slider.slint
@@ -433,10 +462,6 @@ msgstr "Excluir..."
 #: crates/greycard-slint/ui/panel/collections.slint
 msgid "No collections yet"
 msgstr "Nenhuma coleção ainda"
-
-#: crates/greycard-slint/ui/panel/collections.slint
-msgid "+ New collection..."
-msgstr "+ Nova coleção..."
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Aqua"
@@ -2028,10 +2053,6 @@ msgstr[0] "Exportar {n} foto..."
 msgstr[1] "Exportar {n} fotos..."
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-msgid "Export..."
-msgstr "Exportar..."
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Edit in..."
 msgstr "Editar em..."
 
@@ -2141,10 +2162,10 @@ msgstr "Remover"
 msgid "None yet."
 msgstr "Nenhum ainda."
 
-#. Snapshots: take a snapshot of the edit as it is
+#. Its + menu: the edit as it is, kept.
 #: crates/greycard-slint/ui/panel/history.slint
-msgid "Take"
-msgstr "Criar"
+msgid "Take snapshot"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/history.slint
 msgid "HISTORY"
@@ -2188,6 +2209,11 @@ msgstr "Nenhuma pasta escolhida"
 #: crates/greycard-slint/ui/panel/import-sheet.slint
 msgid "From"
 msgstr "De"
+
+#. Import sheet: the choice of which files a copy takes
+#: crates/greycard-slint/ui/panel/import-sheet.slint
+msgid "Take"
+msgstr "Criar"
 
 #. Import sheet: every frame with its JPEG, or the raws alone
 #: crates/greycard-slint/ui/panel/import-sheet.slint
@@ -2897,7 +2923,6 @@ msgstr "Remover do grupo"
 msgid "Group name"
 msgstr "Nome do grupo"
 
-#. The Export menu: over the saved export presets
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "PRESETS"
 msgstr "PREDEFINIÇÕES"
@@ -2911,8 +2936,13 @@ msgid "Remove {} from the list?"
 msgstr "Remover {} da lista?"
 
 #: crates/greycard-slint/ui/panel/presets.slint
-msgid "Save..."
-msgstr "Salvar..."
+#, fuzzy
+msgid "Import preset..."
+msgstr "Importar predefinições"
+
+#: crates/greycard-slint/ui/panel/presets.slint
+msgid "Save current settings as preset..."
+msgstr ""
 
 #. Presets section: the button that opens the sync sheet
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -2946,19 +2976,6 @@ msgstr[1] "Gravar por cima das {n} fotos já reveladas ou classificadas aqui"
 #: crates/greycard-slint/ui/panel/rawtherapee-sheet.slint
 msgid "The report goes on below: scroll for the rest."
 msgstr "O relatório continua abaixo: role para ver o resto."
-
-#: crates/greycard-slint/ui/panel/recent.slint
-msgid "Recently opened"
-msgstr "Abertas recentemente"
-
-#. Recently opened: the root a folder is under, 'in Archive'
-#: crates/greycard-slint/ui/panel/recent.slint
-msgid "in {}"
-msgstr "em {}"
-
-#: crates/greycard-slint/ui/panel/recent.slint
-msgid "No folders yet"
-msgstr "Nenhuma pasta ainda"
 
 #: crates/greycard-slint/ui/panel/rejects-sheet.slint
 msgid "Move the rejects?"
@@ -3076,11 +3093,14 @@ msgid "All roots"
 msgstr "Todas as raízes"
 
 #: crates/greycard-slint/ui/panel/roots.slint
-msgid "+ Add this folder"
+#, fuzzy
+msgid "Add this folder"
 msgstr "+ Esta pasta"
 
+#. Roots, empty: the + menu's first step
 #: crates/greycard-slint/ui/panel/roots.slint
-msgid "+ Add a root..."
+#, fuzzy
+msgid "Add a root..."
 msgstr "+ Nova raiz..."
 
 #. the frame's details and the scopes away
@@ -3274,11 +3294,6 @@ msgstr "Nova versão da foto"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
 msgstr "Uma seção aberta por vez"
-
-#. show only under the pointer
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Hide panel arrows until hovered"
-msgstr ""
 
 #. their first order, after dragging them
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -3795,28 +3810,6 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Not now: do not offer {} again"
 msgstr "Agora não: não oferecer {} de novo"
-
-#. The Export menu: under Export..., what its dialog is for
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Choose format, size and more"
-msgstr "Difusão do pincel, menos e mais"
-
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Export with the last settings"
-msgstr "Exportar com as últimas configurações"
-
-#. The Export menu: over the two exports that need no settings
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "QUICK EXPORT"
-msgstr "EXPORTAR"
-
-#. The Export menu: opens the presets not listed in it
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "More presets"
-msgstr "Importar predefinições"
 
 #. Help menu: opens the keyboard shortcuts sheet
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -4342,28 +4335,6 @@ msgstr[0] ""
 msgstr[1] ""
 "; {n} JPEGs da câmera ficaram onde estavam quando os raws saíram ({name}: "
 "{why})"
-
-#. Export menu: format and quality
-#: crates/greycard-ui/src/export_menu.rs
-msgid "{format}, quality {quality}"
-msgstr ""
-
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{n} px"
-msgstr "{n} parte"
-
-#. Export menu: subfolder destination next to each original
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "{}, next to each original"
-msgstr "{sheet}, ao lado de cada original"
-
-#. Export menu: original/unresized output
-#: crates/greycard-ui/src/export_menu.rs
-#, fuzzy
-msgid "Full size"
-msgstr "Célula"
 
 #: crates/greycard-ui/src/export_queue.rs
 msgid "{n} set"
@@ -5092,6 +5063,10 @@ msgstr "Abrir uma pasta"
 #: crates/greycard-ui/src/keys.rs
 msgid "Import from a card"
 msgstr "Importar de um cartão"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Export with the last settings"
+msgstr "Exportar com as últimas configurações"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The keys sheet"
@@ -7406,7 +7381,6 @@ msgid "{title}: overwrite?"
 msgstr "{title}: sobrescrever?"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "export canceled"
 msgstr "exportação cancelada"
 
@@ -7432,7 +7406,6 @@ msgid "{folder} cannot be written to"
 msgstr "{folder} não aceita gravação"
 
 #: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/export_menu.rs
 msgid "choosing the folder exports go to..."
 msgstr "escolhendo a pasta das exportações..."
 
@@ -7468,17 +7441,17 @@ msgstr "predefinição de exportação {name} salva"
 msgid "export preset {name} deleted"
 msgstr "predefinição de exportação {name} excluída"
 
-#: crates/greycard-ui/src/panel/deliver.rs
-#: crates/greycard-ui/src/panel/edit_in.rs
-msgid "not exported: {why}"
-msgstr "não exportado: {why}"
-
 #. The frame on screen with a panel that is not its own (its
 #. root offline, its sidecar not read): nothing to export, and
 #. the worker's open picture is another frame's.
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "nothing is exported"
 msgstr "nada é exportado"
+
+#: crates/greycard-ui/src/panel/deliver.rs
+#: crates/greycard-ui/src/panel/edit_in.rs
+msgid "not exported: {why}"
+msgstr "não exportado: {why}"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "exporting to {folder}..."
@@ -7559,17 +7532,6 @@ msgstr ""
 #, fuzzy
 msgid "{file} back from {app}"
 msgstr "{} de {}"
-
-#. Export menu: JPEG with 2048 px long edge
-#: crates/greycard-ui/src/panel/export_menu.rs
-#, fuzzy
-msgid "Small JPEG"
-msgstr "JPEG da câmera"
-
-#. Export menu: JPEG at original size
-#: crates/greycard-ui/src/panel/export_menu.rs
-msgid "Full-size JPEG"
-msgstr ""
 
 #. A profile file the export cannot use
 #: crates/greycard-ui/src/panel/export_profiles.rs
@@ -11015,9 +10977,6 @@ msgstr "Verificando..."
 msgid "the release page is open in the browser: {url}"
 msgstr "a página da versão está aberta no navegador: {url}"
 
-#~ msgid "Stop export"
-#~ msgstr "Parar exportação"
-
 #~ msgid "Camera JPEG pictures"
 #~ msgstr "Imagens JPEG da câmera"
 
@@ -11317,6 +11276,9 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgid "Treat a JPEG beside its raw as a separate frame"
 #~ msgstr "Tratar um JPEG ao lado do raw como foto separada"
 
+#~ msgid "EXPORT"
+#~ msgstr "EXPORTAR"
+
 #~ msgid "MODELS"
 #~ msgstr "MODELOS"
 
@@ -11353,3 +11315,27 @@ msgstr "a página da versão está aberta no navegador: {url}"
 #~ msgstr ""
 #~ "Ocultar os painéis e a tira de filme, e trazê-los de volta (na grade, o "
 #~ "painel esquerdo)"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ Nova coleção..."
+
+#~ msgid "Save..."
+#~ msgstr "Salvar..."
+
+#~ msgid "+ Add this folder"
+#~ msgstr "+ Esta pasta"
+
+#~ msgid "+ Add a root..."
+#~ msgstr "+ Nova raiz..."
+
+#~ msgid "in {}"
+#~ msgstr "em {}"
+
+#~ msgid "Hide panel arrows until hovered"
+#~ msgstr ""
+
+#~ msgid "Recently opened"
+#~ msgstr "Abertas recentemente"
+
+#~ msgid "No folders yet"
+#~ msgstr "Nenhuma pasta ainda"

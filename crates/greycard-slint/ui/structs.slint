@@ -716,3 +716,11 @@ export struct ExportMenuRow {
     detail: string,
     place: string,
 }
+
+/// An entry of a section header's + menu: its words, the key the
+/// section's callback is given, and whether it can be chosen now.
+export struct SectionAdd {
+    text: string,
+    key: string,
+    enabled: bool,
+}
