@@ -265,7 +265,7 @@ fn show_facts(st: &mut State, app: &App, file: usize) {
 }
 
 /// Populate selection-dependent properties shared by the menu bar and frame menu
-/// (§964): history, versions, stacks, Go to folder, archives, and Edit in apps.
+/// (§976): history, versions, stacks, Go to folder, archives, and Edit in apps.
 fn show_bar_facts(st: &mut State, app: &App, file: usize) {
     app.set_menu_can_clear_history(crate::panel::history::can_clear_history(st, file));
     app.set_menu_compare(
@@ -723,7 +723,7 @@ mod tests {
         assert_eq!(st.sidecars[3].meta.flag, Flag::None);
     }
 
-    /// Menu-bar actions must target the active selection (§964), clearing any
+    /// Menu-bar actions must target the active selection (§976), clearing any
     /// stale `views.menu_file` left by an earlier right-click.
     #[test]
     fn the_bars_items_go_by_the_selection_and_not_the_frame_last_right_clicked() {

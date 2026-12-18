@@ -570,10 +570,19 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
         show_overlays(st, app, true);
         say_placeholder(app, shown, small, local, (st.develop.zoom, own));
     }
-    app.set_status(tr!("developing...").into());
+    // A frame standing in under an unreadable sidecar keeps its
+    // warning up while it develops, as an open keeps it.
+    match st
+        .from_row
+        .get(st.file_of(c))
+        .and_then(|r| r.unread.clone())
+    {
+        Some(why) => app.set_status(why.into()),
+        None => app.set_status(tr!("developing...").into()),
+    }
     app.set_busy(true);
     crate::panel::browser::walked_to(st, c);
-    worker.send(crate::panel::browser::open_job(st, c, edit));
+    worker.send(crate::panel::browser::open_job(st, app, c, edit));
 }
 
 /// Whatever is in hand put down, as a mode with no tools of its own
@@ -606,6 +615,9 @@ fn put_tools_down(st: &mut State, app: &App) -> bool {
     st.develop.picking = None;
     let was_defringe = app.get_picking() == "Defringe";
     app.set_picking("".into());
+    // The dropper's ask-at-once flag means nothing with no dropper
+    // in hand: clear it, so a later develop goes on the timer.
+    st.develop.send_now = false;
     // A hint the tool in hand left on the status line goes with it.
     crate::panel::deliver::drop_hint(app, st);
     st.develop.guiding.clear();
@@ -725,7 +737,7 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§954), the
+/// the picture and the count went to the VIEW section (§966), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -4375,7 +4387,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§956) as the File type chips
+/// The Attribute section's Type menu (§968) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

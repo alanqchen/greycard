@@ -2147,6 +2147,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if tab == "Masks" {
                 depth_offered_now(&mut st, &app);
             }
+            crate::panel::edit::full_when_due(&mut st, &app, &worker);
             let was = st.develop.target;
             if tab != "Masks" {
                 put_tool_down(&mut st, &app);

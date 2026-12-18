@@ -1519,6 +1519,23 @@ pub(crate) fn bound_now(default: &str) -> String {
     })
 }
 
+/// The chord action `action_id` is bound to now, as the Settings
+/// sheet's Keys has it; empty for an action not known. The Export
+/// menu's hints ask by the action, where `bound_now` asks by its
+/// default chord.
+pub(crate) fn bound_by_id(action_id: &str) -> String {
+    if action_id.is_empty() {
+        return String::new();
+    }
+    with_map(|m| {
+        actions()
+            .iter()
+            .find(|a| a.id == action_id)
+            .map(|a| m.chord_of(a).to_string())
+            .unwrap_or_default()
+    })
+}
+
 /// A chord's name ("Ctrl+Shift+E") as Slint's keys, if it holds a
 /// modifier the menu may take. Slint's Control is the Command key on a
 /// Mac, as the chord's Ctrl is.

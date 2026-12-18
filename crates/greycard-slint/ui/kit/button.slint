@@ -24,6 +24,9 @@ export component IconButton inherits Rectangle {
     in property <bool> danger: false;
     in property <bool> quiet: true;
     in property <bool> focusable: false;
+    /// The picture in the accent: what the button opens is open, or
+    /// holds something.
+    in property <bool> lit: false;
     callback clicked();
 
     width: root.size == ControlSize.sm ? Theme.control-height-sm : Theme.control-height;
@@ -51,6 +54,7 @@ export component IconButton inherits Rectangle {
         accessible-role: none;
         source: root.icon;
         colorize: !root.enabled ? Theme.text-muted
+            : root.lit ? Theme.accent
             : root.danger && ta.has-hover ? Theme.warn-red
             : ta.has-hover ? Theme.text
             : Theme.text-secondary;
@@ -226,6 +230,9 @@ export component PanelButton inherits Rectangle {
     /// It deletes or removes something: ringed and worded in red, and
     /// filled with red where it is the primary as well.
     in property <bool> destructive: false;
+    /// The room at each side of a worded button: less where several
+    /// share a row.
+    in property <length> side-padding: Theme.space-3;
     property <color> ink: !root.enabled ? Theme.text-muted : root.primary && root.destructive ? Theme.on-warn : root.primary ? Theme.on-accent : root.destructive ? Theme.warn-red : Theme.text;
     /// What it does needs a download first: a small mark at its right
     /// edge, and the words at the pointer say so.
@@ -283,8 +290,8 @@ export component PanelButton inherits Rectangle {
     HorizontalLayout {
         alignment: center;
         spacing: Theme.space-2;
-        padding-left: root.text == "" ? 0 : Theme.space-3;
-        padding-right: root.text == "" ? 0 : root.has-menu ? root.chevron-w : Theme.space-3;
+        padding-left: root.text == "" ? 0 : root.side-padding;
+        padding-right: root.text == "" ? 0 : root.has-menu ? root.chevron-w : root.side-padding;
         if root.icon.width > 0: Image {
             source: root.icon;
             colorize: root.icon-color;

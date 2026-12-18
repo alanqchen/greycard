@@ -8,9 +8,9 @@ use greycard_core::develop::denoise::{DenoiseOptions, Strength};
 
 use crate::{
     BlackWhite, Camera, Color, Curves, Demosaic, Detail, DisplayCurve, Effects, Film, Geometry,
-    Grading, HotPixels, Lens, LensBlur, Light, Loader, LocalWhite, LookLut, Mask, Mixer, Noise,
-    OutputSharpen, Result, Sharpen, Tint, VERSION, WhiteBalance, grain, mask, migrate, retouch,
-    vignette,
+    Grading, HotPixels, Lens, LensBlur, Light, Loader, LocalWhite, LookLut, Mask, Mixer, Negative,
+    Noise, OutputSharpen, Result, Sharpen, Tint, VERSION, WhiteBalance, grain, mask, migrate,
+    retouch, vignette,
 };
 
 /// A development, described.
@@ -64,6 +64,13 @@ pub struct Edit {
     /// global color, before the curves and the grading. Global: a
     /// mask carries a look, and a picture is mono or it is not.
     pub bw: BlackWhite,
+    /// The conversion of a film negative into a positive, in the
+    /// engine's Negative stage, after the lens and before the tone
+    /// tools. Global, like the black and white. Left out of a
+    /// sidecar at its default, so every sidecar and develop key
+    /// written before it is unchanged.
+    #[serde(default, skip_serializing_if = "Negative::is_default")]
+    pub negative: Negative,
     /// Color grading by lightness, after the curves, with them.
     pub grading: Grading,
     /// A tint toward one hue, in the same Oklab pass, last in it.
@@ -128,11 +135,13 @@ pub struct Edit {
     /// Spots and strokes healed or cloned, on the developed picture
     /// before its look.
     pub retouch: retouch::Retouch,
-    /// The stops the frame's capture put its meant brightness over its
+    /// The stops the frame's file put its meant brightness over its
     /// samples ([`crate::baseline::lift`]: a Fujifilm DR200 or DR400
-    /// frame's one or two), added to the zero the Exposure rests at, so
-    /// the frame opens at the brightness its camera meant, the display
-    /// white following so the range the camera kept is the Highlights'.
+    /// frame's one or two, and a DNG's own `BaselineExposure` against
+    /// its body's number, [`crate::baseline::file_lift`], which can be
+    /// under zero), added to the zero the Exposure rests at, so the
+    /// frame opens at the brightness its file meant, the display white
+    /// following so the range the camera kept is the Highlights'.
     /// A fact of the frame, not of the look: in no section or part, so
     /// no preset, paste, sync, or style carries it from frame to frame,
     /// and no default check counts it ([`Edit::develops_as`]). Given
@@ -751,6 +760,7 @@ impl Default for Edit {
             mixer: Mixer::default(),
             color: Color::default(),
             bw: BlackWhite::default(),
+            negative: Negative::default(),
             grading: Grading::default(),
             tint: Tint::default(),
             look_lut: LookLut::default(),

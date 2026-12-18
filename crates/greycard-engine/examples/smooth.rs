@@ -176,7 +176,11 @@ fn window(
             }
             if let Some((image, guide)) = w.next.take() {
                 match image {
-                    Developed::Texture(t) => renderer.set_source(t),
+                    // A held slider's reduced picture: the example
+                    // holds no slider, but draws one as it comes.
+                    Developed::Texture(t) | Developed::Reduced { texture: t, .. } => {
+                        renderer.set_source(t)
+                    }
                     Developed::Halves(h) => {
                         renderer.upload(&h);
                     }

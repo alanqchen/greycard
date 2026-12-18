@@ -127,7 +127,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 35;
+pub const SCHEMA_VERSION: i32 = 36;
 
 /// The frame's position, a coordinate at a time: the one set by hand,
 /// none when removed by hand, else the camera's (§759).
@@ -317,7 +317,7 @@ macro_rules! taken_at {
 /// its folder reads its maker note once and nothing else of the file;
 /// until then Stack bursts reads the sequence of an unread row itself.
 ///
-/// Schema 35, this fork's, adds where the camera's GPS says the frame
+/// Schema 36, this fork's, adds where the camera's GPS says the frame
 /// was taken (`gps_lat`, `gps_lon`, `gps_alt`, NULL for none) and
 /// whether it has been read (`gps_read`); a row from before it comes up
 /// unread, and the next pass over its folder reads the file's EXIF for
@@ -335,7 +335,8 @@ macro_rules! taken_at {
 /// as the step from 28 does. One it wrote at 31 missed upstream's step
 /// from 30, and its Ricoh rows are marked as that step marks them. One
 /// it wrote at 32 missed upstream's step from 31, and its DNG rows are
-/// marked as that step marks them.
+/// marked as that step marks them. One it wrote at 35 missed upstream's
+/// step from 34, and its DNG rows are marked as that step marks them.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -525,6 +526,13 @@ const MIGRATIONS: &[(i32, &str)] = &[
         "UPDATE files SET style_read = 0
              WHERE make LIKE 'OLYMPUS%' OR make LIKE 'OM Digital%';",
     ),
+    // A DNG's own `BaselineExposure` now goes into the lift a new edit
+    // of it starts with (`baseline::file_lift`): read the start of every
+    // DNG row again, once.
+    (
+        34,
+        "UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng';",
+    ),
     // This fork's step: the camera's GPS, its columns come in
     // (`COLUMNS_ADDED`) unread, and the next pass reads them. A library
     // this fork wrote at 26 to 29, before upstream's took those
@@ -538,10 +546,11 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // that number too, has these marks again and missed the step from
     // 30: its Ricoh rows are marked as that step marks them. One this
     // fork wrote at 32 missed the step from 31: its DNG rows are marked
-    // as that step marks them. A library that took upstream's steps is
-    // left as it is.
+    // as that step marks them. One it wrote at 35 missed the step from
+    // 34: its DNG rows are marked again as that step marks them. A
+    // library that took upstream's steps is left as it is.
     (
-        34,
+        35,
         "UPDATE files SET lift = NULL, style_read = 0 WHERE lower(name) LIKE '%.raf'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
          UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng' AND own_render = 0
@@ -559,6 +568,8 @@ const MIGRATIONS: &[(i32, &str)] = &[
              AND lower(name) LIKE '%.dng'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
          UPDATE files SET style_read = 0, style_failed = NULL WHERE lower(name) LIKE '%.dng'
+             AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);
+         UPDATE files SET lift = NULL WHERE lower(name) LIKE '%.dng'
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
 ];
@@ -582,30 +593,30 @@ const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
     (32, "style_recipe", "TEXT"),
     (33, "bracket", "TEXT"),
     (33, "shot", "INTEGER"),
-    (34, "gps_lat", "REAL"),
-    (34, "gps_lon", "REAL"),
-    (34, "gps_alt", "REAL"),
-    (34, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (34, "hand_lat", "REAL"),
-    (34, "hand_lon", "REAL"),
-    (34, "hand_alt", "REAL"),
-    (34, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+    (35, "gps_lat", "REAL"),
+    (35, "gps_lon", "REAL"),
+    (35, "gps_alt", "REAL"),
+    (35, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (35, "hand_lat", "REAL"),
+    (35, "hand_lon", "REAL"),
+    (35, "hand_alt", "REAL"),
+    (35, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
     (
-        34,
+        35,
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        34,
+        35,
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        34,
+        35,
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
-    (34, "camera_words", "TEXT"),
+    (35, "camera_words", "TEXT"),
 ];
 
 /// [`COLUMNS_ADDED`]'s for the step from `from`, each where `files`
@@ -1220,7 +1231,10 @@ impl Exif {
             mosaic: None,
             focus: None,
             start: FrameStart {
-                lift: greycard_edit::baseline::lift(probe.exposure_lift),
+                lift: greycard_edit::baseline::start_lift(
+                    probe.exposure_lift,
+                    greycard_edit_io::on_disk::file_lift_of(Some(probe)),
+                ),
                 own_render: probe.own_render,
             },
             gps: probe.gps,

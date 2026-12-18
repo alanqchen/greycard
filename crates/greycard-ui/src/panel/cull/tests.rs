@@ -8979,7 +8979,7 @@ fn the_loupes_controls_fade_at_rest_and_come_back_on_a_key() {
     assert_eq!(app.get_library_view(), "loupe");
     // Marks to draw, on this frame and the next the arrow goes to: the
     // frame's stars are the controls left over the photo, the picture
-    // and the count being VIEW's (§954).
+    // and the count being VIEW's (§966).
     press(&app, "2");
     press(&app, Key::RightArrow);
     press(&app, "2");

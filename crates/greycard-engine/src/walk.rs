@@ -9,6 +9,7 @@
 //! plan allows, so an export with no device, whose plan is all CPU,
 //! never starts from a picture the device touched.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -17,6 +18,7 @@ use greycard_core::develop::ca::{self, CaFit, CaStats};
 use greycard_core::develop::dehaze::{self, DehazeStats};
 use greycard_core::develop::denoise;
 use greycard_core::develop::local_contrast::{LocalContrastStats, local_contrast};
+use greycard_core::develop::negative::{self, NegativeStats};
 use greycard_core::develop::retouch::Region;
 use greycard_core::develop::sharpen::{
     SharpenOptions, SharpenStats, sharpen_delta, sharpen_with_delta, sharpen_with_mask,
@@ -59,6 +61,7 @@ impl Input {
             Input::Picture { image, meta } => Facts::picture(
                 (image.width, image.height),
                 meta.own_white(),
+                meta.bits,
                 &meta.make,
                 &meta.model,
                 &meta.shot,
@@ -102,7 +105,11 @@ pub fn base_on_device(steps: &Steps, places: &[Place]) -> bool {
 /// pictures, the models' pictures, and a merge's frames are all the
 /// CPU's.
 pub fn plan(steps: &Steps, purpose: &Purpose, lent: bool) -> Vec<Place> {
-    let shader = lent && matches!(purpose, Purpose::Viewport | Purpose::Prefetch);
+    let shader = lent
+        && matches!(
+            purpose,
+            Purpose::Viewport | Purpose::Held(_) | Purpose::Prefetch
+        );
     let runs = shader || (lent && matches!(purpose, Purpose::Export(_)));
     places(steps, shader, runs, runs)
 }
@@ -185,8 +192,9 @@ pub struct Meta {
     /// path stood in for it: carried with the picture, so a walk that
     /// starts past the stand-in still says so.
     pub stood_in: Option<NoLearned>,
-    /// A picture's own white and the light its white balance shows it
-    /// at, the same at As shot; none for a raw.
+    /// The white stage's own white and the light it shows the
+    /// picture at, the same at As shot: a picture's, or a converting
+    /// Negative's positive. None where no white stage ran.
     pub picture: Option<(TempTint, TempTint)>,
     /// A monochrome sensor's raw: no white moves it, a mask's neither.
     pub monochrome: bool,
@@ -468,6 +476,12 @@ pub trait Models {
         _stop: &dyn Fn() -> bool,
     ) -> Result<Vec<f32>, NoLearned> {
         self.denoise(model, frame, prepared)
+    }
+
+    /// The steps of the last [`Models::denoise_until`] and their
+    /// seconds, failed or not, for the log; taken, so none is said twice.
+    fn denoise_steps(&mut self) -> StepTimes {
+        Vec::new()
     }
 
     /// A fill's pixels for `patch` over `region` of `picture`; none
@@ -798,6 +812,7 @@ struct Ran {
     filled: Option<Filled>,
     detail: Option<LocalContrastStats>,
     dehaze: Option<DehazeStats>,
+    negative: Option<NegativeStats>,
     sources: Vec<Patch>,
 }
 
@@ -808,6 +823,7 @@ impl Ran {
             filled: walked.filled.clone(),
             detail: walked.detail,
             dehaze: walked.dehaze,
+            negative: walked.negative,
             sources: walked.sources.clone(),
         }
     }
@@ -1271,6 +1287,14 @@ impl Kept {
         self.blurred = None;
     }
 
+    /// Let go of the picture before the sharpen where the device holds
+    /// it: the last develop's, under the Detail section as it was. A
+    /// Detail slider that moves has no more use for it.
+    pub fn forget_pre_sharpen(&mut self) {
+        self.points
+            .retain(|p| p.keep != Keep::PreSharpen || !matches!(p.buf, KeptBuf::Device(_)));
+    }
+
     /// The picture on screen rests ([`greycard_gpu::Context::at_rest`]):
     /// the lens blur's planes, kept through a drag, go where `ctx` keeps
     /// none at rest (off a discrete card).
@@ -1672,6 +1696,9 @@ pub struct Walked {
     pub filled: Option<Filled>,
     pub detail: Option<LocalContrastStats>,
     pub dehaze: Option<DehazeStats>,
+    /// The negative conversion's statistics, where the list ran it:
+    /// the base and the black and white it used.
+    pub negative: Option<NegativeStats>,
     pub sharpen: Option<SharpenStats>,
     /// The patches with the sources the retouch chose for them.
     pub sources: Vec<Patch>,
@@ -1688,8 +1715,88 @@ pub struct Walked {
     pub begin: usize,
     /// Where each step ran, the kept ones as they ran then.
     pub places: Vec<Place>,
-    /// The seconds each stage took, in order, for the log.
-    pub seconds: Vec<(&'static str, f64)>,
+    /// The seconds each stage took and where, in the order they ran,
+    /// for the log: those of an attempt the walk made again too.
+    pub seconds: Vec<StageTime>,
+}
+
+/// Where a stage's seconds went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum On {
+    Cpu,
+    /// The device, its work waited for and its answer, or what it
+    /// measured, read back: with it the work queued before, still running.
+    Gpu,
+    /// The device, until its work was queued: the work itself may end
+    /// later, in the wait of whatever reads the device next or, for the
+    /// viewport's last op, in the window's frame.
+    Queued,
+    /// The device, which declined, failed, or ran short part way; the
+    /// stage ran again after.
+    GivenUp,
+    /// A model, on the provider its own report names, or its answer
+    /// read from the cache.
+    Model,
+}
+
+/// A stage's steps in the order they ran, each with its seconds.
+pub type StepTimes = Vec<(Cow<'static, str>, f64)>;
+
+/// The seconds a stage took of its develop, and where.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StageTime {
+    pub name: &'static str,
+    pub on: On,
+    pub seconds: f64,
+    /// Its steps' own seconds, in the order they ran, where it has them:
+    /// the prepare's, and the learned denoiser's.
+    pub steps: StepTimes,
+}
+
+impl StageTime {
+    /// The least that shows in a line of hundredths.
+    pub const WORTH_SAYING: f64 = 0.005;
+
+    /// `name`'s time from `started` to now.
+    pub fn since(name: &'static str, on: On, started: Instant) -> Self {
+        Self {
+            name,
+            on,
+            seconds: started.elapsed().as_secs_f64(),
+            steps: Vec::new(),
+        }
+    }
+
+    /// The time in the log's words, the stage called `name`, its steps
+    /// after it: those long enough to show, and what is left of the
+    /// stage as "other".
+    pub fn said_as(&self, name: &str) -> String {
+        let s = self.seconds;
+        let mut said = match self.on {
+            On::Cpu => format!("{name} on the CPU {s:.2} s"),
+            On::Gpu => format!("{name} on the GPU {s:.2} s"),
+            On::Queued => format!("{name} queued on the GPU in {s:.2} s"),
+            On::GivenUp => format!("{name} given up on the GPU after {s:.2} s"),
+            On::Model => format!("{name} {s:.2} s"),
+        };
+        let mut steps: Vec<_> = self.steps.clone();
+        steps.retain(|(_, s)| *s >= Self::WORTH_SAYING);
+        if !steps.is_empty() {
+            let other = s - steps.iter().map(|(_, s)| s).sum::<f64>();
+            if other >= Self::WORTH_SAYING {
+                steps.push(("other".into(), other));
+            }
+            let steps: Vec<_> = steps.iter().map(|(n, s)| format!("{n} {s:.2} s")).collect();
+            said.push_str(&format!(" ({})", steps.join(", ")));
+        }
+        said
+    }
+}
+
+impl std::fmt::Display for StageTime {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.said_as(self.name))
+    }
 }
 
 /// The state a walk carries between its steps.
@@ -1763,15 +1870,28 @@ fn walk_held(
     }
     // Whether the card has already been tried again for want of room.
     let mut retried = false;
+    let mut seconds = Vec::new();
     loop {
         let tried = attempt(
-            &steps, &mut plan, input, kept, models, gpu, hold, &stood_in, retried,
+            &steps,
+            &mut plan,
+            input,
+            kept,
+            models,
+            gpu,
+            hold,
+            &stood_in,
+            retried,
+            &mut seconds,
         );
         match tried {
             Ok(mut out) => {
                 let mut walked = out.walked;
                 if let Some(job) = out.planes.take() {
+                    let started = Instant::now();
                     walked.taps.planes = job.land(kept);
+                    // Made beside the walk: what is left to wait for.
+                    seconds.push(StageTime::since("detail planes", On::Cpu, started));
                 }
                 // A walk to the finish, past the sharpen, leaves the
                 // delta it made or carried, or none: a delta kept from an
@@ -1805,8 +1925,11 @@ fn walk_held(
                         }),
                         _ => None,
                     });
+                    let started = Instant::now();
                     walked.rasters = models.rasters(how, &base, patched, &walked.meta);
+                    seconds.push(StageTime::since("learned masks", On::Model, started));
                 }
+                walked.seconds = seconds;
                 return Ok(walked);
             }
             Err(Retry::Learned(why)) => {
@@ -2021,10 +2144,10 @@ fn buf_size(buf: &Buf) -> (usize, usize) {
 /// on the card is let go: [`Retry::Again`]. The second, the context is
 /// told, so a picture as large goes to the CPU for a while without
 /// asking the card, and the caller runs this work there: `None`. The
-/// lens blur's prepare and the film's print need several times any
-/// other op's room, so each has a shortage of its own (`own`): that
-/// op alone goes to the CPU for the while, and the other ops keep the
-/// card.
+/// lens blur's prepare, the film's print, and the Mimizan demosaic need
+/// several times most ops' room, so each has a shortage of its own
+/// (`own`): that op alone goes to the CPU for the while, and the other
+/// ops keep the card.
 fn short_of_memory(
     name: &str,
     e: &greycard_gpu::Error,
@@ -2041,6 +2164,7 @@ fn short_of_memory(
     let (wait, what) = match own {
         Own::LensBlur => (ctx.lens_blur_short_of_memory(w, h), "its lens blur"),
         Own::Film => (ctx.film_short_of_memory(w, h), "its film print"),
+        Own::Mimizan => (ctx.mimizan_short_of_memory(w, h), "its Mimizan demosaic"),
         Own::Card => (ctx.short_of_memory(w, h), "a picture as large"),
     };
     log::warn!(
@@ -2059,6 +2183,7 @@ enum Own {
     Card,
     LensBlur,
     Film,
+    Mimizan,
 }
 
 fn failed(e: impl std::fmt::Display) -> Retry {
@@ -2199,7 +2324,8 @@ fn start(
     ))
 }
 
-// The walk's seven, as `walk` takes them, and the tier that stood in.
+// The walk's seven, as `walk` takes them, the tier that stood in, and
+// the walk's seconds, which outlive an attempt that is tried again.
 #[allow(clippy::too_many_arguments)]
 fn attempt(
     steps: &Steps,
@@ -2211,6 +2337,7 @@ fn attempt(
     hold: &dyn Hold,
     stood_in: &Option<NoLearned>,
     retried: bool,
+    seconds: &mut Vec<StageTime>,
 ) -> Result<Out, Retry> {
     let (begin, mut st, from, mut places) = start(steps, plan, input, kept, models)?;
     // Said afresh on every walk: the stand-in's list is the one an
@@ -2229,6 +2356,7 @@ fn attempt(
         filled: ran.filled,
         detail: ran.detail,
         dehaze: ran.dehaze,
+        negative: ran.negative,
         sharpen: None,
         sources: ran.sources,
         unmade: None,
@@ -2306,9 +2434,7 @@ fn attempt(
                             guide.range = [guide.range[0] + d[0], guide.range[1] + d[1]];
                         }
                         st.taps.guide = Some(Arc::new(guide));
-                        walked
-                            .seconds
-                            .push(("guide", started.elapsed().as_secs_f64()));
+                        seconds.push(StageTime::since("guide", On::Cpu, started));
                     }
                     Tap::Masks(how) => st.taps.masks = Some((*how, image.clone())),
                     Tap::Sample => st.taps.sample = Some(image.clone()),
@@ -2327,9 +2453,7 @@ fn attempt(
                                     Arc::new(greycard_render::refine::mask_picture(image));
                                 kept.mask_picture = Some((to.to_vec(), picture.clone()));
                                 st.taps.picture = Some(picture);
-                                walked
-                                    .seconds
-                                    .push(("mask picture", started.elapsed().as_secs_f64()));
+                                seconds.push(StageTime::since("mask picture", On::Cpu, started));
                             }
                         }
                     }
@@ -2366,6 +2490,7 @@ fn attempt(
                                         cover,
                                     );
                                 } else {
+                                    let started = Instant::now();
                                     st.taps.planes = DetailPlanes::make_covered(
                                         image,
                                         *haze_after,
@@ -2376,6 +2501,11 @@ fn attempt(
                                         cover.as_ref(),
                                     )
                                     .map(Arc::new);
+                                    seconds.push(StageTime::since(
+                                        "detail planes",
+                                        On::Cpu,
+                                        started,
+                                    ));
                                 }
                             }
                         }
@@ -2403,9 +2533,7 @@ fn attempt(
                     &mut walked,
                     hold,
                 )?;
-                walked
-                    .seconds
-                    .push((stage.name(), started.elapsed().as_secs_f64()));
+                seconds.push(StageTime::since(stage.name(), On::Cpu, started));
                 i += 1;
             }
             Step::Op(stage) if plan[i] == Place::Gpu && !matches!(stage, Stage::Learned(_)) => {
@@ -2424,6 +2552,7 @@ fn attempt(
                     )
                 );
                 let size = buf_size(&st.buf);
+                let (timed, placed, started) = (seconds.len(), places.len(), Instant::now());
                 let run = device_run(
                     steps,
                     i..end,
@@ -2431,14 +2560,30 @@ fn attempt(
                     &mut st,
                     kept,
                     &mut places,
-                    &mut walked,
+                    (&mut walked, &mut *seconds),
                     hold,
                     retried,
                 );
+                // The ops a failed run got through keep their times, and
+                // the rest is the step's that failed; a run declined at
+                // once took none worth a word.
+                if run.is_err() {
+                    let done: f64 = seconds[timed..].iter().map(|t| t.seconds).sum();
+                    let name = match i + places.len() - placed {
+                        at if at < end => steps_name(steps, at),
+                        _ => "download",
+                    };
+                    let mut lost = StageTime::since(name, On::GivenUp, started);
+                    lost.seconds -= done;
+                    if lost.seconds >= StageTime::WORTH_SAYING {
+                        seconds.push(lost);
+                    }
+                }
                 match run {
                     Ok(()) => i = end,
-                    // Asked to give way inside the run (the sharpen,
-                    // between its submissions): the picture as it was,
+                    // Asked to give way inside the run (the sharpen
+                    // between its submissions, Mimizan between its
+                    // priors): the picture as it was,
                     // and the points the run kept before it.
                     Err(greycard_gpu::Error::GaveWay) => {
                         return Err(Retry::Stop(Stopped::GaveWay(steps_name(steps, i))));
@@ -2470,6 +2615,7 @@ fn attempt(
                             let own = match stage {
                                 Stage::LensBlur(_) => Own::LensBlur,
                                 Stage::Film(_) => Own::Film,
+                                Stage::Demosaic(DemosaicMethod::Mimizan, _) => Own::Mimizan,
                                 _ => Own::Card,
                             };
                             if let Some(retry) =
@@ -2483,10 +2629,9 @@ fn attempt(
                         }
                         places.push(Place::Cpu);
                         let started = Instant::now();
-                        cpu_op(stage, input, &mut st, models, &mut walked, hold, None)?;
-                        walked
-                            .seconds
-                            .push((stage.name(), started.elapsed().as_secs_f64()));
+                        let parts = (None, &mut Vec::new());
+                        cpu_op(stage, input, &mut st, models, &mut walked, hold, parts)?;
+                        seconds.push(StageTime::since(stage.name(), On::Cpu, started));
                         i += 1;
                     }
                     // Short of room: tried once more, else the run on
@@ -2545,15 +2690,26 @@ fn attempt(
                     .as_ref()
                     .filter(|_| matches!(stage, Stage::Learned(_)) && plan[i] == Place::Gpu)
                     .map(Lent::new);
-                cpu_op(
+                let mut apart = Vec::new();
+                let ran = cpu_op(
                     stage,
                     input,
                     &mut st,
                     models,
                     &mut walked,
                     hold,
-                    lent.as_mut(),
-                )?;
+                    (lent.as_mut(), &mut apart),
+                );
+                // A model that failed took its time too, before the
+                // engine's own denoise stands in.
+                if matches!(ran, Err(Retry::Learned(_))) {
+                    let name = "failed learned denoiser";
+                    seconds.push(StageTime {
+                        steps: models.denoise_steps(),
+                        ..StageTime::since(name, On::Model, started)
+                    });
+                }
+                ran?;
                 // A step with a part run on the device is the device's,
                 // so a point it keeps serves only a plan that puts it
                 // there.
@@ -2566,9 +2722,22 @@ fn attempt(
                 if let Some(e) = lent.and_then(|l| l.failed) {
                     device_failed(stage.name(), e, true, hold, gpu, kept, &mut plan[i + 1..]);
                 }
-                walked
-                    .seconds
-                    .push((stage.name(), started.elapsed().as_secs_f64()));
+                let on = match stage {
+                    Stage::Learned(_) => On::Model,
+                    _ => On::Cpu,
+                };
+                let mut time = StageTime::since(stage.name(), on, started);
+                if let (Stage::Prepare(_), Buf::Mosaic(prepared)) = (stage, &mut st.buf) {
+                    let laps = std::mem::take(&mut prepared.seconds);
+                    time.steps = laps.into_iter().map(|(n, s)| (n.into(), s)).collect();
+                }
+                if matches!(stage, Stage::Learned(_)) {
+                    time.steps = models.denoise_steps();
+                }
+                // The pair's demosaic is no model's: its time is its own.
+                time.seconds -= apart.iter().map(|t| t.seconds).sum::<f64>();
+                seconds.push(time);
+                seconds.append(&mut apart);
                 i += 1;
             }
         }
@@ -2726,12 +2895,15 @@ thread_local! {
 /// `method`'s device version on `prepared`'s mosaic, the dual's
 /// threshold as the reference's demosaic takes it (the measured
 /// noise's, through the gains); [`greycard_gpu::Error::Unsupported`]
-/// for a method with none, or a frame with no mosaic.
+/// for a method with none, or a frame with no mosaic. Mimizan asks
+/// `give_way` between its parts, as on the CPU, and a yes is
+/// [`greycard_gpu::Error::GaveWay`].
 fn demosaic_on_device(
     ctx: &greycard_gpu::Context,
     method: DemosaicMethod,
     prepared: &Prepared,
     settings: &DevelopSettings,
+    give_way: &dyn Fn() -> bool,
 ) -> greycard_gpu::Result<Vec<f32>> {
     let Some(pattern) = prepared.pattern.as_ref() else {
         return Err(greycard_gpu::Error::Unsupported(
@@ -2752,6 +2924,9 @@ fn demosaic_on_device(
         }
         DemosaicMethod::Markesteijn3 => {
             ctx.demosaic_markesteijn(samples, w, h, pattern, Passes::Three)
+        }
+        DemosaicMethod::Mimizan => {
+            ctx.demosaic_mimizan_until(samples, w, h, pattern, Some(prepared.gains), give_way)
         }
         m => Err(greycard_gpu::Error::Unsupported(format!(
             "{} has no device version",
@@ -2850,32 +3025,45 @@ fn device_failed(
 /// on the CPU, where the reference runs the two together. A device
 /// that declines or fails leaves this demosaic to the CPU, and its
 /// error to the walk, in `lent`. `stop` is asked part way through a
-/// demosaic that can stop there: None when it said yes.
+/// demosaic that can stop there: None when it said yes. Its time, and
+/// a try the device gave up, go in `times`.
 fn plain_for_pair(
-    lent: Option<&mut Lent>,
+    (lent, times): (Option<&mut Lent>, &mut Vec<StageTime>),
     prepared: &Prepared,
     settings: &DevelopSettings,
     stop: &dyn Fn() -> bool,
 ) -> greycard_core::error::Result<Option<Vec<f32>>> {
+    const NAME: &str = "plain demosaic";
+    let mut started = Instant::now();
     if let Some(lent) = lent.filter(|_| settings.denoise.is_none()) {
-        match demosaic_on_device(lent.ctx, prepared.demosaic, prepared, settings) {
+        match demosaic_on_device(lent.ctx, prepared.demosaic, prepared, settings, stop) {
             Ok(rgb) => {
                 lent.ran = true;
+                times.push(StageTime::since(NAME, On::Gpu, started));
                 return Ok(Some(rgb));
             }
+            // The walk's give-way, not the device's failure.
+            Err(greycard_gpu::Error::GaveWay) => return Ok(None),
             Err(greycard_gpu::Error::Unsupported(why)) => {
                 on_the_cpu("learned pair's plain demosaic", &why);
             }
             Err(e) => lent.failed = Some(e),
         }
+        let lost = StageTime::since(NAME, On::GivenUp, started);
+        if lost.seconds >= StageTime::WORTH_SAYING {
+            times.push(lost);
+        }
+        started = Instant::now();
     }
-    demosaic_prepared_until(prepared, settings, stop).map(|made| made.map(|(rgb, _, _)| rgb))
+    let made = demosaic_prepared_until(prepared, settings, stop)?;
+    times.push(StageTime::since(NAME, On::Cpu, started));
+    Ok(made.map(|(rgb, _, _)| rgb))
 }
 
 /// A stage on the CPU; the learned denoiser asks `hold` between its
 /// tiles whether to give way, the Mimizan demosaic before each of its
 /// priors, and the learned pair's plain demosaic runs on the device
-/// where one is `lent`.
+/// where one is `lent`, its time beside it.
 fn cpu_op(
     stage: &Stage,
     input: &Input,
@@ -2883,7 +3071,7 @@ fn cpu_op(
     models: &mut dyn Models,
     walked: &mut Walked,
     hold: &dyn Hold,
-    lent: Option<&mut Lent>,
+    pair: (Option<&mut Lent>, &mut Vec<StageTime>),
 ) -> Result<(), Retry> {
     let take =
         |buf: &mut Buf| std::mem::replace(buf, Buf::Working(Arc::new(WorkingImage::new(0, 0))));
@@ -3033,7 +3221,7 @@ fn cpu_op(
             // The network is the demosaic: the one the edit chose gave
             // way to nothing.
             st.meta.gave_way = None;
-            let plain = plain_for_pair(lent, &prepared, &st.settings, &stop)
+            let plain = plain_for_pair(pair, &prepared, &st.settings, &stop)
                 .map_err(failed)?
                 .ok_or(Retry::Stop(Stopped::GaveWay(stage.name())))?;
             st.buf = Buf::CameraPair {
@@ -3154,6 +3342,14 @@ fn cpu_op(
             st.meta.bin = *bin;
             st.buf = Buf::Working(Arc::new(greycard_render::reduce::reduce(&image, *bin)));
         }
+        Stage::ReduceHeld(factor) => {
+            let image = working(&mut st.buf);
+            st.meta.bin = *factor as usize;
+            st.buf = Buf::Working(Arc::new(greycard_render::reduce::reduce_to_cover(
+                &image,
+                *factor as usize,
+            )));
+        }
         Stage::Lens(corrections) => match &mut st.buf {
             // In camera space, before the move into the working space:
             // a merge's frame. The corrections are linear in the
@@ -3225,6 +3421,11 @@ fn cpu_op(
         Stage::LocalContrast(options) => {
             let mut image = owned(working(&mut st.buf));
             walked.detail = Some(local_contrast(&mut image, options, st.meta.clip_level));
+            st.buf = Buf::Working(Arc::new(image));
+        }
+        Stage::Negative(options) => {
+            let mut image = owned(working(&mut st.buf));
+            walked.negative = Some(negative::negative(&mut image, options));
             st.buf = Buf::Working(Arc::new(image));
         }
         Stage::Dehaze(options) => {
@@ -3371,7 +3572,7 @@ fn device_run(
     st: &mut Carried,
     kept: &mut Kept,
     places: &mut Vec<Place>,
-    walked: &mut Walked,
+    (walked, seconds): (&mut Walked, &mut Vec<StageTime>),
     hold: &dyn Hold,
     retried: bool,
 ) -> greycard_gpu::Result<()> {
@@ -3404,25 +3605,24 @@ fn device_run(
             prepared.ca_reference = None;
             prepared.chromatic_aberration = Some(stats);
             walked.ca = Some(stats);
-            walked.seconds.push(("CA", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("CA", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
-        Step::Op(Stage::Demosaic(method, _)) => {
+        Step::Op(stage @ Stage::Demosaic(method, _)) => {
             let Buf::Mosaic(prepared) = &st.buf else {
                 unreachable!("the demosaic is the mosaic's")
             };
             let started = Instant::now();
-            let rgb = demosaic_on_device(ctx, *method, prepared, &st.settings)?;
+            let give_way = || hold.give_way_inside(stage);
+            let rgb = demosaic_on_device(ctx, *method, prepared, &st.settings, &give_way)?;
             let Buf::Mosaic(prepared) =
                 std::mem::replace(&mut st.buf, Buf::Working(Arc::new(WorkingImage::new(0, 0))))
             else {
                 unreachable!("checked above")
             };
             st.buf = Buf::Camera { prepared, rgb };
-            walked
-                .seconds
-                .push(("demosaic on the GPU", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("demosaic", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3456,9 +3656,7 @@ fn device_run(
                     &terms,
                 )?;
             }
-            walked
-                .seconds
-                .push(("denoise on the GPU", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("denoise", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3481,9 +3679,7 @@ fn device_run(
             if let Some(image) = image {
                 st.buf = Buf::Working(Arc::new(image));
             }
-            walked
-                .seconds
-                .push(("lens", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("lens", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3500,9 +3696,7 @@ fn device_run(
                 (hold.budget(), &|| hold.give_way_inside(stage)),
             )?;
             st.buf = Buf::Working(Arc::new(image));
-            walked
-                .seconds
-                .push(("defringe", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("defringe", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3535,9 +3729,7 @@ fn device_run(
                 st.buf = Buf::Working(Arc::new(image));
             }
             st.meta.depth = Some(DepthRead::of(stage.depth.as_ref()));
-            walked
-                .seconds
-                .push(("lens blur", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("lens blur", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3556,9 +3748,7 @@ fn device_run(
                 }
                 crate::film::Applied::GaveWay => return Err(greycard_gpu::Error::GaveWay),
             }
-            walked
-                .seconds
-                .push(("film", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("film", On::Gpu, started));
             places.push(Place::Gpu);
             return Ok(());
         }
@@ -3610,9 +3800,7 @@ fn device_run(
                 let started = Instant::now();
                 greycard_gpu::probe::mark("upload");
                 let image = Arc::new(ctx.upload(picture)?);
-                walked
-                    .seconds
-                    .push(("upload", started.elapsed().as_secs_f64()));
+                seconds.push(StageTime::since("upload", On::Queued, started));
                 // Held past the first op it would hold a frame's
                 // picture on the card for nothing.
                 if !download {
@@ -3634,8 +3822,8 @@ fn device_run(
         .transpose()?;
     // Once the texture is written there is no picture to keep.
     let mut written = None;
-    let run_started = Instant::now();
     for j in i..end {
+        let started = Instant::now();
         if let Step::Op(stage) = &steps.steps[j] {
             greycard_gpu::probe::mark(stage.name());
         }
@@ -3799,15 +3987,18 @@ fn device_run(
             Step::Op(stage) => unreachable!("no device version of the {}", stage.name()),
             Step::Tap(_) => unreachable!("a run holds no tap"),
         }
+        // The local contrast returns once its work is queued, and
+        // whatever reads the device back next waits for it. The others
+        // read back what they measured, and so wait themselves.
+        if let Step::Op(stage) = &steps.steps[j] {
+            let on = match stage {
+                Stage::LocalContrast(_) => On::Queued,
+                _ => On::Gpu,
+            };
+            seconds.push(StageTime::since(stage.name(), on, started));
+        }
     }
-    // Timed whole: an op returns once its work is queued, and the next
-    // one's read back waits for it. The viewport's run is timed by its
-    // frame.
     if download {
-        walked.seconds.push((
-            "the local contrast, dehaze, and sharpen on the GPU",
-            run_started.elapsed().as_secs_f64(),
-        ));
         // A set made here for a picture of another size than the one
         // the context held (a frame not open, or a set's) goes with
         // the run, rather than stay on the card where the viewport's
@@ -3841,9 +4032,7 @@ fn device_run(
         (None, None) if download => {
             let started = Instant::now();
             let picture = ctx.download(&image)?;
-            walked
-                .seconds
-                .push(("download", started.elapsed().as_secs_f64()));
+            seconds.push(StageTime::since("download", On::Gpu, started));
             Buf::Working(Arc::new(picture))
         }
         (None, None) => Buf::Device(image),
@@ -5394,7 +5583,7 @@ mod tests {
             viewport
                 .seconds
                 .iter()
-                .any(|(name, _)| *name == "demosaic on the GPU"),
+                .any(|t| t.name == "demosaic" && t.on == On::Gpu),
             "{:?}",
             viewport.seconds
         );
@@ -6332,10 +6521,21 @@ mod tests {
         assert!(ops.iter().all(|&i| walked.places[i] == Place::Gpu));
         assert!(walked.sharpen.is_some() && walked.detail.is_some() && walked.dehaze.is_some());
         assert!(
-            walked.seconds.iter().any(|(name, _)| *name == "download"),
+            walked.seconds.iter().any(|t| t.name == "download"),
             "{:?}",
             walked.seconds
         );
+        for (name, on) in [
+            ("local contrast", On::Queued),
+            ("dehaze", On::Gpu),
+            ("sharpen", On::Gpu),
+        ] {
+            assert!(
+                walked.seconds.iter().any(|t| t.name == name && t.on == on),
+                "{name}: {:?}",
+                walked.seconds
+            );
+        }
         assert!(kept.uploaded.is_none(), "no upload stays");
         assert!(
             !kept
@@ -6864,17 +7064,23 @@ mod tests {
             let mut settings = Edit::default().settings(&greycard_edit_io::Stores::user());
             settings.denoise = None;
             let prepared = core_develop::prepare_before_ca(&frame, &settings, false).unwrap();
-            let device = demosaic_on_device(&ctx, prepared.demosaic, &prepared, &settings)
-                .expect("the frame's demosaic has a device version");
+            let device =
+                demosaic_on_device(&ctx, prepared.demosaic, &prepared, &settings, &|| false)
+                    .expect("the frame's demosaic has a device version");
             let mut lent = Lent::new(&ctx);
-            let plain = plain_for_pair(Some(&mut lent), &prepared, &settings, &|| false)
-                .unwrap()
-                .unwrap();
+            let plain = plain_for_pair(
+                (Some(&mut lent), &mut Vec::new()),
+                &prepared,
+                &settings,
+                &|| false,
+            )
+            .unwrap()
+            .unwrap();
             assert!(lent.ran, "the device declined (X-Trans: {xtrans})");
             assert!(lent.failed.is_none());
             assert!(same_bits(&plain, &device), "X-Trans: {xtrans}");
             if xtrans {
-                let cpu = plain_for_pair(None, &prepared, &settings, &|| false)
+                let cpu = plain_for_pair((None, &mut Vec::new()), &prepared, &settings, &|| false)
                     .unwrap()
                     .unwrap();
                 assert!(
@@ -6889,13 +7095,189 @@ mod tests {
             if denoised.denoise.is_some() {
                 let want = demosaic_prepared(&prepared, &denoised).unwrap().0;
                 let mut lent = Lent::new(&ctx);
-                let got = plain_for_pair(Some(&mut lent), &prepared, &denoised, &|| false)
-                    .unwrap()
-                    .unwrap();
+                let got = plain_for_pair(
+                    (Some(&mut lent), &mut Vec::new()),
+                    &prepared,
+                    &denoised,
+                    &|| false,
+                )
+                .unwrap()
+                .unwrap();
                 assert!(!lent.ran);
                 assert!(same_bits(&got, &want), "X-Trans: {xtrans}");
             }
         }
+    }
+
+    /// The walk's Mimizan on the device is the reference's within the
+    /// device's tolerance (greycard-gpu's tests hold it, 2e-4), under
+    /// the frame's own gains: made without them it is past it.
+    #[test]
+    fn the_walk_s_mimizan_on_the_device_is_the_reference_s() {
+        let Some(Some(ctx)) = device() else {
+            return;
+        };
+        let frame = frame_on(CfaPattern::xtrans().shifted(2, 1), 120, 96, [1.0, 1.0]);
+        let settings = DevelopSettings {
+            demosaic: DemosaicMethod::Mimizan,
+            denoise: None,
+            ..Edit::default().settings(&greycard_edit_io::Stores::user())
+        };
+        let prepared = core_develop::prepare_before_ca(&frame, &settings, false).unwrap();
+        assert_eq!(prepared.demosaic, DemosaicMethod::Mimizan);
+        let device =
+            demosaic_on_device(&ctx, prepared.demosaic, &prepared, &settings, &|| false).unwrap();
+        let cpu = demosaic_prepared(&prepared, &settings).unwrap().0;
+        let apart = |a: &[f32]| {
+            a.iter()
+                .zip(&cpu)
+                .map(|(a, b)| (a - b).abs() / b.max(1.0))
+                .fold(0.0, f32::max)
+        };
+        assert_eq!(device.len(), cpu.len());
+        assert!(apart(&device) <= 2e-4, "{} apart", apart(&device));
+        let pattern = prepared.pattern.as_ref().unwrap();
+        let (w, h) = (prepared.width, prepared.height);
+        let unbalanced = ctx
+            .demosaic_mimizan(&prepared.samples, w, h, pattern, None)
+            .unwrap();
+        assert!(apart(&unbalanced) > 2e-4, "the gains change nothing here");
+    }
+
+    /// A card out of memory for the Mimizan demosaic is asked once more,
+    /// then the CPU makes it, the reference's to the bit, and the same
+    /// size again does not ask. The shortage is Mimizan's: another
+    /// demosaic as large keeps the card.
+    #[test]
+    fn a_card_out_of_memory_for_mimizan_keeps_the_other_ops() {
+        let Some(mut gpu) = device() else {
+            return;
+        };
+        let (w, h) = (96, 66);
+        let input = Input::Raw(frame_on(CfaPattern::xtrans(), w, h, [1.0, 1.0]));
+        let purpose = Purpose::Export(Box::default());
+        // The demosaic alone on the card: the rest asks it nothing.
+        let go = |demosaic, gpu: &mut Option<greycard_gpu::Context>, lent: bool| {
+            let edit = Edit {
+                demosaic,
+                ..Edit::default()
+            };
+            let steps = stages::stages(&edit, &purpose, &input.facts(0), None);
+            let plan: Vec<Place> = steps
+                .steps
+                .iter()
+                .map(|s| match s {
+                    Step::Op(Stage::Demosaic(..)) if lent => Place::Gpu,
+                    _ => Place::Cpu,
+                })
+                .collect();
+            let at = steps
+                .steps
+                .iter()
+                .position(|s| matches!(s, Step::Op(Stage::Demosaic(..))))
+                .expect("a demosaic");
+            let walked = walk(
+                &steps,
+                &plan,
+                &input,
+                &mut Kept::new(),
+                &mut NoModels,
+                gpu,
+                &NoHold,
+            )
+            .expect("the develop goes on");
+            let place = walked.places[at];
+            (walked, place)
+        };
+        use greycard_edit::Demosaic::{Markesteijn3, Mimizan};
+        let (reference, _) = go(Mimizan, &mut gpu, false);
+        assert_eq!(go(Mimizan, &mut gpu, true).1, Place::Gpu);
+        let ctx = gpu.as_ref().unwrap();
+        ctx.fail_memory_from(Some(1));
+        ctx.hold_shortage();
+        for _ in 0..2 {
+            let (short, place) = go(Mimizan, &mut gpu, true);
+            assert_eq!(place, Place::Cpu);
+            assert!(picture(&short).data == picture(&reference).data);
+            let failures = gpu.as_ref().expect("the device is kept").memory_failures();
+            assert_eq!(failures, 2, "asked once more, and not again");
+        }
+        gpu.as_ref().unwrap().fail_memory_from(None);
+        assert_eq!(go(Mimizan, &mut gpu, true).1, Place::Cpu, "held back");
+        assert_eq!(go(Markesteijn3, &mut gpu, true).1, Place::Gpu);
+    }
+
+    /// Mimizan on the device gives way to a newer request between its
+    /// bank's priors: the walk stops there, asking no more, and does not
+    /// make the demosaic again on the CPU. The device is kept, and the
+    /// next walk's Mimizan runs on it.
+    #[test]
+    fn a_mimizan_on_the_device_gives_way_inside() {
+        let Some(mut gpu) = device() else {
+            return;
+        };
+        let input = Input::Raw(frame_on(CfaPattern::xtrans(), 120, 96, [1.0, 1.0]));
+        let purpose = Purpose::Export(Box::default());
+        let edit = Edit {
+            demosaic: greycard_edit::Demosaic::Mimizan,
+            ..Edit::default()
+        };
+        let steps = stages::stages(&edit, &purpose, &input.facts(0), None);
+        let plan: Vec<Place> = steps
+            .steps
+            .iter()
+            .map(|s| match s {
+                Step::Op(Stage::Demosaic(..)) => Place::Gpu,
+                _ => Place::Cpu,
+            })
+            .collect();
+        let at = steps
+            .steps
+            .iter()
+            .position(|s| matches!(s, Step::Op(Stage::Demosaic(..))))
+            .expect("a demosaic");
+        // Yes at the third ask: after the search and the first prior.
+        struct Third(Cell<usize>);
+        impl Hold for Third {
+            fn give_way_inside(&self, stage: &Stage) -> bool {
+                if !matches!(stage, Stage::Demosaic(DemosaicMethod::Mimizan, _)) {
+                    return false;
+                }
+                self.0.set(self.0.get() + 1);
+                self.0.get() == 3
+            }
+        }
+        let hold = Third(Cell::new(0));
+        let mut kept = Kept::new();
+        let stopped = walk(
+            &steps,
+            &plan,
+            &input,
+            &mut kept,
+            &mut NoModels,
+            &mut gpu,
+            &hold,
+        );
+        assert!(
+            matches!(stopped, Err(Stopped::GaveWay("demosaic"))),
+            "{:?}",
+            stopped.as_ref().err()
+        );
+        assert_eq!(hold.0.get(), 3, "no more asked, and not of the CPU's");
+        let ctx = gpu.as_ref().expect("the device is kept");
+        assert_eq!(ctx.memory_failures(), 0);
+        let walked = walk(
+            &steps,
+            &plan,
+            &input,
+            &mut kept,
+            &mut NoModels,
+            &mut gpu,
+            &NoHold,
+        )
+        .expect("the develop goes on");
+        assert_eq!(walked.places[at], Place::Gpu);
+        assert!(picture(&walked).data.iter().all(|v| v.is_finite()));
     }
 
     /// A walk whose learned pair's plain demosaic ran on the device
@@ -7076,6 +7458,199 @@ mod tests {
         assert!(kept.holds(Keep::Developed), "the viewport's points stay");
     }
 
+    /// Every op a walk ran is timed once, in the order it ran, on the
+    /// CPU where the plan put it there; the finish is the caller's.
+    #[test]
+    fn a_walk_times_every_op_and_says_where_it_ran() {
+        let input = Input::Raw(frame());
+        let steps = stages::stages(&edit(), &Purpose::Viewport, &input.facts(0), None);
+        let walked = walk_cpu(&edit(), &Purpose::Viewport, &input, 0, &mut Kept::new());
+        let ops: Vec<&str> = steps
+            .ops()
+            .filter(|s| !matches!(s, Stage::Finish(_)))
+            .map(|s| s.name())
+            .collect();
+        let timed: Vec<&str> = walked
+            .seconds
+            .iter()
+            .map(|t| t.name)
+            .filter(|n| ops.contains(n))
+            .collect();
+        assert_eq!(timed, ops);
+        assert!(walked.seconds.iter().all(|t| t.on == On::Cpu));
+        // The prepare's steps are timed too, and come to no more than it.
+        let prepare = &walked.seconds[0];
+        assert_eq!(prepare.name, "prepare");
+        let names: Vec<&str> = prepare.steps.iter().map(|(n, _)| n.as_ref()).collect();
+        assert_eq!(
+            names,
+            [
+                "levels",
+                "crop",
+                "DNG opcodes",
+                "noise",
+                "hot pixels",
+                "white balance",
+                "sharpen radius",
+                "clip map",
+                "highlights"
+            ]
+        );
+        assert!(prepare.steps.iter().map(|(_, s)| s).sum::<f64>() <= prepare.seconds);
+    }
+
+    /// The learned pair's plain demosaic is no model's: it is timed as a
+    /// stage of its own, where it ran, after the denoiser.
+    #[test]
+    fn the_pair_s_plain_demosaic_is_timed_apart() {
+        let input = Input::Raw(frame());
+        let mut learned = edit();
+        learned.noise.learned = greycard_edit::Learned::Fast;
+        let mut models = Fake {
+            there: true,
+            ..Fake::default()
+        };
+        let mut kept = Kept::new();
+        let walked = walk_with(&learned, &Purpose::Viewport, &input, &mut kept, &mut models);
+        let at = |name: &str| {
+            let mut found = walked
+                .seconds
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.name == name);
+            let (i, t) = found.next().expect("timed");
+            assert!(found.next().is_none(), "{name} once");
+            (i, t.on, t.seconds)
+        };
+        let (denoiser, plain) = (at("learned denoiser"), at("plain demosaic"));
+        assert_eq!((denoiser.1, plain.1), (On::Model, On::Cpu));
+        assert_eq!(plain.0, denoiser.0 + 1);
+        assert!(denoiser.2 >= 0.0);
+    }
+
+    /// A device run that fails part way keeps the times of the ops it
+    /// got through and gives up the one that failed, by its own name:
+    /// here the dehaze, the first to read back.
+    #[test]
+    fn a_failed_run_names_the_op_that_failed() {
+        let Some(mut gpu) = device() else {
+            return;
+        };
+        let input = Input::Raw(frame_of(640, 480, [1.0, 1.0]));
+        let mut e = edit();
+        e.lens.defringe = false;
+        let steps = stages::stages(&e, &Purpose::Viewport, &input.facts(0), None);
+        // The Detail section's run alone on the device, so its read
+        // back is the one that fails.
+        let mut places = plan(&steps, &Purpose::Viewport, true);
+        for (step, place) in steps.steps.iter().zip(&mut places) {
+            if matches!(step, Step::Op(s) if s.in_memory_on_device()) {
+                *place = Place::Cpu;
+            }
+        }
+        gpu.as_ref().unwrap().fail_read_backs(1);
+        let mut kept = Kept::new();
+        let walked = walk(
+            &steps,
+            &places,
+            &input,
+            &mut kept,
+            &mut NoModels,
+            &mut gpu,
+            &NoHold,
+        )
+        .expect("the develop goes on");
+        let ran: Vec<_> = walked.seconds.iter().map(|t| (t.name, t.on)).collect();
+        assert!(ran.contains(&("local contrast", On::Queued)), "{ran:?}");
+        assert!(ran.contains(&("dehaze", On::GivenUp)), "{ran:?}");
+        assert!(ran.contains(&("dehaze", On::Cpu)), "{ran:?}");
+        assert!(!ran.contains(&("local contrast", On::GivenUp)), "{ran:?}");
+        // The walk was made again, and the first try's times kept.
+        assert_eq!(ran.iter().filter(|(n, _)| *n == "prepare").count(), 1);
+        assert!(walked.seconds.iter().all(|t| t.seconds >= 0.0));
+    }
+
+    /// A denoiser that fails as it runs is timed, with its steps, and so
+    /// is the engine's own path after it.
+    #[test]
+    fn a_failed_denoiser_s_time_is_kept_by_the_walk_after_it() {
+        struct Fails(Fake);
+        impl Models for Fails {
+            fn can_denoise(&mut self, _: &'static greycard_ai::Model) -> Result<(), NoLearned> {
+                Ok(())
+            }
+            fn denoise(
+                &mut self,
+                _: &'static greycard_ai::Model,
+                _: &RawFrame,
+                _: &Prepared,
+            ) -> Result<Vec<f32>, NoLearned> {
+                Err(NoLearned::Failed("by test".into()))
+            }
+            fn denoise_steps(&mut self) -> StepTimes {
+                vec![("network failed".into(), 0.5)]
+            }
+            fn fill(
+                &mut self,
+                patch: &Patch,
+                region: &Region,
+                picture: &WorkingImage,
+            ) -> Option<crate::ai::FillValues> {
+                self.0.fill(patch, region, picture)
+            }
+            fn could_fill_more(&mut self, retouch: &Retouch, picture: &WorkingImage) -> bool {
+                self.0.could_fill_more(retouch, picture)
+            }
+            fn rasters(
+                &mut self,
+                how: Masks,
+                base: &Arc<WorkingImage>,
+                patched: Option<Patched<'_>>,
+                meta: &Meta,
+            ) -> Rasters {
+                self.0.rasters(how, base, patched, meta)
+            }
+        }
+        let input = Input::Raw(frame());
+        let mut learned = edit();
+        learned.noise.learned = greycard_edit::Learned::Fast;
+        let walked = walk_with(
+            &learned,
+            &Purpose::Viewport,
+            &input,
+            &mut Kept::new(),
+            &mut Fails(Fake::default()),
+        );
+        let at = |name: &str| walked.seconds.iter().position(|t| t.name == name);
+        let failed = at("failed learned denoiser").expect("the failure is timed");
+        assert_eq!(walked.seconds[failed].on, On::Model);
+        assert_eq!(walked.seconds[failed].steps[0].0, "network failed");
+        assert!(at("prepare").expect("the first try's") < failed);
+        assert!(failed < at("demosaic").expect("the second's"));
+    }
+
+    /// A stage's steps follow its time: the ones too short to show left
+    /// out, and what no step accounts for said as other.
+    #[test]
+    fn a_stage_s_steps_are_said_after_it() {
+        let mut time = StageTime {
+            name: "prepare",
+            on: On::Cpu,
+            seconds: 0.6,
+            steps: vec![
+                ("levels".into(), 0.1),
+                ("crop".into(), 0.001),
+                ("noise".into(), 0.3),
+            ],
+        };
+        assert_eq!(
+            time.to_string(),
+            "prepare on the CPU 0.60 s (levels 0.10 s, noise 0.30 s, other 0.20 s)"
+        );
+        time.steps = vec![("levels".into(), 0.001)];
+        assert_eq!(time.to_string(), "prepare on the CPU 0.60 s");
+    }
+
     /// A learned denoiser not to be had is known before the walk: the
     /// mosaic is prepared once, and the walk after it, of the same
     /// stand-in, starts from its points and still says why.
@@ -7086,11 +7661,7 @@ mod tests {
         learned.noise.learned = greycard_edit::Learned::Fast;
         let mut kept = Kept::new();
         let first = walk_cpu(&learned, &Purpose::Viewport, &input, 0, &mut kept);
-        let prepares = first
-            .seconds
-            .iter()
-            .filter(|(s, _)| *s == "prepare")
-            .count();
+        let prepares = first.seconds.iter().filter(|t| t.name == "prepare").count();
         assert_eq!(prepares, 1);
         assert!(matches!(first.meta.stood_in, Some(NoLearned::Missing(_))));
         let again = walk_cpu(&learned, &Purpose::Viewport, &input, 0, &mut kept);

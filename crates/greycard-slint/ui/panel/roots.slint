@@ -221,7 +221,6 @@ export component RootsSection inherits Section {
     property <bool> menu-archive;
 
     title: @tr("ROOTS");
-    icon: @image-url("../icons/folder-open.svg");
     collapsed <=> root.collapsed-roots;
 
     function open-menu(path: string, archive: bool, x: length, y: length) {

@@ -163,7 +163,12 @@ fitted to your camera's JPEGs.
   still needs them.
 - **Remove this look…** moves the chosen look's files to the trash,
   after you confirm.
-- **Reset** goes back to no look at full strength.
+- The switch at the title turns the look off and on, keeping the look
+  you chose and its strength. While it is off, the section is dimmed
+  and looks can't be previewed or picked; groups still fold. Turn it
+  back on to choose another.
+- **Reset**, or the reset arrow at the title, goes back to no look at
+  full strength, with the switch on.
 
 Looks fitted by the camera match are grouped by camera, with the
 open frame's camera first and marked "this camera". Each fitted look
@@ -352,10 +357,13 @@ than from a fixed mid grey, so a face under bright light answers both.
 Reach for **Whites** down on a hot spot or a blown sky.
 A frame edited with either before 0.7 opens a little differently.
 
-At **Exposure** 0, each camera body opens at a brightness of its own,
-measured against that camera's JPEGs, so a frame opens about as
-bright as the camera's own picture of it. A frame edited before 0.8 keeps the brightness it had; **Reset**
-takes it to its body's.
+At **Exposure** 0, most raws open at one brightness, measured against
+where Lightroom opens two Canon bodies; a body whose own JPEGs sit
+clearly apart from the rest (the GFX 100S II) has one of its own. A DNG that
+states how bright it should be shown (a phone's, a Leica's, a
+Pentax's, or one from Adobe's DNG Converter) opens at that brightness,
+as Lightroom opens it. A frame edited before either of these came in
+keeps the brightness it had; **Reset** takes it to the new one.
 
 ### Display curve
 
@@ -782,8 +790,8 @@ menu lists only the methods made for it:
 - **markesteijn-1** makes one pass and takes about half the time.
 - **mimizan** separates brightness and color as signals instead of
   filling in missing colors, using a model it fits to each frame. It
-  runs on the processor only and takes much longer than the others,
-  so opening an X-Trans frame with it chosen is slow. Earlier
+  takes much longer than the others: a few seconds a frame on a fast
+  graphics card, and about ten times that without one. Earlier
   versions of greycard open a frame that uses it read-only.
 - **bilinear** is the softest.
 
@@ -826,6 +834,9 @@ curve and any look, as most editors' post-crop vignette does: the sky
 darkens with everything else, and colors keep their hue. Positive
 amounts under Overlay lighten the edges toward white, which softens
 their color.
+
+**Pick center**: click the picture where the vignette is to be
+centered. The section's reset puts it back in the middle.
 
 ### Grain
 

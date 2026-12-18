@@ -1019,6 +1019,9 @@ pub(crate) fn turn_frames(
             show_edit(st, &edit, app, st.develop.target);
             app.set_panel_tab(tab);
             st.develop.edit = edit;
+            // A guide's kept lines are in the pixels of the way up the
+            // frame was: dropped, rather than read in the new ones.
+            st.develop.guiding.clear();
             // The developed size stands on end now, and the develop
             // that will say so is a second away: a second turn
             // pressed before it lands would otherwise measure the
@@ -1105,7 +1108,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§942).
+    // The map's pin of it, which a hidden frame may have too (§954).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1144,7 +1147,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §947): made from the
+/// row's cell to carry it (the map's card, §959): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -2825,6 +2828,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 runtime_next: _,
                 models: _,
                 film: _,
+                local_previews: _,
                 preset_checks: _,
                 preset_rows: _,
                 sync_checks: _,
@@ -3050,6 +3054,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 shown_white: _,
                 debounce: _,
                 live: _,
+                send_now: _,
+                held_reduced: _,
                 save_timer: _,
                 image_size: _,
                 centered_in: _,
@@ -3958,7 +3964,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§940).
+    // names can follow it (§952).
     let placing = matches!(change, meta::Change::Position(_)).then(|| {
         let was: Vec<_> = frames
             .iter()

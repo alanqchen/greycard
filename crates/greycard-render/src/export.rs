@@ -1554,7 +1554,7 @@ pub fn reads_guide(edit: &greycard_edit::Edit) -> bool {
 
 /// The image no larger than `long_edge` on its long side, in linear
 /// light, Lanczos; none when it already fits.
-pub(crate) fn fit(image: &WorkingImage, long_edge: Option<u32>) -> Option<WorkingImage> {
+pub fn fit(image: &WorkingImage, long_edge: Option<u32>) -> Option<WorkingImage> {
     let (w, h) = fit_size(image.width, image.height, long_edge)?;
     fit_exact(image, w, h)
 }
@@ -2091,6 +2091,7 @@ mod tests {
                     amount: 1.0,
                 },
                 look_lut: LookLut {
+                    enabled: true,
                     lut: look.map_or(LutChoice::None, |n| LutChoice::Named(n.into())),
                     strength: 1.0,
                 },

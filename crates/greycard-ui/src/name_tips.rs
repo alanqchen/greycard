@@ -331,6 +331,8 @@ fn the_folder_trees_names_cut_short_come_up_whole() {
         row("shoots", 0),
         row(long, 1),
     ])));
+    // FOLDERS is Library's.
+    app.set_grid_open(true);
     app.set_folder_tree_shown(true);
     // FOLDERS is Library's (§756).
     app.set_grid_open(true);

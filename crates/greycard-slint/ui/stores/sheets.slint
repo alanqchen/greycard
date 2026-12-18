@@ -160,12 +160,31 @@ export global MatchState {
     in-out property <float> fraction: -1;
     in-out property <[string]> results;
     callback group-toggled(int);
+    callback group-name-toggle(int);
+    callback group-name-edited(int, string);
+    callback group-name-cancel(int);
     callback replace-toggled();
     callback asked();
     callback scope-picked(string);
     callback fit();
     callback cancel();
     callback close();
+}
+
+/// Make local previews... from a folder's menu in the tree
+/// (`panel::local_previews`): the folder, the count as it comes, and
+/// the answer.
+export global LocalPreviewsState {
+    in-out property <bool> open: false;
+    in-out property <string> title: "";
+    in-out property <string> path: "";
+    in-out property <[Fact]> facts: [];
+    in-out property <string> note: "";
+    in-out property <bool> has-below: false;
+    in-out property <bool> below: false;
+    in-out property <string> start: "";
+    callback below-changed();
+    callback answered(bool);
 }
 
 export global OverwriteState {
@@ -192,7 +211,7 @@ export global RootSheetState {
     callback done();
 }
 
-/// A direct export's failures when it ends (§948): the title ("3 of 12
+/// A direct export's failures when it ends (§960): the title ("3 of 12
 /// photos not exported") and each photo with why. OK closes it.
 export global ExportFailedState {
     in-out property <bool> open: false;

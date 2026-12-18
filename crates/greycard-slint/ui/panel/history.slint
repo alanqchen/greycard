@@ -86,7 +86,6 @@ export component SnapshotsSection inherits Section {
     changed selected => { root.hold-restore(); }
 
     title: @tr("SNAPSHOTS");
-    icon: @image-url("../icons/image.svg");
     collapsed <=> root.collapsed-snapshots;
     shares: true;
     body-spacing: Theme.space-1;
@@ -269,7 +268,6 @@ export component HistorySection inherits Section {
     title: @tr("HISTORY");
     action: root.resettable ? @tr("Reset to Original") : "";
     action-clicked => { root.reset-asked(); }
-    icon: @image-url("../icons/undo-2.svg");
     collapsed <=> root.collapsed-history;
     shares: true;
     body-spacing: Theme.space-1;

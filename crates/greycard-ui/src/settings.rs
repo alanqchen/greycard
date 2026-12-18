@@ -41,6 +41,10 @@ pub(crate) struct Settings {
     /// stands, with no sheet, and before it opens the sheet. Written
     /// as the first export starts.
     pub(crate) exported: bool,
+    /// Recently used export preset names, most recent first. Displayed at the
+    /// top of the Export menu's Presets section and pruned of deleted names on read.
+    #[serde(deserialize_with = "strings_leniently")]
+    pub(crate) export_recent_presets: Vec<String>,
     /// The apps Edit in hands a frame to, as added on the Settings
     /// sheet and in that order: application bundles, programs, or
     /// desktop entries, each with what it is handed (a TIFF, or the raw
@@ -90,6 +94,11 @@ pub(crate) struct Settings {
     /// The panel's sections folded away, by the names the panel
     /// keeps them under.
     pub(crate) collapsed: Vec<String>,
+    /// Sections that start folded (`panel::edit::FOLDED_BY_DEFAULT`)
+    /// the user has opened: absence from `collapsed` alone cannot
+    /// tell never-seen from deliberately opened.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) unfolded: Vec<String>,
     /// Each view's sections in the order the user dragged them into, by
     /// the names `panel::order` gives them: only a view whose order is
     /// not its first. Read leniently: a view's order that is no list of
@@ -111,11 +120,6 @@ pub(crate) struct Settings {
     /// others of its tab. Off by default. Written as the switch is
     /// flipped.
     pub(crate) one_section: bool,
-    /// Whether the panels' arrows, shown or put away, show only under
-    /// the pointer, as all three do once everything is away. Off by
-    /// default.
-    /// Written as the switch is flipped.
-    pub(crate) quiet_arrows: bool,
     /// The grid's cell, logical pixels: the zoom it was left at.
     pub(crate) grid_cell: f32,
     /// Whether Ctrl and the wheel size the grid's cells. On by
@@ -191,7 +195,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§960). Written as
+    /// The strip's layout and what its cells carry (§972). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -710,7 +714,7 @@ where
     }
 }
 
-/// The filmstrip's look (§960): its layout, tiles of one width, tiles
+/// The filmstrip's look (§972): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
 /// pictures have neither of and leave as chosen, and where a rating
@@ -1095,6 +1099,7 @@ impl Default for Settings {
             export_last_folder: String::new(),
             export_profiles: Vec::new(),
             exported: false,
+            export_recent_presets: Vec::new(),
             edit_in: Vec::new(),
             scope: crate::scope::Scope::default().name().into(),
             curve_mode: "Point".into(),
@@ -1112,10 +1117,10 @@ impl Default for Settings {
             actual_pixels: false,
             keep_zoom: false,
             collapsed: Vec::new(),
+            unfolded: Vec::new(),
             section_orders: Default::default(),
             shares: Default::default(),
             one_section: false,
-            quiet_arrows: false,
             grid_cell: crate::grid::CELL,
             grid_wheel: true,
             masks_place: None,
@@ -1782,10 +1787,10 @@ mod tests {
             actual_pixels: true,
             keep_zoom: true,
             collapsed: vec!["grain".into(), "demosaic".into()],
+            unfolded: vec!["negative".into()],
             section_orders: Default::default(),
             shares: [("presets".to_string(), 1.5), ("history".to_string(), 0.5)].into(),
             one_section: true,
-            quiet_arrows: true,
             grid_cell: 256.0,
             grid_wheel: false,
             masks_place: Some([-40.0, 12.0]),
@@ -1821,6 +1826,7 @@ mod tests {
             export_last_folder: "/home/x/Pictures/out".into(),
             export_profiles: vec!["/home/x/profiles/paper.icc".into()],
             exported: true,
+            export_recent_presets: vec!["Web".into(), "Print".into()],
             edit_in: vec![
                 crate::edit_in::EditInApp::tiff("/Applications/Photoshop.app"),
                 crate::edit_in::EditInApp::tiff("/usr/share/applications/gimp.desktop"),
@@ -2152,6 +2158,30 @@ mod tests {
         }
     }
 
+    /// The Export menu's recent presets: a list's names kept, anything
+    /// else in it left out, and a value that is no list reads as none,
+    /// at no cost to the rest of the file.
+    #[test]
+    fn the_recent_export_presets_are_read_leniently() {
+        let read: Settings =
+            serde_json::from_str(r#"{"export_recent_presets": ["Web", "Print"]}"#).unwrap();
+        assert_eq!(read.export_recent_presets, ["Web", "Print"]);
+        let read: Settings =
+            serde_json::from_str(r#"{"ui_scale": 150, "export_recent_presets": ["Web", 3, null]}"#)
+                .unwrap();
+        assert_eq!(read.ui_scale, 150);
+        assert_eq!(read.export_recent_presets, ["Web"]);
+        for text in [
+            r#"{"ui_scale": 150, "export_recent_presets": "Web"}"#,
+            r#"{"ui_scale": 150, "export_recent_presets": null}"#,
+            r#"{"ui_scale": 150, "export_recent_presets": {"Web": 1}}"#,
+        ] {
+            let read: Settings = serde_json::from_str(text).expect(text);
+            assert_eq!(read.ui_scale, 150, "{text}");
+            assert!(read.export_recent_presets.is_empty(), "{text}");
+        }
+    }
+
     /// Where the last run left off: kept, and a file without it opens
     /// as before it, off the grid. An earlier build's `start_view` is
     /// read at no cost to the rest of the file, and never written.
@@ -2359,6 +2389,34 @@ mod tests {
             serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(text["edit_in"], serde_json::json!(["/opt/gimp"]));
         crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// `info_expanded` defaults to false, is omitted when false, and round-trips when true.
+    #[test]
+    fn the_photo_cards_state_is_kept_in_the_file() {
+        let read: Settings = serde_json::from_str("{}").unwrap();
+        assert!(!read.info_expanded);
+        let shut = serde_json::to_string(&Settings::default()).unwrap();
+        assert!(!shut.contains("info_expanded"), "shut is not written");
+        let open = Settings {
+            info_expanded: true,
+            ..Settings::default()
+        };
+        let text = serde_json::to_string(&open).unwrap();
+        let read: Settings = serde_json::from_str(&text).unwrap();
+        assert!(read.info_expanded);
+    }
+
+    /// Older settings files containing the removed `quiet_arrows` field
+    /// still deserialize cleanly and drop the field on the next write.
+    #[test]
+    fn a_file_with_the_arrows_switch_still_reads() {
+        let text = r#"{"ui_scale": 150, "quiet_arrows": true, "one_section": true}"#;
+        let read: Settings = serde_json::from_str(text).expect(text);
+        assert_eq!(read.ui_scale, 150);
+        assert!(read.one_section);
+        let written = serde_json::to_string(&read).unwrap();
+        assert!(!written.contains("quiet_arrows"));
     }
 
     /// The wheel's switch: a file without it, or with a value of the

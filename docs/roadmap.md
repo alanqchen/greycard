@@ -22,9 +22,9 @@ and Diffusion, and a Lens blur by the picture's depth.
       issues 343 and 472). Not reproduced here. The switch is in
       (`GREYCARD_SHADER_VARIANTS=off`, or `at-once` to build them in
       the frame): the tester's word on it, then the default
-- [ ] Edit levels 23 and 24 are promised to PRs 619 and 627: before
+- [ ] Edit levels 23 and 24 are promised to PRs 619 and 690: before
       the cut each is merged or its level given up, since a release
-      that knows 25 reads a file at 23 or 24 as its own
+      that knows 27 reads a file at 23 or 24 as its own
 - [ ] The Effects tab's name and key, and its sections' look and
       words, judged in the app and signed off (§874, §875, §894)
 - [ ] The Library filter's words signed off (§893): about 45 strings,
@@ -70,7 +70,34 @@ and Diffusion, and a Lens blur by the picture's depth.
       folder open", "All frames", "Clear recent folders", "{} of {}
       frames", "{n} frame", "{n} selected", "{n} criterion in use",
       "Hide filmstrip", and "Marks"
+- [ ] A failed develop's status line with the sidecar's reason signed
+      off (PR 691): "failed: {message}; {why}"
 - [ ] The demosaic menu's "mimizan" signed off (§927)
+- [ ] The Negative section's words signed off (§937): "NEGATIVE",
+      "Film type", "Black and white negative", "Color negative",
+      "Slide", "A slide is shown as it is.", "Base: sampled", "Base:
+      manual", "Base: fallback", the two "Film base not sampled" lines,
+      "Sample film base", "Base red/green/blue", "Balance
+      red/green/blue", "Plus brightens that channel in the positive.",
+      "Auto black and white points", "Use this base for the roll",
+      "Raw scans and 16-bit TIFFs only.", "Film base", "Black and
+      white points", and the dropper's hint
+- [ ] The Negative section moved into the Film tab, with its guide
+      page (§937)
+- [ ] The Look switch's history words signed off (§938): "Look on",
+      "Look off"
+- [ ] The side panels' words signed off (§939): "LIBRARY", "DEVELOP",
+      "Add, import or save", "Add this folder", "Add a root...", "Take
+      snapshot", "Import preset...", "Save current settings as
+      preset...", and "Add to {}" (read aloud only)
+- [ ] The LOOK section's line under a running fit signed off (PR 708):
+      "Fitting look..."
+- [ ] Background decodes held to the memory the machine has: thumbnails,
+      previews, and edited frames' pictures counted by picture size, so
+      a library of 64 MP scans is not killed for memory (issue 328)
+- [ ] Mimizan stays on the processor where the GPU is the slower of the
+      two: an integrated Radeon took about 20 s against the processor's 7
+      (§935)
 - [ ] The lost-GPU banner's words signed off: the two messages, the
       button, its tooltip, and Dismiss (§887)
 - [ ] The filter's reasons for a bad value signed off: "iso wants a
@@ -704,7 +731,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §948)
+      §960)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -990,14 +1017,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§964, issue 647): register Help and Window menus with
+- [ ] Menu bar (§976, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§964): add Back/Forward (with navigation history),
+- [ ] Menu bar (§976): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§964): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§976): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§964)
+- [ ] In-window command palette on all platforms (§976)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1037,9 +1064,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§931)
+      through its tile sessions) (§943)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§931)
+      and Edit in carrying a position set by hand (§943)
 
 ## Waiting
 
@@ -1047,9 +1074,6 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 
 ### Color, tone, and camera matching
 
-- [ ] A name of the user's own for a camera recipe's group, such as
-      "Reggie's Portra", that its look carries and a refit keeps;
-      waits on the Fujifilm recipe groups of pull request 580
 - [ ] System and File display profiles differ with the same profile
       picked (issue 53): waits on the reporter's profile; a table-based
       monitor profile is the lead

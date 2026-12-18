@@ -1160,7 +1160,7 @@ fn every_open_asks_for_the_learned_rasters_again() {
     };
     let open = |st: &mut State, version: Option<&str>| {
         st.cells[0].version = version.map(Arc::from);
-        let _ = crate::panel::browser::open_job(st, 0, edit.clone());
+        let _ = crate::panel::browser::open_job(st, &app, 0, edit.clone());
         (st.develop.learned.len(), st.develop.asked.len())
     };
     open(st, Some("a"));
@@ -5945,7 +5945,7 @@ fn a_held_picture_keeps_its_learned_mask_and_asks_for_none() {
         look: Default::default(),
         opacity: 1.0,
     });
-    let _ = crate::panel::browser::open_job(st, 0, edit.clone());
+    let _ = crate::panel::browser::open_job(st, &app, 0, edit.clone());
     st.develop.learned.insert(
         (1, 0),
         (
@@ -5966,7 +5966,7 @@ fn a_held_picture_keeps_its_learned_mask_and_asks_for_none() {
     st.develop.held = Some(edit.clone());
     let file = st.path_at(0).cloned();
     hold_masks(st, file.as_deref());
-    let _ = crate::panel::browser::open_job(st, 1, Edit::default());
+    let _ = crate::panel::browser::open_job(st, &app, 1, Edit::default());
     assert!(st.develop.learned.is_empty(), "the next file's are its own");
     assert!(st.develop.depth.is_none());
     let (locals, wants) = bake_drawn(st, &edit, 1.5, None);

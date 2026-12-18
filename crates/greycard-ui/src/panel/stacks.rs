@@ -1026,7 +1026,7 @@ mod tests {
         teardown(s);
     }
 
-    /// Verify that menu-bar stack state tracks the active photo (§964) and
+    /// Verify that menu-bar stack state tracks the active photo (§976) and
     /// restores after dismissing a context menu opened on another photo.
     #[test]
     fn the_bars_stack_state_follows_the_selection_and_returns_after_a_context_menu() {

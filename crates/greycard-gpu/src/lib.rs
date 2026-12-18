@@ -25,8 +25,9 @@
 //! ([`Context::lens_blur_of`]), and the Bayer demosaics: AMaZE
 //! ([`Context::demosaic_amaze`]), RCD, VNG4, and their duals
 //! ([`Context::demosaic_rcd`], [`Context::demosaic_vng4`],
-//! [`Context::demosaic_rcd_dual`]), and Markesteijn's on X-Trans
-//! ([`Context::demosaic_markesteijn`]); and the film simulation's
+//! [`Context::demosaic_rcd_dual`]), and Markesteijn's and
+//! Mimizan's on X-Trans ([`Context::demosaic_markesteijn`],
+//! [`Context::demosaic_mimizan`]); and the film simulation's
 //! per-pixel model, greycard-film's rather than greycard-core's
 //! ([`Context::film`]), and its whole print with the spatial passes
 //! ([`Context::film_print`]).
@@ -68,6 +69,7 @@ mod lens_blur;
 pub mod levels;
 mod local_contrast;
 mod memory;
+mod mimizan;
 mod pace;
 mod plumbing;
 pub mod probe;
@@ -409,6 +411,9 @@ pub struct Context {
     /// Markesteijn's X-Trans demosaic's pipelines, built on their first
     /// use as the X-Trans CA's are.
     xtrans: OnceLock<std::result::Result<xtrans::Pipelines, String>>,
+    /// Mimizan's X-Trans demosaic's pipelines, built on their first use
+    /// as Markesteijn's are.
+    mimizan: OnceLock<std::result::Result<mimizan::Pipelines, String>>,
     denoise: OnceLock<std::result::Result<denoise::Pipelines, String>>,
     /// The film's pipeline, built on its first use as the defringe's
     /// is.
@@ -588,6 +593,7 @@ impl Context {
             amaze: OnceLock::new(),
             working: OnceLock::new(),
             xtrans: OnceLock::new(),
+            mimizan: OnceLock::new(),
             denoise: OnceLock::new(),
             film: OnceLock::new(),
             film_frame: OnceLock::new(),
@@ -692,6 +698,16 @@ impl Context {
             &self.device,
             "building Markesteijn's pipelines",
             || xtrans::Pipelines::new(&self.device),
+        )
+    }
+
+    /// Mimizan's pipelines, as [`Context::demosaic_pipelines`] are built.
+    fn mimizan_pipelines(&self) -> Result<&mimizan::Pipelines> {
+        build_once(
+            &self.mimizan,
+            &self.device,
+            "building Mimizan's pipelines",
+            || mimizan::Pipelines::new(&self.device),
         )
     }
 

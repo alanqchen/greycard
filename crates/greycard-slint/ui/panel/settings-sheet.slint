@@ -7,8 +7,7 @@
 // profile and the soft proof's, the same choices the panel's MONITOR
 // and SOFT PROOF sections make, bound to the window's own properties
 // so a change in either place shows in both, with whether opening a
-// panel section folds the rest, whether the panels' arrows
-// wait for the pointer, and whether a frame chosen keeps the zoom of
+// panel section folds the rest, and whether a frame chosen keeps the zoom of
 // the frame left, beside the canvas. Library: the folder a launch opens
 // (the view is where the last session left off); the grid's filter
 // bar and cell size; culling's Move on; what a metadata preset goes
@@ -136,7 +135,7 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's Display toggles (§960), sharing one label column.
+    // The filmstrip's Display toggles (§972), sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-layout-row.label-preferred,
         strip-dividers-toggle.label-preferred, strip-names-toggle.label-preferred,
         strip-ratings-row.label-preferred, strip-marks-toggle.label-preferred);
@@ -169,9 +168,6 @@ export component SettingsSheet inherits Rectangle {
     /// Opening one of the panel's sections folds the others.
     in-out property <bool> one-section;
     callback one-section-changed();
-    /// The panels' arrows show only under the pointer.
-    in-out property <bool> quiet-arrows;
-    callback quiet-arrows-changed();
     // Whether any view's sections are out of their first order, and the
     // button that puts them all back.
     in property <bool> section-order-moved;
@@ -798,13 +794,6 @@ export component SettingsSheet inherits Rectangle {
                                     label: @tr("One section open at a time");
                                     checked <=> root.one-section;
                                     toggled => { root.one-section-changed(); }
-                                }
-                                Toggle {
-                                    // Interface: the panels' edge arrows
-                                    // show only under the pointer
-                                    label: @tr("Hide panel arrows until hovered");
-                                    checked <=> root.quiet-arrows;
-                                    toggled => { root.quiet-arrows-changed(); }
                                 }
                                 HorizontalLayout {
                                     reset-order-button := PanelButton {
@@ -2042,7 +2031,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§957): only once MapTiler's API key works
+                            // Settings › Map › Usage (§969): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2642,7 +2631,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§957), under its bar, or over it
+    // MapTiler usage's detail card (§969), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2684,7 +2673,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§957) goes down on a click anywhere off
+    // A pinned usage card (§969) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

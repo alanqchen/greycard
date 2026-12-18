@@ -77,9 +77,9 @@ mod window_fit;
 // The modules with no window in them, in the library beside this
 // binary; named here as they were when they were the binary's own.
 pub(crate) use greycard_ui::{
-    archive, carried, collections, cull, delete, display, edit_in, export_name, export_queue,
-    files, filter, focus_points, gpu_marker, grid, i18n, import, instance, log, move_frames,
-    naming, outline, placeholder, preset_fit, scrolling, selection, sort, strip, tags,
+    archive, carried, collections, cull, delete, display, edit_in, export_menu, export_name,
+    export_queue, files, filter, focus_points, gpu_marker, grid, i18n, import, instance, log,
+    move_frames, naming, outline, placeholder, preset_fit, scrolling, selection, sort, strip, tags,
     tool_results, wheel, zoom,
 };
 
@@ -442,7 +442,8 @@ struct Cli {
     /// the folder, as L opens it; with --grid), keys (the keys sheet, as ?
     /// opens it), help (the Help menu, open), jobs, update or
     /// help-card (that popover under the top bar, open; jobs
-    /// over a sample export, update over a sample version), zoom (the Fit
+    /// over a sample export, update over a sample version),
+    /// export-menu (the top bar's Export menu, open), zoom (the Fit
     /// button's menu of zooms, open), wb-presets (the white
     /// balance's presets, open off Auto), strip-filter (the strip
     /// bar's filter popover, open), or strip-marks (the strip bar's
@@ -902,6 +903,7 @@ impl State {
                 lenses_retry: slint::Timer::default(),
                 models: Default::default(),
                 film: Default::default(),
+                local_previews: Default::default(),
                 preset_checks: carry::Checks::new(Vec::new(), |_| false).for_presets(),
                 preset_rows: carry::Shown::default(),
                 sync_checks: carry::Checks::new(Vec::new(), |_| false),
@@ -1076,6 +1078,8 @@ impl State {
                 shown_white: None,
                 debounce: slint::Timer::default(),
                 live: None,
+                send_now: false,
+                held_reduced: Default::default(),
                 save_timer: slint::Timer::default(),
                 image_size: (1, 1),
                 opened_sizes: Vec::new(),
@@ -1284,6 +1288,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     toast::install(app, &state);
     panel::deliver::install(app, &state, &worker);
     panel::export_profiles::install(app, &state);
+    panel::export_menu::install(app, &state, &worker);
     panel::export_queue::install(app, &state, &worker);
     panel::queue_view::install(app, &state, &worker);
     panel::edit::install(app, &state, &worker);
@@ -1323,6 +1328,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     lightbox::install(app, &state, &worker);
     app.on_tab_panes(panes::tab);
     tree::install(app, &state, &worker);
+    panel::local_previews::install(app, &state, &worker);
     report::install(app, &state);
     update::install(app, &state);
 

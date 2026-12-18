@@ -258,7 +258,7 @@ export struct ThumbCell {
 
 /// A heading of the grid: a row of its own, full width, above the
 /// frames it heads. `row` is the first of them, by the list's number.
-/// The Export module's (§948) is a set's: its name (`text`), the last
+/// The Export module's (§960) is a set's: its name (`text`), the last
 /// folder it goes to (`place`, after a folder's icon when `folder`;
 /// else in words, next to each original), and its frames (`count`, and in words
 /// `photos`).
@@ -284,7 +284,7 @@ export struct GridPlace {
 }
 
 /// Where a frame's cell sits along the strip: its left edge from the
-/// row's start, and its width, a tile's or its picture's (§960); and
+/// row's start, and its width, a tile's or its picture's (§972); and
 /// its picture in it, how far the ring sits in from the cell's left
 /// edge and the picture's width and height inside the ring.
 export struct StripPlace {
@@ -372,7 +372,7 @@ export struct FilterChip {
     code: int,
 }
 
-/// One item of the strip's filter pill's summary (§932), drawn as an
+/// One item of the strip's filter pill's summary (§944), drawn as an
 /// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
 /// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
 /// label whose code is `value`); "text", "facets"; "dot" between
@@ -579,6 +579,7 @@ export struct SectionResets {
     curves: bool,
     mixer: bool,
     black-and-white: bool,
+    negative: bool,
     grading: bool,
     tint: bool,
     detail: bool,
@@ -599,11 +600,21 @@ export struct SectionResets {
 }
 
 /// One group on the camera match sheet: its look's name, the line that
-/// says what the fit will do with it, and whether it is checked.
+/// says what the fit will do with it, whether it is checked, and
+/// optional custom naming state for new (unfitted) camera recipes.
 export struct MatchGroup {
     name: string,
     text: string,
     checked: bool,
+    /// True for a new (unfitted) camera recipe group that can be given
+    /// a custom look name before its first fit.
+    can-name: bool,
+    /// User-typed custom name for this recipe (empty = default name).
+    custom-name: string,
+    /// Validation or collision refusal for `custom-name` (empty = valid).
+    name-error: string,
+    /// Whether the inline name input is open on this row.
+    editing-name: bool,
 }
 
 /// One row of the LOOK section's list: a group's heading (a body, or
@@ -694,7 +705,7 @@ export struct QueueRow {
     failed: bool,
 }
 
-/// How a queued photo will come out of its set's export (§948), drawn
+/// How a queued photo will come out of its set's export (§960), drawn
 /// over its tile in the lightbox when As exported is on: the border
 /// round the picture, as a share of the picture's long edge (0 for
 /// none), and the watermark, its text or its picture, its width and
@@ -788,4 +799,12 @@ export struct SidebarEntry {
     name: string,
     key: string,
     icon: image,
+}
+
+/// Row data for the top bar's Export menu (quick export or saved preset).
+export struct ExportMenuRow {
+    id: string,
+    name: string,
+    detail: string,
+    place: string,
 }
