@@ -1,0 +1,68 @@
+// The filmstrip's layout and what its cells carry: tiles, of
+// one width or as wide as their pictures, with a line for the name
+// above the picture that may be put away and the rating below it, on
+// the picture or nowhere, or pictures fitted side by side with no
+// line and a thin divider between. Chosen in the strip bar's menu and in
+// Settings; Rust lays the row out from the same choices
+// (`strip::Look`) and keeps them.
+
+/// The strip's layouts, Rust's `strip::Tiling`: tiles of one width,
+/// tiles as wide as their pictures, and pictures alone.
+export enum StripTiling { even, shaped, fitted }
+
+/// Where a frame's rating and flag show, Rust's `strip::Ratings`: on a
+/// tile's line below its picture, on the picture's corner, or nowhere.
+export enum StripRatings { below, photo, hidden }
+
+export global StripLook {
+    in-out property <StripTiling> tiling: StripTiling.shaped;
+    /// Pictures side by side at their own shapes; else tiles.
+    out property <bool> fitted: self.tiling == StripTiling.fitted;
+    /// A tile's name line, as chosen, and where a rating shows. Fitted
+    /// has no line and leaves both as they are for the tiles' return.
+    in-out property <bool> names: true;
+    in-out property <StripRatings> ratings: StripRatings.below;
+    /// The edit badges on the picture's corner, in any layout.
+    in-out property <bool> marks: true;
+    /// Whether the 1 px divider line separates adjacent thumbnails.
+    in-out property <bool> dividers: true;
+    /// A choice made by hand: Rust keeps it.
+    callback chosen();
+
+    /// The lines a cell draws.
+    out property <bool> names-on: !self.fitted && self.names;
+    out property <bool> ratings-on: !self.fitted && self.ratings == StripRatings.below;
+    /// Where a rating shows in this layout: below reads as on the
+    /// picture for a fitted one, which has no line.
+    out property <StripRatings> ratings-at: self.fitted && self.ratings == StripRatings.below
+        ? StripRatings.photo : self.ratings;
+    /// A cell with a line has a plate for a color label to tint; one
+    /// without wears the label as a band under its picture.
+    out property <bool> plate: self.names-on || self.ratings-on;
+
+    /// The room round a tile's picture for its ring, Rust's
+    /// `strip::RING`; a fitted picture's ring is drawn over its edge.
+    in property <length> tile-ring: 2px;
+    out property <length> ring: self.fitted ? 0px : self.tile-ring;
+    /// The divider between two cells, Rust's `strip::DIVIDER`: a line
+    /// drawn between tiles, the strip's ground between fitted
+    /// pictures, or 0 when divider lines are off.
+    in property <length> divider: 1px;
+    out property <length> gap: self.dividers ? self.divider : 0px;
+    /// A line's height, and how far it stands clear of the ring.
+    out property <length> line: 16px;
+    out property <length> line-gap: 2px;
+    out property <length> name-h: self.names-on ? self.line + self.line-gap : 0px;
+    out property <length> rating-h: self.ratings-on ? self.line + self.line-gap : 0px;
+    out property <length> band: 3px;
+    out property <length> band-h: self.plate ? 0px : self.band;
+    /// From a cell's top to its picture's, and a cell's height less
+    /// its picture's.
+    out property <length> photo-top: self.name-h + self.ring;
+    out property <length> rest: self.name-h + 2 * self.ring + self.rating-h + self.band-h;
+    /// One number for what the row's layout is made from, so a change
+    /// to any of it is one change.
+    out property <int> layout: (self.tiling == StripTiling.even ? 0 : self.fitted ? 1 : 8)
+        + (self.names-on ? 2 : 0) + (self.ratings-on ? 4 : 0)
+        + (self.dividers ? 16 : 0);
+}

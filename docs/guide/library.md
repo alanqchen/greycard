@@ -87,7 +87,9 @@ In the grid:
   greycard remembers the size. To type one, or to stop the wheel
   resizing, see [Settings](settings.md#cell-size).
 - A color label tints the whole cell, in the grid and in the
-  filmstrip.
+  filmstrip. A filmstrip cell with no lines (see
+  [The filmstrip's layout](#the-filmstrips-layout)) shows it as a thin
+  colored line under the thumbnail.
 - Every row of the grid is the same height. A picture sits in the
   middle of its square, so the rows stay where they are while the
   pictures come in.
@@ -132,7 +134,9 @@ left.
 ### What a thumbnail shows
 
 A thumbnail is the same in the grid and the filmstrip, three lines
-deep:
+deep. The filmstrip can hide its two lines of text, or drop the tiles
+for the photos alone (see
+[The filmstrip's layout](#the-filmstrips-layout)).
 
 - **Above the picture,** the file's name without its extension, cut
   short to the cell, and at its right the file's kind from its
@@ -435,6 +439,44 @@ While the pointer is over the filmstrip, the center of the bar shows the flags, 
 On a narrow bar, a single **Marks** button replaces the inline controls and shows the shared marks (with a dash or empty box where values are unset or mixed). Click it to open a popover with the same flag, rating, and label controls (including **No label**). The popover stays open so you can apply several marks in a row.
 
 **Hide filmstrip**, at the right end of the bar, hides the filmstrip and its bar together. Click the strip handle along the bottom edge or press **F6** to bring them back.
+
+### The filmstrip's layout
+
+**Right-click** the filmstrip's bar (anywhere but on its buttons),
+empty space in the strip, or a thumbnail (under **Filmstrip**) to
+choose how the filmstrip lays out its photos and what each one shows.
+[Settings › Filmstrip](settings.md#filmstrip) has the same choices.
+
+- **Flexible tiles**, the default, gives each photo a tile that adapts
+  to its aspect ratio, with the file's name above it and the stars and
+  flag below. A narrow photo's tile stays wide enough for its name and
+  stars.
+- **Fixed tiles** puts every photo in a tile of the same width, so the
+  row reads evenly. It shows a few photos fewer.
+- **Edge-to-edge** puts the photos side by side at their own aspect
+  ratio with nothing above or below. It shows the most photos in the
+  least room.
+- **File names** hides or shows the line above a tile's photo. Hidden,
+  the filmstrip is shorter and the picture above it taller. Under
+  Edge-to-edge it's off and greyed out, and it comes back as you left
+  it when you choose tiles again.
+- **Ratings and flags** sets where each photo's stars and flag show:
+  **Below the photo**, **On the photo** or **Hidden**. The last two
+  make a tile's filmstrip shorter. Under Edge-to-edge, Below the photo
+  is greyed out, since there's no space below the thumbnail, and they
+  show on the photo. It comes back when you choose tiles again.
+- **Edit badges** hides or shows the icons on a photo's top right
+  corner (edits, crops, denoising, collections, and location), in every
+  layout.
+- **Divider lines** shows or hides the thin line between neighboring
+  thumbnails.
+
+On the photo, a photo's rating and flag show on its bottom left
+corner as a count and a star, **4★**, to read and not to click. Set
+them with the keys, the right-click menu or the middle of the
+filmstrip's bar, which also works while they're hidden. With no line
+below the photo, a stack's button moves to the photo's bottom right
+corner, so you can always open a stack.
 
 ### The filmstrip filter
 

@@ -272,6 +272,21 @@ over this often instead. Turn the switch off, or type 0 minutes, and a
 share is looked over only when greycard starts. Folders on your own
 drives are watched and need no rescan.
 
+## Filmstrip
+
+How the filmstrip lays out its photos, and what each thumbnail shows. A
+right-click on the filmstrip's bar, on empty strip space, or on a
+thumbnail (under **Filmstrip**) has the same choices. See
+[The filmstrip's layout](library.md#the-filmstrips-layout).
+
+| Row | Default | What it does |
+|---|---|---|
+| **Layout** | Flexible tiles | **Flexible tiles** adapts each tile to its photo's aspect ratio. **Fixed tiles** puts every photo in a tile of the same width. **Edge-to-edge** puts photos side by side at their own aspect ratio, with no text rows. |
+| **Divider lines** | On | Shows a divider between thumbnails. |
+| **File names** | On | The line above a tile's photo: its name and kind. Off and greyed out under Edge-to-edge. |
+| **Ratings and flags** | Below the photo | Where each photo's stars and flag show. **Below the photo** puts them in the line under a tile's photo. **On the photo** puts them in a badge on its bottom left corner, and the filmstrip is shorter. **Hidden** shows them nowhere. Under Edge-to-edge, Below the photo is greyed out and they show on the photo. Without the line below, a stack's button moves onto the photo. |
+| **Edit badges** | On | Icons on a photo's top right corner for edits, crops, denoising, collections, and location. |
+
 ## Editing
 
 ### New edits

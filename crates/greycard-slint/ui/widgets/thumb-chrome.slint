@@ -19,6 +19,10 @@ export component ThumbBadges inherits Rectangle {
     in property <int> label;
     in property <int> stars: 5;
     in property <length> glyph: 9px;
+    /// The rating as a number before one star, "4" and a star, where
+    /// the picture may be too narrow for the stars themselves (the
+    /// strip's).
+    in property <bool> counted: false;
     /// Over a light surround rather than a picture: a denser scrim.
     in property <bool> light-ground: false;
     property <bool> said: root.rating > 0 || root.flag > 0 || root.label > 0;
@@ -60,7 +64,17 @@ export component ThumbBadges inherits Rectangle {
                 y: (parent.height - self.height) / 2;
             }
         }
-        for s in min(root.rating, root.stars): Rectangle {
+        if root.counted && root.rating > 0: Text {
+            // Said by the badge's own label.
+            accessible-role: none;
+            height: root.height;
+            text: min(root.rating, root.stars);
+            color: Theme.over-text;
+            font-size: root.glyph;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+        }
+        for s in root.counted ? min(root.rating, 1) : min(root.rating, root.stars): Rectangle {
             width: root.glyph;
             height: root.height;
             Image {
