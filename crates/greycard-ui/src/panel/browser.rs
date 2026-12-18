@@ -8,6 +8,7 @@ use greycard_edit::Sidecar;
 use greycard_edit::meta::{self, Meta};
 #[cfg(test)]
 use greycard_edit_io::on_disk::load_sidecar_said;
+use greycard_library::EditMarks;
 use slint::{ComponentHandle, Model, ModelRc};
 
 pub(crate) use greycard_edit_io::on_disk::file_name;
@@ -572,34 +573,19 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
     }
 }
 
-/// Per-cell edit status flags derived from the loaded sidecar.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct EditMarks {
-    pub(crate) cropped: bool,
-    pub(crate) denoised: bool,
-}
-
-/// Return edit status flags for cell `c` from its loaded sidecar.
-/// Returns default (all false) while the cell is backed by an index row only.
+/// Return crop and learned-denoise flags for cell `c`, using the loaded sidecar
+/// when available and falling back to the index row.
 pub(crate) fn frame_edit_marks(st: &State, c: usize) -> EditMarks {
     let Some(cell) = st.cell(c) else {
         return EditMarks::default();
     };
-    if st.from_row.get(cell.file).is_some_and(|r| !r.read) {
-        return EditMarks::default();
-    }
-    let Some(line) = (st.sidecars.get(cell.file)).and_then(|s| s.line(cell.version.as_deref()))
-    else {
-        return EditMarks::default();
-    };
-    let edit = line.current();
-    let g = &edit.geometry;
-    let crops = g
-        .crop
-        .is_some_and(|c| c.x > 1e-3 || c.y > 1e-3 || c.w < 0.999 || c.h < 0.999);
-    EditMarks {
-        cropped: crops || g.angle.abs() > 1e-3,
-        denoised: edit.noise.tier().is_some(),
+    let version = cell.version.as_deref();
+    match (st.from_row.get(cell.file), st.sidecars.get(cell.file)) {
+        (Some(r), _) if !r.read => r.edit_marks(version),
+        (_, Some(s)) => s
+            .line(version)
+            .map_or_else(EditMarks::default, |line| EditMarks::of(line.current())),
+        _ => EditMarks::default(),
     }
 }
 
@@ -3698,6 +3684,19 @@ pub(crate) fn meta_on_keys(
     paths: Vec<crate::versions::Key>,
     change: meta::Change,
 ) -> bool {
+    meta_on_frames(state, app, worker, paths, change, true)
+}
+
+/// Like [`meta_on_keys`], with explicit control over auto-advance.
+/// Cell star/flag clicks pass `may_move_on = false` so clicking a cell never advances the selection.
+pub(crate) fn meta_on_frames(
+    state: &Rc<Shared>,
+    app: &App,
+    worker: &Rc<Worker>,
+    paths: Vec<crate::versions::Key>,
+    change: meta::Change,
+    may_move_on: bool,
+) -> bool {
     if paths.is_empty() {
         return false;
     }
@@ -3719,7 +3718,8 @@ pub(crate) fn meta_on_keys(
     let move_on = {
         let st = state.borrow();
         let library = app.get_grid_open() && !app.get_lightbox();
-        (crate::panel::cull::cull_mode(&st) || library)
+        may_move_on
+            && (crate::panel::cull::cull_mode(&st) || library)
             && st.culling.cull_move_on
             && paths.len() == 1
             && change.is_key()
