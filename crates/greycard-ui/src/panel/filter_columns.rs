@@ -193,7 +193,7 @@ pub(crate) fn month_name(month: &str) -> String {
     }
 }
 
-/// "25 - Saturday" for "2026-04-25".
+/// "25 · Saturday" for "2026-04-25".
 fn day_words(day: &str) -> String {
     use chrono::Datelike;
     let Ok(date) = chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d") else {
@@ -209,7 +209,7 @@ fn day_words(day: &str) -> String {
         chrono::Weekday::Sun => tr!("Sunday"),
     };
     // The Date column's day row: the day of the month, and its weekday
-    tr!("{day} - {weekday}", day = date.day(), weekday = weekday)
+    tr!("{day} · {weekday}", day = date.day(), weekday = weekday)
 }
 
 /// A ranged facet's values as a column lists them, in order, each on
@@ -276,7 +276,7 @@ fn attribute_in_force(f: &filter::Filter) -> bool {
         || !f.not_flags.is_empty()
         || !f.labels.is_empty()
         || !f.not_labels.is_empty()
-        // The Type menu (§968), which shares the File type chips.
+        // The Type menu (§975), which shares the File type chips.
         || !f.kind_choice().is_empty()
 }
 

@@ -737,7 +737,7 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§966), the
+/// the picture and the count went to the VIEW section (§973), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -3942,7 +3942,7 @@ fn left_words(skipped: &[(usize, String)]) -> String {
     };
     tr!(
         "; {n} left where it was ({why})"
-            | "; {n} left where they were ({why}; the log has each)" % skipped.len(),
+            | "; {n} left where they were ({why}; see the log for each)" % skipped.len(),
         why = why
     )
 }
@@ -4048,7 +4048,7 @@ pub(crate) fn move_back(st: &mut State, app: &App, worker: &Worker) {
     }
     let frames = back_frames(st);
     if frames.is_empty() {
-        app.set_status(tr!("no photo chosen is in a rejects folder").into());
+        app.set_status(tr!("no frame selected is in a rejects folder").into());
         return;
     }
     crate::panel::saves::finish(st, None);
@@ -4387,7 +4387,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§968) as the File type chips
+/// The Attribute section's Type menu (§975) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

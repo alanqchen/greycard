@@ -13,11 +13,11 @@ fn the_making_is_said_over_its_own_word_and_never_over_another() {
     app.set_status("".into());
     app.set_grid_open(true);
     show_making(&app, &mut st, Making::Uncounted);
-    assert_eq!(app.get_status(), "making pictures...");
+    assert_eq!(app.get_status(), "making thumbnails...");
     show_making(&app, &mut st, Making::Left(12));
-    assert_eq!(app.get_status(), "making 12 pictures...");
+    assert_eq!(app.get_status(), "making 12 thumbnails...");
     show_making(&app, &mut st, Making::Left(1));
-    assert_eq!(app.get_status(), "making 1 picture...");
+    assert_eq!(app.get_status(), "making 1 thumbnail...");
     show_making(&app, &mut st, Making::Over);
     assert_eq!(app.get_status(), "");
     show_making(&app, &mut st, Making::Left(5));
@@ -734,7 +734,7 @@ fn the_making_is_not_said_over_the_picture_in_develop() {
     app.set_status("".into());
     app.set_grid_open(true);
     show_making(&app, &mut st, Making::Left(12));
-    assert_eq!(app.get_status(), "making 12 pictures...");
+    assert_eq!(app.get_status(), "making 12 thumbnails...");
     app.set_grid_open(false);
     show_making(&app, &mut st, Making::Left(11));
     assert_eq!(app.get_status(), "");
@@ -742,7 +742,7 @@ fn the_making_is_not_said_over_the_picture_in_develop() {
     assert_eq!(app.get_status(), "");
     app.set_grid_open(true);
     show_making(&app, &mut st, Making::Left(9));
-    assert_eq!(app.get_status(), "making 9 pictures...");
+    assert_eq!(app.get_status(), "making 9 thumbnails...");
 }
 
 /// The fill model's word on the status line: the patch alone when
@@ -4705,7 +4705,7 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 /// An export is a job on the jobs list (§756): its row and the title
 /// row's button come with it, its frames move it on, and a frame that
 /// did not go ends it failed and red, with no Retry. At its end a
-/// dialog lists what did not go, with why (§960); OK closes it and the
+/// dialog lists what did not go, with why (§967); OK closes it and the
 /// job stays.
 #[test]
 fn an_export_is_a_job_and_a_failed_one_is_listed() {

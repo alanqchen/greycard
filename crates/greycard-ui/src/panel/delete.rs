@@ -195,7 +195,7 @@ fn folders_of(frames: &[PathBuf]) -> Vec<PathBuf> {
 pub(crate) fn offer_note(offer: Offer) -> String {
     match (offer.trash, offer.permanent) {
         (true, false) => tr!("Files will be moved to Trash."),
-        (true, true) => tr!("Moving to Trash failed earlier. Permanent deletion cannot be undone."),
+        (true, true) => tr!("The trash failed here earlier; a permanent delete cannot be undone."),
         _ => tr!("Trash is unavailable here. Files will be deleted permanently."),
     }
 }
@@ -272,7 +272,7 @@ pub(crate) fn ask_delete(st: &mut State, app: &App, which: Which) {
                     return;
                 }
             } else if frames.is_empty() {
-                app.set_status(tr!("nothing is chosen to delete").into());
+                app.set_status(tr!("nothing is selected to delete").into());
                 return;
             }
             // The chosen frames' own folders, and the rejects folders
@@ -631,7 +631,7 @@ pub(crate) fn answered(st: &mut State, app: &App, answer: i32) {
     if !st.window.deletes_allowed {
         tracing::info!("not deleted: a capture, an export or a timing run never deletes");
         app.set_status(
-            tr!("not deleted: a capture, an export or a timing run never deletes").into(),
+            tr!("not deleted: a capture, an export, or a timing run never deletes").into(),
         );
         return;
     }

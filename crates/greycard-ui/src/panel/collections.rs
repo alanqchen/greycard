@@ -621,7 +621,7 @@ fn remove_from(
         members_changed(&mut st, app);
         app.set_status(
             tr!(
-                "{n} photo taken out of {name}" | "{n} photos taken out of {name}" % n,
+                "{n} frame removed from {name}" | "{n} frames removed from {name}" % n,
                 name = name
             )
             .into(),
@@ -808,8 +808,8 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
             String::new(),
         ),
         Asked::QueueOut { out, .. } => (
-            tr!("Remove {n} photo from the queue?"
-                | "Remove {n} photos from the queue?" % out.len()),
+            tr!("Remove {n} frame from the queue?"
+                | "Remove {n} frames from the queue?" % out.len()),
             String::new(),
             false,
             tr!("Remove"),
@@ -831,7 +831,7 @@ fn ask(st: &mut State, app: &App, asked: Asked) {
                     .map(|p| p.name.clone())
                     .unwrap_or_default()
             ),
-            tr!("Your photos will not be affected."),
+            tr!("The frames will not be affected."),
             false,
             tr!("Delete"),
             String::new(),
@@ -1006,7 +1006,7 @@ fn key(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
         let st = state.borrow();
         let files = chosen_frames(&st);
         if files.is_empty() {
-            app.set_status(tr!("nothing chosen to add to a collection").into());
+            app.set_status(tr!("nothing selected to add to a collection").into());
             return;
         }
         let frames = frames_of(&st, &files);

@@ -160,7 +160,7 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
     }
     let frames = frames_of(st, &cells);
     if frames.len() != cells.len() {
-        app.set_status(tr!("not stacked: a photo chosen could not be read").into());
+        app.set_status(tr!("not stacked: a frame selected could not be read").into());
         return;
     }
     let mut hashes = frames.into_iter();
@@ -184,7 +184,7 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
         }
     }
     if refs.len() < 2 {
-        app.set_status(tr!("choose two photos or more to stack").into());
+        app.set_status(tr!("select two frames or more to stack").into());
         return;
     }
     let n = refs.len();
@@ -203,7 +203,7 @@ pub(crate) fn make(st: &mut State, app: &App, worker: &Worker) {
 pub(crate) fn unmake(st: &mut State, app: &App, worker: &Worker) {
     let stacks = chosen_stacks(st);
     if stacks.is_empty() {
-        app.set_status(tr!("no stack chosen").into());
+        app.set_status(tr!("no stack selected").into());
         return;
     }
     let said = match stacks.as_slice() {
@@ -238,7 +238,7 @@ pub(crate) fn toggle(st: &mut State, app: &App, worker: &Worker, row: Option<usi
         None => chosen_stacks(st),
     };
     if stacks.is_empty() {
-        app.set_status(tr!("no stack chosen").into());
+        app.set_status(tr!("no stack selected").into());
         return;
     }
     let open = stacks.iter().any(|l| !l.open);
@@ -320,7 +320,7 @@ pub(crate) fn remove(st: &mut State, app: &App, worker: &Worker) {
         }
     }
     if out.is_empty() {
-        app.set_status(tr!("no photo chosen is in a stack").into());
+        app.set_status(tr!("no frame selected is in a stack").into());
         return;
     }
     let n: usize = out
@@ -330,7 +330,7 @@ pub(crate) fn remove(st: &mut State, app: &App, worker: &Worker) {
     settle(st, app, worker);
     app.set_status(
         tr!(
-            "{n} photo taken out of {stacks}" | "{n} photos taken out of {stacks}" % n,
+            "{n} frame removed from {stacks}" | "{n} frames removed from {stacks}" % n,
             stacks = if out.len() == 1 {
                 tr!("its stack")
             } else {
@@ -989,7 +989,7 @@ mod tests {
         // x1 out: a plain frame where it stands.
         app.invoke_select(row(&s, cell(&s, 1)));
         app.invoke_stack_remove();
-        assert_eq!(app.get_status(), "1 photo taken out of its stack");
+        assert_eq!(app.get_status(), "1 frame removed from its stack");
         assert_eq!(
             rows(app),
             ["x0.tif", "x1.tif", "x2.tif", "x4.tif [1/2]", "x3.tif [2/2]"]
@@ -1026,7 +1026,7 @@ mod tests {
         teardown(s);
     }
 
-    /// Verify that menu-bar stack state tracks the active photo (§976) and
+    /// Verify that menu-bar stack state tracks the active photo (§983) and
     /// restores after dismissing a context menu opened on another photo.
     #[test]
     fn the_bars_stack_state_follows_the_selection_and_returns_after_a_context_menu() {

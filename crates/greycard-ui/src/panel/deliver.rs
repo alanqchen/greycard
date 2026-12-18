@@ -112,8 +112,8 @@ pub(crate) fn making_line(making: crate::thumbpool::Making) -> String {
     use crate::thumbpool::Making;
     match making {
         Making::Over | Making::Left(0) => String::new(),
-        Making::Left(n) => tr!("making {n} picture..." | "making {n} pictures..." % n),
-        Making::Uncounted => tr!("making pictures..."),
+        Making::Left(n) => tr!("making {n} thumbnail..." | "making {n} thumbnails..." % n),
+        Making::Uncounted => tr!("making thumbnails..."),
     }
 }
 
@@ -1299,7 +1299,7 @@ fn take(app: &App, outcome: Outcome) {
                     && fills.depth == crate::worker::DepthReport::Pending
                     && !left
                     && !original)
-                    .then(|| tr!("Making the depth map…"));
+                    .then(|| tr!("Making the depth map..."));
                 // A frame whose masks wait on a shape nothing has
                 // measured yet is read-only, and says so first (§724).
                 // So does a frame standing in under a sidecar that
@@ -2330,7 +2330,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§960). It only reports; the export keeps
+/// that lists them with why (§967). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {

@@ -128,7 +128,7 @@ An edited frame shows its edit in the filmstrip and the grid, not the
 camera's JPEG. The Loupe and Compare show the picture their pill names
 (see [The picture](culling.md#the-picture)). Reset a frame's edit and the
 camera's picture comes back. To reset several at once, select them,
-right-click one and choose **Reset to Original**: each edited frame
+right-click one and choose **Reset to original**: each edited frame
 goes back to its Original in one step, which its history can undo.
 
 Some frames are edited without being opened: a sync, a preset or a
@@ -168,7 +168,7 @@ for the photos alone (see
 Hold the pointer on the marks and the tile says which picture it
 shows, "Showing the edit" or "Showing the camera preview", and why a
 picture is behind or failed: "Updating to show the edit..." or
-"Couldn't render the edit".
+"Could not render the edit".
 
 A frame with a color label has its whole cell tinted that color.
 
@@ -281,7 +281,7 @@ greycard looks it over every 10 minutes instead. Change that under
 
 If a share stops answering, greycard sets it aside after about three
 seconds and carries on with your other roots. The status line says,
-for a root named Archive, "Archive isn't reachable; showing its last
+for a root named Archive, "Archive is offline; showing its last
 indexed frames".
 
 After you update to 0.7, the first look over each folder reads every

@@ -106,7 +106,7 @@ fn stopping_words(fitting: bool) -> String {
 
 /// The line under Fit once a run has gone to its end.
 fn done_note() -> String {
-    tr!("Done. Change a group, the scope or Replace existing looks to fit again.")
+    tr!("Done. Change a group, the scope, or Replace existing looks to fit again.")
 }
 
 /// The scopes, as the sheet names them.
@@ -937,7 +937,7 @@ fn start_run(st: &mut State, app: &App) {
     }
     let Some(store) = greycard_edit_io::looks::store_dir() else {
         app.global::<crate::MatchState>()
-            .set_progress(tr!("There is no look directory on this machine.").into());
+            .set_progress(tr!("There is no look folder on this machine.").into());
         app.global::<crate::MatchState>().set_fraction(-1.0);
         return;
     };

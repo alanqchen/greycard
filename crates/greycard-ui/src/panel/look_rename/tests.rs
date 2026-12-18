@@ -623,8 +623,8 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert!(!app.global::<crate::LookRenameState>().get_ready());
     let uses = app.global::<crate::LookRenameState>().get_uses();
     assert!(
-        uses.starts_with("2 pictures in this folder use it;")
-            && uses.contains("Reading the edits of 2 more pictures")
+        uses.starts_with("2 frames in this folder use it;")
+            && uses.contains("Reading the edits of 2 more frames")
             && uses.contains("1 preset uses it"),
         "{uses}"
     );
@@ -655,7 +655,7 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert!(
         app.global::<crate::LookRenameState>()
             .get_uses()
-            .starts_with("3 pictures in this folder use it;")
+            .starts_with("3 frames in this folder use it;")
     );
     for _ in 0.."Mono".len() {
         press(&app, Key::Backspace);
@@ -666,7 +666,7 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert_eq!(app.global::<crate::LookRenameState>().get_refusal(), "");
     assert_eq!(
         app.global::<crate::LookRenameState>().get_warning(),
-        "1 picture in this folder and 1 preset already name \"Ghost\", a look that is \
+        "1 frame in this folder and 1 preset already name \"Ghost\", a look that is \
          not in the folder, and will use this look."
     );
     assert!(app.global::<crate::LookRenameState>().get_ready());
@@ -713,7 +713,7 @@ fn the_sheet_renames_a_look_and_everything_of_the_folder_that_names_it() {
     assert!(!app.global::<crate::LookRenameState>().get_open());
     assert!(
         app.get_status()
-            .starts_with("renamed Neon to Glow: 2 files, 3 pictures, 1 preset"),
+            .starts_with("renamed Neon to Glow: 2 files, 3 frames, 1 preset"),
         "{}",
         app.get_status()
     );
@@ -806,7 +806,7 @@ fn a_sidecar_that_cannot_be_written_keeps_the_old_files() {
     run_sent(&state, &app);
     let status = app.get_status().to_string();
     assert!(
-        status.contains("1 picture's edit could not be read or written and still name Neon"),
+        status.contains("1 frame's edit could not be read or written and still name Neon"),
         "{status}"
     );
     assert_eq!(
@@ -866,7 +866,7 @@ fn a_picture_followed_to_an_archive_keeps_the_old_files() {
     run_sent(&state, &app);
     let status = app.get_status().to_string();
     assert!(
-        status.contains("1 picture's edit goes to an archive's copy"),
+        status.contains("1 frame's edit goes to an archive's copy"),
         "{status}"
     );
     assert!(store.join("Neon.cube").exists() && store.join("Glow.cube").exists());
@@ -895,7 +895,7 @@ fn a_rename_is_refused_where_it_cannot_be_made() {
     state.borrow_mut().sheets.look_removing = true;
     ask(&mut state.borrow_mut(), &app);
     assert!(!app.global::<crate::LookRenameState>().get_open());
-    assert!(app.get_status().contains("still being removed"));
+    assert!(app.get_status().contains("still being deleted"));
     state.borrow_mut().sheets.look_removing = false;
 
     // Escape: no, and the window has its keys.
@@ -1319,7 +1319,7 @@ fn a_stall_or_a_stop_lands_what_was_done_and_keeps_the_old_files() {
         let left = if stop_pressed { 3 } else { 2 };
         assert!(
             status.contains(&format!(
-                "{left} pictures' edits could not be read or written and still name Neon"
+                "{left} frames' edits could not be read or written and still name Neon"
             )),
             "{status}"
         );
@@ -1450,7 +1450,7 @@ fn land_sidecars(n: usize, run: usize) -> std::time::Duration {
     let took = clock.elapsed();
     let status = app.get_status().to_string();
     assert!(
-        status.starts_with(&format!("renamed Neon to Glow: 0 files, {n} pictures")),
+        status.starts_with(&format!("renamed Neon to Glow: 0 files, {n} frames")),
         "{status}"
     );
     assert!(state.borrow().sidecars[n - 1].names_look("Glow"));

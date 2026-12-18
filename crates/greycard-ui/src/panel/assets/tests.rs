@@ -1246,7 +1246,7 @@ fn a_lens_switch_stands_down_for_what_the_profile_has_not() {
             .unwrap_or_default();
         match words.as_str() {
             "" => false,
-            "Not in the lens profile." => true,
+            "Not in the lens profile" => true,
             other => panic!("{id} says {other:?}"),
         }
     };
@@ -3016,7 +3016,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§945), under the sections.
+    // (§952), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {

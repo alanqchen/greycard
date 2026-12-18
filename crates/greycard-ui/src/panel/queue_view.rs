@@ -126,7 +126,7 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
 }
 
 /// Where a set goes, as its heading in the Export module says it
-/// (§960): the last folder's name, and whether it is a folder's (with
+/// (§967): the last folder's name, and whether it is a folder's (with
 /// none, the files go next to each original).
 pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
     let leaf = |p: &std::path::Path| {
@@ -299,7 +299,7 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// Another workspace asked for from the Export module (§960): out of
+/// Another workspace asked for from the Export module (§967): out of
 /// it, to the view and the frame open before it was entered, in the
 /// workspace asked (`to`), the panel's tools as they were. A queue
 /// entered with nothing open, or a view that cannot be opened again (a
@@ -788,7 +788,7 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
     // not an edit: it is laid on the panel as the frame opens, and on
     // the export as it is made, and never written to the sidecar. A
     // frame queued seeded and read back unseeded, or the other way, is
-    // the same picture (§963).
+    // the same picture (§970).
     let mut queued = q.edit.clone();
     if seed {
         edit.noise.learned_strength = queued.noise.learned_strength;
@@ -1288,7 +1288,7 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// The Export module (§960): the strip foot's queue icon opens it
+    /// The Export module (§967): the strip foot's queue icon opens it
     /// from Develop, its badge counting the sets, the icon lit while it
     /// is on screen. Its bar is the queue's, with no way back and no
     /// filter's tabs; the strip's Develop leaves it, to the frame open
@@ -1384,7 +1384,7 @@ mod tests {
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each set (§960): its name (its format, and quality, with no
+    /// for each set (§967): its name (its format, and quality, with no
     /// preset), its last folder, its count. A frame queued twice is two
     /// tiles, and the strip, which reads the same rows, has them flat in
     /// that order. Sets that say the same are still a heading each.
@@ -1715,7 +1715,7 @@ mod tests {
         assert!(s.app.get_collection_sheet_open());
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Remove 2 photos from the queue?"
+            "Remove 2 frames from the queue?"
         );
         s.app.invoke_collection_sheet_done();
         {
@@ -1736,7 +1736,7 @@ mod tests {
         }
         assert!(s.files.iter().all(|f| f.exists()), "no file is touched");
         assert_eq!(listed(&s), [0]);
-        assert_eq!(s.app.get_export_queue_line(), "1 set, 1 photo queued");
+        assert_eq!(s.app.get_export_queue_line(), "1 batch, 1 photo queued");
         assert_eq!(
             export_queue::frame_count(&s.state.borrow().work.export_queue),
             1
@@ -1757,7 +1757,7 @@ mod tests {
         s.app.invoke_queue_menu_remove();
         assert_eq!(
             s.app.get_collection_sheet_title(),
-            "Remove 1 photo from the queue?"
+            "Remove 1 frame from the queue?"
         );
         s.app.invoke_collection_sheet_done();
         assert_eq!(listed(&s), [0, 1]);

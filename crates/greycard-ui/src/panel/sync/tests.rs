@@ -1082,7 +1082,7 @@ fn nothing_moves_the_selection_under_the_sheet_and_a_moved_one_is_refused() {
     assert!(!app.get_sync_open());
     assert_eq!(
         app.get_status(),
-        "the selection changed while the sheet was open; nothing synced"
+        "the selection changed while the Sync menu was open; nothing synced"
     );
     assert!(state.borrow().sidecars[3].history.is_empty());
     // And no sheet over a tool in hand.
@@ -2055,7 +2055,7 @@ fn copy_and_paste_lay_the_copy_over_the_set_and_leave_its_source() {
     assert!(!app.get_sync_open());
     assert_eq!(
         app.get_status(),
-        "IMG_0001.CR3 is the source photo; select other photos to paste onto."
+        "IMG_0001.CR3 is the frame these came from; select the frames to paste onto"
     );
 
     // Two more chosen: the sheet, over the two, the source said.
@@ -2820,7 +2820,7 @@ fn a_selection_moved_under_the_paste_sheet_is_refused() {
     app.invoke_sync_applied();
     assert_eq!(
         app.get_status(),
-        "the selection changed while the sheet was open; nothing pasted"
+        "the selection changed while the Paste menu was open; nothing pasted"
     );
     let st = state.borrow();
     assert!(
@@ -3938,7 +3938,7 @@ fn a_middle_click_outside_the_set_syncs_onto_the_set() {
     middle(1);
     assert_eq!(
         app.get_status(),
-        "Select photos to sync to (Ctrl+click or Shift+click)."
+        "select the frames to sync onto: Ctrl+click or Shift+click"
     );
     untouched();
     // With a tool in hand.

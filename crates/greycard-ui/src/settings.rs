@@ -195,7 +195,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§972). Written as
+    /// The strip's layout and what its cells carry (§979). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -714,7 +714,7 @@ where
     }
 }
 
-/// The filmstrip's look (§972): its layout, tiles of one width, tiles
+/// The filmstrip's look (§979): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
 /// pictures have neither of and leave as chosen, and where a rating

@@ -890,7 +890,7 @@ fn sync_quick(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, from: usize) {
     }
     let targets = frame_sync_targets(&st, from);
     if targets.is_empty() {
-        app.set_status(tr!("Select photos to sync to (Ctrl+click or Shift+click).").into());
+        app.set_status(tr!("select the frames to sync onto: Ctrl+click or Shift+click").into());
         return;
     }
     let frames: Vec<crate::versions::Key> = std::iter::once(from)
@@ -1876,7 +1876,7 @@ pub(crate) fn paste_open(st: &mut State, app: &App) {
     if targets.is_empty() {
         app.set_status(
             tr!(
-                "{} is the source photo; select other photos to paste onto.",
+                "{} is the frame these came from; select the frames to paste onto",
                 clip.name()
             )
             .into(),
@@ -2094,7 +2094,7 @@ fn sync_ready_pick(st: &mut State, app: &App, pick: impl Fn(Section) -> bool) ->
         return false;
     };
     if targets.is_empty() {
-        app.set_status(tr!("Select photos to sync to (Ctrl+click or Shift+click).").into());
+        app.set_status(tr!("select the frames to sync onto: Ctrl+click or Shift+click").into());
         return false;
     }
     st.sheets.sync_asked = Some((c, targets));
@@ -2270,7 +2270,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 if asked.is_none() || asked != now {
                     tracing::warn!("paste refused: the selection moved while the sheet was open");
                     app.set_status(
-                        tr!("the selection changed while the sheet was open; nothing pasted")
+                        tr!("the selection changed while the Paste menu was open; nothing pasted")
                             .into(),
                     );
                     return;
@@ -2353,7 +2353,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if asked.is_none() || asked != now {
                 tracing::warn!("sync refused: the selection moved while the sheet was open");
                 app.set_status(
-                    tr!("the selection changed while the sheet was open; nothing synced").into(),
+                    tr!("the selection changed while the Sync menu was open; nothing synced")
+                        .into(),
                 );
                 return;
             }

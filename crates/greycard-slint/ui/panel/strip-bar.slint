@@ -1,5 +1,5 @@
 // Filmstrip header bar: the source menu and the count on the left, the
-// marks of the photos selected in the middle (§944), and the filter and
+// marks of the photos selected in the middle (§951), and the filter and
 // the button that shuts the filmstrip on the right.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
@@ -49,7 +49,7 @@ export component StripBar inherits Rectangle {
         && (StripMarks.pointer-in || marks.pressed || marks-button.pressed
             || marks-pop.is-open);
     // A right-click on the bar, where none of its controls is: the
-    // filmstrip's look (§972). File names stays in the menu under
+    // filmstrip's look (§979). File names stays in the menu under
     // Fitted, which has no names, greyed and off, and comes back as
     // chosen with the tiles.
     TouchArea {

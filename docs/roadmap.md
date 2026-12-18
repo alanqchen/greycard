@@ -90,11 +90,16 @@ and Diffusion, and a Lens blur by the picture's depth.
       "Add, import or save", "Add this folder", "Add a root...", "Take
       snapshot", "Import preset...", "Save current settings as
       preset...", and "Add to {}" (read aloud only)
+- [ ] The top bar's Export menu words signed off (§945): "Choose format,
+      size and more" (wants its Oxford comma), "QUICK EXPORT", "More
+      presets", "Small JPEG", "Full-size JPEG", "Full size", "{format},
+      quality {quality}", "{n} px", and "{}, next to each original"
+- [ ] The four-line guide's words signed off (§944): "Four lines" and
+      the status line for lines that need more turn or shear
 - [ ] The LOOK section's line under a running fit signed off (PR 708):
       "Fitting look..."
-- [ ] Background decodes held to the memory the machine has: thumbnails,
-      previews, and edited frames' pictures counted by picture size, so
-      a library of 64 MP scans is not killed for memory (issue 328)
+- [ ] Shortcuts under the Korean input: a table from the 2-set letters
+      to the keys under them (issue 720)
 - [ ] Mimizan stays on the processor where the GPU is the slower of the
       two: an integrated Radeon took about 20 s against the processor's 7
       (§935)
@@ -716,6 +721,9 @@ What we mean to build, in no order within a theme.
       grouped into brackets by their exposure steps, each bracket
       merged, and the results stitched; today each bracket is merged
       by hand first (issue 246)
+- [ ] A Lightroom catalog import adds as roots only the folders that
+      hold the catalog's photos, not Lightroom's top folders whole
+      (issue 642)
 
 ### Export and interop with other apps
 
@@ -731,7 +739,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §960)
+      §967)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -837,6 +845,10 @@ What we mean to build, in no order within a theme.
       59, 2026-11-06); a batch from the command line is timed (§761)
 - [ ] The walk of the looks folder off the window's thread: it runs
       at each open of LOOK (§790)
+- [ ] The learned denoiser on an Intel NPU through ONNX Runtime's
+      OpenVINO provider, its libraries fetched only on machines with an
+      NPU, used where the race finds it quicker (issue 696, offered as a
+      pull request)
 
 ### Platforms, packaging, and code health
 
@@ -1017,14 +1029,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§976, issue 647): register Help and Window menus with
+- [ ] Menu bar (§983, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§976): add Back/Forward (with navigation history),
+- [ ] Menu bar (§983): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§976): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§983): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§976)
+- [ ] In-window command palette on all platforms (§983)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1064,9 +1076,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§943)
+      through its tile sessions) (§950)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§943)
+      and Edit in carrying a position set by hand (§950)
 
 ## Waiting
 

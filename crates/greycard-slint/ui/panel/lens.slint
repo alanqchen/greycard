@@ -267,7 +267,7 @@ export component LensSection inherits Section {
     // aberration stands down to it.
     property <bool> measures-ca: root.lens-ca-measurable && root.lens-measured-ca;
     // Lens section: a greyed correction switch's hover text
-    property <string> no-data: @tr("Not in the lens profile.");
+    property <string> no-data: @tr("Not in the lens profile");
     distortion-switch := Toggle {
         label: @tr("Distortion");
         column: LabelColumn.width;

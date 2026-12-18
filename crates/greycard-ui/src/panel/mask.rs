@@ -1832,7 +1832,7 @@ pub(crate) fn placing_hint(kind: &str) -> String {
         "Object" => tr!("Click to add, right-click to exclude, or drag a box (Esc to finish)"),
         "Sky" => tr!("Click to add sky, right-click to remove (Esc to finish)"),
         "Linear" => {
-            tr!("Drag to place. Drag either end to rotate or resize (hold Alt to move one end).")
+            tr!("drag to place; drag an end line to rotate and stretch, Alt to move just that end")
         }
         _ => tr!("Drag to place"),
     }

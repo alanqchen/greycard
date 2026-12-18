@@ -176,8 +176,8 @@ fn add_to_queue_keeps_what_export_would_take_and_writes_it() {
     assert_eq!(e.folder.as_deref(), Some(dir.join("out").as_path()));
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     assert_eq!(app.get_export_queue_sets(), 1);
-    assert_eq!(app.get_export_queue_line(), "1 set, 2 photos queued");
-    assert_eq!(app.get_status(), "2 photos queued; 1 set in the queue");
+    assert_eq!(app.get_export_queue_line(), "1 batch, 2 photos queued");
+    assert_eq!(app.get_status(), "2 photos queued; 1 batch in the queue");
     // Nothing was exported.
     assert!(st.work.exporting.is_none() && st.work.queue_run.is_none());
     assert!(!dir.join("out").exists());
@@ -206,8 +206,8 @@ fn add_to_queue_keeps_what_export_would_take_and_writes_it() {
         st.work.export_last_folder = None;
     }
     app.invoke_export_queue_add();
-    assert_eq!(app.get_export_queue_line(), "2 sets, 3 photos queued");
-    assert_eq!(app.get_status(), "1 photo queued; 2 sets in the queue");
+    assert_eq!(app.get_export_queue_line(), "2 batches, 3 photos queued");
+    assert_eq!(app.get_status(), "1 photo queued; 2 batches in the queue");
     let second = state.borrow().work.export_queue[1].clone();
     assert_eq!(second.sheet.size, "1024");
     assert_eq!(second.preset, None, "an edited sheet names no preset");
@@ -266,7 +266,7 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
         assert_eq!(set.total, 1);
         assert_eq!(set.preset.as_deref(), Some("Print"));
         assert_eq!(set.settings.long_edge, None);
-        assert_eq!(app.get_export_queue_line(), "1 set, 1 photo queued");
+        assert_eq!(app.get_export_queue_line(), "1 batch, 1 photo queued");
     }
     frame(&app, &state, 0, exported("/nowhere/out/IMG_0002.jpg"));
     finish(&app, &state);
@@ -456,7 +456,7 @@ fn a_stop_leaves_the_rest_queued() {
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     assert!(
         app.get_status()
-            .ends_with("; 2 sets, 3 photos queued left in the queue"),
+            .ends_with("; 2 batches, 3 photos queued left in the queue"),
         "{}",
         app.get_export_line()
     );
@@ -467,7 +467,7 @@ fn a_stop_leaves_the_rest_queued() {
 /// A frame that fails is the set's failure as in any set: no line in
 /// its history, the rest of its entry written, and the queue goes on to
 /// the next. The failed frame stays queued in its entry, in place,
-/// marked with why (§960), and the next Export now tries it again.
+/// marked with why (§967), and the next Export now tries it again.
 /// The set's line in the left panel says so, in red.
 #[test]
 fn a_failed_frame_does_not_stop_the_queue() {
@@ -551,7 +551,7 @@ fn the_queue_is_kept_across_a_restart_and_not_run() {
     assert_eq!(st.work.export_queue, queued);
     assert_eq!(st.work.export_queue[1].frames[1].edit.light.exposure, 0.5);
     assert_eq!(app.get_export_queue_sets(), 2);
-    assert_eq!(app.get_export_queue_line(), "2 sets, 3 photos queued");
+    assert_eq!(app.get_export_queue_line(), "2 batches, 3 photos queued");
     assert!(st.work.exporting.is_none() && st.work.queue_run.is_none());
     assert!(!app.get_export_running());
     drop(st);
@@ -611,7 +611,7 @@ fn a_missing_file_is_left_queued_and_said() {
     assert_eq!(export_queue::load(&queue_file(&dir)), st.work.export_queue);
     let status = app.get_export_line().to_string();
     assert!(
-        status.contains("; 2 photos not there, left queued; 2 sets, 2 photos queued left"),
+        status.contains("; 2 photos not there, left queued; 2 batches, 2 photos queued left"),
         "{status}"
     );
     drop(st);
@@ -920,7 +920,7 @@ fn clear_empties_the_queue_and_the_file() {
     assert!(state.borrow().work.export_queue.is_empty());
     assert!(!queue_file(&dir).exists());
     assert_eq!(app.get_export_queue_sets(), 0);
-    assert_eq!(app.get_status(), "export queue cleared (2 sets)");
+    assert_eq!(app.get_status(), "export queue cleared (2 batches)");
     crate::testing::remove_dir_retry(&dir);
 }
 
@@ -1179,7 +1179,7 @@ fn removing_the_middle_set_leaves_the_others_in_order() {
         presets_on_disk(&dir),
         [Some("A".to_string()), Some("C".to_string())]
     );
-    assert_eq!(app.get_export_queue_line(), "2 sets, 2 photos queued");
+    assert_eq!(app.get_export_queue_line(), "2 batches, 2 photos queued");
     // Out of range is nothing.
     app.invoke_export_queue_remove(7);
     app.invoke_export_queue_remove(-1);

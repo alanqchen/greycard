@@ -153,7 +153,11 @@ const fn shown(
 /// Lightroom hand looks for them there: not chords, and bound by the
 /// strip's and the grid's cells rather than the key handler.
 const POINTER: &[Binding] = &[
-    shown(&[], "Ctrl+click", marked::tr!("Toggle photo in selection")),
+    shown(
+        &[],
+        "Ctrl+click",
+        marked::tr!("Add a frame to the selection, or remove it"),
+    ),
     shown(
         &[],
         "Shift+click",
@@ -191,12 +195,12 @@ pub(crate) const TABLE: &[Group] = &[
             // Lightroom's Compare keys, with the photo C pinned.
             line(
                 &["Down"],
-                marked::tr!("In Compare, swap the pinned photo with the one beside it"),
+                marked::tr!("In Compare, swap the pinned frame with the one beside it"),
             ),
             line(
                 &["Up"],
                 marked::tr!(
-                    "In Compare, pin the photo on the right in place of the left one, and bring in the next"
+                    "In Compare, pin the frame on the right in place of the left one, and bring in the next"
                 ),
             ),
             shown(
@@ -228,13 +232,13 @@ pub(crate) const TABLE: &[Group] = &[
     },
     Group {
         // Keys sheet: a heading
-        title: marked::tr!("Views"),
+        title: marked::tr!("Modules and views"),
         lines: &[
             act("library", &["G"], marked::tr!("Toggle Library grid view")),
             act(
                 "loupe",
                 &["E"],
-                marked::tr!("Library: single-photo loupe; Develop: Edit tool"),
+                marked::tr!("In Library, the Loupe on one frame; in Develop, the Edit tab"),
             ),
             act("develop", &["D"], marked::tr!("Switch to Develop")),
             acts(
@@ -296,7 +300,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["Return"],
                 "Enter",
                 marked::tr!(
-                    "Open the frame chosen in the grid or the lightbox; from the Loupe, Develop"
+                    "Open the frame selected in the grid or the lightbox; from the Loupe, Develop"
                 ),
             ),
             shown(
@@ -309,7 +313,7 @@ pub(crate) const TABLE: &[Group] = &[
             shown(
                 &["F6", "F7", "F8"],
                 "F6, F7, F8",
-                marked::tr!("Toggle filmstrip, left panel, or right panel"),
+                marked::tr!("The filmstrip, the left panel, or the develop panel alone"),
             ),
             // Not on a Mac (`NOT_MAC`).
             line(&["F11"], marked::tr!("Toggle full screen")),
@@ -331,7 +335,7 @@ pub(crate) const TABLE: &[Group] = &[
             ),
             line(
                 &["Shift+I"],
-                marked::tr!("Fold or show the frame details and scopes"),
+                marked::tr!("Fold or unfold the frame details and scopes"),
             ),
             act(
                 "peaking",
@@ -366,7 +370,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["6", "7", "8", "9"],
                 // Keys sheet: the key column for the label keys
                 marked::tr!("6 to 9"),
-                marked::tr!("Set red, yellow, green, or blue label (press again to clear)"),
+                marked::tr!("Red, yellow, green, or blue label (again to clear)"),
             ),
             pair(
                 ["turn-left", "turn-right"],
@@ -377,7 +381,7 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "collection",
                 &["B"],
-                marked::tr!("Add or remove selected photos from a collection"),
+                marked::tr!("Add the selected frames to a collection, or remove them"),
             ),
             act("stack", &["Ctrl+G"], marked::tr!("Stack selected photos")),
             act(
@@ -388,7 +392,7 @@ pub(crate) const TABLE: &[Group] = &[
             shown(
                 &["S", "Shift+S"],
                 "S, Shift+S",
-                marked::tr!("Expand/collapse stack; Shift+S sets photo as top of stack"),
+                marked::tr!("In the grid, fold or unfold a stack; make the frame its top"),
             ),
             // A brace is Shift and a bracket on most boards.
             shown(
@@ -437,7 +441,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["C", "R"],
                 "C or R",
                 marked::tr!(
-                    "In Library, Compare with the open photo pinned; in Compare, unpin or pin it"
+                    "In Library, Compare with the open frame pinned; in Compare, unpin or pin it"
                 ),
             ),
             acts(
@@ -519,12 +523,12 @@ pub(crate) const TABLE: &[Group] = &[
             act(
                 "original",
                 &["\\"],
-                marked::tr!("In Compare, open the pinned photo or the one beside it"),
+                marked::tr!("In Compare, open the pinned frame or the one beside it"),
             ),
             act(
                 "before-after",
                 &["Y"],
-                marked::tr!("Show the Original beside the edit, and back"),
+                marked::tr!("Show the original beside the edit, and back"),
             ),
             act(
                 "before-after-layout",
@@ -557,12 +561,12 @@ pub(crate) const TABLE: &[Group] = &[
     },
     Group {
         // Keys sheet: a heading
-        title: marked::tr!("Files, dialogs, and help"),
+        title: marked::tr!("Files, menus, and help"),
         lines: &[
             shown(
                 &["Ctrl+F", "/"],
                 "Ctrl+F or /",
-                marked::tr!("Filter photos by rating, flag, label, or text"),
+                marked::tr!("Filter the folder by rating, flag, label, name, or keyword"),
             ),
             act("open", &["Ctrl+O"], marked::tr!("Open folder")),
             act(
@@ -577,12 +581,14 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Export with previous settings"),
             ),
             act("settings", &["Ctrl+,"], marked::tr!("Settings")),
-            act("keys", &["?"], marked::tr!("Keyboard shortcuts")),
+            act("keys", &["?"], marked::tr!("The list of keys")),
             // Not on a Mac (`NOT_MAC`).
             line(&["Ctrl+Q"], marked::tr!("Quit")),
             line(
                 &["Esc"],
-                marked::tr!("Close dialog, exit tool, cancel crop, or return to single photo"),
+                marked::tr!(
+                    "Close a menu, put a tool down, leave the crop, let go of a selection, or go back to one frame"
+                ),
             ),
         ],
     },

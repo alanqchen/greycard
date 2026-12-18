@@ -254,7 +254,7 @@ fn word(name: &str) -> String {
 }
 
 /// A set's settings as the Export queue module's SET summary lists
-/// them (§960): each under the Export dialog's label for it.
+/// them (§967): each under the Export dialog's label for it.
 pub fn facts(entry: &Entry) -> Vec<(String, String)> {
     let sheet = &entry.sheet;
     let settings = sheet.settings();
@@ -348,12 +348,12 @@ pub fn place_shown(entry: &Entry) -> String {
     }
 }
 
-/// "1 set", "3 sets".
+/// "1 batch", "3 batches".
 pub fn sets(n: usize) -> String {
-    tr!("{n} set" | "{n} sets" % n)
+    tr!("{n} batch" | "{n} batches" % n)
 }
 
-/// The sheet's line for the queue: "2 sets, 7 frames queued".
+/// The sheet's line for the queue: "2 batches, 7 frames queued".
 pub fn count_line(entries: &[Entry]) -> String {
     tr!(
         "{}, {} queued",
@@ -442,8 +442,8 @@ mod tests {
         let q = vec![entry(2, Some("Web")), entry(1, None)];
         save(&file, &q);
         assert_eq!(load(&file), q);
-        assert_eq!(count_line(&q), "2 sets, 3 photos queued");
-        assert_eq!(count_line(&q[1..]), "1 set, 1 photo queued");
+        assert_eq!(count_line(&q), "2 batches, 3 photos queued");
+        assert_eq!(count_line(&q[1..]), "1 batch, 1 photo queued");
         save(&file, &[]);
         assert!(!file.exists());
         greycard_render::testing::remove_dir_retry(&dir);
