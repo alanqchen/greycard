@@ -3624,6 +3624,120 @@ fn a_crop_and_the_denoiser_each_mark_the_cell() {
     assert_eq!(said(1), (true, false, true));
 }
 
+/// Unread cells show crop and denoise badges from their index row, and versions use their own row marks.
+#[test]
+fn unread_cell_shows_crop_and_denoise_marks_from_index_row() {
+    use greycard_library::{EditMarks, RowMeta, VersionRow};
+    let app = window(3);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    let said = |row: usize| {
+        let t = app.get_thumbs().row_data(row).unwrap();
+        (t.cropped, t.denoised)
+    };
+    let stand_in = |marks: EditMarks| crate::rows::FromRow {
+        read: false,
+        edited: true,
+        edit_marks: marks,
+        ..crate::rows::FromRow::read()
+    };
+    {
+        let st = &mut *state.borrow_mut();
+        st.from_row[0] = stand_in(EditMarks {
+            cropped: true,
+            denoised: false,
+        });
+        st.from_row[1] = stand_in(EditMarks {
+            cropped: false,
+            denoised: true,
+        });
+        st.from_row[2] = stand_in(EditMarks::default());
+        for c in 0..3 {
+            super::show_badges(st, &app, c);
+        }
+    }
+    crate::testing::settle(&app);
+    assert_eq!(
+        (said(0), said(1), said(2)),
+        ((true, false), (false, true), (false, false))
+    );
+    {
+        let st = &mut *state.borrow_mut();
+        super::rebuild_browser(st, &app);
+    }
+    assert_eq!(said(0), (true, false), "kept across rebuild");
+    assert_eq!(said(1), (false, true));
+    // Updating only edit_marks on an already-edited stand-in row reports a change so badges refresh.
+    {
+        let st = &mut *state.borrow_mut();
+        let updated = RowMeta {
+            id: 2,
+            hash: String::new(),
+            mtime: 0,
+            meta: Default::default(),
+            edited: true,
+            turns: 0,
+            exported: false,
+            iso: None,
+            sidecar_hash: None,
+            develop_key: None,
+            versions: Vec::new(),
+            taken: None,
+            gps: None,
+            edited_at: None,
+            focus: None,
+            camera_frame: None,
+            start: None,
+            camera_stars: None,
+            camera_words: None,
+            gcd: false,
+            marks: EditMarks {
+                cropped: true,
+                denoised: false,
+            },
+        };
+        assert!(crate::rows::apply_row(st, 2, &updated));
+        super::show_badges(st, &app, 2);
+    }
+    crate::testing::settle(&app);
+    assert_eq!(said(2), (true, false));
+    // Version rows carry their own marks, separate from the file's.
+    let row = crate::rows::FromRow {
+        versions: vec![VersionRow {
+            id: "v1".into(),
+            name: "Clean".into(),
+            made: 0,
+            edited: true,
+            exported: false,
+            develop_key: None,
+            marks: EditMarks {
+                cropped: false,
+                denoised: true,
+            },
+        }],
+        ..stand_in(EditMarks {
+            cropped: true,
+            denoised: false,
+        })
+    };
+    let marks = (
+        row.edit_marks(None),
+        row.edit_marks(Some("v1")),
+        row.edit_marks(Some("v9")),
+    );
+    assert_eq!(
+        (marks.0.cropped, marks.1.denoised, marks.1.cropped, marks.2),
+        (true, true, false, EditMarks::default())
+    );
+    // Once the sidecar is read, its loaded edit takes over.
+    {
+        let st = &mut *state.borrow_mut();
+        st.from_row[0] = crate::rows::FromRow::read();
+        super::show_badges(st, &app, 0);
+    }
+    crate::testing::settle(&app);
+    assert_eq!(said(0), (false, false));
+}
+
 /// A thumbnail's status marks are sized by its picture: larger on a
 /// strip dragged up, and held at 12 px of glyph on its plate.
 #[test]
