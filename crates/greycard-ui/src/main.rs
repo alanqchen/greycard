@@ -1304,6 +1304,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::sync::install(app, &state, &worker);
     panel::menu::install(app, &state, &worker);
     panel::strip_bar::install(app, &state, &worker);
+    panel::strip_look::install(app, &state);
     panel::pop_menu::install(app);
     picture_tip::install(app, &state);
     toast::install(app, &state.borrow().window.toasts);

@@ -656,6 +656,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_one_section(remembered.one_section);
     app.set_strip_centered(remembered.strip_centered);
     app.set_filter_bar(remembered.filter_bar);
+    crate::panel::strip_look::show(&app, remembered.strip_look);
     crate::panel::filter_columns::show_tabs(&app, &remembered);
     app.set_actual_pixels(remembered.actual_pixels);
     app.set_keep_zoom(remembered.keep_zoom);
@@ -2929,6 +2930,7 @@ fn merged(
         right_width: _,
         strip_photo: _,
         mask_rows: _,
+        strip_look,
         filter: _,
         sync_shift: _,
     } = kept;
@@ -2943,6 +2945,7 @@ fn merged(
     settings.actual_pixels = actual_pixels;
     settings.keep_zoom = keep_zoom;
     settings.grid_wheel = grid_wheel;
+    settings.strip_look = strip_look;
     settings.info_expanded = info_expanded;
     settings.folder_tree_subfolders = folder_tree_subfolders;
     settings.profiles_all_cameras = profiles_all_cameras;
@@ -3327,6 +3330,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         right_width: crate::panel::sizes::right(app),
         strip_photo: crate::panel::sizes::strip(app),
         mask_rows: crate::panel::sizes::mask_rows(app),
+        // Written as a choice is made. The caller keeps the file's.
+        strip_look: Default::default(),
         // Kept apart, both: culling's switch as it is flipped, and the
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.

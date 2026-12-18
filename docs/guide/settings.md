@@ -1,9 +1,9 @@
 # Settings
 
 **Settings** holds the choices that belong to your computer
-rather than to a picture, in seven categories down its left side:
-Interface, Library, Editing, Export, Models, Keys, and About. Click
-one, or press the up and down arrows or Ctrl+Tab, to show it; Tab goes
+rather than to a picture, in eight categories down its left side:
+Interface, Library, Filmstrip, Editing, Export, Models, Keys, and
+About. Click one, or press the up and down arrows or Ctrl+Tab, to show it; Tab goes
 on into its rows. Each category is a few groups, each under a heading
 in capitals. It opens at the category you left it at. It also
 lists the lasting choices you make elsewhere: the canvas, the monitor and
@@ -285,6 +285,18 @@ on a network share can't be watched for changes, so greycard looks it
 over this often instead. Turn the switch off, or type 0 minutes, and a
 share is looked over only when greycard starts. Folders on your own
 drives are watched and need no rescan.
+
+## Filmstrip
+
+Controls how the filmstrip lays out thumbnails and which overlays it shows. The same options appear on right-click of the filmstrip bar, empty strip space, or a thumbnail (under **Filmstrip**), as well as under **View › Filmstrip** in the menu bar. See [The filmstrip's layout](library.md#the-filmstrips-layout).
+
+| Row | Default | What it does |
+|---|---|---|
+| **Layout** | Flexible-width tiles | **Flexible-width tiles** adapts each tile to its frame's aspect ratio. **Fixed-width tiles** gives every frame the same tile width. **Edge-to-edge** places frames side by side at their own aspect ratios with no text rows. |
+| **Divider lines** | On | Shows a 1 px divider between neighboring thumbnails. |
+| **File names** | On | Shows the filename and file kind above each tile. Off and greyed out under Edge-to-edge. |
+| **Ratings and flags** | Below the frame | Sets where stars and flags appear: **Below the frame** (tile bottom row), **On the frame** (compact bottom-left badge, shortening the filmstrip), or **Hidden**. Under Edge-to-edge, Below the frame is greyed out and ratings appear on the frame. Without a bottom row, stack buttons move onto the thumbnail. |
+| **Edit badges** | On | Shows top-right status icons for edits, crops, denoising, and collections. |
 
 ## Editing
 
