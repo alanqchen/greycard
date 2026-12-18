@@ -5,11 +5,15 @@
 //! of ours sees a side button everywhere: over the picture the viewport
 //! has it, over the strip a cell, over a pane a slider. We read the
 //! window's own events instead, before Slint routes them, and ask the
-//! window (`side-button`) whether the press is its: back or forward
-//! through the screens shown (`panel::visited`), the same in every
-//! module and view. A press taken goes no further, nor does its
-//! release; one not taken (a sheet, a menu or a field on top) goes on
-//! to Slint as before.
+//! window (`side-button`) whether the press is its. Which it is, is
+//! Settings' to say (`side-buttons`). "Photo", the default: in the
+//! Loupe a step to the frame before or after, as the arrows step, and
+//! elsewhere not taken, so the grid's side buttons go back and forward
+//! by the press Slint gives it. "Back and forward": through the
+//! screens shown (`panel::visited`), the same in every module and
+//! view. A press taken goes no further, nor does its release; one not
+//! taken (a sheet, a menu or a field on top too) goes on to Slint as
+//! before.
 //!
 //! We act on the press, as the keys for the same do. A button does not
 //! repeat, and a second press without a release between is not taken
@@ -32,21 +36,25 @@ use slint::winit_030::winit::event::{ElementState, MouseButton, WindowEvent};
 use crate::App;
 
 /// What the side buttons have heard: each button held, and whether its
-/// press was taken.
+/// press was taken; Shift as the keyboard last reported it.
 #[derive(Debug, Default)]
 pub(crate) struct SideButtons {
     held: [bool; 2],
     taken: [bool; 2],
+    shift: bool,
 }
 
 impl SideButtons {
-    /// One of the window's events: a side button's press or release.
-    /// PreventDefault for a press the
+    /// One of the window's events: a side button's press or release,
+    /// or a change of the modifiers. PreventDefault for a press the
     /// window took and for that press's release.
     pub(crate) fn event(&mut self, app: &App, event: &WindowEvent) -> EventResult {
         menu_up(app);
         heard(event);
         match event {
+            WindowEvent::ModifiersChanged(m) => {
+                self.shift = m.state().shift_key();
+            }
             // A button held as the window lost the keyboard may never
             // report its release here. What its press was is kept: a
             // release that does come still goes with its press.
@@ -72,7 +80,7 @@ impl SideButtons {
                 let taken = match state {
                     ElementState::Pressed if !self.held[i] => {
                         self.held[i] = true;
-                        self.taken[i] = app.invoke_side_button(i == 0);
+                        self.taken[i] = app.invoke_side_button(i == 0, self.shift);
                         self.taken[i]
                     }
                     ElementState::Pressed => self.taken[i],
@@ -140,7 +148,8 @@ mod tests {
     use std::rc::Rc;
 
     use slint::platform::{Key, PointerEventButton};
-    use slint::winit_030::winit::event::DeviceId;
+    use slint::winit_030::winit::event::{DeviceId, Modifiers};
+    use slint::winit_030::winit::keyboard::ModifiersState;
 
     use super::*;
     use crate::testing::{click_with, folder, press, state_for, window};
@@ -166,9 +175,11 @@ mod tests {
         (down, up)
     }
 
-    /// A window whose way back and forward is counted, not taken, and
-    /// whose frame steps are counted too.
+    /// A window set to go back and forward by the side buttons, whose
+    /// way back and forward is counted, not taken, and whose frame
+    /// steps are counted too.
     fn visits_of(app: &App) -> (Rc<RefCell<Vec<bool>>>, Rc<RefCell<usize>>) {
+        app.set_side_buttons("Back and forward".into());
         let visits = Rc::new(RefCell::new(Vec::new()));
         let seen = visits.clone();
         app.on_visit(move |back| seen.borrow_mut().push(back));
@@ -178,7 +189,147 @@ mod tests {
         (visits, steps)
     }
 
-    /// Back and forward are the same in every module and view: Develop,
+    fn steps_of(app: &App) -> Rc<RefCell<Vec<(i32, bool)>>> {
+        let steps = Rc::new(RefCell::new(Vec::new()));
+        let seen = steps.clone();
+        app.on_step(move |by, extend| seen.borrow_mut().push((by, extend)));
+        steps
+    }
+
+    /// As the window starts, the buttons are the photo's: in the Loupe,
+    /// back and forward are the arrows' step, taken with their release,
+    /// and Shift adds, as Shift with an arrow does. A held button steps
+    /// once, even should its press come twice.
+    #[test]
+    fn back_and_forward_step_in_the_loupe_as_the_window_starts() {
+        let app = window(5);
+        assert_eq!(app.get_side_buttons(), "Photo");
+        let steps = steps_of(&app);
+        let mut b = SideButtons::default();
+        app.set_culling(true);
+        assert_eq!(side(&mut b, &app, true), (true, true));
+        assert_eq!(side(&mut b, &app, false), (true, true));
+        // The arrows, for the record of what the buttons match.
+        press(&app, Key::LeftArrow);
+        press(&app, Key::RightArrow);
+        assert_eq!(
+            *steps.borrow(),
+            [(-1, false), (1, false), (-1, false), (1, false)]
+        );
+        steps.borrow_mut().clear();
+        b.event(
+            &app,
+            &WindowEvent::ModifiersChanged(Modifiers::from(ModifiersState::SHIFT)),
+        );
+        side(&mut b, &app, false);
+        b.event(
+            &app,
+            &WindowEvent::ModifiersChanged(Modifiers::from(ModifiersState::empty())),
+        );
+        side(&mut b, &app, true);
+        assert_eq!(*steps.borrow(), [(1, true), (-1, false)]);
+        steps.borrow_mut().clear();
+        let prevented = |r| matches!(r, EventResult::PreventDefault);
+        assert!(prevented(
+            b.event(&app, &button(ElementState::Pressed, true))
+        ));
+        assert!(prevented(
+            b.event(&app, &button(ElementState::Pressed, true))
+        ));
+        assert!(prevented(
+            b.event(&app, &button(ElementState::Released, true))
+        ));
+        assert_eq!(*steps.borrow(), [(-1, false)]);
+        // The Cull of a developed frame too.
+        app.set_culling(false);
+        app.set_cull_developed(true);
+        side(&mut b, &app, false);
+        assert_eq!(*steps.borrow(), [(-1, false), (1, false)]);
+        // Not under a sheet, nor a slider holding the keys.
+        app.set_keys_open(true);
+        assert_eq!(side(&mut b, &app, true), (false, false), "a sheet");
+        app.set_keys_open(false);
+        let sliders = app.global::<crate::SliderKeys>();
+        sliders.set_holder(1);
+        assert_eq!(side(&mut b, &app, true), (false, false), "a slider");
+        sliders.set_holder(0);
+        assert_eq!(steps.borrow().len(), 2);
+    }
+
+    /// The photo's buttons step nothing in Develop, the Library grid or
+    /// the lightbox, and the press goes on to Slint: the grid's own
+    /// side buttons go back and forward.
+    #[test]
+    fn the_photo_s_buttons_step_nothing_out_of_the_loupe() {
+        use i_slint_backend_testing::ElementHandle;
+        let app = window(3);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (_state, _worker) = state_for(&app, folder(3));
+        let steps = steps_of(&app);
+        let visits = Rc::new(RefCell::new(Vec::new()));
+        let seen = visits.clone();
+        app.on_visit(move |back| seen.borrow_mut().push(back));
+        let mut b = SideButtons::default();
+        assert_eq!(side(&mut b, &app, true), (false, false), "Develop");
+        press(&app, "g");
+        assert!(app.get_grid_open());
+        assert_eq!(side(&mut b, &app, false), (false, false), "the grid");
+        press(&app, "l");
+        assert!(app.get_lightbox());
+        assert_eq!(side(&mut b, &app, true), (false, false), "the lightbox");
+        press(&app, "l");
+        // Cull with the grid over it is the grid.
+        app.set_culling(true);
+        assert!(app.get_grid_open());
+        assert_eq!(side(&mut b, &app, true), (false, false), "Cull's grid");
+        assert!(steps.borrow().is_empty());
+        assert!(visits.borrow().is_empty());
+        // What Slint does with the press it is passed on: the grid's.
+        app.invoke_grid_range(0.0, 773.0, 8, 0.0);
+        let cell = ElementHandle::find_by_element_id(&app, "GridSheet::ct")
+            .next()
+            .expect("a grid cell");
+        let (at, size) = (cell.absolute_position(), cell.size());
+        click_with(
+            &app,
+            PointerEventButton::Back,
+            at.x + size.width / 2.0,
+            at.y + size.height / 2.0,
+        );
+        assert_eq!(*visits.borrow(), [true]);
+        assert!(steps.borrow().is_empty());
+    }
+
+    /// The ends as the arrows have them: back on the first frame and
+    /// forward on the last stay where they are, and each step lands
+    /// where the arrow's would, through the browser's own step.
+    #[test]
+    fn the_ends_hold_as_the_arrows_do() {
+        let app = window(3);
+        let (_state, _worker) = state_for(&app, folder(3));
+        let mut b = SideButtons::default();
+        app.set_culling(true);
+        app.set_selected(0);
+        side(&mut b, &app, true);
+        assert_eq!(app.get_selected(), 0, "back on the first");
+        side(&mut b, &app, false);
+        assert_eq!(app.get_selected(), 1);
+        side(&mut b, &app, false);
+        side(&mut b, &app, false);
+        assert_eq!(app.get_selected(), 2, "forward on the last");
+        // The arrows from the same place land the same.
+        press(&app, Key::RightArrow);
+        assert_eq!(app.get_selected(), 2);
+        side(&mut b, &app, true);
+        press(&app, Key::LeftArrow);
+        assert_eq!(app.get_selected(), 0);
+        press(&app, Key::LeftArrow);
+        assert_eq!(app.get_selected(), 0);
+    }
+
+    /// Set to go back and forward, the buttons are the same in every
+    /// module and view: Develop,
     /// Library's grid, its Loupe and its lightbox each ask for the
     /// screen before or after, taken with the release, and step no
     /// photo. A held button asks once, even should its press come twice.

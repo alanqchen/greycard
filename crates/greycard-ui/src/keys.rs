@@ -1591,6 +1591,11 @@ pub(crate) fn install_sheet(app: &App, state: &Rc<Shared>) {
             KEYMAP.with(|m| m.borrow_mut().reset());
             tracing::info!("keys: every binding back to its default");
             changed(&app, &state);
+            // The mouse's side buttons are a row of the same page.
+            if app.get_side_buttons() != crate::settings::SIDE_BUTTONS[0] {
+                app.set_side_buttons(crate::settings::SIDE_BUTTONS[0].into());
+                app.invoke_side_buttons_changed();
+            }
         });
     }
 }

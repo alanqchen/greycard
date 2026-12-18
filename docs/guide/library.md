@@ -83,7 +83,9 @@ In the grid:
 - The arrow keys move the selection, and **Home** and **End** go to
   the first and last frame. **Alt+←** and **Alt+→**, the arrows at
   the left of the top bar, or a mouse's back and forward buttons, go
-  back and forward through the screens shown, as a browser's do (see
+  back and forward through the screens shown, as a browser's do. In
+  the loupe the mouse's buttons step the photos unless
+  [Mouse side buttons](settings.md#mouse-side-buttons) says otherwise (see
   [Back and forward](culling.md#back-and-forward)). A folder gone
   back to opens on the frame you left it on.
 - A **middle click** on a frame syncs its edit onto the other selected

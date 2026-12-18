@@ -115,6 +115,9 @@ export component SettingsSheet inherits Rectangle {
     /// Which view Library comes back to: "Last view" or "Grid".
     in-out property <string> library-return;
     callback library-return-changed();
+    /// What a mouse's side buttons do: "Photo" or "Back and forward".
+    in-out property <string> side-buttons;
+    callback side-buttons-changed();
     in-out property <string> scroll-bar-size;
     callback scroll-bar-size-changed();
     /// The Language row: "System" and each language a catalog holds,
@@ -2250,6 +2253,27 @@ export component SettingsSheet inherits Rectangle {
                                     font-size: Theme.font-xs;
                                     color: Theme.warn-red;
                                     wrap: word-wrap;
+                                }
+                                // Under Navigation's back and forward: what a
+                                // mouse's side buttons do, which is no chord to
+                                // listen for but belongs with the keys for the same.
+                                if row.id == "visit-back": HorizontalLayout {
+                                    padding-top: root.row-gap - 2px;
+                                    spacing: Theme.space-2;
+                                    // Keys: what a mouse's back and forward side buttons do
+                                    side-buttons-words := Text { accessible-role: none; text: @tr("Mouse side buttons"); color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
+                                    side-buttons-row := Segmented {
+                                        height: Theme.input-height;
+                                        // Two chips' width, under the pair above.
+                                        width: 2 * 112px + Theme.space-1;
+                                        name: side-buttons-words.text;
+                                        options: ["Photo", "Back and forward"];
+                                        // Keys: what a mouse's side buttons do
+                                        labels: [@tr("Previous or next photo"), @tr("Go back or forward")];
+                                        tips: [@tr("In the Loupe. In the grid they go back or forward"), @tr("In every view, as Alt+← and Alt+→")];
+                                        current <=> root.side-buttons;
+                                        selected => { root.side-buttons-changed(); }
+                                    }
                                 }
                             }
                             HorizontalLayout {

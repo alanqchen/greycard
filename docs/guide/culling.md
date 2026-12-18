@@ -552,9 +552,12 @@ the sheet says "No trash here: this is permanent."
 
 ## Back and forward
 
-**Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
-or a mouse's back and forward side buttons, go back and forward
-through the screens shown, as a browser's do. Going from the grid to
+**Alt+←** and **Alt+→**, or the two arrows at the left of the top
+bar, go back and forward through the screens shown, as a browser's
+do. A mouse's back and forward side buttons do the same in the grid.
+In the loupe they step the photos instead, unless
+[Mouse side buttons](settings.md#mouse-side-buttons) is set to **Go
+back or forward**, which makes them go back and forward everywhere. Going from the grid to
 the Loupe, to Compare, to the lightbox, or to another module is a
 step each, and so is opening another folder. Moving between photos
 is not: ← and → step the photos, and back leaves you on the photo

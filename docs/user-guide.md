@@ -252,8 +252,10 @@ shows your own.
 | Shift+click | Select every frame from the open one to this one (with Ctrl, added) |
 
 **Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
-or a mouse's back and forward buttons, go back and forward through
-the screens shown, as a browser's do. A screen is a folder or a
+or a mouse's back and forward buttons in the grid, go back and
+forward through the screens shown, as a browser's do. In the loupe
+the mouse's buttons step the photos, unless Settings' Mouse side
+buttons is set to Go back or forward. A screen is a folder or a
 collection, the module, and the module's view: back from Develop
 returns to the grid it was opened from, and back again to the folder
 before. A tool, another photo, or a filter is not a screen.

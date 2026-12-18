@@ -436,6 +436,18 @@ Every key you can move, under the heading of its group: click an
 action's key, then press the new one. See
 [Keys](../user-guide.md#keys).
 
+### Mouse side buttons
+
+Under **NAVIGATION**, below the keys for going back and forward:
+what a mouse's back and forward side buttons do. **Previous or next
+photo**, the default, steps the photos in the loupe as ← and → do,
+and with **Shift** held adds to the selection. In the grid the
+buttons go back and forward through the screens shown. **Go back or
+forward** makes them do that in every module and view, as **Alt+←**
+and **Alt+→** do (see
+[Back and forward](culling.md#back-and-forward)). **Reset to
+defaults** puts it back to the first.
+
 ## About
 
 Under **UPDATES** the version you are running, **Support greycard**,

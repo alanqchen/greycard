@@ -1003,6 +1003,11 @@ export component App inherits Window {
     /// view", the one it was left in, or "Grid" (Settings).
     in-out property <string> library-return: "Last view";
     callback library-return-changed();
+    /// What a mouse's back and forward side buttons do: "Photo", the
+    /// one before or after in the Loupe, or "Back and forward" through
+    /// the screens shown, in every view (Settings).
+    in-out property <string> side-buttons: "Photo";
+    callback side-buttons-changed();
     /// Library's view by its name, the way its switch, the View menu
     /// and V go: the grid, the Loupe on one photo, or Compare on two
     /// to four (the photos chosen, or the one open and those after
@@ -4231,18 +4236,30 @@ export component App inherits Window {
     /// the window, heard from the window's own events before any
     /// TouchArea has it (`panel::side_buttons`): Slint gives a press
     /// to the topmost TouchArea under the pointer whatever the button,
-    /// so no element of ours sees every one. Back or forward through
-    /// the screens shown, in every module and view alike, as Alt+← and
-    /// Alt+→; true, and the press goes no further. Not under a sheet,
-    /// a menu, a text field, or a slider holding the keys: false, and
-    /// the press goes on to what is on top.
-    public function side-button(back: bool) -> bool {
+    /// so no element of ours sees every one. By `side-buttons`
+    /// (Settings). "Back and forward": through the screens shown, in
+    /// every module and view alike, as Alt+← and Alt+→. "Photo": in
+    /// the Loupe the frame before or after, by the arrows' own step,
+    /// Shift adding as theirs does, and elsewhere nothing, the press
+    /// going on as before, the grid's to back and forward. True for a
+    /// press taken, which goes no further. Not under a sheet, a menu,
+    /// a text field, or a slider holding the keys: false, and the
+    /// press goes on to what is on top.
+    public function side-button(back: bool, shift: bool) -> bool {
         if (root.sheet-open() || root.menu-shown() || Typing.editing || Typing.boxes > 0
             || SliderKeys.holder != 0) {
             return false;
         }
+        if (root.side-buttons == "Back and forward") {
+            root.tip-text = "";
+            root.visit(back);
+            return true;
+        }
+        if (!root.cull-mode || root.grid-open || root.lightbox) {
+            return false;
+        }
         root.tip-text = "";
-        root.visit(back);
+        root.step(back ? -1 : 1, shift);
         return true;
     }
 
@@ -9034,6 +9051,8 @@ export component App inherits Window {
         double-click-changed => { root.double-click-changed(); }
         library-return <=> root.library-return;
         library-return-changed => { root.library-return-changed(); }
+        side-buttons <=> root.side-buttons;
+        side-buttons-changed => { root.side-buttons-changed(); }
         scroll-bar-size <=> root.scroll-bar-size;
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;

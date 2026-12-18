@@ -114,15 +114,28 @@ A button is dimmed with nothing its way (`visit-back-on`,
 `visit-forward-on`). A press that finds every place gone or not
 answering says so in the status line, since the button was lit.
 
-**The side buttons are the same everywhere.** §685 gave them the
-photo step in the Loupe and §594 the folders in the grid. One button
-doing two things by view was the objection. `side-button` now asks
-for back or forward in every module and view, with the guards it had:
-not under a sheet, a menu, a text field, or a slider holding the
-keys. The photo step in the Loupe is the arrows' alone. This
-reverses §685's step and keeps its event filter. The grid's own
-`side-press` stays for a backend with no window events to filter,
-which is the tests'.
+**The side buttons are Settings' to say.** §685 gave them the photo
+step in the Loupe and §594 the folders in the grid. One button doing
+two things by view was the objection, and a mouse's back button
+going back everywhere is what a browser and a file manager do. But
+§685's step is what the buttons do today, and someone culling with a
+thumb on them would lose it. So the Keys page of Settings has a
+row under Navigation, below the keys for back and forward: Mouse
+side buttons (`side_buttons` in settings.json, beside `keys` and not
+in it, since it is no chord). Reset to defaults puts it back with
+the bindings. "Previous or next
+photo" is the default and is §685 unchanged: the step in the Loupe,
+Shift adding, and nothing taken elsewhere, so the grid's own
+`side-press` has the press and goes back or forward through the
+screens, where it went through the folders. "Go back or forward"
+asks for back or forward in every module and view. Both keep the
+guards: not under a sheet, a menu, a text field, or a slider holding
+the keys.
+
+A row of its own and not a chord to bind (§390): the page's chips
+name key chords and listen for a key, the photo step is a fixed line of
+the table with no action to bind, and the default is two things by
+view, which one binding cannot say.
 
 **Left out.**
 - The map's position is not kept with a Map stop. The map keeps it
@@ -149,6 +162,7 @@ Export module from Develop is one stop, and back and forward go
 through it; the lightbox is a view; a step that shows nothing new is
 taken back; the stops of a place share one look; back to Compare
 versions compares them again; the top bar's buttons dim and go; the
-side buttons ask in every view and step no photo; Alt+arrows ask in
+side buttons, set to, ask in every view and step no photo, and as
+the window starts step the photo in the Loupe alone; Alt+arrows ask in
 Develop, the grid and the lightbox, once for a held key, and not
 under a sheet or in a field.

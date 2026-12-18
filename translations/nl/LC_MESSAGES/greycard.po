@@ -3708,6 +3708,19 @@ msgstr ""
 msgid "Back to Library"
 msgstr "Bibliotheek"
 
+#. Keys: what a mouse's back and forward side buttons do
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Mouse side buttons"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "In the Loupe. In the grid they go back or forward"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "In every view, as Alt+← and Alt+→"
+msgstr ""
+
 #. Sidecars: the move row's count
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "{n} sidecar"

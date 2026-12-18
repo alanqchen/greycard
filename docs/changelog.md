@@ -7,7 +7,7 @@ design note behind it.
 
 ### Interface
 
-- **Back** and **Forward** go through the modules and views shown as well as the folders: two buttons at the left of the top bar, **Alt+←** and **Alt+→** in every module, and the View menu. A mouse's side buttons do the same everywhere, and no longer step photos in the Loupe
+- **Back** and **Forward** go through the modules and views shown as well as the folders: two buttons at the left of the top bar, **Alt+←** and **Alt+→** in every module, and the View menu. A mouse's side buttons still step photos in the Loupe, and **Mouse side buttons** in Settings can make them go back and forward everywhere instead
   ([§945](https://github.com/jessolmstead/greycard/blob/master/docs/notes/945-back-and-forward-through-the-screens-shown.md)).
 - Dropdowns and right-click menus are drawn inside the window in greycard's own style, the same on Linux, macOS, and Windows
   ([§907](https://github.com/jessolmstead/greycard/blob/master/docs/notes/907-menus-drawn-in-the-window.md)).
