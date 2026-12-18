@@ -1,0 +1,229 @@
+//! Toggle visibility of the in-window menu bar on Linux (View › Menu bar and
+//! Ctrl+M), persisting the preference across runs. No-op on macOS and Windows,
+//! where the OS owns the menu bar.
+
+use std::rc::Rc;
+
+use slint::ComponentHandle;
+
+use crate::{App, Shared};
+
+/// True on platforms where Slint draws the menu bar inside the window.
+pub(crate) const DRAWN: bool = cfg!(not(any(target_os = "macos", windows)));
+
+/// Wire View › Menu bar, Ctrl+M, and the Settings switch to persist `menu_bar_shown`.
+/// Startup applies the saved value via [`show_kept`].
+pub(crate) fn install(app: &App, state: &Rc<Shared>) {
+    app.set_menu_bar_hideable(DRAWN);
+    if DRAWN {
+        app.set_menu_bar_shown(false);
+    }
+    let (app_weak, state) = (app.as_weak(), state.clone());
+    app.on_menu_bar_changed(move || {
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let shown = app.get_menu_bar_shown();
+        crate::panel::prefs::keep(&state.borrow(), |s| s.menu_bar_shown = shown);
+    });
+}
+
+/// Apply the persisted menu-bar visibility at startup.
+/// On platforms with a drawn bar, defaults to hidden unless `shown` is true.
+pub(crate) fn show_kept(app: &App, shown: bool) {
+    app.set_menu_bar_shown(!DRAWN || shown);
+}
+
+#[cfg(test)]
+mod tests {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::ComponentHandle;
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+
+    use super::{DRAWN, show_kept};
+    use crate::testing::{folder, press, press_ctrl, state_for, window};
+
+    /// The middles of the drawn Texts reading `words`, top first, each in
+    /// its own popup's places.
+    fn drawn(app: &crate::App, words: &str) -> Vec<(f32, f32)> {
+        slint::platform::update_timers_and_animations();
+        let mut found: Vec<_> = ElementHandle::find_by_element_type_name(app, "Text")
+            .filter(|e| e.accessible_label().is_some_and(|l| l == words))
+            .filter(|e| e.size().width > 0.0)
+            .map(|e| {
+                let (at, size) = (e.absolute_position(), e.size());
+                (at.x + size.width / 2.0, at.y + size.height / 2.0)
+            })
+            .collect();
+        found.sort_by(|a, b| a.1.total_cmp(&b.1));
+        found
+    }
+
+    /// Click a drawn Text element with the given label (menu bar item or open popup row).
+    fn click_text(app: &crate::App, title: &str) {
+        slint::platform::update_timers_and_animations();
+        let e = ElementHandle::find_by_element_type_name(app, "Text")
+            .find(|e| e.accessible_label().is_some_and(|l| l == title) && e.size().width > 0.0)
+            .unwrap_or_else(|| panic!("no {title:?} drawn"));
+        e.mock_single_click(PointerEventButton::Left);
+        slint::platform::update_timers_and_animations();
+    }
+
+    /// Open the drawn bar's menu `title`.
+    fn open_menu(app: &crate::App, title: &str) {
+        click_text(app, title);
+    }
+
+    /// Whether the open menu shows a check beside its item `title`.
+    fn checked_in_menu(app: &crate::App, title: &str) -> bool {
+        let (_, y) = drawn(app, title)[0];
+        drawn(app, "\u{2713}")
+            .iter()
+            .any(|&(_, cy)| (cy - y).abs() < 4.0)
+    }
+
+    #[test]
+    fn ctrl_m_hides_the_drawn_menu_bar_and_brings_it_back() {
+        let app = window(2);
+        let (_state, _worker) = state_for(&app, Vec::new());
+        app.set_menu_bar_hideable(true);
+        app.set_menu_bar_shown(true);
+        press_ctrl(&app, "m");
+        assert!(!app.get_menu_bar_shown());
+        press_ctrl(&app, "m");
+        assert!(app.get_menu_bar_shown());
+    }
+
+    #[test]
+    fn ctrl_m_does_nothing_where_the_bar_is_the_systems() {
+        let app = window(2);
+        let (_state, _worker) = state_for(&app, Vec::new());
+        app.set_menu_bar_hideable(false);
+        app.set_menu_bar_shown(true);
+        press_ctrl(&app, "m");
+        assert!(app.get_menu_bar_shown());
+    }
+
+    #[test]
+    fn ctrl_m_does_nothing_under_a_sheet() {
+        let app = window(2);
+        let (_state, _worker) = state_for(&app, Vec::new());
+        app.set_menu_bar_hideable(true);
+        app.set_menu_bar_shown(true);
+        app.set_settings_open(true);
+        press_ctrl(&app, "m");
+        assert!(app.get_menu_bar_shown());
+    }
+
+    #[test]
+    fn a_hidden_bar_leaves_the_other_chords_working() {
+        let app = window(6);
+        let (_state, _worker) = state_for(&app, folder(6));
+        app.set_menu_bar_drawn(true);
+        app.set_menu_bar_hideable(true);
+        app.set_menu_bar_shown(true);
+        app.invoke_select(1);
+        assert!(!drawn(&app, &crate::tr!("menu" => "View")).is_empty());
+        press_ctrl(&app, "m");
+        assert!(!app.get_menu_bar_shown());
+        assert!(drawn(&app, &crate::tr!("menu" => "View")).is_empty());
+        press_ctrl(&app, "a");
+        assert_eq!(app.get_set_count(), 6);
+    }
+
+    #[test]
+    fn the_kept_choice_hides_the_bar_only_where_it_is_drawn() {
+        let app = window(2);
+        show_kept(&app, false);
+        assert_eq!(app.get_menu_bar_shown(), !DRAWN);
+        show_kept(&app, true);
+        assert!(app.get_menu_bar_shown());
+    }
+
+    /// Clicking an item in the drawn menu bar must activate it (requires
+    /// `menu-live` not to dirty open menu entries), and its checkmark must keep
+    /// following changes made via keys afterwards.
+    #[test]
+    fn clicking_a_drawn_menu_item_activates_it_and_keeps_its_check_in_sync() {
+        let app = window(2);
+        let (_state, _worker) = state_for(&app, Vec::new());
+        app.set_menu_bar_drawn(true);
+        app.set_menu_bar_shown(true);
+        assert!(!app.get_strip_hidden());
+
+        open_menu(&app, &crate::tr!("menu" => "View"));
+        assert!(checked_in_menu(&app, &crate::tr!("Filmstrip")));
+        click_text(&app, &crate::tr!("Filmstrip"));
+        assert!(app.get_strip_hidden());
+
+        // Toggle back via F6 (outside the menu) and confirm the checkmark follows.
+        press(&app, Key::F6);
+        assert!(!app.get_strip_hidden());
+        open_menu(&app, &crate::tr!("menu" => "View"));
+        assert!(checked_in_menu(&app, &crate::tr!("Filmstrip")));
+    }
+
+    /// A clean Alt tap reveals a hidden drawn menu bar, a second tap or Esc
+    /// hides it, and Alt chords, long holds, or mouse presses do not trigger it.
+    #[test]
+    fn alt_tap_peeks_a_hidden_drawn_menu_bar() {
+        let app = window(2);
+        let (_state, _worker) = state_for(&app, Vec::new());
+        app.set_menu_bar_drawn(true);
+        app.set_menu_bar_hideable(true);
+        app.set_menu_bar_shown(false);
+        assert!(drawn(&app, &crate::tr!("menu" => "View")).is_empty());
+
+        // Clean Alt tap shows the bar.
+        press(&app, Key::Alt);
+        assert!(app.get_menu_peek());
+        assert!(!drawn(&app, &crate::tr!("menu" => "View")).is_empty());
+
+        // Second Alt tap hides it.
+        press(&app, Key::Alt);
+        assert!(!app.get_menu_peek());
+        assert!(drawn(&app, &crate::tr!("menu" => "View")).is_empty());
+
+        // Alt+Left cancels the tap and does not peek.
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Alt.into(),
+        });
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::LeftArrow.into(),
+        });
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::LeftArrow.into(),
+        });
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Alt.into(),
+        });
+        assert!(!app.get_menu_peek());
+
+        // Holding Alt past 500 ms cancels the tap.
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Alt.into(),
+        });
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(600));
+        slint::platform::update_timers_and_animations();
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Alt.into(),
+        });
+        assert!(!app.get_menu_peek());
+
+        // Alt + mouse press cancels the tap.
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Alt.into(),
+        });
+        app.invoke_alt_peek_cancel(false);
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Alt.into(),
+        });
+        assert!(!app.get_menu_peek());
+
+        // Esc dismisses an active peek.
+        press(&app, Key::Alt);
+        assert!(app.get_menu_peek());
+        press(&app, Key::Escape);
+        assert!(!app.get_menu_peek());
+    }
+}

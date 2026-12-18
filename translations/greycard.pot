@@ -10949,3 +10949,149 @@ msgstr ""
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "File"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Recently opened"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Import from a card or folder..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Import a Lightroom catalog..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Quit greycard"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "Edit"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Previous frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Next frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Add to or remove from collection"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "Stack"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Stack selected frames"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Collapse stack"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Expand stack"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Move rejected frames..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Settings..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "Frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Advance to next frame after rating, flag, or label"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Sync settings..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Reset to Original"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "New mask"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Merge"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Merge to Panorama"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Merge to Focus stack"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "View"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Right panel"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Full screen"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Menu bar"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Clipping warnings"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgctxt "menu"
+msgid "Help"
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "Check for updates..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "About greycard"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Points"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Range"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Show the menu bar"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Hide the menu bar, and bring it back"
+msgstr ""
