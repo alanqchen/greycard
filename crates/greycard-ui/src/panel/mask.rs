@@ -1832,6 +1832,18 @@ pub(crate) fn lit_shape(
     Some(locals.len() - 1)
 }
 
+/// A brush, an object, a sky or a person in hand put down, with its hint,
+/// and any pick waiting on a model let go. A tool keeps the index of the
+/// mask it was armed for, so this comes before anything that changes or
+/// moves the masks.
+fn put_tool_down(st: &mut State, app: &App) {
+    if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
+        app.set_placing("".into());
+        crate::panel::deliver::drop_hint(app, st);
+    }
+    crate::panel::parts::stopped(st);
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
@@ -1916,11 +1928,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             crate::panel::edit::full_when_due(&mut st, &app, &worker);
             let was = st.develop.target;
             if tab != "Masks" {
-                if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                    app.set_placing("".into());
-                    crate::panel::deliver::drop_hint(&app, &mut st);
-                }
-                crate::panel::parts::stopped(&mut st);
+                put_tool_down(&mut st, &app);
                 if st.develop.target.is_some() {
                     let edit = read_edit(&app, &st.develop.edit, st.develop.target);
                     st.develop.edit = edit;
@@ -2186,11 +2194,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // `placing.component` shifted by the remove below: put it
             // down first, as deleting a mask does, rather than let a
             // later stroke land in the shape that slid into its place.
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let c = c.max(0) as usize;
@@ -2366,11 +2370,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // remove below — put it down first rather than let a
             // later stroke or pick land in whatever mask slid into
             // its place.
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if i < st.develop.edit.adjustments.len() {
@@ -2401,11 +2401,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             // As a delete: a tool in hand keeps the index it was armed
             // for, which the insert below shifts.
-            if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-            }
-            crate::panel::parts::stopped(&mut st);
+            put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit.clone();
             crate::panel::edit::save_edit(&mut st, edit);
