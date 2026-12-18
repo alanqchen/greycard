@@ -962,6 +962,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     );
     app.set_xmp_sidecars(state.borrow().window.xmp_sidecars);
     app.set_cull_move_on(state.borrow().culling.cull_move_on);
+    crate::window_fit::menu_bar::show_kept(&app, remembered.menu_bar_hidden);
     // The browser's list under the filter asked for, the files it
     // hides left out of the strip and the grid; and the chips, which
     // count the folder whether or not anything is filtered.
@@ -2804,6 +2805,7 @@ fn merged(
         cull_move_on,
         loupe_cull,
         cull_developed,
+        menu_bar_hidden,
         sort,
         lenses_declined,
         models_asked,
@@ -2895,6 +2897,7 @@ fn merged(
     settings.cull_move_on = cull_move_on;
     settings.loupe_cull = loupe_cull;
     settings.cull_developed = cull_developed;
+    settings.menu_bar_hidden = menu_bar_hidden;
     settings.sort = sort;
     settings.lenses_declined = lenses_declined;
     settings.models_asked = models_asked;
@@ -3250,6 +3253,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as the Loupe's mode and Cull's switch change.
         loupe_cull: false,
         cull_developed: false,
+        // Persisted when the drawn menu bar is toggled.
+        menu_bar_hidden: false,
         lenses_declined: false,
         models_asked: false,
         // Written as the RawTherapee offer is answered.

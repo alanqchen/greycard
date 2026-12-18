@@ -52,6 +52,7 @@ impl SideButtons {
     pub(crate) fn event(&mut self, app: &App, event: &WindowEvent) -> EventResult {
         menu_up(app);
         heard(event);
+        crate::keys::menu_repeat::heard(event);
         // Before a press that comes ahead of the timer takes a hold of
         // its own.
         if self.released.take() {
@@ -78,6 +79,9 @@ impl SideButtons {
                 // moves back until it, and they are still the drag's.
                 if *button == MouseButton::Left && *state == ElementState::Released {
                     app.invoke_section_release_seen();
+                    // Refresh menu-bar state in case a panel button changed
+                    // selection facts without changing the active photo.
+                    app.invoke_bar_refresh();
                     self.released.set(true);
                     let (released, app) = (self.released.clone(), app.as_weak());
                     slint::Timer::single_shot(std::time::Duration::ZERO, move || {
