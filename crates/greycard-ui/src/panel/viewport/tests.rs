@@ -1834,10 +1834,10 @@ fn a_middle_click_toggles_200_percent_and_a_middle_drag_does_not() {
     assert_eq!(zoom(), 1.0, "no toggle after a drag");
     assert_ne!(center(), before);
 
-    // The left click's own toggle is as it was.
+    // The left click toggles to the user's custom zoom level.
     state.borrow_mut().develop.zoom = 0.0;
     click(&app, x, y);
-    assert_eq!(zoom(), 1.0);
+    assert_eq!(zoom(), app.get_user_zoom());
 }
 
 /// The middle button held in a left drag holds the line: a linear
@@ -5879,6 +5879,109 @@ fn the_hide_buttons_and_undo_say_their_words_after_a_rest() {
     away();
     crate::testing::rest_on_id(&app, "App::left-handle");
     assert_eq!(app.get_tip_text(), "Show panel");
+}
+
+#[test]
+fn fill_sticks_across_frames_zoom_toggles_resize_and_crop() {
+    let app = window(2);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    app.set_left_hidden(false);
+    app.invoke_select(0);
+    {
+        let mut st = state.borrow_mut();
+        st.develop.image_size = (6000, 4000);
+        st.develop.center = (3000.0, 2000.0);
+    }
+    crate::testing::settle(&app);
+
+    let zoom = || {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        effective_zoom(&state.borrow(), vw, vh)
+    };
+    let mode = || {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        zoom_mode(&state.borrow(), vw, vh).0
+    };
+
+    // Choose Fill: zoom stays 0 (default mode) with fill enabled.
+    let fit_landscape = zoom();
+    app.invoke_zoom_fill();
+    assert_eq!(state.borrow().develop.zoom, 0.0);
+    assert!(state.borrow().develop.fill);
+    assert_eq!(app.get_fit_pref(), "fill");
+    assert_eq!(mode(), "fill");
+    assert_eq!(zoom_label(0.0, fills(&state.borrow())), "Fill");
+    let fill_landscape = zoom();
+    assert!(fill_landscape > fit_landscape);
+
+    // Switching to a portrait photo keeps Fill and recalculates it for the new orientation.
+    app.invoke_select(1);
+    {
+        let mut st = state.borrow_mut();
+        st.develop.image_size = (4000, 6000);
+        st.develop.center = (2000.0, 3000.0);
+    }
+    assert_eq!(mode(), "fill");
+    let fill_portrait = zoom();
+    let (vw, vh) = (app.get_view_width() as f32, app.get_view_height() as f32);
+    assert!(4000.0 * fill_portrait >= vw - 1.0 && 6000.0 * fill_portrait >= vh - 1.0);
+    assert!((fill_portrait - fill_landscape).abs() > 1e-3);
+
+    // Resizing the window recalculates Fill dynamically.
+    app.window()
+        .set_size(slint::LogicalSize::new(1200.0, 950.0));
+    crate::testing::settle(&app);
+    let fill_narrow = zoom();
+    assert!(fill_narrow < fill_portrait);
+    assert_eq!(mode(), "fill");
+
+    // Clicking the image zooms to the user's custom zoom level, and clicking again returns to Fill.
+    app.set_user_zoom(2.0);
+    let scale = app.window().scale_factor();
+    let (cx, cy) = (
+        app.get_view_width() as f32 / 2.0 / scale,
+        app.get_view_height() as f32 / 2.0 / scale,
+    );
+    app.invoke_toggle_zoom(cx, cy);
+    assert_eq!(zoom(), 2.0);
+    assert_eq!(mode(), "custom");
+    app.invoke_toggle_zoom(cx, cy);
+    assert_eq!(state.borrow().develop.zoom, 0.0);
+    assert_eq!(mode(), "fill");
+
+    // Space (100%) and Z (300%) toggle back to Fill.
+    app.invoke_zoom_key(1.0);
+    assert_eq!(zoom(), 1.0);
+    assert_eq!(mode(), "100");
+    app.invoke_zoom_key(1.0);
+    assert_eq!(mode(), "fill");
+
+    app.invoke_zoom_key(3.0);
+    assert_eq!(zoom(), 3.0);
+    app.invoke_zoom_key(3.0);
+    assert_eq!(mode(), "fill");
+
+    // Middle-click (200%) toggles back to Fill.
+    app.invoke_toggle_zoom_200(cx, cy);
+    assert_eq!(zoom(), 2.0);
+    app.invoke_toggle_zoom_200(cx, cy);
+    assert_eq!(mode(), "fill");
+
+    // Crop mode temporarily uses Fit, and leaving Crop mode returns to Fill.
+    app.set_crop_mode(true);
+    app.invoke_crop_toggled();
+    assert_eq!(mode(), "fit");
+    app.set_crop_mode(false);
+    app.invoke_crop_toggled();
+    assert_eq!(mode(), "fill");
+
+    // Switching back to Fit clears Fill preference.
+    app.invoke_reset_view();
+    assert!(!state.borrow().develop.fill);
+    assert_eq!(app.get_fit_pref(), "fit");
+    assert_eq!(mode(), "fit");
 }
 
 /// NAVIGATOR is one height, its header and a box the width inside

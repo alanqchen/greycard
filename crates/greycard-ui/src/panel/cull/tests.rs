@@ -2385,6 +2385,7 @@ fn a_wheel_or_click_zoom_over_the_stand_in_stays_through_a_crop() {
 
     // A click to 1:1, with the edit's crop the right half.
     stand_in_for(&app, &state, 2, (6000, 4000), None);
+    app.set_user_zoom(1.0);
     app.set_geo_has_crop(true);
     app.set_geo_crop_x(0.5);
     app.set_geo_crop_y(0.0);
@@ -8561,6 +8562,7 @@ fn zooming_in_on_a_stand_in_never_draws_it_smaller_than_the_fit() {
             let own = jpeg.0 as f32;
             let most = own.max(fit);
             let (mx, my) = (view.0 as f32 / scale / 2.0, view.1 as f32 / scale / 2.0);
+            app.set_user_zoom(1.0);
             app.invoke_toggle_zoom(mx, my);
             assert_eq!(state.borrow().develop.zoom, 1.0, "{what}: 1:1 chosen");
             let one = width();
