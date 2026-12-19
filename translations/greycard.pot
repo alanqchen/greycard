@@ -1680,6 +1680,11 @@ msgstr ""
 msgid "Balance blue"
 msgstr ""
 
+#. Negative: the slider whose two handles are the black and the white point
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Points"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Auto black and white points"
 msgstr ""
@@ -2565,6 +2570,11 @@ msgstr ""
 #. Luminance range: the fade at the light end
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "High fade"
+msgstr ""
+
+#. Depth range: the slider whose two handles are Near and Far
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Range"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
