@@ -4897,7 +4897,7 @@ export component App inherits Window {
             // Menu bar: a menu's title, for the selected frames
             title: @tr("menu" => "Frame");
             Menu {
-                // Menu bar: Photo, the stars
+                // Menu bar: Frame, the stars
                 title: @tr("Rating");
                 enabled: root.bar-frame;
                 MenuItem {
@@ -4905,33 +4905,33 @@ export component App inherits Window {
                     activated => { root.menu-chord("0", false); }
                 }
                 for n in [1, 2, 3, 4, 5]: MenuItem {
-                    // Menu bar: Photo › Rating, a number of stars
+                    // Menu bar: Frame › Rating, a number of stars
                     title: @tr("{n} star" | "{n} stars" % n);
                     activated => { root.menu-chord("" + n, false); }
                 }
             }
             Menu {
-                // Menu bar: Photo, the pick and the reject
+                // Menu bar: Frame, the pick and the reject
                 title: @tr("Flag");
                 enabled: root.bar-frame;
                 MenuItem {
-                    // Menu bar: Photo › Flag
+                    // Menu bar: Frame › Flag
                     title: @tr("Pick");
                     activated => { root.menu-chord("P", false); }
                 }
                 MenuItem {
-                    // Menu bar: Photo › Flag
+                    // Menu bar: Frame › Flag
                     title: @tr("Reject");
                     activated => { root.menu-chord("X", false); }
                 }
                 MenuItem {
-                    // Menu bar: Photo › Flag
+                    // Menu bar: Frame › Flag
                     title: @tr("Unflag");
                     activated => { root.menu-chord("U", false); }
                 }
             }
             Menu {
-                // Menu bar: Photo, the colour labels
+                // Menu bar: Frame, the color labels
                 title: @tr("Label");
                 enabled: root.bar-frame;
                 for name[n] in [@tr("None"), @tr("Red"), @tr("Yellow"), @tr("Green"), @tr("Blue"), @tr("Purple")]: MenuItem {
@@ -4969,21 +4969,21 @@ export component App inherits Window {
             }
             MenuSeparator { }
             MenuItem {
-                // Menu bar: Photo
+                // Menu bar: Frame
                 title: @tr("Copy settings");
                 enabled: root.bar-frame && !root.bar-typing;
                 shortcut: root.menu-key("Ctrl+C", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+C", false); }
             }
             MenuItem {
-                // Menu bar: Photo
+                // Menu bar: Frame
                 title: @tr("Paste settings");
                 enabled: root.bar-live && !root.bar-typing && root.clip-from != "";
                 shortcut: root.menu-key("Ctrl+V", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+V", false); }
             }
             MenuItem {
-                // Menu bar: Photo
+                // Menu bar: Frame
                 title: @tr("Sync settings...");
                 // Refused with a tool in hand, as the key is.
                 enabled: root.bar-live && root.set-count > 1 && !root.bar-hand;
@@ -5002,7 +5002,7 @@ export component App inherits Window {
                 activated => { root.menu-picked("clear-history"); }
             }
             MenuItem {
-                // Menu bar: Photo, toggle black and white
+                // Menu bar: Frame, toggle black and white
                 title: @tr("Black and white");
                 enabled: root.bar-develop;
                 checkable: true;
@@ -5011,13 +5011,13 @@ export component App inherits Window {
             }
             MenuSeparator { }
             MenuItem {
-                // Menu bar: Photo, a new mask on the Masks tool
+                // Menu bar: Frame, a new mask on the Masks tool
                 title: @tr("New mask");
                 enabled: root.bar-develop && !root.crop-mode;
                 activated => { root.bar-mask(); }
             }
             Menu {
-                // Menu bar: Photo, the merges
+                // Menu bar: Frame, the merges
                 title: @tr("Merge");
                 enabled: root.bar-live && root.set-count > 1;
                 MenuItem {
