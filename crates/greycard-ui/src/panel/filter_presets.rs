@@ -199,10 +199,12 @@ pub(crate) fn show(st: &State, app: &App) {
         key: NONE.into(),
         // The saved filters' dropdown: the filter off
         label: tr!("No filter").into(),
+        head: false,
     }];
     options.extend(store.list.iter().map(|p| MenuOption {
         key: p.id.as_str().into(),
         label: p.name.as_str().into(),
+        head: false,
     }));
     let (current, label) = match (empty, matched) {
         (true, _) => (NONE.to_string(), tr!("No filter")),
@@ -215,16 +217,19 @@ pub(crate) fn show(st: &State, app: &App) {
         actions.push(MenuOption {
             key: "save".into(),
             label: tr!("Save current filter...").into(),
+            head: false,
         });
         actions.push(MenuOption {
             key: "smart".into(),
             label: tr!("Save as smart collection...").into(),
+            head: false,
         });
     }
     if let Some(p) = matched {
         actions.push(MenuOption {
             key: "delete".into(),
             label: tr!("Delete {}...", p.name).into(),
+            head: false,
         });
     }
     let state = app.global::<FilterPresetState>();

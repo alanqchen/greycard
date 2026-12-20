@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use greycard_core::exif::{Provenance, write_rgb16_tiff};
+use greycard_core::exif::{Position, Provenance, gps_directory, write_rgb16_tiff};
 use rawler::decoders::RawMetadata;
 use rawler::exif::Exif as RawExif;
 use rawler::formats::tiff::Rational;
@@ -46,7 +46,7 @@ pub fn write_frame_with_subseconds(
 /// [`write_frame`] with pixels of the caller's: `w` by `h`, sixteen
 /// bits a channel, row by row.
 pub fn write_frame_of(path: &Path, frame: &Frame<'_>, w: u32, h: u32, data: &[u16]) {
-    write_frame_full(path, frame, w, h, data, None, None);
+    write_frame_with(path, frame, w, h, data, Camera::default());
 }
 
 /// [`write_frame_of`] with a GPS directory: degrees, minutes and
@@ -59,7 +59,21 @@ pub fn write_frame_gps(
     data: &[u16],
     gps: Option<rawler::exif::ExifGPS>,
 ) {
-    write_frame_full(path, frame, w, h, data, None, gps);
+    let camera = Camera {
+        gps,
+        ..Camera::default()
+    };
+    write_frame_with(path, frame, w, h, data, camera);
+}
+
+/// [`write_frame`] whose camera's GPS put it at `gps`.
+pub fn write_frame_at(path: &Path, frame: &Frame<'_>, seed: u16, gps: Position) {
+    let data: Vec<u16> = (0..36).map(|i| (i as u16).wrapping_add(seed)).collect();
+    let camera = Camera {
+        gps: Some(gps_directory(gps)),
+        ..Camera::default()
+    };
+    write_frame_with(path, frame, 4, 3, &data, camera);
 }
 
 fn write_frame_of_with_subseconds(
@@ -70,18 +84,31 @@ fn write_frame_of_with_subseconds(
     data: &[u16],
     subseconds: Option<&str>,
 ) {
-    write_frame_full(path, frame, w, h, data, subseconds, None);
+    let camera = Camera {
+        subseconds,
+        ..Camera::default()
+    };
+    write_frame_with(path, frame, w, h, data, camera);
 }
 
-fn write_frame_full(
+/// What else a frame's camera recorded, beside its [`Frame`].
+#[derive(Default)]
+struct Camera<'a> {
+    /// The fractional capture second.
+    subseconds: Option<&'a str>,
+    /// Where its GPS put it.
+    gps: Option<rawler::exif::ExifGPS>,
+}
+
+fn write_frame_with(
     path: &Path,
     frame: &Frame<'_>,
     w: u32,
     h: u32,
     data: &[u16],
-    subseconds: Option<&str>,
-    gps: Option<rawler::exif::ExifGPS>,
+    camera: Camera<'_>,
 ) {
+    let Camera { subseconds, gps } = camera;
     let metadata = RawMetadata {
         exif: RawExif {
             exposure_time: Some(Rational::new(frame.shutter.0, frame.shutter.1)),
@@ -118,7 +145,6 @@ fn write_frame_full(
             output: None,
             edit: None,
             rights: &greycard_core::exif::NO_RIGHTS,
-            position: None,
             focal_length_35mm: None,
         }),
     )

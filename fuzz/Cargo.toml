@@ -96,6 +96,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "gpx"
+path = "fuzz_targets/gpx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "filter"
 path = "fuzz_targets/filter.rs"
 test = false
@@ -161,6 +168,20 @@ bench = false
 [[bin]]
 name = "dng_shape"
 path = "fuzz_targets/dng_shape.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dng_preview_pieces"
+path = "fuzz_targets/dng_preview_pieces.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "half_copy"
+path = "fuzz_targets/half_copy.rs"
 test = false
 doc = false
 bench = false

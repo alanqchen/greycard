@@ -737,7 +737,7 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§973), the
+/// the picture and the count went to the VIEW section (§1001), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -3850,11 +3850,14 @@ pub(crate) fn move_rejects(st: &mut State, app: &App, worker: &Worker) {
     let rejected: Vec<usize> = (0..st.files.len())
         .filter(|&i| to_move_out(st, i))
         .collect();
-    let moved = match cull::move_rejects_as(
+    let out: Vec<PathBuf> = rejected.iter().map(|&i| st.files[i].clone()).collect();
+    let marks = crate::delete::marks_of(st.views.index_reader.as_ref(), &out);
+    let moved = match cull::move_rejects_known(
         &st.files,
         &rejected,
         cull::Orphans::WriteOver,
         st.views.jpegs_apart,
+        marks.as_ref(),
     ) {
         Ok(m) => m,
         Err(e) => {
@@ -4052,7 +4055,9 @@ pub(crate) fn move_back(st: &mut State, app: &App, worker: &Worker) {
         return;
     }
     crate::panel::saves::finish(st, None);
-    let moved = cull::move_back(&st.files, &frames, st.views.jpegs_apart);
+    let back: Vec<PathBuf> = frames.iter().map(|&i| st.files[i].clone()).collect();
+    let marks = crate::delete::marks_of(st.views.index_reader.as_ref(), &back);
+    let moved = cull::move_back_known(&st.files, &frames, st.views.jpegs_apart, marks.as_ref());
     for (i, why) in &moved.skipped {
         tracing::warn!("{} left where it is: {why}", file_name(&st.files[*i]));
     }
@@ -4140,7 +4145,14 @@ pub(crate) fn unreject(st: &mut State, i: usize) {
         Ok(Some(mut sidecar)) if sidecar.meta.flag == meta::Flag::Reject => {
             sidecar.meta.flag = meta::Flag::None;
             if st.window.xmp_sidecars
-                && let Err(e) = greycard_edit_io::xmp::save(&path, &sidecar.meta, None)
+                && let Err(e) = greycard_edit_io::xmp::save_dated(
+                    &path,
+                    &sidecar.meta,
+                    &sidecar.meta,
+                    None,
+                    || None,
+                    sidecar.xmp.as_ref(),
+                )
             {
                 tracing::warn!("{}: xmp not written: {e}", file_name(&path));
             }
@@ -4387,7 +4399,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§975) as the File type chips
+/// The Attribute section's Type menu (§1003) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {
@@ -4410,6 +4422,7 @@ fn show_kind(filter: &filter::Filter, store: &FilterState) {
             .map(|k| crate::MenuOption {
                 key: k.into(),
                 label: filter::facet_chip_text(filter::Facet::Kind, k).into(),
+                head: false,
             })
             .collect();
         store.set_kind_formats(ModelRc::new(VecModel::from(formats)));

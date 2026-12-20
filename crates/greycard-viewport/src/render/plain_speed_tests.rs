@@ -406,7 +406,7 @@ pub(super) fn view_of(case: &Case, (w, h): (u32, u32), zoom: f32, k: usize) -> V
         .edit
         .adjustments
         .iter()
-        .map(|a| Local::of(a, vec![None], None))
+        .map(|a| Local::of(a, h as f32 / w as f32, vec![None], None))
         .collect();
     view
 }

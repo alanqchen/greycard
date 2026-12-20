@@ -92,7 +92,7 @@ fn middle_of(raster: &Raster) -> Option<(f32, f32)> {
 /// range, a part not found yet), which `pins` sets along the top.
 fn place_of(st: &State, id: u64, c: usize, shape: &Shape) -> Option<(f32, f32)> {
     match shape {
-        Shape::Linear { from, to } => Some(((from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0)),
+        Shape::Linear { from, to, .. } => Some(((from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0)),
         Shape::Radial { center, .. } => Some((center[0], center[1])),
         Shape::Brush { strokes } => strokes
             .iter()

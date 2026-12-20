@@ -93,11 +93,12 @@ fn write_xmp(st: &mut State, file: usize) -> bool {
         // only when a shift moves them.
         let (path, meta) = (st.files[file].clone(), st.sidecars[file].meta.clone());
         let was = st.sidecars[file].meta_as_saved();
+        let had = st.sidecars[file].xmp.clone();
         let taken = || crate::panel::time_shift::camera_time(st, file);
         // Said in the log only, whatever the failure: the edit is in
         // the `.gcd`, which says for itself when it is not saved
         // ([`Unsaved`]), and the XMP goes again at the next save.
-        match xmp::save_dated(&path, &meta, &was, turn, taken) {
+        match xmp::save_dated(&path, &meta, &was, turn, taken, had.as_ref()) {
             Ok(Some(mark)) => st.sidecars[file].xmp = Some(mark),
             Ok(None) => {}
             Err(e) => {

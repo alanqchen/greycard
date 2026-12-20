@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use greycard_edit::meta::{Change, Position};
+use greycard_edit::meta::{Change, Place};
 use greycard_map::Gps;
 use slint::ComponentHandle;
 
@@ -20,24 +20,29 @@ use crate::{App, Shared, State};
 thread_local! {
     /// The frames a drag from the strip carries, from its start.
     static CARRIED: RefCell<Vec<Key>> = const { RefCell::new(Vec::new()) };
-    /// Where the bare map's right-click menu was opened (§977).
+    /// Where the bare map's right-click menu was opened (§1005).
     static MENU_AT: std::cell::Cell<Option<Gps>> = const { std::cell::Cell::new(None) };
 }
 
+/// The change that puts a frame at `at`.
+fn put(at: Gps) -> Change {
+    Change::Position(Some(at.into()))
+}
+
 pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
-    let on = |position: fn(&State) -> Option<Position>| {
+    let on = |change: fn(&State) -> Option<Change>| {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            let Some(at) = position(&state.borrow()) else {
+            let Some(change) = change(&state.borrow()) else {
                 return;
             };
-            meta_on_selection(&state, &app, &worker, Change::Position(at));
+            meta_on_selection(&state, &app, &worker, change);
         }
     };
-    app.on_position_removed(on(|_| Some(Position::Removed)));
+    app.on_position_removed(on(|_| Some(Change::Position(None))));
     // Delete on the map: over more than one chosen photo with a
     // position, asked first whether all of them or the active one
     // alone. Chosen photos with none don't count.
@@ -58,9 +63,9 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 ask.set_active_placed(active);
                 ask.set_open(true);
             } else if placed.is_empty() {
-                meta_on_selection(&state, &app, &worker, Change::Position(Position::Removed));
+                meta_on_selection(&state, &app, &worker, Change::Position(None));
             } else {
-                let removed = Change::Position(Position::Removed);
+                let removed = Change::Position(None);
                 meta_on_keys(&state, &app, &worker, placed, removed);
             }
         }
@@ -72,7 +77,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             app.global::<crate::PositionRemoveState>().set_open(false);
-            let removed = Change::Position(Position::Removed);
+            let removed = Change::Position(None);
             match answer {
                 1 => {
                     let key = {
@@ -93,10 +98,10 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         }
     });
-    app.on_position_camera(on(|_| Some(Position::Camera)));
+    app.on_position_camera(on(|_| Some(Change::CameraPosition)));
     app.on_position_copied(on(|st| {
         let file = st.cells.get(st.current?)?.file;
-        position_of(st, file).map(Position::Set)
+        position_of(st, file).map(put)
     }));
     app.on_map_lock_toggled({
         let app_weak = app.as_weak();
@@ -139,7 +144,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             if let Some(at) = MENU_AT.take() {
-                meta_on_selection(&state, &app, &worker, Change::Position(Position::Set(at)));
+                meta_on_selection(&state, &app, &worker, put(at));
             }
         }
     });
@@ -198,7 +203,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     });
 }
 
-/// A right click on the map over `hit` (§977), answering which menu
+/// A right click on the map over `hit` (§1005), answering which menu
 /// goes up, as `MapSheet.menu-asked` reads it. On a pin or a stack its
 /// photos are chosen first, as a click would, unless they all are
 /// already, so its menu acts on them and a stack's asks, as Delete
@@ -267,7 +272,7 @@ fn pin_at(x: f32, y: f32) -> i32 {
 /// file): lifted off the map at the start, its frame placed where it is
 /// let go (`at`, asked only then and while it moves), put back as it was
 /// when called off (phase 3), its position taken off when let go over
-/// the strip (phase 4, §961).
+/// the strip (phase 4, §989).
 fn pin_dragged(
     state: &Rc<Shared>,
     app: &App,
@@ -297,12 +302,12 @@ fn pin_dragged(
                     .and_then(|c| st.key_of(c))
             };
             let to = match phase {
-                2 => at().map(Position::Set),
-                4 => Some(Position::Removed),
+                2 => at().map(put),
+                4 => Some(Change::Position(None)),
                 _ => None,
             };
             if let (Some(key), Some(to)) = (key, to) {
-                meta_on_keys(state, app, worker, vec![key], Change::Position(to));
+                meta_on_keys(state, app, worker, vec![key], to);
             }
             super::show_pins(&state.borrow(), app);
         }
@@ -320,7 +325,7 @@ fn cell_of_pin(st: &State, r: i64) -> Option<usize> {
     }
 }
 
-/// Pin `r` drawn for its drag as the map draws it (§964): its photo
+/// Pin `r` drawn for its drag as the map draws it (§992): its photo
 /// turned as the strip shows it, or the empty card with none yet.
 fn lifted_pin(st: &State, app: &App, r: i64) -> slint::Image {
     let photo = cell_of_pin(st, r).and_then(|c| {
@@ -357,13 +362,7 @@ fn lifted_pin(st: &State, app: &App, r: i64) -> slint::Image {
 fn dropped(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>, at: Option<Gps>) {
     let keys = CARRIED.with(|c| std::mem::take(&mut *c.borrow_mut()));
     if let Some(at) = at {
-        meta_on_keys(
-            state,
-            app,
-            worker,
-            keys,
-            Change::Position(Position::Set(at)),
-        );
+        meta_on_keys(state, app, worker, keys, put(at));
     }
 }
 
@@ -404,10 +403,7 @@ fn placed_keys(st: &State) -> Vec<Key> {
 /// Where `file` was taken, as the frame has it now: a position put on
 /// it by hand, else the camera's, from the index or the file itself.
 pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
-    let hand = st
-        .sidecars
-        .get(file)
-        .map_or(Position::Camera, |s| s.meta.position);
+    let hand = st.sidecars.get(file).and_then(|s| s.meta.position);
     let camera = || {
         let indexed = st
             .views
@@ -415,12 +411,12 @@ pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
             .as_ref()
             .zip(st.views.index_ids.get(file).copied().flatten())
             .and_then(|(lib, id)| lib.gps_of(&[id]).ok()?.get(&id).copied());
-        indexed.or_else(|| greycard_library::gps_of_path(st.files.get(file)?))
+        indexed.or_else(|| super::on_disk(st.files.get(file)?))
     };
     match hand {
-        Position::Set(at) => Some(at),
-        Position::Removed => None,
-        Position::Camera => camera(),
+        Some(Place::At(at)) => Some(at.into()),
+        Some(Place::Withheld) => None,
+        None => camera(),
     }
 }
 
@@ -430,7 +426,7 @@ pub(crate) fn any_by_hand(st: &State, files: &[usize]) -> bool {
     files.iter().any(|&f| {
         st.sidecars
             .get(f)
-            .is_some_and(|s| !s.meta.position.is_camera())
+            .is_some_and(|s| s.meta.position.is_some())
     })
 }
 
@@ -455,9 +451,13 @@ mod tests {
         (app, state, worker)
     }
 
-    fn positions(state: &Rc<Shared>, n: usize) -> Vec<Position> {
+    fn positions(state: &Rc<Shared>, n: usize) -> Vec<Option<Place>> {
         let st = state.borrow();
         (0..n).map(|i| st.sidecars[i].meta.position).collect()
+    }
+
+    fn placed(at: Gps) -> Option<Place> {
+        Some(Place::At(at.into()))
     }
 
     fn here() -> Gps {
@@ -484,14 +484,7 @@ mod tests {
         app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
         assert_eq!(app.get_map_drag_count(), 2);
         dropped(&state, &app, &worker, Some(here()));
-        assert_eq!(
-            positions(&state, 3),
-            [
-                Position::Set(here()),
-                Position::Set(here()),
-                Position::Camera
-            ]
-        );
+        assert_eq!(positions(&state, 3), [placed(here()), placed(here()), None]);
         // The thumbnails wear the pin mark.
         let marked = |app: &App| -> Vec<bool> {
             use slint::Model;
@@ -499,16 +492,13 @@ mod tests {
         };
         assert_eq!(marked(&app), [true, true, false]);
         app.invoke_undo();
-        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(positions(&state, 3), [None; 3]);
         assert_eq!(marked(&app), [false; 3]);
         // One not chosen carries itself alone.
         app.invoke_map_frame_drag(2, 0.0, 0.0, false, 0);
         assert_eq!(app.get_map_drag_count(), 1);
         dropped(&state, &app, &worker, Some(here()));
-        assert_eq!(
-            positions(&state, 3),
-            [Position::Camera, Position::Camera, Position::Set(here())]
-        );
+        assert_eq!(positions(&state, 3), [None, None, placed(here())]);
     }
 
     /// A press on a strip cell dragged up out of the strip is a frame's
@@ -697,17 +687,14 @@ mod tests {
         let there = Gps::new(-33.85, 151.2, None).unwrap();
         pin_dragged(&state, &app, &worker, 1, 0, || None);
         pin_dragged(&state, &app, &worker, 1, 2, || Some(there));
-        assert_eq!(
-            positions(&state, 3),
-            [Position::Camera, Position::Set(there), Position::Camera]
-        );
+        assert_eq!(positions(&state, 3), [None, placed(there), None]);
         // Called off: nothing.
         pin_dragged(&state, &app, &worker, 2, 0, || None);
         app.set_map_pin_dragging(true);
         settle(&app);
         press(&app, Pressed::Escape);
         assert!(!app.get_map_pin_dragging());
-        assert_eq!(positions(&state, 3)[2], Position::Camera);
+        assert_eq!(positions(&state, 3)[2], None);
         assert!(LIVE.with(|l| l.borrow().lifted.is_none()));
         // The lock, kept.
         let was = app.get_map_locked();
@@ -716,7 +703,7 @@ mod tests {
         app.invoke_map_lock_toggled();
     }
 
-    /// A right click on a stack (§977) chooses its photos, so its menu's
+    /// A right click on a stack (§1005) chooses its photos, so its menu's
     /// Remove location asks, as Delete does, whether all of them or the
     /// active one.
     #[test]
@@ -736,12 +723,7 @@ mod tests {
         sheet.invoke_answered(2);
         assert_eq!(
             positions(&state, 4),
-            [
-                Position::Camera,
-                Position::Removed,
-                Position::Removed,
-                Position::Camera
-            ]
+            [None, Some(Place::Withheld), Some(Place::Withheld), None]
         );
     }
 
@@ -757,10 +739,7 @@ mod tests {
         assert_eq!(chosen_frames(&state.borrow()), [2]);
         app.invoke_position_delete_pressed();
         assert!(!app.global::<crate::PositionRemoveState>().get_open());
-        assert_eq!(
-            positions(&state, 3),
-            [Position::Camera, Position::Camera, Position::Removed]
-        );
+        assert_eq!(positions(&state, 3), [None, None, Some(Place::Withheld)]);
         assert_eq!(
             menu_asked(&state, &app, Hit::Pin(super::super::FADED), || None),
             0
@@ -776,16 +755,9 @@ mod tests {
         let (app, state, _worker) = open(3, 2);
         assert_eq!(menu_asked(&state, &app, Hit::Nothing, || Some(here())), 2);
         app.invoke_map_placed_here();
-        assert_eq!(
-            positions(&state, 3),
-            [
-                Position::Set(here()),
-                Position::Set(here()),
-                Position::Camera
-            ]
-        );
+        assert_eq!(positions(&state, 3), [placed(here()), placed(here()), None]);
         app.invoke_undo();
-        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(positions(&state, 3), [None; 3]);
         // Off the drawn map: no menu.
         assert_eq!(menu_asked(&state, &app, Hit::Nothing, || None), 0);
         crate::panel::browser::deselect(&mut state.borrow_mut(), &app);
@@ -798,7 +770,7 @@ mod tests {
         let (app, state, worker) = open(2, 1);
         app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
         dropped(&state, &app, &worker, Some(here()));
-        assert_eq!(positions(&state, 2)[0], Position::Set(here()));
+        assert_eq!(positions(&state, 2)[0], placed(here()));
         use slint::Model;
         let toasts = app.global::<crate::ToastState>().get_items();
         assert_eq!(toasts.row_count(), 0);
@@ -826,21 +798,18 @@ mod tests {
         assert_eq!(sheet.get_count(), 2);
         sheet.invoke_answered(0);
         assert!(!sheet.get_open());
-        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(positions(&state, 3), [None; 3]);
         // The active photo alone.
         press(&app, Pressed::Delete);
         sheet.invoke_answered(1);
-        assert_eq!(
-            positions(&state, 3),
-            [Position::Removed, Position::Camera, Position::Camera]
-        );
+        assert_eq!(positions(&state, 3), [Some(Place::Withheld), None, None]);
         app.invoke_undo();
         // All selected.
         press(&app, Pressed::Delete);
         sheet.invoke_answered(2);
         assert_eq!(
             positions(&state, 3),
-            [Position::Removed, Position::Removed, Position::Camera]
+            [Some(Place::Withheld), Some(Place::Withheld), None]
         );
         assert_eq!(*asked.borrow(), 0);
         // Off the map, Delete is the files' again.
@@ -848,7 +817,7 @@ mod tests {
         app.set_map_open(false);
         settle(&app);
         press(&app, Pressed::Delete);
-        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(positions(&state, 3), [None; 3]);
         assert_eq!(*asked.borrow(), 1);
     }
 
@@ -862,10 +831,7 @@ mod tests {
         settle(&app);
         press(&app, Pressed::Delete);
         assert!(!app.global::<crate::PositionRemoveState>().get_open());
-        assert_eq!(
-            positions(&state, 3),
-            [Position::Removed, Position::Camera, Position::Camera]
-        );
+        assert_eq!(positions(&state, 3), [Some(Place::Withheld), None, None]);
     }
 
     /// Delete on the map counts only the chosen photos with a position:
@@ -884,12 +850,7 @@ mod tests {
         assert!(!sheet.get_open());
         assert_eq!(
             positions(&state, 4),
-            [
-                Position::Camera,
-                Position::Removed,
-                Position::Camera,
-                Position::Camera
-            ]
+            [None, Some(Place::Withheld), None, None]
         );
         let (app, state, _worker) = open(4, 3);
         camera_placed(&state, &[0, 1]);
@@ -905,12 +866,7 @@ mod tests {
         assert!(!sheet.get_open());
         assert_eq!(
             positions(&state, 4),
-            [
-                Position::Removed,
-                Position::Removed,
-                Position::Camera,
-                Position::Camera
-            ]
+            [Some(Place::Withheld), Some(Place::Withheld), None, None]
         );
     }
 
@@ -949,17 +905,12 @@ mod tests {
         press(&app, Pressed::Return);
         settle(&app);
         assert!(!sheet.get_open());
-        assert_eq!(positions(&state, 4), [Position::Camera; 4]);
+        assert_eq!(positions(&state, 4), [None; 4]);
         press(&app, Pressed::Delete);
         sheet.invoke_answered(2);
         assert_eq!(
             positions(&state, 4),
-            [
-                Position::Camera,
-                Position::Removed,
-                Position::Removed,
-                Position::Camera
-            ]
+            [None, Some(Place::Withheld), Some(Place::Withheld), None]
         );
     }
 
@@ -990,7 +941,7 @@ mod tests {
         let (app, state, worker) = open(2, 2);
         app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
         dropped(&state, &app, &worker, None);
-        assert_eq!(positions(&state, 2), [Position::Camera; 2]);
+        assert_eq!(positions(&state, 2), [None; 2]);
         // Esc, the press still held: the release after is nothing.
         app.set_frame_drag(true);
         app.invoke_map_frame_drag(0, 0.0, 0.0, false, 0);
@@ -998,7 +949,7 @@ mod tests {
         press(&app, Pressed::Escape);
         assert!(!app.get_frame_drag());
         dropped(&state, &app, &worker, Some(here()));
-        assert_eq!(positions(&state, 2), [Position::Camera; 2]);
+        assert_eq!(positions(&state, 2), [None; 2]);
     }
 
     #[test]
@@ -1010,27 +961,27 @@ mod tests {
         let set = positions(&state, 3);
         assert!(
             set.iter()
-                .all(|p| matches!(p, Position::Set(g) if (g.lat - 47.6553).abs() < 1e-3)),
+                .all(|p| matches!(p, Some(Place::At(g)) if (g.lat() - 47.6553).abs() < 1e-3)),
             "{set:?}"
         );
         assert!(app.get_position_by_hand());
         app.invoke_position_removed();
-        assert_eq!(positions(&state, 3), [Position::Removed; 3]);
+        assert_eq!(positions(&state, 3), [Some(Place::Withheld); 3]);
         app.invoke_position_camera();
-        assert_eq!(positions(&state, 3), [Position::Camera; 3]);
+        assert_eq!(positions(&state, 3), [None; 3]);
         assert!(!app.get_position_by_hand());
         // The current frame's position onto the rest.
-        state.borrow_mut().sidecars[0].meta.position = Position::Set(here());
+        state.borrow_mut().sidecars[0].meta.position = placed(here());
         app.invoke_position_copied();
-        assert_eq!(positions(&state, 3), [Position::Set(here()); 3]);
+        assert_eq!(positions(&state, 3), [placed(here()); 3]);
         // Text that is no position leaves them be.
         app.invoke_meta_field_typed("gps".into(), "somewhere".into());
         app.invoke_meta_field_edited("gps".into(), "somewhere".into());
-        assert_eq!(positions(&state, 3), [Position::Set(here()); 3]);
+        assert_eq!(positions(&state, 3), [placed(here()); 3]);
     }
 
     /// A pin let go over the strip has its position taken off, in one
-    /// undo step (§961).
+    /// undo step (§989).
     #[test]
     fn a_pin_let_go_over_the_strip_takes_its_position_off() {
         let (app, state, worker) = open(3, 0);
@@ -1039,16 +990,16 @@ mod tests {
         app.set_grid_open(true);
         pin_dragged(&state, &app, &worker, 1, 0, || None);
         pin_dragged(&state, &app, &worker, 1, 2, || Some(here()));
-        assert_eq!(positions(&state, 3)[1], Position::Set(here()));
+        assert_eq!(positions(&state, 3)[1], placed(here()));
         pin_dragged(&state, &app, &worker, 1, 0, || None);
         pin_dragged(&state, &app, &worker, 1, 4, || None);
-        assert_eq!(positions(&state, 3)[1], Position::Removed);
+        assert_eq!(positions(&state, 3)[1], Some(Place::Withheld));
         let undone = |app: &App| {
             app.invoke_undo();
             settle(app);
             positions(&state, 3)[1]
         };
-        assert_eq!(undone(&app), Position::Set(here()), "one step back");
+        assert_eq!(undone(&app), placed(here()), "one step back");
     }
 
     /// While placing, a faded pin stands for a file not in the list: it
@@ -1070,10 +1021,10 @@ mod tests {
         let there = Gps::new(-33.85, 151.2, None).unwrap();
         pin_dragged(&state, &app, &worker, id as i32, 0, || None);
         pin_dragged(&state, &app, &worker, id as i32, 2, || Some(there));
-        assert_eq!(positions(&state, 3)[2], Position::Set(there));
+        assert_eq!(positions(&state, 3)[2], placed(there));
         pin_dragged(&state, &app, &worker, id as i32, 0, || None);
         pin_dragged(&state, &app, &worker, id as i32, 4, || None);
-        assert_eq!(positions(&state, 3)[2], Position::Removed);
+        assert_eq!(positions(&state, 3)[2], Some(Place::Withheld));
         LIVE.with(|l| l.borrow_mut().faded.clear());
     }
 
@@ -1121,7 +1072,7 @@ mod tests {
     }
 
     /// A pin's card shows its photo whether or not the strip has a cell
-    /// for its row (§966): made from the thumbnail in hand, and again
+    /// for its row (§994): made from the thumbnail in hand, and again
     /// when one comes while the card is up.
     #[test]
     fn a_pin_s_card_shows_its_photo_off_the_strip() {

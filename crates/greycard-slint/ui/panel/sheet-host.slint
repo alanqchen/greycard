@@ -5,7 +5,7 @@
 
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
-    RawTherapeeState, LightroomState, MatchState, OverwriteState,
+    RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
     PresetReportState, RootSheetState, PositionRemoveState, ExportFailedState, LocalPreviewsState
 } from "../stores/sheets.slint";
 import { LookRemoveSheet } from "look-remove-sheet.slint";
@@ -14,6 +14,7 @@ import { MetaPresetSheet } from "meta-preset-sheet.slint";
 import { MetaApplySheet } from "meta-apply-sheet.slint";
 import { PositionRemoveSheet } from "position-remove-sheet.slint";
 import { TimeShiftSheet } from "time-shift-sheet.slint";
+import { GeotagSheet } from "geotag-sheet.slint";
 import { OverwriteSheet } from "overwrite-sheet.slint";
 import { MatchSheet } from "match-sheet.slint";
 import { PresetReportSheet } from "preset-report-sheet.slint";
@@ -131,6 +132,29 @@ export component SheetHost inherits Rectangle {
             ExportFailedState.open = false;
             ExportFailedState.closed();
             root.focus-keys();
+        }
+    }
+
+    if GeotagState.open: GeotagSheet {
+        geotag-title: GeotagState.title;
+        geotag-track: GeotagState.track;
+        geotag-zones: GeotagState.zones;
+        geotag-zone-index <=> GeotagState.zone-index;
+        geotag-correction <=> GeotagState.correction;
+        geotag-withins: GeotagState.withins;
+        geotag-within-index <=> GeotagState.within-index;
+        geotag-replace <=> GeotagState.replace;
+        geotag-refusal: GeotagState.refusal;
+        geotag-summary: GeotagState.summary;
+        geotag-rows: GeotagState.rows;
+        geotag-row-clicked(row) => { GeotagState.row-clicked(row); }
+        geotag-count: GeotagState.count;
+        geotag-ready: GeotagState.ready;
+        geotag-choose => { GeotagState.choose(); }
+        geotag-edited => { GeotagState.edited(); }
+        geotag-answered(yes) => {
+            GeotagState.answered(yes);
+            if (!GeotagState.open) { root.focus-keys(); }
         }
     }
 

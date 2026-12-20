@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use greycard_edit::meta::{Change, Position};
+use greycard_edit::meta::{Change, Place};
 
 /// What to do to each file's position.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,9 +46,9 @@ pub(crate) fn run(files: &[PathBuf], asked: Asked) -> Result<()> {
                 println!("{:<13} {}", words(sidecar.meta.position), file.display());
                 continue;
             }
-            Asked::Set(at) => Change::Position(Position::Set(at)),
-            Asked::Remove => Change::Position(Position::Removed),
-            Asked::Camera => Change::Position(Position::Camera),
+            Asked::Set(at) => Change::Position(Some(at.into())),
+            Asked::Remove => Change::Position(None),
+            Asked::Camera => Change::CameraPosition,
         };
         if let Err(e) = sidecar.writable() {
             anyhow::bail!("{}: {e}, so its position was not changed", file.display());
@@ -64,13 +64,13 @@ pub(crate) fn run(files: &[PathBuf], asked: Asked) -> Result<()> {
 }
 
 /// A position as the command prints it.
-fn words(p: Position) -> String {
+fn words(p: Option<Place>) -> String {
     match p {
-        Position::Camera => "camera's".into(),
-        Position::Removed => "removed".into(),
-        Position::Set(g) => match g.alt {
-            Some(a) => format!("{:.5},{:.5},{a:.0}m", g.lat, g.lon),
-            None => format!("{:.5},{:.5}", g.lat, g.lon),
+        None => "camera's".into(),
+        Some(Place::Withheld) => "removed".into(),
+        Some(Place::At(g)) => match g.alt() {
+            Some(a) => format!("{:.5},{:.5},{a:.0}m", g.lat(), g.lon()),
+            None => format!("{:.5},{:.5}", g.lat(), g.lon()),
         },
     }
 }
@@ -103,15 +103,15 @@ mod tests {
         let read = || {
             greycard_edit::Sidecar::load_as_file(&file)
                 .unwrap()
-                .map_or(Position::Camera, |s| s.meta.position)
+                .and_then(|s| s.meta.position)
         };
         let at = parse_set("47.6553, -122.3035, 56").unwrap();
         run(&files, Asked::Set(at)).unwrap();
-        assert_eq!(read(), Position::Set(at));
+        assert_eq!(read(), Some(Place::At(at.into())));
         run(&files, Asked::Remove).unwrap();
-        assert_eq!(read(), Position::Removed);
+        assert_eq!(read(), Some(Place::Withheld));
         run(&files, Asked::Camera).unwrap();
-        assert_eq!(read(), Position::Camera);
+        assert_eq!(read(), None);
         run(&files, Asked::Show).unwrap();
         greycard_core::testing::remove_dir_retry(&dir);
     }

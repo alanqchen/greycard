@@ -19,11 +19,11 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use greycard_edit::meta::Position;
+use greycard_edit::meta::Place;
 use greycard_map::provider::Style;
 use greycard_map::{
     Camera, Gps, Gpu, Hit, MapView, Net, Photo, Pin, PinImage, Provider, Theme, View,
@@ -72,7 +72,7 @@ pub(crate) struct Kept {
     pub(crate) camera: Option<[f64; 3]>,
     /// The tile cache's limit, in megabytes.
     pub(crate) cache_mb: u32,
-    /// The MapTiler plan its usage counts against (§976): "" until the
+    /// The MapTiler plan its usage counts against (§1004): "" until the
     /// user picks, which counts as Free; "free", "flex" or "custom".
     pub(crate) plan: String,
     /// A Custom plan's requests a month, 0 for none given; kept when
@@ -244,7 +244,7 @@ struct Live {
     keys: greycard_map::Keys,
     /// The provider chosen has what it needs: no key wanted, or one kept.
     key_ready: bool,
-    /// MapTiler's usage as last read, and what came of asking (§976).
+    /// MapTiler's usage as last read, and what came of asking (§1004).
     meter: usage::Meter,
     /// The index's positions for the list's files, by row id, read when
     /// the list is built and after a pass: what the thumbnails' pin
@@ -252,13 +252,13 @@ struct Live {
     indexed: HashMap<i64, Gps>,
     /// While placing photos, the files the filter would show but for
     /// its "no position": their pins drawn faded, to show where the
-    /// others are (§961). Made when the list is.
+    /// others are (§989). Made when the list is.
     faded: Vec<usize>,
     /// The pins' pictures the map has been given since its style last
-    /// loaded (§964): drawn again when their photo's thumbnail comes or
+    /// loaded (§992): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
-    /// The pin or stack whose card is up (§965), and the one the pointer is
+    /// The pin or stack whose card is up (§993), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
     stack_waiting: Option<Vec<i64>>,
@@ -334,7 +334,7 @@ pub(crate) fn shut() {
 pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
 /// A faded pin's id: this and its file's index, above any row's
-/// (§961).
+/// (§989).
 pub(crate) const FADED: i64 = 1_000_000_000;
 
 /// The file a faded pin's id stands for.
@@ -608,7 +608,7 @@ fn card_cell(st: &State, row: i32) -> Option<usize> {
     st.views.shown.get(usize::try_from(row).ok()?).copied()
 }
 
-/// A pin's or a stack's card's picture (§966), made from its
+/// A pin's or a stack's card's picture (§994), made from its
 /// thumbnail: the strip and the grid carry a row's picture only while
 /// they have a cell for it, and the card is for any pin on the map.
 pub(super) fn stack_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
@@ -662,7 +662,7 @@ fn waker(app: &App) -> greycard_map::Wake {
     })
 }
 
-/// The map pumped (§980): the newest frame it finished, as the sheet's
+/// The map pumped (§1008): the newest frame it finished, as the sheet's
 /// picture, and the next pump set for when the map moves on its own.
 fn pump(app: &App) {
     let pumped = LIVE.with(|l| {
@@ -886,14 +886,10 @@ pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
 
 /// [`known_position`] by file.
 fn file_position(st: &State, file: usize) -> Option<Gps> {
-    match st
-        .sidecars
-        .get(file)
-        .map_or(Position::Camera, |s| s.meta.position)
-    {
-        Position::Set(at) => Some(at),
-        Position::Removed => None,
-        Position::Camera => LIVE.with(|l| {
+    match st.sidecars.get(file).and_then(|s| s.meta.position) {
+        Some(Place::At(at)) => Some(at.into()),
+        Some(Place::Withheld) => None,
+        None => LIVE.with(|l| {
             let l = l.borrow();
             st.views
                 .index_ids
@@ -960,18 +956,15 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
             .filter_map(|&(row, file)| {
                 // The sidecar in hand has the last word: a position set
                 // or removed by hand there, before the index has it.
-                let hand = st
-                    .sidecars
-                    .get(file)
-                    .map_or(Position::Camera, |s| s.meta.position);
+                let hand = st.sidecars.get(file).and_then(|s| s.meta.position);
                 let at = match (
                     hand,
                     id_of(file).filter(|_| st.views.index_reader.is_some()),
                 ) {
-                    (Position::Set(at), _) => Some(at),
-                    (Position::Removed, _) => None,
-                    (Position::Camera, Some(id)) => indexed.get(&id).copied(),
-                    (Position::Camera, None) => {
+                    (Some(Place::At(at)), _) => Some(at.into()),
+                    (Some(Place::Withheld), _) => None,
+                    (None, Some(id)) => indexed.get(&id).copied(),
+                    (None, None) => {
                         let path = st.files.get(file)?;
                         match l.read.get(path) {
                             Some(at) => *at,
@@ -1019,7 +1012,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
 
 /// While the filter asks for the frames with no position, the files it
 /// would show without that, and doesn't: placed already, drawn faded
-/// for where they are (§961). Made with the list, as the index's answer
+/// for where they are (§989). Made with the list, as the index's answer
 /// costs a query.
 pub(crate) fn refresh_faded(st: &State) {
     let faded = if filter::placing(&st.views.filter.text) {
@@ -1060,6 +1053,15 @@ pub(crate) fn read_position(path: &std::path::Path) -> Option<Gps> {
     LIVE.with(|l| l.borrow().read.get(path).copied().flatten())
 }
 
+/// Where the files on disk say `path` was taken: another tool's word
+/// in the XMP beside it, else the camera's in the file. A read of both,
+/// so not on the window's thread for a list of them.
+fn on_disk(path: &Path) -> Option<Gps> {
+    greycard_edit_io::xmp::gps_beside(path)
+        .map(Gps::from)
+        .or_else(|| greycard_library::gps_of_path(path))
+}
+
 /// Reads `paths`' positions on a thread of its own, then shows the pins
 /// again. One read at a time; what a later call finds unread waits for
 /// the next.
@@ -1074,7 +1076,7 @@ fn read_later(app: &App, mut paths: Vec<PathBuf>) {
         let read: Vec<(PathBuf, Option<Gps>)> = paths
             .into_iter()
             .map(|p| {
-                let at = greycard_library::gps_of_path(&p);
+                let at = on_disk(&p);
                 (p, at)
             })
             .collect();

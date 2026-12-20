@@ -1,5 +1,6 @@
 //! The session's rating, flag, label, keyword, title, caption, and
-//! location changes, and its capture time shifts, for culling's undo.
+//! location changes, its capture time shifts, and its positions, for
+//! culling's undo.
 //!
 //! A develop edit has its history in the sidecar; the culling keys'
 //! changes have none there, since a rating is a fact about the frame
@@ -21,13 +22,14 @@
 use std::path::{Path, PathBuf};
 
 use greycard_edit::Order;
-use greycard_edit::meta::{Change, Flag, Label, Meta, Text};
+use greycard_edit::meta::{Change, Flag, Label, Meta, Place, Text};
 
 use crate::tr;
 
 /// The fields the culling keys and the panel's words write, and the
-/// capture time's shift, which the shift sheet writes down the same
-/// path and takes back with the same undo.
+/// capture time's shift and the position, which the shift sheet, the
+/// frame menu and a geotag write down the same path and take back with
+/// the same undo.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tags {
     pub rating: u8,
@@ -41,8 +43,8 @@ pub struct Tags {
     /// What a metadata preset writes besides (§763), so its undo puts
     /// it back too.
     pub credit: greycard_edit::meta::Credit,
-    /// A position set or removed by hand (§759).
-    pub position: greycard_edit::meta::Position,
+    /// A position put on by hand, or the camera's withheld (§759).
+    pub position: Option<Place>,
 }
 
 impl Tags {
@@ -90,17 +92,20 @@ pub fn notice(change: &Change) -> String {
         Change::Label(label) => crate::i18n::text(label.name()),
         Change::AddKeywords(words) => tr!(
             "Keyword {words}" | "Keywords {words}" % words.len(),
-            words = words.join(", ")
+            words = shown(words)
         ),
-        Change::RemoveKeyword(word) => tr!("No keyword {word}", word = word),
+        Change::RemoveKeyword(word) => {
+            tr!("No keyword {word}", word = greycard_edit::meta::shown(word))
+        }
         Change::Text(field, text) => text_notice(*field, text.is_empty()),
         Change::TimeShift(by) => tr!("Capture time {}", signed(*by)),
         Change::ClearTimeShift => tr!("Capture time as the camera set it"),
         Change::Preset(p) => preset_notice(p),
         // The undo list's name for a position put on frames by hand
-        Change::Position(greycard_edit::meta::Position::Set(_)) => tr!("Position"),
-        Change::Position(greycard_edit::meta::Position::Removed) => tr!("No position"),
-        Change::Position(greycard_edit::meta::Position::Camera) => tr!("Camera's position"),
+        Change::Position(Some(_)) => tr!("Position set"),
+        // The undo list's name for a position cleared
+        Change::Position(None) => tr!("No position"),
+        Change::CameraPosition => tr!("Camera's position"),
     }
 }
 
@@ -162,6 +167,16 @@ fn preset_notice(p: &greycard_edit::meta::Preset) -> String {
     }
 }
 
+/// Keywords as they read ([`greycard_edit::meta::shown`]), joined
+/// with commas, for a notice.
+fn shown(words: &[String]) -> String {
+    words
+        .iter()
+        .map(|w| greycard_edit::meta::shown(w))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// The word over the picture for one of the frame's texts set, or
 /// cleared when `cleared`.
 fn text_notice(field: Text, cleared: bool) -> String {
@@ -208,8 +223,11 @@ pub fn hidden_by_filter(change: &Change, who: &str, many: bool, filter: &str) ->
             "labeled {}",
             crate::i18n::text(&label.name().to_lowercase())
         ),
-        Change::AddKeywords(words) => tr!("added to keywords: {}", words.join(", ")),
-        Change::RemoveKeyword(word) => tr!("removed from keywords: {word}", word = word),
+        Change::AddKeywords(words) => tr!("added to keywords: {}", shown(words)),
+        Change::RemoveKeyword(word) => tr!(
+            "removed from keywords: {word}",
+            word = greycard_edit::meta::shown(word)
+        ),
         Change::Text(Text::Title, text) if text.is_empty() => tr!("untitled"),
         Change::Text(Text::Title, _) => tr!("titled"),
         // No filter reads the caption or the location, so neither can
@@ -220,7 +238,7 @@ pub fn hidden_by_filter(change: &Change, who: &str, many: bool, filter: &str) ->
         // In 'N frames given a metadata preset and hidden by the filter'
         Change::Preset(_) => tr!("given a metadata preset"),
         // In 'N frames placed and hidden by the filter'
-        Change::Position(_) => tr!("placed"),
+        Change::Position(_) | Change::CameraPosition => tr!("placed"),
     };
     if many {
         tr!(
@@ -273,6 +291,9 @@ pub fn between(from: &Tags, to: &Tags) -> Option<Change> {
             0 => Change::ClearTimeShift,
             _ => Change::TimeShift(to.time_shift - from.time_shift),
         })
+    } else if from.position != to.position {
+        // Withheld and nothing said are both no place: "No position".
+        Some(Change::Position(to.position.and_then(Place::at)))
     } else {
         None
     }
@@ -692,7 +713,7 @@ mod tests {
             texts: Default::default(),
             time_shift: 0,
             credit: Default::default(),
-            position: Default::default(),
+            position: None,
         }
     }
 
@@ -877,6 +898,40 @@ mod tests {
         assert_eq!(Tags::of(&meta), shifted);
         let said = hidden_by_filter(&Change::TimeShift(60), "f.CR3", false, "date:2026");
         assert!(said.contains("moved in time"), "{said}");
+    }
+
+    #[test]
+    fn a_position_is_a_step_with_words_of_its_own() {
+        use greycard_edit::meta::Position;
+        let none = tags(3, Flag::None);
+        let here = Position::new(50.829612, -0.857104, None);
+        let placed = Tags {
+            position: here.map(Place::At),
+            ..none.clone()
+        };
+        let withheld = Tags {
+            position: Some(Place::Withheld),
+            ..none.clone()
+        };
+        assert_eq!(notice(&Change::Position(here)), "Position set");
+        assert_eq!(notice(&Change::Position(None)), "No position");
+        assert_eq!(between(&none, &placed), Some(Change::Position(here)));
+        assert_eq!(between(&placed, &none), Some(Change::Position(None)));
+        assert_eq!(between(&placed, &withheld), Some(Change::Position(None)));
+        // Withheld and nothing said are told apart, and put back as they
+        // were.
+        assert_eq!(between(&none, &withheld), Some(Change::Position(None)));
+        let mut meta = Meta::default();
+        withheld.clone().put(&mut meta);
+        assert_eq!(meta.position, Some(Place::Withheld));
+        assert_eq!(
+            step_notice(true, &[between(&placed, &none)]),
+            "Undo: No position"
+        );
+        let mut meta = Meta::default();
+        placed.clone().put(&mut meta);
+        assert_eq!((meta.rating, meta.position), (3, placed.position));
+        assert_eq!(Tags::of(&meta), placed);
     }
 
     #[test]

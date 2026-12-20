@@ -1,7 +1,7 @@
 //! A frame's place names (the place within the city, the city, the
 //! state or province, the country) looked up from its position at the
 //! provider chosen, where it is one that names places and lets the
-//! names be kept ([`Provider::names_places`]) (§959): when a frame is
+//! names be kept ([`Provider::names_places`]) (§987): when a frame is
 //! given a position by hand (a drop on the map, a dragged pin, a typed
 //! or copied position), and with LOCATION's Fill in from position.
 //!
@@ -446,7 +446,7 @@ mod tests {
     use super::*;
     use crate::panel::browser::{set_meta, show_set};
     use crate::testing::{folder, state_for, window};
-    use greycard_edit::meta::Position;
+    use greycard_edit::meta::Place;
 
     const HERE: Gps = Gps {
         lat: 48.8584,
@@ -458,6 +458,10 @@ mod tests {
         lon: 151.2153,
         alt: None,
     };
+
+    fn placed(at: Gps) -> Option<Place> {
+        Some(Place::At(at.into()))
+    }
 
     fn paris() -> Names {
         Names {
@@ -487,10 +491,10 @@ mod tests {
         let nowhere = Gps::new(10.0, -30.0, None).unwrap();
         {
             let mut st = state.borrow_mut();
-            st.sidecars[0].meta.position = Position::Set(HERE);
+            st.sidecars[0].meta.position = placed(HERE);
             st.sidecars[0].meta.city = "Typed".into();
-            st.sidecars[1].meta.position = Position::Set(HERE);
-            st.sidecars[2].meta.position = Position::Set(nowhere);
+            st.sidecars[1].meta.position = placed(HERE);
+            st.sidecars[2].meta.position = placed(nowhere);
             st.views.picked = vec![0, 1, 2];
             show_set(&mut st, &app);
         }
@@ -524,7 +528,7 @@ mod tests {
         {
             let mut st = state.borrow_mut();
             let m = &mut st.sidecars[0].meta;
-            m.position = Position::Set(HERE);
+            m.position = placed(HERE);
             m.sublocation = "Gros-Caillou".into();
             m.city = "Paris".into();
             m.state = "My own words".into();
@@ -533,7 +537,7 @@ mod tests {
             let mut st = state.borrow_mut();
             let was = vec![(0, known_position(&st, 0))];
             let steps = st.culling.tags.undo_len();
-            set_meta(&mut st, &app, &[0], Change::Position(Position::Set(AWAY)));
+            set_meta(&mut st, &app, &[0], Change::Position(Some(AWAY.into())));
             (was, steps)
         };
         let step = state.borrow().culling.tags.last_id();
@@ -551,7 +555,7 @@ mod tests {
         let undone = state.borrow_mut().culling.tags.undo().unwrap();
         assert_eq!(undone.len(), 1);
         let back = &undone[0].before;
-        assert_eq!(back.position, Position::Set(HERE));
+        assert_eq!(back.position, placed(HERE));
         assert_eq!(
             back.texts[2..].to_vec(),
             ["Gros-Caillou", "Paris", "My own words", ""]
@@ -566,9 +570,9 @@ mod tests {
         let (state, _worker) = state_for(&app, folder(1));
         app.invoke_select(0);
         with_cache(|c| c.places.insert(cell(HERE, "en"), paris()));
-        state.borrow_mut().sidecars[0].meta.position = Position::Set(HERE);
+        state.borrow_mut().sidecars[0].meta.position = placed(HERE);
         let wanted = following(&state.borrow(), &[(0, None)], "en");
-        state.borrow_mut().sidecars[0].meta.position = Position::Set(AWAY);
+        state.borrow_mut().sidecars[0].meta.position = placed(AWAY);
         apply(&state, &app, &wanted, "en", None, Some(None));
         assert_eq!(state.borrow().sidecars[0].meta.city, "");
     }

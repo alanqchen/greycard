@@ -223,6 +223,15 @@ pub(crate) fn read_sheet(app: &App) -> Sheet {
     }
 }
 
+/// Whether Embed profile stands down: the file the sheet writes is not
+/// sRGB, so its profile goes in whatever the switch says. Read from
+/// the sheet's own settings, as the export reads them, so a space this
+/// build does not know (taken as sRGB) leaves the switch free.
+pub(crate) fn show_embed(app: &App) {
+    let settings = read_sheet(app).settings();
+    app.set_export_embed_forced(settings.file_space() != greycard_render::export::Space::Srgb);
+}
+
 /// Put a sheet's choices on the panel.
 pub(crate) fn show_sheet(app: &App, s: &Sheet) {
     app.set_export_format(s.format.as_str().into());
@@ -249,6 +258,7 @@ pub(crate) fn show_sheet(app: &App, s: &Sheet) {
     app.set_export_border(s.border);
     app.set_export_border_width(s.border_width);
     app.set_export_border_color(s.border_color.as_str().into());
+    show_embed(app);
 }
 
 /// The picker's word for no preset. A preset cannot take it as a
@@ -754,7 +764,9 @@ fn take(app: &App, outcome: Outcome) {
                 {
                     e.noise.learned_strength = b;
                 }
-                st.develop.edit.noise.learned_strength = b;
+                crate::panel::edit::landed_under_panel(&mut st, |e| {
+                    e.noise.learned_strength = b;
+                });
                 app.set_denoise_learned_strength(b);
                 // The develop asked since was sent before the blend was
                 // known: the edit is developed again with it, unless the
@@ -790,6 +802,13 @@ fn take(app: &App, outcome: Outcome) {
                     .as_ref()
                     .is_some_and(|f| greycard_engine::stages::Facts::raw(f, 0).measures_ca()),
             );
+            // A file that corrects its own shading: Vignetting is Auto
+            // there with no profile, and Off leaves it as shot.
+            app.set_lens_file_shading(frame.as_ref().is_some_and(|f| {
+                greycard_engine::stages::Facts::raw(f, 0)
+                    .file_corrects()
+                    .vignetting
+            }));
             // The highlight fill's switch stands down on a frame the
             // fill does not take, its setting kept; why is the log's.
             let takes = highlight_fill_takes(frame.as_deref());
@@ -2330,7 +2349,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§967). It only reports; the export keeps
+/// that lists them with why (§995). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2618,7 +2637,7 @@ fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
         .and_then(|f| st.from_row.get(f))
         .map(|r| r.knows().stars)
     {
-        Some(CameraStars::Given(inside)) => inside,
+        Some(CameraStars::Given(inside)) => *inside,
         _ => Default::default(),
     };
     let offline = crate::rows::offline_root_of(st, source);
@@ -2634,7 +2653,7 @@ fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
         _ => {
             let knows = greycard_library::held::Knows {
                 lift: Lift::Left,
-                stars: CameraStars::Given(inside),
+                stars: CameraStars::Given(Box::new(inside)),
             };
             greycard_library::held::from_disk_knowing(source, None, fresh, |_, _| None, knows)
                 .sidecar
@@ -2923,12 +2942,15 @@ fn start_set_beside(
                         Some(f) => st.sidecars[f].meta.time_shift,
                         None => sidecar.meta.time_shift,
                     },
-                    said: Box::new(greycard_render::export::said_of(&sidecar.meta)),
-                    // As the shift is: the window's meta for a file it
-                    // lists, its index row's standing in, else beside it.
-                    position: match st.file_by_path(&source) {
-                        Some(f) => st.sidecars[f].meta.position,
-                        None => sidecar.meta.position,
+                    said: {
+                        // The position as the shift is: the window's meta
+                        // for a file it lists, its index row's standing
+                        // in, else beside it.
+                        let mut meta = sidecar.meta.clone();
+                        if let Some(f) = st.file_by_path(&source) {
+                            meta.position = st.sidecars[f].meta.position;
+                        }
+                        Box::new(greycard_render::export::said_of(&meta))
                     },
                     read_position: reads_position(st, &source),
                     source,
@@ -3571,6 +3593,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_export_sheet_changed(move || {
             if let Some(app) = app_weak.upgrade() {
+                show_embed(&app);
                 show_edited(&app, &state.borrow().work.export_presets);
             }
         });

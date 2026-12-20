@@ -847,30 +847,71 @@ pub(crate) fn set_meta(
     let cells = &crate::rows::writable_frames(st, app, frames);
     let files = st.files_of(cells);
     let was_shown: Vec<bool> = cells.iter().map(|&c| row_of(st, c).is_some()).collect();
-    let before: Vec<Tags> = files
-        .iter()
-        .map(|&f| Tags::of(&st.sidecars[f].meta))
-        .collect();
+    let before = tags_before(st, &files);
     let (settled, moved) = greycard_edit::meta_into(&mut st.sidecars, &files, change);
-    let step = files
+    record_tags(st, before, &moved);
+    let next = tags_shown(st, app, cells, &was_shown, &moved);
+    match settled {
+        meta::Change::TimeShift(_) | meta::Change::ClearTimeShift => {
+            crate::panel::time_shift::moved(st, app, &moved);
+        }
+        meta::Change::Position(_) | meta::Change::CameraPosition => {
+            crate::panel::position::moved(st, &moved)
+        }
+        _ => {}
+    }
+    (settled, next)
+}
+
+/// [`set_meta`] with a change a frame, unsettled: a geotag's run, each
+/// frame its own place. One step for culling's undo, over every frame
+/// that moved; the row to move the selection to, as [`set_meta`]'s.
+/// A frame named twice takes the last of its changes.
+pub(crate) fn set_meta_each(
+    st: &mut State,
+    app: &App,
+    changes: &[(usize, meta::Change)],
+) -> Option<usize> {
+    let asked: Vec<usize> = changes.iter().map(|(c, _)| *c).collect();
+    let cells = &crate::rows::writable_frames(st, app, &asked);
+    let by_file: Vec<(usize, meta::Change)> = changes
         .iter()
-        .zip(before)
+        .filter(|(c, _)| cells.contains(c))
+        .map(|(c, change)| (st.file_of(*c), change.clone()))
+        .collect();
+    let files = st.files_of(cells);
+    let was_shown: Vec<bool> = cells.iter().map(|&c| row_of(st, c).is_some()).collect();
+    let before = tags_before(st, &files);
+    let mut moved = greycard_edit::meta_each_into(&mut st.sidecars, &by_file);
+    moved.sort_unstable();
+    moved.dedup();
+    record_tags(st, before, &moved);
+    let next = tags_shown(st, app, cells, &was_shown, &moved);
+    crate::panel::position::moved(st, &moved);
+    next
+}
+
+/// Each of `files` with its tags as they stand, before a change.
+fn tags_before(st: &State, files: &[usize]) -> Vec<(usize, Tags)> {
+    files
+        .iter()
+        .map(|&f| (f, Tags::of(&st.sidecars[f].meta)))
+        .collect()
+}
+
+/// The step a change made, over the files of `before` that `moved`,
+/// recorded for culling's undo.
+fn record_tags(st: &mut State, before: Vec<(usize, Tags)>, moved: &[usize]) {
+    let step = before
+        .into_iter()
         .filter(|(f, _)| moved.contains(f))
-        .map(|(&f, before)| tags::Moved {
+        .map(|(f, before)| tags::Moved {
             path: st.files[f].clone(),
             before,
             after: Tags::of(&st.sidecars[f].meta),
         })
         .collect();
     st.culling.tags.record(step);
-    let next = tags_shown(st, app, cells, &was_shown, &moved);
-    if matches!(
-        settled,
-        meta::Change::TimeShift(_) | meta::Change::ClearTimeShift
-    ) {
-        crate::panel::time_shift::moved(st, app, &moved);
-    }
-    (settled, next)
 }
 
 /// What follows a change to files' tags, from a key or an undo: each
@@ -1108,7 +1149,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§961).
+    // The map's pin of it, which a hidden frame may have too (§989).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1147,7 +1188,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §966): made from the
+/// row's cell to carry it (the map's card, §994): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -2824,6 +2865,9 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 look_rename: _,
                 look_renaming: _,
                 time_shift: _,
+                // Kept by path: a file moved in is read again under
+                // its own.
+                position: _,
                 fetch: _,
                 runtime_next: _,
                 models: _,
@@ -3057,6 +3101,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 send_now: _,
                 held_reduced: _,
                 save_timer: _,
+                moving: _,
+                checked: _,
                 image_size: _,
                 centered_in: _,
                 zoom: _,
@@ -3161,6 +3207,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 white_profile: _,
                 mask_handles: _,
                 mask_line_angles: _,
+                mask_line_curves: _,
                 mask_boxes: _,
                 mask_picks: _,
                 person_boxes: _,
@@ -3910,7 +3957,7 @@ pub(crate) fn meta_on_keys(
             crate::rows::Request::TimeShift
         }
         meta::Change::Preset(_) => crate::rows::Request::MetaPreset,
-        meta::Change::Position(_) => crate::rows::Request::Position,
+        meta::Change::Position(_) | meta::Change::CameraPosition => crate::rows::Request::Position,
     };
     // The meta is the file's: a key on a version's cell whose line a
     // read just found gone still rates the file.
@@ -3964,8 +4011,12 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§959).
-    let placing = matches!(change, meta::Change::Position(_)).then(|| {
+    // names can follow it (§987).
+    let placing = matches!(
+        change,
+        meta::Change::Position(_) | meta::Change::CameraPosition
+    )
+    .then(|| {
         let was: Vec<_> = frames
             .iter()
             .map(|&c| (c, crate::panel::map::known_position(&st, c)))
@@ -4002,12 +4053,13 @@ fn meta_on(
             crate::toast::Kind::Warning,
         )
     };
-    // A position put on or taken off shows on the map and the
-    // thumbnails' marks; a word says nothing more, unless the filter
+    // Outside Cull, a position put on or taken off shows on the map and
+    // the thumbnails' marks; a word says nothing more, unless the filter
     // hid the frames.
-    let quiet = matches!(settled, greycard_edit::meta::Change::Position(_)) && hidden.is_empty();
-    if quiet {
-    } else if crate::panel::cull::cull_mode(&st) {
+    let cull = crate::panel::cull::cull_mode(&st);
+    let position = matches!(settled, greycard_edit::meta::Change::Position(_));
+    if position && hidden.is_empty() && !cull {
+    } else if cull {
         say_notice(&mut st, app, word);
     } else {
         crate::toast::push(&mut st, app, toast_slot, toast_kind, word);

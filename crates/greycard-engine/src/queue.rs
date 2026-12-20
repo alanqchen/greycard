@@ -40,9 +40,6 @@ pub struct Frame {
     /// Metadata. Boxed: a set's job carries its frame, and most frames
     /// say nothing.
     pub said: Box<greycard_render::export::Rights>,
-    /// The frame's position as its meta has it (`Meta::position`): what
-    /// the export's GPS says, the camera's unless set or removed by hand.
-    pub position: greycard_edit::meta::Position,
     /// Whether the position a geotagger put in the XMP beside `source`
     /// is read into [`Self::said`] ([`Frame::take_position`]), on the
     /// worker before the fingerprint: set where the frame's sidecars
@@ -70,10 +67,11 @@ pub struct Frame {
 
 impl Frame {
     /// The position beside the frame's source into its words, when the
-    /// frame asks for it ([`Self::read_position`]); a frame that does
-    /// not keeps whatever its words hold.
+    /// frame asks for it ([`Self::read_position`]) and its own words say
+    /// nothing of where (no position set here, none withheld); a frame
+    /// that does not keeps whatever its words hold.
     pub fn take_position(&mut self) {
-        if self.read_position {
+        if self.read_position && !self.said.says_where() {
             self.said.position = greycard_edit_io::xmp::position_beside(&self.source);
         }
     }
@@ -1093,7 +1091,6 @@ mod tests {
             ours: None,
             out: dir.join("X-1.jpg"),
             moved_from: Some(dir.join("X.jpg")),
-            position: Default::default(),
         };
         let told = resolve(&set, &frame, "");
         assert_eq!(
@@ -1325,7 +1322,6 @@ mod tests {
             said: Default::default(),
             read_position: false,
             seed_blend: false,
-            position: Default::default(),
             ours,
             out: out.to_path_buf(),
             moved_from: None,

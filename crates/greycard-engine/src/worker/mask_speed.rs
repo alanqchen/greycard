@@ -664,6 +664,7 @@ fn finish_adjustment(kind: &str, k: usize, aspect: f32) -> greycard_edit::Adjust
         "linear" => vec![one(Shape::Linear {
             from: [0.1 + 0.5 * t, 0.1 * aspect],
             to: [0.4 + 0.5 * t, 0.9 * aspect],
+            curvature: 0.0,
         })],
         "brush-few" => vec![one(brush(0, 10))],
         "brush-many" => vec![one(brush(20, 300))],

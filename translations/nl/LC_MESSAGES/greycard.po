@@ -1022,7 +1022,7 @@ msgstr "Neutraal"
 msgid "WHITE BALANCE"
 msgstr "WITBALANS"
 
-#. frame's own histogram, in the header so it takes no row.
+#. Perspective section: set the perspective from the picture's own lines
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Auto"
 msgstr "Auto"
@@ -2177,6 +2177,13 @@ msgstr "Balans"
 msgid "Balance blue"
 msgstr "Balans"
 
+#. Negative: the slider whose two handles are the black and the white point
+#: crates/greycard-slint/ui/panel/edit.slint
+#, fuzzy
+#| msgid "Point"
+msgid "Points"
+msgstr "Punt"
+
 #: crates/greycard-slint/ui/panel/edit.slint
 #, fuzzy
 msgid "Auto black and white points"
@@ -2390,6 +2397,32 @@ msgid_plural "Shift capture time of {n} photos..."
 msgstr[0] "Opnametijd van {n} foto verschuiven..."
 msgstr[1] "Opnametijd van {n} foto's verschuiven..."
 
+#. each was taken
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Geotag from GPX..."
+msgstr ""
+
+#. Frame menu: copies the frame's GPS position
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Copy settings"
+msgid "Copy position"
+msgstr "Instellingen kopiëren"
+
+#. Frame menu: puts the GPS position copied on the frames chosen
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Position"
+msgid "Paste position"
+msgstr "Positie"
+
+#. and from every export
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+#, fuzzy
+#| msgid "Clear shift"
+msgid "Clear position"
+msgstr "Verschuiving wissen"
+
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Remove {n} photo from {}"
 msgid_plural "Remove {n} photos from {}"
@@ -2503,6 +2536,54 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Hide filmstrip"
 msgstr "Filmstrook verbergen"
+
+#. Geotag from GPX menu: the row of the GPX files chosen
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+msgid "Track"
+msgstr ""
+
+#. Geotag from GPX menu: opens the file chooser for GPX files
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+#, fuzzy
+#| msgid "Choose..."
+msgid "Choose files..."
+msgstr "Kiezen..."
+
+#. Geotag from GPX menu: the zone the camera's clock was set to
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+#, fuzzy
+#| msgid "Camera profile"
+msgid "Camera time zone"
+msgstr "Cameraprofiel"
+
+#. the matching only, never the capture time
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+#, fuzzy
+#| msgid "collection"
+msgid "Clock correction"
+msgstr "verzameling"
+
+#. be to a frame, a list of minutes
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+msgid "Match within"
+msgstr ""
+
+#. the track's
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+#, fuzzy
+#| msgid "Replace existing looks"
+msgid "Replace existing positions"
+msgstr "Bestaande looks vervangen"
+
+#. Geotag from GPX menu: the button that writes the positions
+#: crates/greycard-slint/ui/panel/geotag-sheet.slint
+#, fuzzy
+#| msgid "Stack {n} frame"
+#| msgid_plural "Stack {n} frames"
+msgid "Geotag {n} frame"
+msgid_plural "Geotag {n} frames"
+msgstr[0] "{n} foto stapelen"
+msgstr[1] "{n} foto's stapelen"
 
 #. Spoken by a screen reader: a folder tile
 #: crates/greycard-slint/ui/panel/grid.slint
@@ -2747,8 +2828,16 @@ msgid "Close keyboard shortcuts"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/lens.slint
+msgid "Manual"
+msgstr "Handmatig"
+
+#: crates/greycard-slint/ui/panel/lens.slint
 msgid "LENS"
 msgstr "LENS"
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Lens"
+msgstr "Lens"
 
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Maker"
@@ -2759,10 +2848,6 @@ msgid "Find a lens"
 msgstr "Een lens zoeken"
 
 #: crates/greycard-slint/ui/panel/lens.slint
-msgid "Lens"
-msgstr "Lens"
-
-#: crates/greycard-slint/ui/panel/lens.slint
 msgid "Get lens profiles"
 msgstr "Lensprofielen ophalen"
 
@@ -2770,7 +2855,14 @@ msgstr "Lensprofielen ophalen"
 msgid "Profile"
 msgstr "Profiel"
 
-#. Lens section: a greyed correction switch's hover text
+#. Lens section: why Auto cannot be picked, at the pointer
+#: crates/greycard-slint/ui/panel/lens.slint
+#, fuzzy
+#| msgid "Get lens profiles"
+msgid "No lens profile"
+msgstr "Lensprofielen ophalen"
+
+#. Lens section: why Auto cannot be picked, at the pointer
 #: crates/greycard-slint/ui/panel/lens.slint
 #, fuzzy
 #| msgid "Not in the lens profile."
@@ -2781,13 +2873,26 @@ msgstr "Niet in het lensprofiel."
 msgid "Distortion"
 msgstr "Vervorming"
 
+#. Lens section: an amount on top of the automatic correction
 #: crates/greycard-slint/ui/panel/lens.slint
-msgid "Chromatic aberration"
-msgstr "Chromatische aberratie"
+msgid "Extra"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Scale to fit"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Scale"
+msgstr "Schaal"
 
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Vignetting"
 msgstr "Vignettering"
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Chromatic aberration"
+msgstr "Chromatische aberratie"
 
 #. and corrected automatically
 #: crates/greycard-slint/ui/panel/lens.slint
@@ -2804,10 +2909,10 @@ msgstr ""
 msgid "Nothing to measure on this picture."
 msgstr "geen lucht gevonden in dit beeld"
 
-#. Lens section: the heading over the corrections set by hand
+#. Lens section: the chromatic aberration slider set by hand
 #: crates/greycard-slint/ui/panel/lens.slint
-msgid "Manual"
-msgstr "Handmatig"
+msgid "Extra red"
+msgstr ""
 
 #. Lens section: the chromatic aberration slider set by hand
 #: crates/greycard-slint/ui/panel/lens.slint
@@ -2819,17 +2924,24 @@ msgstr "Rood / cyaan"
 msgid "Blue / yellow"
 msgstr "Blauw / geel"
 
+#. Lens section: the chromatic aberration slider set by hand
 #: crates/greycard-slint/ui/panel/lens.slint
-msgid "Auto scale"
-msgstr "Automatisch schalen"
-
-#: crates/greycard-slint/ui/panel/lens.slint
-msgid "Scale"
-msgstr "Schaal"
+#, fuzzy
+msgid "Extra blue"
+msgstr "blauw"
 
 #: crates/greycard-slint/ui/panel/lens.slint
 msgid "Defringe"
 msgstr "Randen verwijderen"
+
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "On"
+msgstr ""
+
+#. Defringe: shows the controls of its colors
+#: crates/greycard-slint/ui/panel/lens.slint
+msgid "Advanced options"
+msgstr ""
 
 #. Defringe: the slider for the hue it centers on
 #: crates/greycard-slint/ui/panel/lens.slint
@@ -3289,6 +3401,13 @@ msgstr "Maskernaam"
 msgid "Refine edge"
 msgstr "Rand verfijnen"
 
+#. Linear mask: how far the gradient is bent into an arc
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Curves"
+msgid "Curvature"
+msgstr "Curven"
+
 #. Luminance range: the fade at the dark end
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Low fade"
@@ -3299,20 +3418,27 @@ msgstr "Overgang donker"
 msgid "High fade"
 msgstr "Overgang licht"
 
+#. Depth range: the slider whose two handles are Near and Far
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Orange"
+msgid "Range"
+msgstr "Oranje"
+
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Near"
 msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+msgid "Far"
+msgstr "Doezelaar"
 
 #. Depth range: the fade on the near side
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
 msgid "Near fade"
 msgstr "Overgang kleurtoon"
-
-#: crates/greycard-slint/ui/panel/mask.slint
-#, fuzzy
-msgid "Far"
-msgstr "Doezelaar"
 
 #. Depth range: the fade on the far side
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -5628,6 +5754,7 @@ msgstr "zonder vlag"
 msgid "Has position"
 msgstr "Positie"
 
+#. The undo list's name for a position cleared
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 #, fuzzy
 msgid "No position"
@@ -6167,6 +6294,18 @@ msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle canvas border around fitted photo"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "The next canvas: black, the three greys, or white"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "A white canvas, and back to the one before"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "A black canvas, and back to the one before"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -8363,6 +8502,12 @@ msgstr ""
 "een slimme verzameling sla je op vanuit de weergave van een bronmap, niet "
 "van een verzameling"
 
+#. Perspective section: Auto found nothing to set the perspective by
+#: crates/greycard-ui/src/panel/crop.rs
+msgid ""
+"perspective not set: no long straight lines found; trace them with Four lines"
+msgstr ""
+
 #: crates/greycard-ui/src/panel/crop.rs
 msgid "the guide needs two different lines"
 msgstr "de hulplijn heeft twee verschillende lijnen nodig"
@@ -9225,6 +9370,37 @@ msgstr "exportwachtrij gewist ({sets})"
 msgid "JPEG quality {quality}"
 msgstr ""
 
+#. Film tab: a heading in the film stock menu over the color negative films
+#: crates/greycard-ui/src/panel/film.rs
+#: crates/greycard-ui/src/panel/film/tests.rs
+#, fuzzy
+#| msgid "COLOR GRADING"
+msgid "COLOR NEGATIVE"
+msgstr "KLEURGRADATIE"
+
+#. Film tab: a heading in the film stock menu over the slide films
+#: crates/greycard-ui/src/panel/film.rs
+#: crates/greycard-ui/src/panel/film/tests.rs
+msgid "SLIDE"
+msgstr ""
+
+#. Film tab: a heading in the paper menu over the color papers
+#: crates/greycard-ui/src/panel/film.rs
+msgid "PAPER"
+msgstr ""
+
+#. Film tab: a heading in the paper menu over the color print films
+#: crates/greycard-ui/src/panel/film.rs
+msgid "PRINT FILM"
+msgstr ""
+
+#. Film tab: a heading in the film stock and paper menus over the black and white stocks
+#: crates/greycard-ui/src/panel/film.rs
+#, fuzzy
+#| msgid "BLACK & WHITE"
+msgid "BLACK AND WHITE"
+msgstr "ZWART-WIT"
+
 #. Settings, Models: the film data's licenses. The first is
 #. the film and paper profiles' own; the second is the
 #. license of the repository the other files sit in, which
@@ -9253,6 +9429,10 @@ msgstr "mislukt: {why}"
 #. comes from
 #: crates/greycard-ui/src/panel/film_data.rs
 msgid "Film and paper stocks for the Film section, from {host}"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/film_data.rs
+msgid "Film and paper stocks, from {host}"
 msgstr ""
 
 #. Jobs list: a model or runtime's download, by its name
@@ -9392,6 +9572,231 @@ msgstr "het filter opgeslagen als {name}"
 #, fuzzy
 msgid "deleted the saved filter {name}"
 msgstr "de versie {name} verwijderd"
+
+#. Geotag from GPX menu: a distance along the ground, in meters
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{meters} m"
+msgstr ""
+
+#. Geotag from GPX menu: a distance along the ground, in
+#. kilometers to a tenth
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{km} km"
+msgstr ""
+
+#. Camera time zone list: the first entry, the zone this machine's
+#. clock is set to, its summer time on each frame's own date
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "checking this machine..."
+msgid "Same as this machine"
+msgstr "deze computer controleren..."
+
+#. Geotag from GPX menu: a time in whole minutes, in the Match within
+#. list and in a frame's line
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{minutes} min"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, how far in time it was
+#. taken from the track's nearest point
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{seconds} s from the nearest point"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, how far in time it was
+#. taken from the track's nearest point, in minutes
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{minutes} min from the nearest point"
+msgstr ""
+
+#. Geotag from GPX menu: its title over one frame, by name
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "Remove {n} frame from {}"
+#| msgid_plural "Remove {n} frames from {}"
+msgid "Geotag {name} from GPX"
+msgstr "{n} foto uit {} verwijderen"
+
+#. Geotag from GPX menu: its title over several frames
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "Remove {n} frame from {}"
+#| msgid_plural "Remove {n} frames from {}"
+msgid "Geotag {n} frame from GPX"
+msgid_plural "Geotag {n} frames from GPX"
+msgstr[0] "{n} foto uit {} verwijderen"
+msgstr[1] "{n} foto's uit {} verwijderen"
+
+#. Geotag from GPX menu: why Geotag is off, in red under the fields
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "Choose a GPX track to match the frames to."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
+msgstr "Typ het verschil als +1:00:00 of -0:05:00, of als 1h, 5m, -30s"
+
+#. Geotag from GPX menu: the summary's first line, how many of
+#. the frames chosen fall on the track
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+msgid "{n} of {m} frames matches."
+msgid_plural "{n} of {m} frames match."
+msgstr[0] "{name} op {n} foto"
+msgstr[1] "{name} op {n} foto"
+
+#. Geotag from GPX menu: the summary's first line, after
+#. the count above: the frames no point of the track is
+#. near enough to
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{n} is outside the track and stays as it is."
+msgid_plural "{n} are outside the track and stay as they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Geotag from GPX menu: a summary line; of the frames
+#. that match, those that have a position and keep it
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{n} of them has a position already and keeps it."
+msgid_plural "{n} of them have positions already and keep them."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Geotag from GPX menu: a summary line; of the frames
+#. that match, those whose position the track's replaces
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{n} of them has a position already, which will be replaced."
+msgid_plural "{n} of them have positions already, which will be replaced."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Geotag from GPX menu: a summary line, the frames whose
+#. lines were clicked to leave them out
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+msgid "{n} frame left out by hand stays as it is."
+msgid_plural "{n} frames left out by hand stay as they are."
+msgstr[0] "{n} foto uit {stacks} gehaald"
+msgstr[1] "{n} foto's uit {stacks} gehaald"
+
+#. Geotag from GPX menu: a summary line, the positions the
+#. track's would move further than a distance ({d}, as
+#. "50 m"); their frames' lines turn red
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{n} replaced position moves more than {d}; its line is in red."
+msgid_plural ""
+"{n} replaced positions move more than {d}; their lines are in red."
+msgstr[0] ""
+msgstr[1] ""
+
+#. Geotag from GPX menu: a frame's line; {gap} is the time
+#. from the nearest point, {d} a distance
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{gap}; moves its position {d}"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line; {gap} is the time
+#. from the nearest point
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{gap}; replaces its position"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, a frame that keeps
+#. the position it has, a distance ({d}) from the track's
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "keeps its position, {d} from the track's"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, a frame that keeps
+#. the position it has
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "keeps its position"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, a frame left out by
+#. a click on its line
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "left out; click to put back"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line; {t} is the Match
+#. within time, as "5 min"
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "no point within {t}"
+msgstr ""
+
+#. Geotag from GPX menu: a frame's line, a frame whose camera
+#. wrote no time it was taken
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "capture time"
+msgid "no capture time"
+msgstr "opnametijd"
+
+#. The file chooser's title, from the Geotag from GPX menu
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "Choose GPX tracks"
+msgstr ""
+
+#. The file chooser's filter name for GPX files
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "GPX tracks"
+msgstr ""
+
+#. Geotag from GPX menu: the line beside Choose files...,
+#. a GPX file that could not be read
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "{name} could not be read; see the log"
+msgstr "De sidecars konden niet worden verplaatst; zie de log."
+
+#. Geotag from GPX menu: the line beside Choose files...; the
+#. GPX files read, by name, their points, and the time they
+#. span ({span})
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "{names} · {n} point · {span}"
+msgid_plural "{names} · {n} points · {span}"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Geotag from GPX menu: the time a GPX track spans; {from} is a date
+#. and time, {to} a time, or a date and time on another day
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "; {} to {t}"
+msgid "{from} to {to} UTC"
+msgstr "; {} naar {t}"
+
+#. Status line, after a geotag: the frames given a position
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "imported {n} frame"
+#| msgid_plural "imported {n} frames"
+msgid "geotagged {n} frame"
+msgid_plural "geotagged {n} frames"
+msgstr[0] "{n} foto geïmporteerd"
+msgstr[1] "{n} foto's geïmporteerd"
+
+#. Status line, after a geotag, glued after the count: of the
+#. frames geotagged, those whose position was replaced
+#: crates/greycard-ui/src/panel/geotag.rs
+msgid "; {n} had a position, now replaced"
+msgid_plural "; {n} had positions, now replaced"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Status line, after a geotag, glued after the count: the
+#. frames on the track that kept the position they had
+#: crates/greycard-ui/src/panel/geotag.rs
+#, fuzzy
+#| msgid "; {n} kept its own person"
+#| msgid_plural "; {n} kept its own person"
+msgid "; {n} kept the position it had"
+msgid_plural "; {n} kept the positions they had"
+msgstr[0] "; {n} hield de eigen persoon"
+msgstr[1] "; {n} hielden de eigen persoon"
 
 #. History: the raw handed to another app by Edit in
 #: crates/greycard-ui/src/panel/history.rs
@@ -11440,6 +11845,43 @@ msgid_plural "looking for this person: {looked} of {n} frames looked at"
 msgstr[0] "deze persoon zoeken: {looked} van {n} beeld bekeken"
 msgstr[1] "deze persoon zoeken: {looked} van {n} beelden bekeken"
 
+#. Status line, after the frame menu's Copy position
+#: crates/greycard-ui/src/panel/position.rs
+#, fuzzy
+#| msgid "copied the settings of {name}"
+msgid "copied the position of {name}"
+msgstr "de instellingen van {name} gekopieerd"
+
+#. Cull: the word over the picture after Copy position
+#: crates/greycard-ui/src/panel/position.rs
+#, fuzzy
+#| msgid "Position"
+msgid "Position copied"
+msgstr "Positie"
+
+#. Status line: Copy position on a frame that has none
+#: crates/greycard-ui/src/panel/position.rs
+msgid "nothing copied: {name} has no position"
+msgstr ""
+
+#. Cull: the word over the picture after Copy position on a
+#. frame that has none
+#: crates/greycard-ui/src/panel/position.rs
+#, fuzzy
+#| msgid "Nothing to copy."
+msgid "No position to copy"
+msgstr "Niets te kopiëren."
+
+#. Status line, after the frame menu's Paste position
+#: crates/greycard-ui/src/panel/position.rs
+#, fuzzy
+#| msgid "used this person on {used} of {n} picture"
+#| msgid_plural "used this person on {used} of {n} pictures"
+msgid "pasted the position of {name} onto {n} frame"
+msgid_plural "pasted the position of {name} onto {n} frames"
+msgstr[0] "deze persoon gebruikt op {used} van {n} beeld"
+msgstr[1] "deze persoon gebruikt op {used} van {n} beelden"
+
 #. Fills {place} in 'Moved N sidecars {place}'
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "beside their raws"
@@ -12780,6 +13222,12 @@ msgstr "Metadata"
 msgid "the time shift"
 msgstr "de tijdverschuiving"
 
+#. A position pasted, cleared, or geotagged
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position"
+msgstr "Positie"
+
 #: crates/greycard-ui/src/rows.rs
 msgid "the turn"
 msgstr "het draaien"
@@ -12809,11 +13257,6 @@ msgstr "de voorinstelling"
 #, fuzzy
 msgid "the metadata preset"
 msgstr "de voorinstelling"
-
-#: crates/greycard-ui/src/rows.rs
-#, fuzzy
-msgid "the position"
-msgstr "Positie"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the paste"
@@ -12873,6 +13316,14 @@ msgid_plural "{n} time shifts"
 msgstr[0] "{n} tijdverschuiving"
 msgstr[1] "{n} tijdverschuivingen"
 
+#. Positions pasted, cleared, or geotagged
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} sectie"
+msgstr[1] "{n} secties"
+
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} turn"
 msgid_plural "{n} turns"
@@ -12917,13 +13368,6 @@ msgid "{n} metadata preset"
 msgid_plural "{n} metadata presets"
 msgstr[0] "{n} voorinstelling"
 msgstr[1] "{n} voorinstellingen"
-
-#: crates/greycard-ui/src/rows.rs
-#, fuzzy
-msgid "{n} position"
-msgid_plural "{n} positions"
-msgstr[0] "{n} sectie"
-msgstr[1] "{n} secties"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "{n} paste"
@@ -12997,6 +13441,15 @@ msgid_plural "the time shift was not applied to them"
 msgstr[0] "de tijdverschuiving is er niet op toegepast"
 msgstr[1] "de tijdverschuiving is er niet op toegepast"
 
+#. A position pasted, cleared, or geotagged, on frames gone
+#. before it ran
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+msgid "the position was not applied to it"
+msgid_plural "the position was not applied to them"
+msgstr[0] "het plakken is er niet op toegepast"
+msgstr[1] "het plakken is er niet op toegepast"
+
 #: crates/greycard-ui/src/rows.rs
 msgid "the turn was not applied to it"
 msgid_plural "the turn was not applied to them"
@@ -13040,13 +13493,6 @@ msgid "the metadata preset was not applied to it"
 msgid_plural "the metadata preset was not applied to them"
 msgstr[0] "de voorinstelling is er niet op toegepast"
 msgstr[1] "de voorinstelling is er niet op toegepast"
-
-#: crates/greycard-ui/src/rows.rs
-#, fuzzy
-msgid "the position was not applied to it"
-msgid_plural "the position was not applied to them"
-msgstr[0] "het plakken is er niet op toegepast"
-msgstr[1] "het plakken is er niet op toegepast"
 
 #: crates/greycard-ui/src/rows.rs
 msgid "the paste was not applied to it"
@@ -13280,6 +13726,13 @@ msgstr "Opnametijd {}"
 msgid "Capture time as the camera set it"
 msgstr "Opnametijd zoals de camera hem instelde"
 
+#. The undo list's name for a position put on frames by hand
+#: crates/greycard-ui/src/tags.rs
+#, fuzzy
+#| msgid "Position"
+msgid "Position set"
+msgstr "Positie"
+
 #: crates/greycard-ui/src/tags.rs
 #, fuzzy
 msgid "Camera's position"
@@ -13465,6 +13918,15 @@ msgstr "Controleren..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+#~ msgid "Auto scale"
+#~ msgstr "Automatisch schalen"
+
+#, fuzzy
+#~| msgid "Position"
+#~ msgctxt "metadata"
+#~ msgid "Position"
+#~ msgstr "Positie"
 
 #, fuzzy
 #~ msgid "Select All"
@@ -15926,9 +16388,6 @@ msgstr "de releasepagina is geopend in de browser: {url}"
 #~ msgstr ""
 #~ "{}: genomen {camera} volgens de klok van de camera, nu {} (verschoven {})"
 #~ "{others}"
-
-#~ msgid "Type the difference as +1:00:00 or -0:05:00, or as 1h, 5m, -30s"
-#~ msgstr "Typ het verschil als +1:00:00 of -0:05:00, of als 1h, 5m, -30s"
 
 #~ msgid "{} has no capture time to set from: shift it by a difference instead"
 #~ msgstr ""

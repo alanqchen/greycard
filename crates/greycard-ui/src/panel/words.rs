@@ -81,7 +81,7 @@ struct Word {
 /// one position, Mixed when they differ (some with none among them),
 /// and nothing when none has one or the index could not be asked.
 fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
-    use greycard_edit::meta::Position;
+    use greycard_edit::meta::Place;
     let ids: Vec<Option<i64>> = files
         .iter()
         .map(|&f| st.views.index_ids.get(f).copied().flatten())
@@ -98,14 +98,11 @@ fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
     for (&file, id) in files.iter().zip(&ids) {
         // The sidecar in hand first (§759): a position set or removed
         // there is the frame's, whatever the index has caught up with.
-        let hand = st
-            .sidecars
-            .get(file)
-            .map_or(Position::Camera, |s| s.meta.position);
+        let hand = st.sidecars.get(file).and_then(|s| s.meta.position);
         let at = match hand {
-            Position::Set(g) => Some(g),
-            Position::Removed => None,
-            Position::Camera => id
+            Some(Place::At(p)) => Some(p.into()),
+            Some(Place::Withheld) => None,
+            None => id
                 .and_then(|id| found.get(&id).copied())
                 .or_else(|| crate::panel::map::read_position(st.files.get(file)?)),
         };
@@ -124,9 +121,9 @@ fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
 /// `geo::parse` reads, with the altitude after a `·` as the row shows
 /// it (`47.6553° N, 122.3035° W · 56 m`). None for text that is no
 /// position, which leaves the frames as they were.
-fn typed_position(text: &str) -> Option<meta::Position> {
+fn typed_position(text: &str) -> Option<meta::Change> {
     if text.is_empty() {
-        return Some(meta::Position::Removed);
+        return Some(meta::Change::Position(None));
     }
     let (point, alt) = match text.split_once('·') {
         Some((point, alt)) => {
@@ -136,7 +133,8 @@ fn typed_position(text: &str) -> Option<meta::Position> {
         None => (text, None),
     };
     let at = greycard_core::geo::parse(point)?;
-    greycard_core::geo::Gps::new(at.lat, at.lon, alt).map(meta::Position::Set)
+    greycard_core::geo::Gps::new(at.lat, at.lon, alt)
+        .map(|g| meta::Change::Position(Some(g.into())))
 }
 
 /// A position in the words METADATA shows it in: degrees to four
@@ -353,6 +351,7 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
     let chips: Vec<KeywordChip> = keywords
         .into_iter()
         .map(|(word, all)| KeywordChip {
+            shown: meta::shown(&word).into(),
             word: word.into(),
             all,
         })
@@ -397,7 +396,7 @@ fn send_pending(state: &Rc<Shared>, app: &App, worker: &Rc<Worker>) {
 fn row_change(key: &str, text: String) -> Option<Change> {
     let text = text.trim().to_string();
     if key == "gps" {
-        return typed_position(&text).map(Change::Position);
+        return typed_position(&text);
     }
     let mut p = meta::Preset::default();
     match key {
@@ -630,9 +629,11 @@ fn learn(st: &State, words: &[String]) {
 }
 
 /// The keywords to offer for `typed`, the start of a word: the
-/// vocabulary's words that begin with it under [`meta::fold`], the
-/// most held first, none that every frame shown has already, at most
-/// [`OFFERED`]. Nothing for nothing typed. In memory: no query per key.
+/// vocabulary's words that begin with it under [`meta::fold`], and
+/// then the paths with a part under it that begins with it, so `sk`
+/// offers `Places/Scotland/Skye`; within each, the most held first.
+/// None that every frame shown has already, at most [`OFFERED`].
+/// Nothing for nothing typed. In memory: no query per key.
 pub(crate) fn completions(st: &State, typed: &str) -> Vec<String> {
     let typed = meta::fold(typed);
     if typed.is_empty() {
@@ -640,11 +641,23 @@ pub(crate) fn completions(st: &State, typed: &str) -> Vec<String> {
     }
     want_vocabulary(st);
     let words = st.views.words.borrow();
-    words
-        .vocabulary
-        .iter()
-        .flatten()
-        .filter(|w| w.folded.starts_with(&typed) && !words.on_all.contains(&w.folded))
+    let open = || {
+        words
+            .vocabulary
+            .iter()
+            .flatten()
+            .filter(|w| !words.on_all.contains(&w.folded))
+    };
+    let below = |w: &&Word| {
+        !w.folded.starts_with(&typed)
+            && meta::parts(&w.folded)
+                .iter()
+                .skip(1)
+                .any(|part| meta::fold(&meta::join_parts([part])).starts_with(&typed))
+    };
+    open()
+        .filter(|w| w.folded.starts_with(&typed))
+        .chain(open().filter(below))
         .take(OFFERED)
         .map(|w| w.spelling.clone())
         .collect()
@@ -793,14 +806,24 @@ mod tests {
     #[test]
     fn a_typed_position_reads_back_as_shown() {
         use greycard_core::geo::Gps;
-        use greycard_edit::meta::Position;
+        use greycard_edit::meta::Change;
         let at = Gps::new(47.6553, -122.3035, Some(56.0)).unwrap();
-        assert_eq!(typed_position(&gps_words(at)), Some(Position::Set(at)));
-        assert_eq!(typed_position(""), Some(Position::Removed));
+        assert_eq!(
+            typed_position(&gps_words(at)),
+            Some(Change::Position(Some(at.into())))
+        );
+        assert_eq!(typed_position(""), Some(Change::Position(None)));
         assert_eq!(typed_position("somewhere"), None);
         assert_eq!(
-            typed_position("47 39 19 N, 122 18 13 W").map(|p| p.over(None).is_some()),
-            Some(true)
+            typed_position("47 39 19 N, 122 18 13 W"),
+            Some(Change::Position(
+                Gps::new(
+                    47.0 + 39.0 / 60.0 + 19.0 / 3600.0,
+                    -(122.0 + 18.0 / 60.0 + 13.0 / 3600.0),
+                    None
+                )
+                .map(Into::into)
+            ))
         );
     }
 
@@ -949,6 +972,47 @@ mod tests {
         assert_eq!(completions(&state.borrow(), "s"), ["seaside"]);
         assert!(completions(&state.borrow(), " ").is_empty());
         assert!(completions(&state.borrow(), "x").is_empty());
+    }
+
+    /// A path is offered by any of its parts typed, after the words
+    /// that begin so, and its chip shows a slash within a word as a
+    /// slash; taking the chip off takes that keyword off.
+    #[test]
+    fn a_path_is_offered_by_its_leaf_and_shown_as_it_reads() {
+        let app = window(2);
+        let (state, _worker) = state_for(&app, folder(2));
+        state.borrow_mut().sidecars[1].meta.set_keywords(vec![
+            "Places/Scotland/Skye".into(),
+            "Skerries".into(),
+            r"Music/AC\/DC".into(),
+        ]);
+        app.invoke_select(0);
+        assert_eq!(
+            completions(&state.borrow(), "sk"),
+            ["Skerries", "Places/Scotland/Skye"]
+        );
+        // Typed as a path, `ac/d` is two levels, and no part begins so.
+        assert!(completions(&state.borrow(), "ac/d").is_empty());
+        assert_eq!(completions(&state.borrow(), r"ac\/"), [r"Music/AC\/DC"]);
+        app.invoke_keyword_added(r"Music/AC\/DC, Places / Skye".into());
+        assert_eq!(
+            keywords_of(&state.borrow(), 0),
+            [r"Music/AC\/DC", "Places/Skye"]
+        );
+        let shown: Vec<(String, String)> = app
+            .get_frame_keywords()
+            .iter()
+            .map(|c| (c.word.to_string(), c.shown.to_string()))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (r"Music/AC\/DC".to_string(), "Music/AC/DC".to_string()),
+                ("Places/Skye".to_string(), "Places/Skye".to_string()),
+            ]
+        );
+        app.invoke_keyword_removed(r"Music/AC\/DC".into());
+        assert_eq!(keywords_of(&state.borrow(), 0), ["Places/Skye"]);
     }
 
     /// The completions are the library's words first, the most held

@@ -643,9 +643,11 @@ impl CloneLight for Prepared {
             hot_pixels: self.hot_pixels,
             sharpen_radius: self.sharpen_radius,
             demosaic: self.demosaic,
+            dual_contrast: self.dual_contrast,
             orientation: self.orientation,
             monochrome: self.monochrome,
             clip_codes: None,
+            clipped: self.clipped,
             gain_table: self.gain_table.clone(),
             seconds: Vec::new(),
         }
@@ -1471,7 +1473,7 @@ fn mips(ctx: &Context, path: &Path) {
         locals: with_delta
             .adjustments
             .iter()
-            .map(|a| greycard_render::finish::Local::of(a, vec![None], None))
+            .map(|a| greycard_render::finish::Local::of(a, h as f32 / w as f32, vec![None], None))
             .collect(),
         ..View::with_look(&with_delta)
     };

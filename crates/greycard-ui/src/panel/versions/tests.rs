@@ -429,7 +429,6 @@ fn an_export_from_a_version_is_named_for_it() {
         ours: None,
         out: named[1].0.clone(),
         moved_from: None,
-        position: Default::default(),
     };
     assert_eq!(crate::queue::label(&frame), "IMG_0000 (Warm)");
 }
@@ -1210,6 +1209,7 @@ fn a_row_with_other_versions_moves_the_cells() {
         start: None,
         camera_stars: None,
         camera_words: None,
+        gps: None,
         gcd: false,
     };
     let mut st = state.borrow_mut();

@@ -67,6 +67,7 @@ pub mod sharpness;
 pub mod stack;
 pub mod stop;
 pub mod tone_curve;
+pub mod vanishing;
 
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

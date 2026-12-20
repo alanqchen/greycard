@@ -157,6 +157,7 @@ fn a_dab_to_the_picture_timed() {
                 ..Default::default()
             },
             enabled: true,
+            aspect,
             rasters: vec![Some(RasterRef(raster.clone()))],
             refined: None,
             depth: None,

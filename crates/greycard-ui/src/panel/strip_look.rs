@@ -1,4 +1,4 @@
-//! The filmstrip's look (§979): even tiles, shaped tiles or pictures
+//! The filmstrip's look (§1007): even tiles, shaped tiles or pictures
 //! fitted side by side, a tile's name line, where a rating shows, and
 //! the edit badges, as chosen
 //! in the strip bar's menu and in Settings.

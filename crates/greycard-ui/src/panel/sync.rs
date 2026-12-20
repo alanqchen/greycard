@@ -343,16 +343,42 @@ pub(crate) fn demosaic_fits(preset: &Preset, mosaic: Option<Mosaic>) -> bool {
         || mosaic.is_none_or(|m| preset.edit.demosaic.method().takes_kind(m))
 }
 
+/// Whether `preset`'s demosaic reaches a frame of `mosaic` as the
+/// edit's default: it carries the section, and its method is that
+/// mosaic's default, which the edit's default resolves to. Carried as
+/// its name, a source's default would hold the name's feature level
+/// (`markesteijn-3-bilinear`'s 33) and pin the frame to it, where the
+/// frame never had a demosaic chosen.
+pub(crate) fn demosaic_as_default(preset: &Preset, mosaic: Option<Mosaic>) -> bool {
+    preset.sections.contains(&Section::Demosaic)
+        && preset.edit.demosaic != greycard_edit::Demosaic::default()
+        && mosaic
+            .is_some_and(|m| preset.edit.demosaic == greycard_edit::Demosaic::default().resolve(m))
+}
+
+/// `preset` with its demosaic the edit's default.
+fn with_default_demosaic(preset: &Preset) -> Preset {
+    let mut p = preset.clone();
+    p.edit.demosaic = greycard_edit::Demosaic::default();
+    p
+}
+
 /// `preset` as it reaches frame `file`, for its demosaic: itself, or
 /// with Demosaic taken out, and `true`, when the frame's mosaic does
-/// not take the method ([`demosaic_fits`]).
+/// not take the method ([`demosaic_fits`]); a method that is the
+/// frame's mosaic's default goes as the edit's default
+/// ([`demosaic_as_default`]).
 pub(crate) fn preset_for_mosaic(st: &mut State, preset: &Preset, file: usize) -> (Preset, bool) {
     if !needs_mosaic(preset) {
         return (preset.clone(), false);
     }
     let mosaic = crate::panel::browser::mosaic_of(st, file);
     if demosaic_fits(preset, mosaic) {
-        (preset.clone(), false)
+        if demosaic_as_default(preset, mosaic) {
+            (with_default_demosaic(preset), false)
+        } else {
+            (preset.clone(), false)
+        }
     } else {
         let mut without = preset.clone();
         without.sections.retain(|s| *s != Section::Demosaic);
@@ -363,12 +389,32 @@ pub(crate) fn preset_for_mosaic(st: &mut State, preset: &Preset, file: usize) ->
 /// `edit` as a source of a sync, a copy or a preset made on a frame of
 /// `mosaic`: its demosaic is the one the frame's develop runs, the one
 /// its menu shows, and not a choice stored for another mosaic and
-/// never picked here.
+/// never picked here. Its aberration is Auto where its row shows that,
+/// the one measured on the mosaic, though the profile's switch in it is
+/// off: an older edit's, whose switch said nothing of the measurement.
 pub(crate) fn as_source(mut edit: Edit, mosaic: Option<Mosaic>) -> Edit {
     if let Some(m) = mosaic {
         edit.demosaic = edit.demosaic.resolve(m);
+        if matches!(m, Mosaic::Bayer | Mosaic::XTrans) && ca_unsaid(&edit) {
+            edit.lens.chromatic_aberration = true;
+        }
     }
     edit
+}
+
+/// Whether `edit` leaves it to the frame's mosaic whether its
+/// aberration is at Auto: no mode picked, and the profile's switch off.
+fn ca_unsaid(edit: &Edit) -> bool {
+    edit.lens.ca_mode.is_none() && !edit.lens.chromatic_aberration
+}
+
+/// Whether what `preset` takes of its source is settled by the source's
+/// mosaic ([`as_source`]): the demosaic, or an aberration [`ca_unsaid`].
+fn source_wants_mosaic(preset: &Preset) -> bool {
+    preset.sections.contains(&Section::Demosaic)
+        || (preset.sections.contains(&Section::Lens)
+            || preset.parts.contains(&Part::LensChromaticAberration))
+            && ca_unsaid(&preset.edit)
 }
 
 /// `preset` as it reaches `file`: itself, when it carries no named
@@ -493,6 +539,7 @@ fn lay_shifted_over_targets(
     let mut fits = Vec::new();
     let mut left_off = Vec::new();
     let mut demosaic_off = Vec::new();
+    let mut as_default = Vec::new();
     let mut seeded = Vec::new();
     for &f in targets {
         // The line's own wait for its ISO: a version made from the
@@ -505,8 +552,13 @@ fn lay_shifted_over_targets(
         // The mosaic only when the method is not every mosaic's, and
         // through the session's cache: a frame read once is not read
         // again.
-        if wants_mosaic && !demosaic_fits(preset, crate::panel::browser::mosaic_of(st, f)) {
-            demosaic_off.push(f);
+        if wants_mosaic {
+            let mosaic = crate::panel::browser::mosaic_of(st, f);
+            if !demosaic_fits(preset, mosaic) {
+                demosaic_off.push(f);
+            } else if demosaic_as_default(preset, mosaic) {
+                as_default.push(f);
+            }
         }
         if wants_seed
             && let Some(p) = &probed
@@ -578,24 +630,33 @@ fn lay_shifted_over_targets(
             .collect()
     };
     // Each target with the sections it cannot take left out: the
-    // camera profile for another body, the demosaic for another mosaic.
-    let without = |camera: bool, demosaic: bool| {
-        let mut p = preset.clone();
+    // camera profile for another body, the demosaic for another mosaic;
+    // and its mosaic's default demosaic as the edit's default.
+    let without = |camera: bool, demosaic: bool, default: bool| {
+        let mut p = if default {
+            with_default_demosaic(preset)
+        } else {
+            preset.clone()
+        };
         p.sections
             .retain(|s| !(camera && *s == Section::Camera || demosaic && *s == Section::Demosaic));
         p
     };
     let mut moved = Vec::new();
     for camera in [false, true] {
-        for demosaic in [false, true] {
+        for (demosaic, default) in [(false, false), (false, true), (true, false)] {
             let cells: Vec<usize> = fits
                 .iter()
                 .chain(&left_off)
                 .copied()
-                .filter(|f| left_off.contains(f) == camera && demosaic_off.contains(f) == demosaic)
+                .filter(|f| {
+                    left_off.contains(f) == camera
+                        && demosaic_off.contains(f) == demosaic
+                        && as_default.contains(f) == default
+                })
                 .collect();
             if !cells.is_empty() {
-                moved.extend(lay(st, &cells, &without(camera, demosaic)));
+                moved.extend(lay(st, &cells, &without(camera, demosaic, default)));
             }
         }
     }
@@ -688,9 +749,9 @@ pub(crate) fn sync_onto(
     if preset.sections.contains(&Section::Crop) {
         preset.crop_from = Some((from_edit.geometry.clone(), stood_at(st, from)));
     }
-    // The source's frame is read for its mosaic only when the demosaic
-    // goes.
-    let preset = if preset.sections.contains(&Section::Demosaic) {
+    // The source's frame is read for its mosaic only when what goes
+    // turns on it.
+    let preset = if source_wants_mosaic(&preset) {
         let mosaic = crate::panel::browser::mosaic_of(st, from);
         Preset {
             edit: as_source(preset.edit, mosaic),
@@ -733,7 +794,8 @@ pub(crate) fn sync_onto(
 
 /// The frames a sync of `choice` from `from` onto `targets` would read
 /// for their mosaics, the session and the library not knowing them:
-/// the source when the demosaic goes, the targets too when its method,
+/// the source when what goes turns on its mosaic
+/// ([`source_wants_mosaic`]), the targets too when the demosaic's method,
 /// resolved for the source's mosaic as [`sync_onto`] resolves it, is
 /// not every mosaic's ([`needs_mosaic`]). While the source's own is
 /// still to be read, every target is read with it. Each file once.
@@ -749,15 +811,16 @@ fn mosaics_unread(
         return Vec::new();
     };
     let preset = Preset::between_frames(&from_edit, choice);
-    if !preset.sections.contains(&Section::Demosaic) {
+    if !source_wants_mosaic(&preset) {
         return Vec::new();
     }
+    let demosaics = preset.sections.contains(&Section::Demosaic);
     let source = known_mosaic(st, from);
     let resolved = Preset {
         edit: as_source(preset.edit, source.kind()),
         ..preset
     };
-    let targets = if source == OpenMosaic::Unknown || needs_mosaic(&resolved) {
+    let targets = if demosaics && (source == OpenMosaic::Unknown || needs_mosaic(&resolved)) {
         targets
     } else {
         &[]
@@ -1792,8 +1855,8 @@ pub(crate) fn copy_settings_of(st: &mut State, app: &App, cell: usize) {
     };
     // The demosaic as this frame runs it, not a choice stored for
     // another mosaic: a paste then leaves it off the other mosaic's
-    // frames.
-    let edit = if edit.demosaic == greycard_edit::Demosaic::Bilinear {
+    // frames. And its aberration as its row shows it.
+    let edit = if edit.demosaic == greycard_edit::Demosaic::Bilinear && !ca_unsaid(&edit) {
         edit
     } else {
         as_source(edit, crate::panel::browser::mosaic_of(st, cell))

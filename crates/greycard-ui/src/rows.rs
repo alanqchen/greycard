@@ -669,6 +669,8 @@ pub(crate) enum Request {
     /// A caption, or a part of the location.
     Words,
     TimeShift,
+    /// A position put on frames, taken off, or geotagged (§759).
+    Position,
     Turn,
     Export,
     /// A raw handed to the app by its name, with no export.
@@ -682,8 +684,6 @@ pub(crate) enum Request {
     Preset,
     /// A metadata preset laid on the frames (§763).
     MetaPreset,
-    /// A position put on frames, or taken off (§759).
-    Position,
     Paste,
     Sync,
     Undo,
@@ -702,6 +702,7 @@ impl Request {
             Request::Title => "title".into(),
             Request::Words => "caption or location".into(),
             Request::TimeShift => "time shift".into(),
+            Request::Position => "position".into(),
             Request::Turn => "turn".into(),
             Request::Export => "export".into(),
             Request::Send(app) => format!("raw hand-over to {app}"),
@@ -710,7 +711,6 @@ impl Request {
             Request::Reset => "reset".into(),
             Request::Preset => "preset".into(),
             Request::MetaPreset => "metadata preset".into(),
-            Request::Position => "position".into(),
             Request::Paste => "paste".into(),
             Request::Sync => "sync".into(),
             Request::Undo => "undo".into(),
@@ -730,6 +730,8 @@ impl Request {
             Request::Title => tr!("the title"),
             Request::Words => tr!("the metadata"),
             Request::TimeShift => tr!("the time shift"),
+            // A position pasted, cleared, or geotagged
+            Request::Position => tr!("the position"),
             Request::Turn => tr!("the turn"),
             Request::Export => tr!("the export"),
             Request::Send(_) => self.counted(1),
@@ -738,7 +740,6 @@ impl Request {
             Request::Reset => tr!("the reset"),
             Request::Preset => tr!("the preset"),
             Request::MetaPreset => tr!("the metadata preset"),
-            Request::Position => tr!("the position"),
             Request::Paste => tr!("the paste"),
             Request::Sync => tr!("the sync"),
             Request::Undo => tr!("the undo"),
@@ -758,6 +759,8 @@ impl Request {
             Request::Title => tr!("{n} title" | "{n} titles" % n),
             Request::Words => tr!("{n} metadata change" | "{n} metadata changes" % n),
             Request::TimeShift => tr!("{n} time shift" | "{n} time shifts" % n),
+            // Positions pasted, cleared, or geotagged
+            Request::Position => tr!("{n} position" | "{n} positions" % n),
             Request::Turn => tr!("{n} turn" | "{n} turns" % n),
             Request::Export => tr!("{n} export" | "{n} exports" % n),
             Request::Send(app) => {
@@ -773,7 +776,6 @@ impl Request {
             Request::MetaPreset => {
                 tr!("{n} metadata preset" | "{n} metadata presets" % n)
             }
-            Request::Position => tr!("{n} position" | "{n} positions" % n),
             Request::Paste => tr!("{n} paste" | "{n} pastes" % n),
             Request::Sync => tr!("{n} sync" | "{n} syncs" % n),
             Request::Undo => tr!("{n} undo" | "{n} undos" % n),
@@ -809,6 +811,12 @@ impl Request {
             }
             Request::TimeShift => tr!("the time shift was not applied to it"
                 | "the time shift was not applied to them" % n),
+            Request::Position => {
+                // A position pasted, cleared, or geotagged, on frames gone
+                // before it ran
+                tr!("the position was not applied to it"
+                    | "the position was not applied to them" % n)
+            }
             Request::Turn => {
                 tr!("the turn was not applied to it" | "the turn was not applied to them" % n)
             }
@@ -830,10 +838,6 @@ impl Request {
             Request::MetaPreset => {
                 tr!("the metadata preset was not applied to it"
                     | "the metadata preset was not applied to them" % n)
-            }
-            Request::Position => {
-                tr!("the position was not applied to it"
-                    | "the position was not applied to them" % n)
             }
             Request::Paste => {
                 tr!("the paste was not applied to it" | "the paste was not applied to them" % n)
@@ -948,6 +952,7 @@ impl Loads {
                     | Request::Title
                     | Request::Words
                     | Request::TimeShift
+                    | Request::Position
                     | Request::Undo
                     | Request::Redo
             )
@@ -3344,6 +3349,7 @@ mod camera_frames {
             start: None,
             camera_stars: None,
             camera_words: None,
+            gps: None,
             gcd: false,
         }
     }

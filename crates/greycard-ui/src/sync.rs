@@ -1090,7 +1090,9 @@ fn write_copy(write: &Write, target: &Copy, index: &Path, beat: &Beat, again: bo
         // XMP too (§763); with none there yet, nothing was cleared.
         let was =
             Sidecar::read(&dest, &sidecar.start).map_or_else(|_| sidecar.meta.clone(), |s| s.meta);
-        if let Err(e) = xmp::save_dated(copy, &sidecar.meta, &was, turn, taken) {
+        if let Err(e) =
+            xmp::save_dated(copy, &sidecar.meta, &was, turn, taken, sidecar.xmp.as_ref())
+        {
             tracing::warn!("sync: {}: xmp not written: {e}", file_name(copy));
         }
     }

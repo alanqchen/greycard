@@ -87,7 +87,8 @@ as boxes.
 #### Canvas
 
 The surround behind the picture, **Black**, **Dark grey**, **Mid
-grey**, **Light grey**, or **White**.
+grey**, **Light grey**, or **White**. **Shift+L**, **Ctrl+B**, and
+**Ctrl+Shift+B** set it too.
 
 #### Show actual pixels at 200% and above
 

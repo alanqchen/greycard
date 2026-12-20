@@ -223,6 +223,7 @@ fn local(kind: Kind, k: usize, aspect: f32, rasters: &Rasters) -> Local {
             vec![one(Shape::Linear {
                 from: [0.1 + 0.5 * t, 0.1 * aspect],
                 to: [0.4 + 0.5 * t, 0.9 * aspect],
+                curvature: 0.0,
             })],
             vec![None],
         ),
@@ -290,6 +291,7 @@ fn local(kind: Kind, k: usize, aspect: f32, rasters: &Rasters) -> Local {
             ..Default::default()
         },
         enabled: true,
+        aspect,
         rasters: held,
         refined: None,
         depth: None,

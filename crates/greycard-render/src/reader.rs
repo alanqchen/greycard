@@ -10,20 +10,15 @@
 //! `weight_sampled` reads there, to the bit: the same arithmetic on the
 //! same values, and nothing skipped but a sum that is zero.
 
-use greycard_edit::brush::Raster;
-use greycard_edit::mask::{Mode, Sample, Shape, smoothstep};
+use greycard_edit::brush::{Raster, Raster16};
+use greycard_edit::mask::{LinearRamp, Mode, Sample, Shape, smoothstep};
 
 use crate::finish::Local;
 
 /// A shape with what a read of it needs made already.
 enum Ready<'a> {
-    /// `Shape::Linear`: where it starts, the way it runs, and that
-    /// way's length squared.
-    Linear {
-        from: [f32; 2],
-        run: [f32; 2],
-        len2: f32,
-    },
+    /// `Shape::Linear`: its ramp, none for one of no length.
+    Linear(Option<LinearRamp>),
     /// `Shape::Radial`: its center, its turn's sine and cosine, its
     /// radii held over nothing, and where its feather starts.
     Radial {
@@ -36,6 +31,8 @@ enum Ready<'a> {
     Raster(Option<&'a Raster>),
     /// A window on the picture's sample.
     Range(&'a Shape),
+    /// A window on the frame's depth map; nothing while it is not made.
+    Depth(&'a Shape, Option<&'a Raster16>),
 }
 
 /// A live component of the mask.
@@ -150,7 +147,7 @@ impl Ready<'_> {
     /// a window on the picture can be something anywhere.
     fn reach(&self) -> Reach {
         match *self {
-            Ready::Linear { .. } | Ready::Range(_) => Reach::Anywhere,
+            Ready::Linear(_) | Ready::Range(_) | Ready::Depth(_, Some(_)) => Reach::Anywhere,
             Ready::Radial {
                 center,
                 turn: (s, c),
@@ -170,7 +167,7 @@ impl Ready<'_> {
                     Reach::Anywhere
                 }
             }
-            Ready::Raster(None) => Reach::Nowhere,
+            Ready::Raster(None) | Ready::Depth(_, None) => Reach::Nowhere,
             Ready::Raster(Some(r)) => raster_reach(r),
         }
     }
@@ -196,14 +193,11 @@ impl<'a> Reader<'a> {
                     Ready::Raster(local.rasters.get(i).and_then(|r| r.as_ref()).map(|r| &*r.0))
                 } else {
                     match c.shape {
-                        Shape::Linear { from, to } => {
-                            let run = [to[0] - from[0], to[1] - from[1]];
-                            Ready::Linear {
-                                from,
-                                run,
-                                len2: run[0] * run[0] + run[1] * run[1],
-                            }
-                        }
+                        Shape::Linear {
+                            from,
+                            to,
+                            curvature,
+                        } => Ready::Linear(LinearRamp::new(from, to, curvature, local.aspect)),
                         Shape::Radial {
                             center,
                             radius,
@@ -215,6 +209,9 @@ impl<'a> Reader<'a> {
                             radii: (radius[0].max(1e-6), radius[1].max(1e-6)),
                             inside: 1.0 - feather.clamp(0.0, 1.0),
                         },
+                        _ if c.shape.is_depth() => {
+                            Ready::Depth(&c.shape, local.depth.as_ref().map(|d| &*d.0))
+                        }
                         _ => Ready::Range(&c.shape),
                     }
                 };
@@ -283,13 +280,8 @@ impl<'a> Reader<'a> {
         let mut acc = 0.0f32;
         for step in &self.steps {
             let s = match step.ready {
-                Ready::Linear { from, run, len2 } => {
-                    if len2 < 1e-12 {
-                        0.0
-                    } else {
-                        let d = ((u - from[0]) * run[0] + (v - from[1]) * run[1]) / len2;
-                        1.0 - smoothstep(0.0, 1.0, d)
-                    }
+                Ready::Linear(ramp) => {
+                    ramp.map_or(0.0, |ramp| 1.0 - smoothstep(0.0, 1.0, ramp.at(u, v)))
                 }
                 Ready::Radial {
                     center,
@@ -303,6 +295,7 @@ impl<'a> Reader<'a> {
                     1.0 - smoothstep(inside, 1.0, e)
                 }
                 Ready::Raster(r) => r.map_or(0.0, |r| r.at(u, v)),
+                Ready::Depth(shape, map) => map.map_or(0.0, |m| shape.of_depth(m.at(u, v))),
                 Ready::Range(shape) => sample.map_or(0.0, |s| shape.of_sample(s)),
             };
             if step.paints {
@@ -343,6 +336,7 @@ mod tests {
                 invert,
                 ..Default::default()
             },
+            aspect: ASPECT,
             enabled: true,
             opacity: 1.0,
             rasters,
@@ -374,7 +368,20 @@ mod tests {
         let linear = Shape::Linear {
             from: [0.3, 0.1],
             to: [0.6, 0.5],
+            curvature: 0.0,
         };
+        let bent = Shape::Linear {
+            from: [0.3, 0.1],
+            to: [0.6, 0.5],
+            curvature: 1.3,
+        };
+        let depth = Shape::Depth {
+            near: 0.3,
+            far: 0.8,
+            near_feather: 0.1,
+            far_feather: 0.1,
+        };
+        let map = Raster16::from_data(ASPECT, 4, [[0u16, 20000, 45000, 65535]; 2].concat());
         let luminance = Shape::Luminance {
             low: 0.2,
             high: 0.7,
@@ -470,6 +477,8 @@ mod tests {
             ),
             local(Vec::new(), Vec::new(), true),
             refined,
+            local(vec![add(bent)], vec![None], false),
+            local(vec![add(depth)], vec![None], false).with_depth(Some(&Arc::new(map))),
         ]
     }
 

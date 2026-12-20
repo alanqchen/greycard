@@ -354,6 +354,8 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
         Facet::Location if label == "yes" => tr!("Has position"),
         // Filter bar: the Location chip for photos without one
         Facet::Location => tr!("No position"),
+        // A slash within a word without its `\`.
+        Facet::Keyword => greycard_edit::meta::shown(label),
         _ => label.to_string(),
     }
 }
@@ -550,7 +552,7 @@ fn cut(text: &str, goes: impl Fn(&str) -> bool) -> String {
 }
 
 /// The term the Map's Place button adds: the frames with no position
-/// (§961).
+/// (§989).
 pub const UNPLACED: &str = "has!=gps";
 
 /// A token that asks for the frames with no position, however it is
@@ -562,7 +564,7 @@ fn asks_unplaced(token: &str) -> bool {
 }
 
 /// Whether the text asks for the frames with no position: the Map is
-/// placing photos (§961).
+/// placing photos (§989).
 pub fn placing(text: &str) -> bool {
     spans(text).iter().any(|&(s, e)| asks_unplaced(&text[s..e]))
 }
@@ -866,7 +868,7 @@ impl Filter {
         );
     }
 
-    /// The Attribute section's Type menu (§975), read from the File
+    /// The Attribute section's Type menu (§1003), read from the File
     /// type chips it shares with the Metadata section: "" with none,
     /// a kind alone ("raw" or a format's), "!raw" with Raw alone held
     /// out, and "mixed" for any other set the chips were given.
@@ -1088,7 +1090,10 @@ impl Filter {
                 Facet::Iso => format!("ISO {said}"),
                 Facet::Focal => format!("{said} mm"),
                 Facet::Date => tr!("taken {}", said),
-                Facet::Keyword => tr!("keyword {}", said),
+                Facet::Keyword => tr!(
+                    "keyword {}",
+                    join(values.iter().map(|v| facet_chip_text(Facet::Keyword, v)))
+                ),
                 Facet::Location => join(
                     values
                         .iter()

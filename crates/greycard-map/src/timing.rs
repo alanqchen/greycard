@@ -1,4 +1,4 @@
-//! How long the live map's frames take on the window's thread (§980):
+//! How long the live map's frames take on the window's thread (§1008):
 //! each frame drawn timed, and summed up every few seconds of drawing
 //! for a log line, so a slow machine's numbers can be read off its log.
 

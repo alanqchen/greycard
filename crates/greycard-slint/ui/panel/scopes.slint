@@ -151,7 +151,7 @@ export component PanelHead inherits VerticalLayout {
     /// The camera's JPEG beside the raw, in words; empty for none.
     in property <string> file-companion;
     /// Whether its photo card shows: not under a panel that heads with
-    /// its own, as Library's Loupe does (§968).
+    /// its own, as Library's Loupe does (§996).
     in property <bool> card: true;
     in property <string> shot-camera;
     in property <string> shot-exposure;
@@ -474,7 +474,7 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757, §968): the exposure on one line, a
+    // The photo's card (§757, §996): the exposure on one line, a
     // click opening the file, body and lens, size and timestamp under
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below), under a panel with a card of its own, and when there is

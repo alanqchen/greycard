@@ -1170,7 +1170,14 @@ fn stage(item: &mut Item, placement: greycard_edit::Placement) -> Staged {
                 .clone()
                 .or_else(|| greycard_library::export_record::camera_time_of(&item.raw))
         };
-        match xmp::stage_dated(&item.raw, &ask.meta, &ask.was, turn, taken) {
+        match xmp::stage_dated(
+            &item.raw,
+            &ask.meta,
+            &ask.was,
+            turn,
+            taken,
+            item.sidecar.xmp.as_ref(),
+        ) {
             Ok(Some(staged)) => {
                 item.sidecar.xmp = Some(staged.mark().clone());
                 xmp_staged = Some(staged);
@@ -1859,7 +1866,7 @@ pub(crate) mod tests {
     fn a_batch_over_a_newer_build_s_save_writes_nothing_and_goes_read_only() {
         let (_app, state, files, dir) = three("batch-newer", 0.0, 0.5);
         let mut st = state.borrow_mut();
-        let newer = r#"{"floors": {"read": 10, "write": 29}, "current": {"version": 29, "light": {"exposure": -1.0}}, "saved": 50}"#;
+        let newer = r#"{"floors": {"read": 10, "write": 34}, "current": {"version": 34, "light": {"exposure": -1.0}}, "saved": 50}"#;
         let path = Sidecar::path_for(&files[0]);
         std::fs::write(&path, newer).unwrap();
         HOLD.set(true);
@@ -1963,9 +1970,14 @@ pub(crate) mod tests {
         };
         for (i, f) in files.iter().enumerate() {
             write_frame(f, &R5, i as u16 + 1);
-            xmp::save_dated(f, &shifted, &Meta::default(), None, || {
-                Some(R5.taken.into())
-            })
+            xmp::save_dated(
+                f,
+                &shifted,
+                &Meta::default(),
+                None,
+                || Some(R5.taken.into()),
+                None,
+            )
             .expect("written");
             let text = std::fs::read_to_string(f.with_extension("xmp")).unwrap();
             assert!(text.contains("16:32:39"), "{text}");

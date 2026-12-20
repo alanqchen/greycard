@@ -17,7 +17,7 @@
 //!   makes again, a proof whose absence only costs a check).
 //!
 //! - [`Since::Fork`]: this fork's own field, which `levels::fork_floor`
-//!   gives one of this fork's levels while it holds it (§763, §950).
+//!   gives one of this fork's levels while it holds it (§763, §978).
 //!
 //! [`AT_TEN`] is what every build at schema 10 writes (0.13.0 on): read
 //! from that build's own types, and never added to.
@@ -29,12 +29,11 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::*;
-use crate::levels::{FILE_LEVELS, KNOWN};
+use crate::levels::{FILE_LEVELS, KNOWN, POSITION_LEVEL};
 use crate::line::{HeadAt, LineOut, Snapshot, SnapshotOut, Step, StepOut};
 use crate::meta::{CopyrightStatus, Credit, Flag, Label, Laid, Set, Times};
 use crate::sync::Revision;
 use crate::xmp::{Adopted, Culled};
-use greycard_core::geo::Gps;
 
 /// Where a field outside the states stands with an older build.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -293,9 +292,6 @@ fn census() -> Vec<(&'static str, &'static str)> {
             website,
         }
     ));
-    // A position set is a point, written as its own object; removed is
-    // the string "removed", and the camera's is no key.
-    all.extend(fields!("Gps", Gps { lat, lon, alt }));
     all.extend(variants!(
         "CopyrightStatus",
         CopyrightStatus {
@@ -322,6 +318,7 @@ fn census() -> Vec<(&'static str, &'static str)> {
             len,
             hash,
             place,
+            paths,
         }
     ));
     all.extend(fields!("Culled", Culled { rating, label }));
@@ -465,6 +462,11 @@ const LATER: &[(&str, &str, Since)] = &[
     ("Times", "city", Since::Level(11)),
     ("Times", "state", Since::Level(11)),
     ("Times", "country", Since::Level(11)),
+    // Where the frame was taken, a place or withheld, and when it was
+    // set: typed or chosen by the user (a GPX track, a paste, Clear
+    // position), and in no other file of ours.
+    ("Meta", "position", Since::Level(POSITION_LEVEL)),
+    ("Times", "position", Since::Level(POSITION_LEVEL)),
     // 0.14.0: the hand-overs to another app (Edit in).
     ("Line", "handed_over", Since::Dropped(RECORD)),
     ("Step", "handed_over", Since::Dropped(RECORD)),
@@ -492,18 +494,14 @@ const LATER: &[(&str, &str, Since)] = &[
         "place",
         Since::Dropped("the packet's location is taken once more"),
     ),
-    // This fork: the credit and the position set by hand.
+    // This fork: the credit.
     ("Meta", "credit", Since::Fork(crate::levels::CREDIT)),
-    ("Meta", "position", Since::Fork(crate::levels::POSITION)),
     ("Credit", "creator", Since::Fork(crate::levels::CREDIT)),
     ("Credit", "copyright", Since::Fork(crate::levels::CREDIT)),
     ("Credit", "status", Since::Fork(crate::levels::CREDIT)),
     ("Credit", "rights_url", Since::Fork(crate::levels::CREDIT)),
     ("Credit", "email", Since::Fork(crate::levels::CREDIT)),
     ("Credit", "website", Since::Fork(crate::levels::CREDIT)),
-    ("Gps", "lat", Since::Fork(crate::levels::POSITION)),
-    ("Gps", "lon", Since::Fork(crate::levels::POSITION)),
-    ("Gps", "alt", Since::Fork(crate::levels::POSITION)),
     (
         "CopyrightStatus",
         "Unknown",
@@ -520,10 +518,17 @@ const LATER: &[(&str, &str, Since)] = &[
         Since::Fork(crate::levels::CREDIT),
     ),
     // When each was set. `fork_floor` reads the meta, not its times, so
-    // a credit or position cleared is written at the floor its other
+    // a credit cleared is written at the floor its other
     // fields give, and an older build drops the time.
     ("Times", "credit", Since::Dropped(CLEARED)),
-    ("Times", "position", Since::Dropped(CLEARED)),
+    // 0.15.0: whether an XMP mark's keyword paths were read. Dropped,
+    // the mark says they were not, and the keywords are taken again
+    // with their paths while still what the flat reading gave.
+    (
+        "Adopted",
+        "paths",
+        Since::Dropped("the packet's keyword paths are taken once more"),
+    ),
 ];
 
 /// What a meta time this fork adds costs when an older build drops it.
@@ -635,10 +640,10 @@ fn full() -> Value {
                  "state": "Vestland", "country": "Norway", "time_shift": 60,
                  "credit": {"creator": ["A"], "copyright": "C", "status": "Copyrighted",
                             "rights_url": "https://r", "email": "a@b", "website": "https://w"},
-                 "position": {"lat": 60.39, "lon": 5.32, "alt": 12.0}},
+                 "position": {"lat": 60.397, "lon": 5.324, "alt": 12.5}},
         "meta_at": meta_at,
         "turn": 1,
-        "xmp": {"file": "a.xmp", "len": 3, "hash": "h", "place": true},
+        "xmp": {"file": "a.xmp", "len": 3, "hash": "h", "place": true, "paths": true},
         "xmp_shared": {"rating": 2, "label": "Red"},
         "turn_owed": 1,
         "lightroom": {"rating": 3, "flag": "pick", "label": "red", "keywords": ["k"],
@@ -676,6 +681,8 @@ fn full_unrecorded() -> Value {
 fn keys_outside_states(v: &Value, out: &mut BTreeSet<String>) {
     const STATES: [&str; 2] = ["current", "edit"];
     const MAPS: [&str; 4] = ["removed", "snapshots_removed", "cleared", "sources"];
+    // A value written as an object of its own: the meta's position.
+    const LEAVES: [&str; 1] = ["position"];
     let step: BTreeSet<&str> = census()
         .into_iter()
         .filter(|(t, _)| *t == "Step")
@@ -685,7 +692,10 @@ fn keys_outside_states(v: &Value, out: &mut BTreeSet<String>) {
         Value::Object(o) => {
             for (k, x) in o {
                 out.insert(k.clone());
-                if STATES.contains(&k.as_str()) || MAPS.contains(&k.as_str()) {
+                if STATES.contains(&k.as_str())
+                    || MAPS.contains(&k.as_str())
+                    || LEAVES.contains(&k.as_str())
+                {
                     continue;
                 }
                 if k == "history" && o.contains_key("current") {

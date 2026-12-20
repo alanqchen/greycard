@@ -13,6 +13,7 @@ import { IconButton } from "../kit/button.slint";
 // every frame. One that only some of the frames carry is dimmed, and
 // a click on its word puts it on the rest.
 component WordChip inherits Rectangle {
+    // The word as it reads (`KeywordChip::shown`).
     in property <string> word;
     in property <bool> all;
     callback removed();
@@ -159,11 +160,11 @@ export component MetaSection inherits Section {
     /// The Location group folded: kept across photos and runs, open
     /// until it is folded.
     in-out property <bool> collapsed-meta-location: false;
-    /// On the Map, where the Location tool edits the place (§968): the
+    /// On the Map, where the Location tool edits the place (§996): the
     /// group here is one line saying where, a click on it that tool.
     in property <bool> location-elsewhere: false;
     callback location-asked();
-    /// The map provider chosen names places (§959), and a lookup is
+    /// The map provider chosen names places (§987), and a lookup is
     /// out; the chosen frames' empty place fields filled.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -337,7 +338,7 @@ export component MetaSection inherits Section {
         if root.frame-keywords.length > 0: WrapRow {
             spacing: Theme.space-1;
             for chip in root.frame-keywords: WordChip {
-                word: chip.word;
+                word: chip.shown;
                 all: chip.all;
                 removed => { root.keyword-removed(chip.word); root.focus-keys(); }
                 spread => { root.keyword-added(chip.word); root.focus-keys(); }
@@ -717,7 +718,7 @@ export component LocationSection inherits Section {
     callback position-removed();
     callback position-camera();
     callback position-copied();
-    /// The map provider chosen names places (§959), and a lookup of the
+    /// The map provider chosen names places (§987), and a lookup of the
     /// chosen frames' is out.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -736,7 +737,7 @@ export component LocationSection inherits Section {
         edited(k, v) => { root.meta-field-edited(k, v); }
         focus-keys => { root.focus-keys(); }
     }
-    // Wrapped at a narrow panel, each button's words whole (§968).
+    // Wrapped at a narrow panel, each button's words whole (§996).
     location-buttons := WrapRow {
         copy-button := PanelButton {
             // LOCATION: put the current photo's position on every chosen one

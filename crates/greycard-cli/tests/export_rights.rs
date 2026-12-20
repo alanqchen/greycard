@@ -54,7 +54,6 @@ fn source(path: &Path) {
             output: None,
             edit: None,
             rights: &theirs,
-            position: None,
             focal_length_35mm: None,
         }),
     )

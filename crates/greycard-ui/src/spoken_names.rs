@@ -60,49 +60,50 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 40] = [
-    ("Cull", [71, 24, 6]),
+const LEAST: [(&str, [usize; 3]); 41] = [
+    ("Cull", [71, 23, 12]),
     ("the Crop tab", [69, 1, 0]),
-    ("the Develop tab", [89, 24, 6]),
+    ("the Develop tab", [89, 23, 12]),
     ("the Effects tab", [47, 7, 2]),
     // No radio group: the Film tab's own rows have none, and the
     // scopes' choice over it is a menu, not a row of choices.
     ("the Film tab", [44, 3, 0]),
     ("the Info tab", [35, 0, 0]),
-    ("the Lightroom sheet", [91, 24, 6]),
+    ("the Lightroom sheet", [91, 23, 12]),
     ("the Masks tab", [87, 15, 3]),
-    ("the RawTherapee sheet", [91, 24, 6]),
+    ("the RawTherapee sheet", [91, 23, 12]),
     ("the Retouch tab", [59, 1, 0]),
-    ("the archive rejects sheet", [90, 24, 6]),
-    ("the archive sheet", [91, 24, 6]),
-    ("the collection sheet", [91, 24, 6]),
-    ("the delete sheet", [91, 24, 6]),
-    ("the export sheet", [96, 26, 16]),
-    ("the grid", [84, 24, 6]),
-    ("the import sheet", [94, 25, 7]),
-    ("the keys sheet", [90, 24, 6]),
-    ("the lightbox", [72, 24, 6]),
-    ("the look remove sheet", [91, 24, 6]),
-    ("the look rename sheet", [91, 24, 6]),
-    ("the match sheet", [91, 25, 7]),
-    ("the model sheet", [91, 24, 6]),
-    ("the overwrite sheet", [93, 24, 6]),
-    ("the preset group sheet", [91, 24, 6]),
-    ("the preset report", [90, 24, 6]),
-    ("the preset sheet", [93, 24, 6]),
-    ("the rejects sheet", [91, 24, 6]),
-    ("the root sheet", [91, 24, 6]),
-    ("the settings sheet, About", [94, 25, 6]),
-    ("the settings sheet, Editing", [90, 26, 8]),
-    ("the settings sheet, Export", [91, 24, 8]),
-    ("the settings sheet, Filmstrip", [91, 27, 6]),
-    ("the settings sheet, Interface", [91, 28, 14]),
-    ("the settings sheet, Keys", [138, 24, 6]),
-    ("the settings sheet, Library", [90, 29, 12]),
-    ("the settings sheet, Map", [91, 24, 7]),
-    ("the settings sheet, Models", [91, 24, 6]),
-    ("the sync sheet", [93, 24, 6]),
-    ("the time shift sheet", [92, 24, 7]),
+    ("the archive rejects sheet", [90, 23, 12]),
+    ("the archive sheet", [91, 23, 12]),
+    ("the collection sheet", [91, 23, 12]),
+    ("the delete sheet", [91, 23, 12]),
+    ("the export sheet", [96, 25, 22]),
+    ("the geotag sheet", [91, 24, 12]),
+    ("the grid", [84, 23, 12]),
+    ("the import sheet", [94, 24, 14]),
+    ("the keys sheet", [90, 23, 12]),
+    ("the lightbox", [72, 23, 12]),
+    ("the look remove sheet", [91, 23, 12]),
+    ("the look rename sheet", [91, 23, 12]),
+    ("the match sheet", [91, 24, 13]),
+    ("the model sheet", [91, 23, 12]),
+    ("the overwrite sheet", [93, 23, 12]),
+    ("the preset group sheet", [91, 23, 12]),
+    ("the preset report", [90, 23, 12]),
+    ("the preset sheet", [93, 23, 12]),
+    ("the rejects sheet", [91, 23, 12]),
+    ("the root sheet", [91, 23, 12]),
+    ("the settings sheet, About", [94, 24, 12]),
+    ("the settings sheet, Editing", [90, 25, 14]),
+    ("the settings sheet, Export", [91, 23, 14]),
+    ("the settings sheet, Filmstrip", [91, 26, 12]),
+    ("the settings sheet, Interface", [91, 26, 20]),
+    ("the settings sheet, Keys", [138, 23, 12]),
+    ("the settings sheet, Library", [90, 28, 18]),
+    ("the settings sheet, Map", [91, 23, 13]),
+    ("the settings sheet, Models", [91, 23, 12]),
+    ("the sync sheet", [93, 23, 12]),
+    ("the time shift sheet", [92, 23, 13]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -457,7 +458,7 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_export_border(true);
     settle(&app);
     type Sheet = (&'static str, fn(&App, bool));
-    let sheets: [Sheet; 22] = [
+    let sheets: [Sheet; 23] = [
         ("the sync sheet", App::set_sync_open),
         ("the collection sheet", App::set_collection_sheet_open),
         ("the archive sheet", App::set_archive_open),
@@ -480,6 +481,9 @@ fn walk() -> Vec<(String, Survey)> {
         }),
         ("the time shift sheet", |a, v| {
             a.global::<crate::TimeShiftState>().set_open(v)
+        }),
+        ("the geotag sheet", |a, v| {
+            a.global::<crate::GeotagState>().set_open(v)
         }),
         ("the overwrite sheet", |a, v| {
             a.global::<crate::OverwriteState>().set_open(v)
@@ -599,7 +603,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§951) carry the flags' names too, and set rather than filter.
+    // (§979) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

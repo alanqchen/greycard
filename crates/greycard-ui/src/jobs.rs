@@ -72,7 +72,7 @@ pub(crate) enum Of {
         set: Arc<queue::Set>,
         failed: Vec<usize>,
         /// A set of the export queue's run: its failed photos stay in
-        /// the queue (§967), so it offers the queue.
+        /// the queue (§995), so it offers the queue.
         queued: bool,
     },
     Work(Kind),
@@ -97,6 +97,9 @@ pub(crate) struct Job {
     /// When it ended: a job done or stopped leaves the list [`LINGER`]
     /// after, by itself.
     pub(crate) ended: Option<std::time::Instant>,
+    /// A root's pass set aside that reads again: it runs beside the
+    /// launch passes in turn, neither waiting nor holding them.
+    pub(crate) beside: bool,
 }
 
 impl Job {
@@ -120,7 +123,7 @@ impl Job {
         }
         match self.of {
             Of::Work(Kind::Merge) => Some(Kind::Merge),
-            _ if self.queued_pass() => Some(Kind::Index),
+            _ if self.queued_pass() && !self.beside => Some(Kind::Index),
             _ => None,
         }
     }
@@ -229,6 +232,7 @@ impl Jobs {
             stops: true,
             ended: None,
             key: String::new(),
+            beside: false,
         });
         self.next
     }
@@ -659,7 +663,7 @@ pub(crate) fn index_root_begun(st: &mut crate::State, app: &App, root: &std::pat
 
 /// A root's pass begun, its row shown by the caller's next show (the
 /// launch's, which has no window at hand).
-pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) {
+pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) -> i32 {
     let name = root
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -670,18 +674,34 @@ pub(crate) fn index_root_queued(st: &mut crate::State, root: &std::path::Path) {
         // Jobs list: a pass of the library's index over a folder, by its name
         tr!("Index {name}", name = name),
         0,
-    );
+    )
+}
+
+/// A root's pass set aside reads again: its row, dropped when it was set
+/// aside, back beside the passes in turn until the pass lands.
+pub(crate) fn index_root_beside(st: &mut crate::State, app: &App, root: &std::path::Path) {
+    let id = index_root_queued(st, root);
+    if let Some(j) = st.work.jobs.get_mut(id) {
+        j.beside = true;
+    }
+    st.work.jobs.show(app);
 }
 
 /// A root's pass dropped (skipped or the root removed): its row goes
-/// rather than spinning or holding queued roots behind it.
-pub(crate) fn index_root_dropped(st: &mut crate::State, app: &App, root: &std::path::Path) {
+/// rather than spinning or holding queued roots behind it. A row brought
+/// back for a pass set aside that reads ([`index_root_beside`]) stays when
+/// `keep_beside`: the pass skipped is one behind it.
+pub(crate) fn index_root_dropped(
+    st: &mut crate::State,
+    app: &App,
+    root: &std::path::Path,
+    keep_beside: bool,
+) {
     let key = root.display().to_string();
     let before = st.work.jobs.list.len();
-    st.work
-        .jobs
-        .list
-        .retain(|j| !(j.queued_pass() && j.key == key && !j.phase.finished()));
+    st.work.jobs.list.retain(|j| {
+        !(j.queued_pass() && j.key == key && !j.phase.finished() && !(keep_beside && j.beside))
+    });
     if st.work.jobs.list.len() != before {
         st.work.jobs.show(app);
     }

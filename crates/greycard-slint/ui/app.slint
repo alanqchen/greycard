@@ -17,12 +17,12 @@ export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, 
 import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
-    RawTherapeeState, LightroomState, MatchState, OverwriteState,
+    RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
     PresetReportState, RootSheetState, PositionRemoveState, ExportFailedState, LocalPreviewsState
 } from "stores/sheets.slint";
 export {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
-    RawTherapeeState, LightroomState, MatchState, OverwriteState,
+    RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
     PresetReportState, RootSheetState, PositionRemoveState, ExportFailedState, LocalPreviewsState
 } from "stores/sheets.slint";
 export { ToastItem, ToastState } from "stores/toast.slint";
@@ -137,7 +137,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§951).
+    /// pixels: the pointer over it shows the bar's centre group (§979).
     /// None while the strip is put away, under the lightbox, or under a
     /// sheet.
     out property <length> strip-area-left: strip.absolute-position.x;
@@ -321,6 +321,15 @@ export component App inherits Window {
     /// whether it has something to clear.
     in property <bool> menu-can-clear-history: false;
     callback menu-clear-history();
+    /// The frame menu's Copy position, when the frame right-clicked
+    /// shows one; Paste position, when one is copied; Clear position,
+    /// when a frame chosen has one set here.
+    in property <bool> menu-position-copy: false;
+    in property <bool> menu-position-paste: false;
+    in property <bool> menu-position-clear: false;
+    callback menu-copy-position();
+    callback menu-paste-position();
+    callback menu-clear-position();
     /// The Settings sheet's Edit in list, every app added, by name;
     /// its Add..., and its × on the app at a place.
     in property <[string]> edit-in-list: [];
@@ -462,7 +471,7 @@ export component App inherits Window {
     property <length> strip-top-pad: StripLook.fitted ? 0px : 4px;
     property <length> strip-foot: max(Theme.space-3, ScrollBars.band - 2px);
     /// A cell's height: the picture and what the strip's look puts
-    /// round it (§979), its ring and its lines.
+    /// round it (§1007), its ring and its lines.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
     property <length> strip-cell-rest: StripLook.rest;
     /// From the strip's top to its pictures'.
@@ -1088,7 +1097,7 @@ export component App inherits Window {
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
     /// The workspace on screen, the module lit (§756): "export" over
-    /// the export queue's frames (§967), in its grid or its loupe,
+    /// the export queue's frames (§995), in its grid or its loupe,
     /// "library" over the grid and over its Loupe and Compare, which
     /// are culling (`cull-mode`), else "develop". Read from the views'
     /// own flags, which stay the truth until each guard reads this; the
@@ -1131,7 +1140,7 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
-    /// The provider chosen names places (§959): LOCATION's Fill in from
+    /// The provider chosen names places (§987): LOCATION's Fill in from
     /// position is offered.
     in property <bool> map-places-on;
     /// A Fill in from position is out.
@@ -1214,7 +1223,7 @@ export component App inherits Window {
     in property <[bool]> map-unplaced;
     in property <int> map-unplaced-count;
     /// The map's Place button: the filter to the frames with no
-    /// position; while it asks for them, placing, and Done (§961).
+    /// position; while it asks for them, placing, and Done (§989).
     callback map-unplaced-asked();
     in property <bool> map-placing;
     callback map-placing-done();
@@ -1230,7 +1239,7 @@ export component App inherits Window {
     in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
-    /// The map's right-click menus (§977): what is at a point, the
+    /// The map's right-click menus (§1005): what is at a point, the
     /// pin's photos chosen first (`MapSheet.menu-asked`), and the
     /// chosen photos placed where the bare map's menu was opened.
     callback map-menu-asked(length, length) -> int;
@@ -1240,7 +1249,7 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
-    /// A stack's card on the map (§965): how many photos (0 for no
+    /// A stack's card on the map (§993): how many photos (0 for no
     /// card), the place in it of the photo it shows and its row, the
     /// stack's spot in the map's pixels, whether a click pinned it up or
     /// a hover put it up, the pointer still on the stack, and the
@@ -1367,7 +1376,7 @@ export component App inherits Window {
         // it as it is. From the lightbox, Library is the way out to the
         // grid, as Develop is to the frame.
         if (w == root.workspace && !root.lightbox) { return; }
-        // The Export module (§967): the export queue's frames in the
+        // The Export module (§995): the export queue's frames in the
         // grid, from wherever the window is.
         if (w == "export") {
             root.lightbox-leave();
@@ -1456,7 +1465,7 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
-    /// Library's VIEW section folded (§973; FOLDS keeps it).
+    /// Library's VIEW section folded (§1001; FOLDS keeps it).
     in-out property <bool> collapsed-view: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
@@ -1500,7 +1509,7 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's frames listed, the Export module's (§967):
+    /// The export queue's frames listed, the Export module's (§995):
     /// whether they are, and a press listing them.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
@@ -1926,7 +1935,7 @@ export component App inherits Window {
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
     /// The Export module's lightbox: each photo as its set will write
-    /// it, by row of the grid, while As exported is on (§967).
+    /// it, by row of the grid, while As exported is on (§995).
     in property <[ExportLook]> export-looks;
     in-out property <bool> export-as-exported;
     callback export-looks-asked();
@@ -2183,6 +2192,9 @@ export component App inherits Window {
     in-out property <float> mask-opacity: 1;
     in-out property <bool> has-feather: false;
     in-out property <float> mask-feather: 0.5;
+    // The chosen linear's curvature (`mask::Shape::Linear`), the
+    // slider's and the wheel's over its middle handle.
+    in-out property <float> mask-curvature: 0;
     // The chosen shape's window when it is a luminance or a color
     // range: Oklab lightness 0 to 1; Oklch hue and widths in degrees,
     // chroma in Oklab's units (`mask::Shape`).
@@ -2215,28 +2227,34 @@ export component App inherits Window {
     in-out property <bool> halation-enabled: true;
     in-out property <bool> diffusion-enabled: true;
     in-out property <bool> lens-blur-enabled: false;
-    // The film simulation (`greycard_edit::Film`): its section shows only
-    // where the film data is on this machine; `film-acting` while it
-    // prints the picture, which takes the display curve's and the look's
-    // place, so those rest.
+    // The film simulation (`greycard_edit::Film`): its controls show
+    // only where the film data is on this machine, and its section
+    // offers the data's download in their place where the data can be
+    // offered (`film-offered`, the start's read of it answered);
+    // `film-acting` while it prints the picture, which takes the display
+    // curve's and the look's place, so those rest.
     in property <bool> film-available: false;
+    in property <bool> film-offered: false;
     in property <bool> film-known: true;
     in-out property <bool> film-enabled: false;
     // As the develop builds its stage: on a raw alone, with the data,
     // both stocks, and a base recorded or a match that did not fail.
     property <bool> film-acting: root.film-available && root.film-enabled && root.film-known && root.raw-input;
-    // The Film tab and its strip button are there only with the data
-    // and a raw.
-    out property <bool> film-shown: root.film-available && root.raw-input;
+    // The Film tab and its strip button are there only with a raw, and
+    // the data or its offer.
+    out property <bool> film-shown: (root.film-available || root.film-offered) && root.raw-input;
     in-out property <string> film-negative;
     in-out property <string> film-paper;
     in property <string> film-negative-name;
     in property <string> film-paper-name;
     in property <[MenuOption]> film-negatives;
     in property <[MenuOption]> film-papers;
+    // The film is a slide, scanned: no paper, its menu stands down.
+    in property <bool> film-scanned: false;
     in-out property <float> film-exposure: 0;
     in-out property <bool> film-halation: true;
     in-out property <bool> film-grain: true;
+    in-out property <string> film-filter: "none";
     in-out property <bool> output-sharpen-enabled: true;
     in-out property <bool> retouch-enabled: true;
     // Which sections are folded away; kept between runs.
@@ -2670,6 +2688,7 @@ export component App inherits Window {
     in-out property <[PersonBox]> person-boxes: [];
     in-out property <float> mask-angle: 0;
     in-out property <[float]> mask-line-angles: [];
+    in-out property <[string]> mask-line-curves: [];
     in-out property <float> mask-rx: 0;
     in-out property <float> mask-ry: 0;
     in-out property <float> mask-feather-scale: 0.5;
@@ -2840,6 +2859,9 @@ export component App inherits Window {
     callback level-end(length, length, length, length);
     /// The Straighten button: the picture's dominant line leveled.
     callback straightened();
+    /// The PERSPECTIVE section's Auto button: the turn, the tilts, and
+    /// the shear set from the picture's own lines.
+    callback perspective-auto();
     /// A stroke of the perspective guide, its two ends. Those before
     /// the last are kept by Rust in source pixels, not here in view
     /// pixels: the view can zoom, pan or change file between strokes.
@@ -3013,7 +3035,7 @@ export component App inherits Window {
     // Follow global on to no offset.
     callback local-wb-slider-reset(string);
     in-out property <bool> denoise: false;
-    in-out property <float> denoise-strength: 1.5;
+    in-out property <float> denoise-strength: 1.0;
     // The learned denoiser's tier by name, "off" for the engine's own.
     in-out property <string> denoise-learned: "off";
     in property <[string]> denoise-tiers;
@@ -3133,18 +3155,27 @@ export component App inherits Window {
     // has nothing to do.
     in-out property <bool> lens-measured-ca: true;
     in property <bool> lens-ca-measurable: false;
+    // The frame's file corrects its own shading (a DNG's gain maps).
+    in property <bool> lens-file-shading: false;
     in-out property <bool> lens-vignetting: true;
-    // Which corrections the profile picked has for the frame: a switch
-    // with nothing to apply stands down, its setting kept.
+    // Which corrections the profile picked has for the frame: Auto with
+    // nothing to apply cannot be picked, its setting kept.
     in property <bool> lens-has-distortion: true;
     in property <bool> lens-has-ca: true;
     in property <bool> lens-has-vignetting: true;
     in-out property <float> lens-manual: 0;
     in-out property <float> lens-ca-red: 0;
     in-out property <float> lens-ca-blue: 0;
+    // The aberration's corrections picked, auto or manual; empty for
+    // none picked, which is auto: the automatic one and the amounts.
+    in-out property <string> lens-ca-mode: "";
     in-out property <bool> lens-auto-scale: true;
     in-out property <float> lens-scale: 1;
     in-out property <bool> lens-defringe: false;
+    // Its hue windows shown: the window's, not the edit's.
+    in-out property <bool> lens-defringe-advanced: false;
+    in-out property <bool> lens-picker-open: true;
+    in-out property <bool> lens-picker-set: false;
     in-out property <float> lens-defringe-radius: 2;
     in-out property <float> lens-defringe-threshold: 13;
     // The two hue windows the pass is gated on: a center on the Oklab
@@ -3212,6 +3243,7 @@ export component App inherits Window {
     // The chosen profile carries a tone curve, and whether it renders
     // in the display curve's place (the edit's `camera.tone_curve`).
     in property <bool> camera-profile-has-curve;
+    in property <bool> camera-profile-own-render;
     in-out property <bool> camera-tone-curve;
     in-out property <float> camera-profile-amount: 1.0;
     callback camera-profile-picked();
@@ -3372,7 +3404,7 @@ export component App inherits Window {
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
     /// Which picture Cull shows, the camera's JPEG or the frame
-    /// developed, for the VIEW section (§973) and the status line.
+    /// developed, for the VIEW section (§1001) and the status line.
     /// Empty outside Cull.
     out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
@@ -3410,6 +3442,12 @@ export component App inherits Window {
     /// viewport take a denser scrim, so they read on it as on black.
     property <bool> canvas-light: root.canvas-colors[root.canvas-choice].to-hsv().value > 0.5;
     callback canvas-changed();
+    /// The canvas's keys: 0 the next shade, 1 white and back, 2 black
+    /// and back (`panel::viewport::canvas_keyed`).
+    callback canvas-key(int);
+    /// The shade a white or black key goes back to, -1 for none: set
+    /// by those keys, let go of by any other choice of the canvas.
+    in-out property <int> canvas-back: -1;
     /// Picture pixels past 100% drawn as blocks, at whole zooms only;
     /// off, the view past 100% is smooth.
     in-out property <bool> actual-pixels: false;
@@ -3630,6 +3668,8 @@ export component App inherits Window {
     in property <ModelLine> film-data-line;
     in property <string> film-data-fetch-label: "";
     in property <bool> film-data-fetch-enabled: false;
+    // What the data is, as the FILM section says it in its offer.
+    in property <string> film-data-panel-purpose: "";
     callback film-data-fetch();
     // Where the models are kept: the folder's line, whether it is one
     // chosen (Use default shows), whether it can be changed now (no
@@ -3676,6 +3716,9 @@ export component App inherits Window {
     in property <[string]> export-profile-labels: [];
     callback export-profile-choose();
     in-out property <bool> export-embed: true;
+    /// The export's file is not sRGB, so its profile is written
+    /// whatever Embed profile says (deliver.rs `show_embed`).
+    in property <bool> export-embed-forced: false;
     in-out property <string> export-sharpen: "Standard";
     /// What an export does when a file of that name is already there.
     in-out property <string> export-on-exists: "Increment";
@@ -4045,7 +4088,7 @@ export component App inherits Window {
     }
     /// Whether the export sheet can open now: a frame open, nothing
     /// developing or exporting. Culling too: its frames go out under
-    /// their sidecars' edits, as any frame not on screen does (§970).
+    /// their sidecars' edits, as any frame not on screen does (§998).
     pure function can-export() -> bool {
         return !root.export-open && !root.busy && !root.export-under-way && root.selected >= 0;
     }
@@ -4283,11 +4326,11 @@ export component App inherits Window {
     changed strip-cell-rest => { root.ceilings(); }
     changed strip-top-pad => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
-    /// nothing queued, which has nothing to list (§967).
+    /// nothing queued, which has nothing to list (§995).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
     property <bool> left-off: root.left-hidden || root.left-empty;
     // One least and one ceiling for each pane in every module and view
-    // (§972): what a pane holds wraps to its width, never widens it.
+    // (§1000): what a pane holds wraps to its width, never widens it.
     property <length> left-w: root.left-off ? 0px : clamp(root.left-size, Theme.left-pane-least, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, Theme.right-pane-least, root.right-most);
     // The panel's label column follows its width; Slint runs the
@@ -4314,7 +4357,7 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
     in property <[SidebarEntry]> export-tools;
-    /// Map's tool lit (§968): "location", the photo's card over
+    /// Map's tool lit (§996): "location", the photo's card over
     /// LOCATION, or "info", Library's sidebar.
     in-out property <string> map-tool: "location";
     in-out property <bool> collapsed-location: false;
@@ -4361,7 +4404,7 @@ export component App inherits Window {
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,
-    /// a view of Library's as the others are (§973).
+    /// a view of Library's as the others are (§1001).
     out property <bool> library-bar-on: !(root.lightbox && root.queue-view-on)
         && (root.workspace == "library" || root.workspace == "export");
     out property <length> library-bar-h: !root.library-bar-on ? 0px
@@ -4395,7 +4438,7 @@ export component App inherits Window {
     /// a sheet up of its own accord.
     public pure function hosted-sheet-open() -> bool {
         return LookRemoveState.open || LookRenameState.open || OverwriteState.open || ExportFailedState.open
-            || TimeShiftState.open || MatchState.open || RootSheetState.open
+            || TimeShiftState.open || GeotagState.open || MatchState.open || RootSheetState.open
             || PresetReportState.open || LightroomState.open || RawTherapeeState.open
             || MetaPresetState.open || MetaApplyState.open || PositionRemoveState.open || LocalPreviewsState.open;
     }
@@ -4493,6 +4536,7 @@ export component App inherits Window {
         + (root.move-confirm-open ? 1 : 0) + (LocalPreviewsState.open ? 1 : 0) + (LookRemoveState.open ? 1 : 0) + (LookRenameState.open ? 1 : 0)
         + (OverwriteState.open ? 1 : 0) + (ExportFailedState.open ? 1 : 0) + (root.archive-open ? 1 : 0)
         + (root.archive-rejects-open ? 1 : 0) + (TimeShiftState.open ? 1 : 0)
+        + (GeotagState.open ? 1 : 0)
         + (root.settings-open ? 1 : 0) + (root.sync-open ? 1 : 0) + (root.import-open ? 1 : 0)
         + (MatchState.open ? 1 : 0) + (RootSheetState.open ? 1 : 0)
         + (root.collection-picker-open ? 1 : 0) + (root.choice-sheet-open ? 1 : 0)
@@ -4560,7 +4604,7 @@ export component App inherits Window {
     // sheet is recording. The menu takes its chords only then.
     property <bool> menu-live: keys.has-focus || root.menu-up;
     property <bool> menu-warning: root.warn-shadows || root.warn-highlights;
-    // Menu bar enabled-state helpers (§983). Items are disabled rather than
+    // Menu bar enabled-state helpers (§1011). Items are disabled rather than
     // hidden so positions stay stable. Window state is read directly; per-selection
     // state owned by Rust (`menu-stack`, `menu-compare`, etc.) is refreshed
     // after selection changes settle via `bar-facts`.
@@ -4679,7 +4723,7 @@ export component App inherits Window {
         }
     }
     // Native menu bar on macOS and Windows (via muda), drawn by Slint on
-    // Linux (§756, §983). Settings, About, and Quit move to the macOS
+    // Linux (§756, §1011). Settings, About, and Quit move to the macOS
     // application menu via their roles.
     //
     // Items with shortcuts route through `keys.on-chord` so view guards and
@@ -5501,6 +5545,7 @@ export component App inherits Window {
                 return EventResult.accept;
             }
             if (chord == "Esc" && TimeShiftState.open) { TimeShiftState.answered(0); return EventResult.accept; }
+            if (chord == "Esc" && GeotagState.open) { GeotagState.answered(false); return EventResult.accept; }
             if (chord == "Esc" && OverwriteState.open) { OverwriteState.answered(0); return EventResult.accept; }
             if (chord == "Esc" && ExportFailedState.open) { ExportFailedState.open = false; return EventResult.accept; }
             if (chord == "Esc" && MetaApplyState.open) { MetaApplyState.answered(0, false); return EventResult.accept; }
@@ -5565,6 +5610,16 @@ export component App inherits Window {
             // chosen where it cannot be seen.
             if (chord == "Esc" && root.set-count > 1 && !root.sheet-open()) {
                 if (!repeat) { root.set-collapsed(); }
+                return EventResult.accept;
+            }
+            // The canvas's shades, wherever it is the surround: the
+            // Loupe, Develop, Compare, and the lightbox, not the grid,
+            // which has its own ground. Once for a held key.
+            if ((chord == "Shift+L" || chord == "Ctrl+B" || chord == "Ctrl+Shift+B")
+                && !root.sheet-open() && (!root.grid-open || root.lightbox)) {
+                if (!repeat) {
+                    root.canvas-key(chord == "Shift+L" ? 0 : chord == "Ctrl+B" ? 1 : 2);
+                }
                 return EventResult.accept;
             }
             // The lightbox: L in and out, Return to the loupe on the
@@ -5771,7 +5826,7 @@ export component App inherits Window {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
                 return EventResult.accept;
             }
-            // Ctrl+Shift+X: the Export module (§967), the number keys
+            // Ctrl+Shift+X: the Export module (§995), the number keys
             // left for modules to come.
             if (chord == "Ctrl+Shift+X" && !root.sheet-open()) {
                 root.workspace-asked("export");
@@ -5847,12 +5902,23 @@ export component App inherits Window {
                 if (!repeat) { root.import-stop(); }
                 return EventResult.accept;
             }
-            // Last of Escape's: the chosen linear or radial's handles
-            // put down, so the picture is seen without them.
+            // The chosen linear or radial's handles put down, so the
+            // picture is seen without them.
             if (chord == "Esc" && !root.handles-down && root.mask-handles.length > 0
                 && (root.mask-kind == "Linear" || root.mask-kind == "Radial")
                 && !root.tool-in-hand() && !Typing.editing && !root.sheet-open() && !root.grid-open) {
                 root.handles-down = true;
+                return EventResult.accept;
+            }
+            // Last of Escape's: with the handles away (or a shape with
+            // none), step out of the chosen mask back to Global, staying
+            // on the Masks tab. Held, one press at a time so putting a
+            // tool or the handles down does not jump straight to Global.
+            if (chord == "Esc" && root.target > 0 && root.panel-tab == "Masks"
+                && !root.tool-in-hand() && !root.menu-shown()
+                && !Typing.editing && Typing.boxes == 0
+                && !root.sheet-open() && !root.grid-open) {
+                if (!repeat) { root.target-changed(0); }
                 return EventResult.accept;
             }
             // C, Lightroom's Compare key: from the grid, the lightbox,
@@ -6379,6 +6445,9 @@ export component App inherits Window {
                     all-people => { root.all-people(); }
                     mask-angle <=> root.mask-angle;
                     mask-line-angles <=> root.mask-line-angles;
+                    mask-line-curves <=> root.mask-line-curves;
+                    mask-curvature <=> root.mask-curvature;
+                    mask-curved => { root.view-changed(); }
                     mask-rx <=> root.mask-rx;
                     mask-ry <=> root.mask-ry;
                     mask-feather-scale <=> root.mask-feather-scale;
@@ -6725,7 +6794,7 @@ export component App inherits Window {
                         // The sections meet the panel's left side and
                         // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
-                        // Library's Loupe: the photo's card (§968), as
+                        // Library's Loupe: the photo's card (§996), as
                         // the grid's right sidebar heads with it.
                         if root.shown-tab == "Cull": loupe-card := PhotoCard {
                             padding-top: Theme.space-2;
@@ -6758,7 +6827,7 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // How Loupe and Compare show the frames (§973).
+                                // How Loupe and Compare show the frames (§1001).
                                 if section == "view": view-section := ViewSection {
                                     reorderable: cull-stack.movable;
                                     reorder-started => { cull-stack.start(i); }
@@ -6885,6 +6954,7 @@ export component App inherits Window {
                                     mask-opacity <=> root.mask-opacity;
                                     has-feather <=> root.has-feather;
                                     mask-feather <=> root.mask-feather;
+                                    mask-curvature <=> root.mask-curvature;
                                     lum-low <=> root.lum-low;
                                     lum-high <=> root.lum-high;
                                     lum-low-feather <=> root.lum-low-feather;
@@ -7433,6 +7503,7 @@ export component App inherits Window {
                                     lens-ca <=> root.lens-ca;
                                     lens-measured-ca <=> root.lens-measured-ca;
                                     lens-ca-measurable: root.lens-ca-measurable;
+                                    lens-file-shading: root.lens-file-shading;
                                     lens-vignetting <=> root.lens-vignetting;
                                     lens-has-distortion: root.lens-has-distortion;
                                     lens-has-ca: root.lens-has-ca;
@@ -7440,9 +7511,13 @@ export component App inherits Window {
                                     lens-manual <=> root.lens-manual;
                                     lens-ca-red <=> root.lens-ca-red;
                                     lens-ca-blue <=> root.lens-ca-blue;
+                                    lens-ca-mode <=> root.lens-ca-mode;
                                     lens-auto-scale <=> root.lens-auto-scale;
                                     lens-scale <=> root.lens-scale;
                                     lens-defringe <=> root.lens-defringe;
+                                    lens-defringe-advanced <=> root.lens-defringe-advanced;
+                                    lens-picker-open <=> root.lens-picker-open;
+                                    lens-picker-set <=> root.lens-picker-set;
                                     lens-defringe-radius <=> root.lens-defringe-radius;
                                     lens-defringe-threshold <=> root.lens-defringe-threshold;
                                     lens-defringe-purple-center <=> root.lens-defringe-purple-center;
@@ -7672,6 +7747,7 @@ export component App inherits Window {
                                     geometry-changed => { root.geometry-changed(); }
                                     geometry-reset => { root.geometry-reset(); }
                                     guide-dropped => { root.guide-dropped(); }
+                                    perspective-auto => { root.perspective-auto(); }
                                     focus-keys => { keys.focus(); }
                                 }
                             }
@@ -7731,7 +7807,7 @@ export component App inherits Window {
                             }
                         }
                         // The Film tab: the film simulation, a raw's,
-                        // where its data is here (`film-shown`); one
+                        // where its data is here or offered (`film-shown`); one
                         // section for now, laid out as a stack so more
                         // can join it.
                         if root.shown-tab == "Film" && root.film-shown: film-stack := SectionStack {
@@ -7758,7 +7834,7 @@ export component App inherits Window {
                                     reorder-moved(x, y) => { film-stack.move(x, y); }
                                     reorder-ended(commit) => { return film-stack.end(commit); }
                                     one-of-panel: !root.grid-open;
-                                    has-reset: true;
+                                    has-reset: root.film-available;
                                     reset-live: root.section-resets.film;
                                     reset-clicked => { root.section-reset(section); }
                                     film-enabled <=> root.film-enabled;
@@ -7769,10 +7845,18 @@ export component App inherits Window {
                                     film-paper-name: root.film-paper-name;
                                     film-negatives: root.film-negatives;
                                     film-papers: root.film-papers;
+                                    film-scanned: root.film-scanned;
                                     film-exposure <=> root.film-exposure;
                                     film-halation <=> root.film-halation;
                                     film-grain <=> root.film-grain;
+                                    film-filter <=> root.film-filter;
                                     develop-changed => { root.develop-changed(); }
+                                    available: root.film-available;
+                                    data-line: root.film-data-line;
+                                    data-purpose: root.film-data-panel-purpose;
+                                    fetch-label: root.film-data-fetch-label;
+                                    fetch-enabled: root.film-data-fetch-enabled;
+                                    fetch => { root.film-data-fetch(); }
                                 }
                             }
                         }
@@ -7922,7 +8006,7 @@ export component App inherits Window {
                             }
                         }
                         if root.shown-tab == "Info": VerticalLayout {
-                            // The photo's card (§968), as over Develop's
+                            // The photo's card (§996), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
                             develop-card := PhotoCard {
                                 one-line: true;
@@ -7973,7 +8057,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§952), held under the sections on
+                // Sync and Reset (§980), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -8032,7 +8116,7 @@ export component App inherits Window {
                 if (root.map-open && !b && !c) { root.map-go-to-frame(a, false); }
             }
             // As a double-click in the grid: Library's loupe on it, even
-            // with culling left on under the grid (§970). Over the map,
+            // with culling left on under the grid (§998). Over the map,
             // the frame's pin close up instead.
             frame-double-clicked(r, alt) => {
                 if (root.map-open) {
@@ -8217,7 +8301,7 @@ export component App inherits Window {
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
     /// In the Export module, over the Loupe's develop panel too: PHOTO
-    /// and SET say what the frame will become, in either view (§970).
+    /// and SET say what the frame will become, in either view (§998).
     out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
             : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away))
@@ -8458,7 +8542,7 @@ export component App inherits Window {
         chip-button: root.map-chip-button;
         chip-clicked => { root.map-chip-clicked(); }
     }
-    // A pin let go over the strip has its position taken off (§961):
+    // A pin let go over the strip has its position taken off (§989):
     // the strip says so while one is over it, the pin drawn at the
     // pointer as over the map.
     if root.map-open && root.map-pin-dragging && root.map-pin-over-strip: Rectangle {
@@ -8535,10 +8619,10 @@ export component App inherits Window {
             VerticalLayout {
                 // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                // The photo's card (§968), as Develop's, leading with
+                // The photo's card (§996), as Develop's, leading with
                 // when and which camera: over LOCATION on the Map, in
                 // INFO's place in Library and the Map's Info tool, and
-                // over the Export module's PHOTO (§968).
+                // over the Export module's PHOTO (§996).
                 if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
@@ -8582,7 +8666,7 @@ export component App inherits Window {
                     edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
-                // METADATA, but not under the Map's LOCATION (§968):
+                // METADATA, but not under the Map's LOCATION (§996):
                 // the Location tool is where alone, the Info tool the rest.
                 if root.workspace != "export" && !(root.workspace == "map" && root.map-tool == "location"): library-meta := MetaSection {
                     meta-fields: root.meta-fields;
@@ -8659,7 +8743,7 @@ export component App inherits Window {
                 clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
-        // The Export queue module's sets (§967), in place of the
+        // The Export queue module's sets (§995), in place of the
         // sections: what it runs, in order.
         if root.workspace == "export": QueueSets {
             vertical-stretch: 0;
@@ -8735,7 +8819,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§956).
+                // The sections meet the pane's sides and top (§984).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -9602,6 +9686,7 @@ export component App inherits Window {
         export-profile-labels: root.export-profile-labels;
         export-profile-choose => { root.export-profile-choose(); }
         export-embed <=> root.export-embed;
+        export-embed-forced: root.export-embed-forced;
         export-sharpen <=> root.export-sharpen;
         export-on-exists <=> root.export-on-exists;
         export-subfolder <=> root.export-subfolder;
@@ -9820,7 +9905,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§950), over the settings sheet when it
+    // A map provider's prompt (§978), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 
@@ -9914,6 +9999,11 @@ export component App inherits Window {
             if (!root.sheet-open()) { TimeShiftState.asked(); }
             if (!TimeShiftState.open) { root.menu-done(); }
         }
+        // The sheet takes the focus itself, as the time shift's does.
+        geotag => {
+            if (!root.sheet-open()) { GeotagState.asked(); }
+            if (!GeotagState.open) { root.menu-done(); }
+        }
         reveal => { root.menu-reveal(); root.menu-done(); }
         go-to-folder-offered: root.menu-go-to-folder;
         go-to-folder => { root.menu-go-to-folder-asked(); root.menu-done(); }
@@ -9927,6 +10017,12 @@ export component App inherits Window {
         reset => { root.menu-reset(); root.menu-done(); }
         can-clear-history: root.menu-can-clear-history;
         clear-history => { root.menu-clear-history(); root.menu-done(); }
+        can-copy-position: root.menu-position-copy;
+        can-paste-position: root.menu-position-paste;
+        can-clear-position: root.menu-position-clear;
+        copy-position => { root.menu-copy-position(); root.menu-done(); }
+        paste-position => { root.menu-paste-position(); root.menu-done(); }
+        clear-position => { root.menu-clear-position(); root.menu-done(); }
         // The sheet takes the focus itself, as the time shift's does.
         export => {
             root.menu-export();

@@ -528,6 +528,9 @@ impl From<std::collections::HashMap<(u64, usize), Arc<Raster>>> for Learned {
 pub struct Local {
     pub baked: Baked,
     pub mask: Mask,
+    /// The picture's height over its width, which a linear gradient's
+    /// curvature is measured by.
+    pub aspect: f32,
     pub enabled: bool,
     /// Its Opacity (`Adjustment::strength`): the weight the finish
     /// blends its look in by is the mask's value scaled by this, after
@@ -555,9 +558,11 @@ impl Local {
     /// `white` is the develop's white balance and the profile it was
     /// resolved through, which the adjustment's own white balance is
     /// made a matrix from; without it (a picture that is not a raw,
-    /// whose white no slider moves) the adjustment has none.
+    /// whose white no slider moves) the adjustment has none. `aspect`
+    /// is the picture's, height over width.
     pub fn of(
         a: &greycard_edit::Adjustment,
+        aspect: f32,
         rasters: Vec<Option<RasterRef>>,
         white: Option<&WhiteShift>,
     ) -> Self {
@@ -567,6 +572,7 @@ impl Local {
                 ..Baked::of(&a.look)
             },
             mask: a.mask.clone(),
+            aspect,
             enabled: a.enabled && !a.mask.is_empty(),
             opacity: a.strength(),
             rasters,
@@ -622,8 +628,8 @@ impl Local {
         let raster = |i: usize| self.rasters.get(i).and_then(|r| r.as_ref());
         let depth = self.depth.as_ref().map(|d| d.0.at(u, v));
         self.mask.at_cut(
-            u,
-            v,
+            (u, v),
+            self.aspect,
             sample,
             depth,
             |i, u, v| raster(i).map_or(0.0, |r| r.0.at(u, v)),
@@ -3129,6 +3135,7 @@ mod tests {
                     shape: greycard_edit::mask::Shape::Linear {
                         from: [0.0, 0.3],
                         to: [0.0, 0.8],
+                        curvature: 0.0,
                     },
                     ..Default::default()
                 }],
@@ -3137,7 +3144,7 @@ mod tests {
             look,
             ..Default::default()
         };
-        let locals = vec![Local::of(&adjustment, vec![None], None)];
+        let locals = vec![Local::of(&adjustment, 1.0, vec![None], None)];
         let global = Baked::global(&edit, Source::SCENE);
         let to_out = crate::export::Space::Srgb.matrix();
         let grain = Grain {
@@ -3211,11 +3218,12 @@ mod tests {
             a.mask.components[0].shape = greycard_edit::mask::Shape::Linear {
                 from: [0.0, to - 0.3],
                 to: [0.0, to],
+                curvature: 0.0,
             };
             a.look.detail.output_sharpen = share;
             a.look.detail.output_sharpen_radius = radius;
             a.look.detail.output_sharpen_threshold = threshold;
-            Local::of(&a, vec![None], None)
+            Local::of(&a, 1.0, vec![None], None)
         };
         let locals = vec![
             own(1.7, Some(3.0), Some(0.0), 0.4),
@@ -3462,7 +3470,7 @@ mod tests {
             ..Edit::default()
         };
         let edit = Edit {
-            demosaic: Demosaic::Markesteijn3,
+            demosaic: Demosaic::Markesteijn3Bilinear,
             ..Edit::default()
         };
         assert!(not_previewed(&edit, &shown, Some(Mosaic::XTrans)).is_empty());
@@ -3735,6 +3743,7 @@ mod tests {
                     shape: greycard_edit::mask::Shape::Linear {
                         from: [0.0, 0.2],
                         to: [0.0, 0.5],
+                        curvature: 0.0,
                     },
                     ..Default::default()
                 }],
@@ -3743,7 +3752,7 @@ mod tests {
             look,
             ..Default::default()
         };
-        let masked = vec![Local::of(&adjustment, vec![None], None)];
+        let masked = vec![Local::of(&adjustment, 1.0, vec![None], None)];
         let at = |x: usize, y: usize| ((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / w as f32);
         for locals in [Vec::new(), masked] {
             // As it was: the display stage, the sharpen held, the rail.
@@ -6887,6 +6896,7 @@ mod tests {
                 invert: false,
                 ..Default::default()
             },
+            aspect: 1.0,
             enabled: true,
             rasters: vec![None],
             refined: None,
@@ -7226,6 +7236,7 @@ mod tests {
             baked: Baked::of(&greycard_edit::Look::default()),
             rasters: rasterize(&mask, 0.667, |_| None),
             mask,
+            aspect: 1.0,
             enabled: true,
             refined: None,
             depth: None,
@@ -7340,6 +7351,7 @@ mod tests {
                     invert: false,
                     ..Default::default()
                 },
+                aspect: 1.0,
                 enabled: true,
                 rasters: vec![None],
                 refined: None,
@@ -8581,7 +8593,7 @@ mod depth_tests {
             shape,
             ..Default::default()
         }];
-        Local::of(&a, vec![None], None)
+        Local::of(&a, 1.0, vec![None], None)
     }
 
     /// The CPU reference of the op: a Depth shape's weight is its
@@ -8636,7 +8648,7 @@ mod depth_tests {
             greycard_edit::Sidecar::from_json(text, &greycard_edit::Edit::default()).unwrap();
         assert!(!sidecar.read_only());
         let a = &sidecar.current().adjustments[0];
-        let far = Local::of(a, vec![None], None).with_depth(Some(&map()));
+        let far = Local::of(a, 1.0, vec![None], None).with_depth(Some(&map()));
         assert_eq!(far.weight(0.125, 0.125), 0.0, "near");
         assert_eq!(far.weight(0.625, 0.125), 1.0);
         assert_eq!(far.weight(0.875, 0.125), 1.0, "the sky");
