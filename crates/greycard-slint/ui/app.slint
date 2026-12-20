@@ -5130,7 +5130,7 @@ export component App inherits Window {
                 }
                 MenuItem {
                     title: @tr("Film");
-                    enabled: root.bar-develop && root.film-shown;
+                    enabled: root.bar-develop;
                     checkable: true;
                     checked <=> root.check-tool-film;
                     activated => { root.tool-chosen("film"); keys.focus(); root.check-tool-film = root.tool-lit == "film"; }
