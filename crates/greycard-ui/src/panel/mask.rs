@@ -1820,7 +1820,7 @@ pub(crate) fn placing_hint(kind: &str) -> String {
         // and leave Ctrl+Alt alone. The handles take either.
         "Linear" if cfg!(target_os = "linux") => {
             tr!(
-                "drag to place, then an end line to move that end (Alt or Ctrl+Alt for both) or the ring to rotate"
+                "drag to place, then drag an end line to move it (Alt or Ctrl+Alt for both) or the ring to rotate"
             )
         }
         "Linear" => {
