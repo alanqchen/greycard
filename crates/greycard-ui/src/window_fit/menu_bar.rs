@@ -391,4 +391,23 @@ mod tests {
         bar_pick(&app, x, "Reset to Original");
         assert_eq!(resets.get(), 1);
     }
+
+    /// Sync settings is off with a tool in hand, as Ctrl+Shift+S is: a
+    /// click on it leaves its menu up, as on any item that is off.
+    #[test]
+    fn sync_settings_is_off_with_a_tool_in_hand() {
+        use crate::panel::side_buttons::popups;
+        let (app, _state, _worker) = drawn_bar();
+        press_ctrl(&app, "a");
+        assert_eq!(app.get_set_count(), 5);
+        app.set_picking("white".into());
+        slint::platform::update_timers_and_animations();
+        bar_click(&app, 2, "Sync settings...");
+        assert_eq!(popups(&app), 1, "off with a pick in hand");
+        press(&app, Key::Escape);
+        app.set_picking("".into());
+        held_out();
+        bar_click(&app, 2, "Sync settings...");
+        assert_eq!(popups(&app), 0, "on with the pick put down");
+    }
 }

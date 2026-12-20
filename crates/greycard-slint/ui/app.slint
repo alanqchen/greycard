@@ -4481,18 +4481,21 @@ export component App inherits Window {
     // changes while a menu is up reaches its items through these copies,
     // held while a popup is up and caught up after (`bar-sync`): a text
     // field giving up the keys as the menu opens, a job or an import
-    // ending, the recent folders.
+    // ending, the recent folders, a tool put down.
     // True while a text input has focus, so Edit/Frame items do not act on
     // frames. A menu opened from a field keeps them off, as the field's own
     // keys would: Ctrl+Z there was the field's, not the frame's.
     property <bool> bar-typing: false;
     property <bool> bar-jobs: false;
     property <bool> bar-importing: false;
+    property <bool> bar-hand: false;
     property <[RecentFolder]> bar-recent: [];
     property <bool> bar-recent-stale: true;
     // The live values the copies follow.
     property <bool> typing-now: Typing.editing || Typing.boxes > 0;
+    property <bool> hand-now: root.tool-in-hand();
     changed typing-now => { root.bar-sync(); }
+    changed hand-now => { root.bar-sync(); }
     changed jobs-any => { root.bar-sync(); }
     changed import-running => { root.bar-sync(); }
     changed recent-folders => { root.bar-recent-stale = true; root.bar-sync(); }
@@ -4520,6 +4523,7 @@ export component App inherits Window {
         if (root.bar-typing != root.typing-now) { root.bar-typing = root.typing-now; }
         if (root.bar-jobs != root.jobs-any) { root.bar-jobs = root.jobs-any; }
         if (root.bar-importing != root.import-running) { root.bar-importing = root.import-running; }
+        if (root.bar-hand != root.hand-now) { root.bar-hand = root.hand-now; }
         if (root.bar-recent-stale) {
             root.bar-recent = root.recent-folders;
             root.bar-recent-stale = false;
@@ -4981,7 +4985,8 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: Photo
                 title: @tr("Sync settings...");
-                enabled: root.bar-live && root.set-count > 1;
+                // Refused with a tool in hand, as the key is.
+                enabled: root.bar-live && root.set-count > 1 && !root.bar-hand;
                 shortcut: root.menu-key("Ctrl+Shift+S", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+S", true); }
             }
