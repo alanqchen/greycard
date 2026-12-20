@@ -86,7 +86,7 @@ export component NavigatorSection inherits Section {
     in property <string> zoom-mode: "fit";
     in property <float> zoom-level: 1;
     in-out property <string> fit-pref: "fit";
-    in-out property <float> user-level: 1.0 / 3;
+    in-out property <float> user-level: 1;
     changed zoom-level => {
         if (root.zoom-mode == "custom") { root.user-level = root.zoom-level; }
     }
@@ -153,7 +153,7 @@ export component NavigatorSection inherits Section {
                     text: "100%";
                     checkable: true;
                     checked: root.zoom-mode == "100";
-                    activated => { root.level-asked(1); root.menu-done(); }
+                    activated => { root.user-level = 1; root.level-asked(1); root.menu-done(); }
                 }
                 PopLine { }
                 for z in [{ level: 2, title: "200%" }, { level: 3, title: "300%" },

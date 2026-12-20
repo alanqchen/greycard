@@ -33,9 +33,9 @@ pan and zoom straight away.
 
 ### Moving around the picture
 
-- A **click** on the picture zooms to your own zoom there, the last
-  in the Navigator's row (33% until you change it), and another goes
-  back to fit or fill, whichever you chose last. **Space** zooms to
+- A **click** on the picture zooms to 100% there, or to your own
+  zoom once you choose another in the Navigator's row, and another
+  click goes back to fit or fill, whichever you chose last. **Space** zooms to
   1:1 and back, and **Z** to 3:1. From fit or fill on a CR3, CR2, NEF, ARW, RAF, RW2, ORF, or ORI
   raw, both keys zoom where the camera focused, when the file says
   where.

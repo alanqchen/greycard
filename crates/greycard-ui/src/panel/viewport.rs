@@ -1941,6 +1941,16 @@ fn pick_through(
     )
 }
 
+/// The Navigator's Fit or Fill and own zoom as the settings file has
+/// them. A file without an own zoom (one from before it) keeps the
+/// window's 1:1, so a click on the picture zooms to 1:1 as it did.
+pub(crate) fn show_zoom_prefs(app: &App, remembered: &crate::settings::Settings) {
+    app.set_fit_pref(if remembered.zoom_fill { "fill" } else { "fit" }.into());
+    if let Some(z) = remembered.user_zoom.filter(|z| z.is_finite() && *z > 0.0) {
+        app.set_user_zoom(z.clamp(0.02, 16.0));
+    }
+}
+
 /// Whether the default view (`zoom == 0`) currently fills the viewport.
 /// Compare view and crop mode always stay on Fit.
 pub(crate) fn fills(st: &State) -> bool {

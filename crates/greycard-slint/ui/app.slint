@@ -174,8 +174,8 @@ export component App inherits Window {
     /// Default view preference in the Navigator: "fit" or "fill".
     in-out property <string> fit-pref: "fit";
     /// Custom zoom level used by the Navigator's third button, thumbnail click,
-    /// and image click-to-zoom.
-    in-out property <float> user-zoom: 1.0 / 3;
+    /// and image click-to-zoom: 1:1 until another is chosen.
+    in-out property <float> user-zoom: 1.0;
     callback zoom-at(float, float, float);
     /// Full screen, or back to the window as it was (`window_fit`).
     callback full-screen-toggled();

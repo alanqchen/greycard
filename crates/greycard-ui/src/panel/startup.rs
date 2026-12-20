@@ -657,10 +657,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     crate::panel::filter_columns::show_tabs(&app, &remembered);
     app.set_actual_pixels(remembered.actual_pixels);
     app.set_keep_zoom(remembered.keep_zoom);
-    app.set_fit_pref(if remembered.zoom_fill { "fill" } else { "fit" }.into());
-    if let Some(z) = remembered.user_zoom.filter(|z| z.is_finite() && *z > 0.0) {
-        app.set_user_zoom(z.clamp(0.02, 16.0));
-    }
+    crate::panel::viewport::show_zoom_prefs(&app, &remembered);
     app.set_camera_profiles_all(remembered.profiles_all_cameras);
     if remembered.curve_mode == PARAMETRIC {
         app.set_curve_mode(PARAMETRIC.into());

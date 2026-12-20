@@ -1834,10 +1834,43 @@ fn a_middle_click_toggles_200_percent_and_a_middle_drag_does_not() {
     assert_eq!(zoom(), 1.0, "no toggle after a drag");
     assert_ne!(center(), before);
 
-    // The left click toggles to the user's custom zoom level.
+    // The left click goes to the Navigator's own zoom, 1:1 until
+    // another is chosen.
     state.borrow_mut().develop.zoom = 0.0;
     click(&app, x, y);
-    assert_eq!(zoom(), app.get_user_zoom());
+    assert_eq!(zoom(), 1.0);
+}
+
+/// A click on a fitted picture goes to the Navigator's own zoom, which
+/// starts at 1:1: with fresh settings and with a file from before the
+/// own zoom was kept, a click is 1:1 as it always was; a file that
+/// keeps another level is honored, and the click goes there.
+#[test]
+fn a_click_on_a_fitted_picture_is_1_1_until_another_level_is_chosen() {
+    use crate::testing::click;
+    let zoom_after_click = |remembered: Option<crate::settings::Settings>| {
+        let (app, state, _worker) = hover_frame(1.0);
+        if let Some(remembered) = remembered {
+            show_zoom_prefs(&app, &remembered);
+        }
+        assert_eq!(state.borrow().develop.zoom, 0.0, "opens fitted");
+        let (x, y) = view_middle(&app);
+        click(&app, x, y);
+        (app.get_user_zoom(), state.borrow().develop.zoom)
+    };
+    assert_eq!(zoom_after_click(None), (1.0, 1.0), "fresh settings");
+    let before: crate::settings::Settings = serde_json::from_str(r#"{"mat": false}"#).unwrap();
+    assert_eq!(before.user_zoom, None);
+    assert_eq!(
+        zoom_after_click(Some(before)),
+        (1.0, 1.0),
+        "a file without one"
+    );
+    let third: crate::settings::Settings =
+        serde_json::from_str(r#"{"user_zoom": 0.33333334}"#).unwrap();
+    let (own, zoom) = zoom_after_click(Some(third));
+    assert!((own - 1.0 / 3.0).abs() < 1e-6, "kept: {own}");
+    assert!((zoom - 1.0 / 3.0).abs() < 1e-6, "clicked to it: {zoom}");
 }
 
 /// The middle button held in a left drag holds the line: a linear
