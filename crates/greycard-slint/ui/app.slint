@@ -4481,7 +4481,8 @@ export component App inherits Window {
     // changes while a menu is up reaches its items through these copies,
     // held while a popup is up and caught up after (`bar-sync`): a text
     // field giving up the keys as the menu opens, a job or an import
-    // ending, the recent folders, a tool put down.
+    // ending, the recent folders, a tool put down. A menu opened from a
+    // field also shows no shortcuts, as the keys were not live.
     // True while a text input has focus, so Edit/Frame items do not act on
     // frames. A menu opened from a field keeps them off, as the field's own
     // keys would: Ctrl+Z there was the field's, not the frame's.
@@ -4489,8 +4490,11 @@ export component App inherits Window {
     property <bool> bar-jobs: false;
     property <bool> bar-importing: false;
     property <bool> bar-hand: false;
-    property <[RecentFolder]> bar-recent: [];
-    property <bool> bar-recent-stale: true;
+    /// The recent folders as the menu bar shows them: a model of
+    /// Rust's own (`recent::install`), apart from `recent-folders`,
+    /// which changes in place, and caught up by `bar-recent-asked`.
+    in property <[RecentFolder]> bar-recent: [];
+    callback bar-recent-asked();
     // The live values the copies follow.
     property <bool> typing-now: Typing.editing || Typing.boxes > 0;
     property <bool> hand-now: root.tool-in-hand();
@@ -4498,12 +4502,13 @@ export component App inherits Window {
     changed hand-now => { root.bar-sync(); }
     changed jobs-any => { root.bar-sync(); }
     changed import-running => { root.bar-sync(); }
-    changed recent-folders => { root.bar-recent-stale = true; root.bar-sync(); }
     /// Whether one of Slint's popups is up (`side_buttons::popups`), a
     /// drawn menu among them: asked as it stands, since `menu-up` is set
     /// only before the next event and the keys' focus says so only when
     /// they had it as the menu opened.
     callback popup-up() -> bool;
+    // Ticks while any of Slint's popups is up, not only a menu, and
+    // stops on its first tick after the last one closes.
     bar-held := Timer {
         interval: 100ms;
         running: false;
@@ -4512,7 +4517,7 @@ export component App inherits Window {
     // The copies caught up, unless a popup is up: then again until it is
     // gone, however it goes. Each set only when it differs, so a copy
     // marks nothing dirty for nothing.
-    function bar-sync() {
+    public function bar-sync() {
         if (root.popup-up()) {
             bar-held.running = true;
             return;
@@ -4524,12 +4529,12 @@ export component App inherits Window {
         if (root.bar-jobs != root.jobs-any) { root.bar-jobs = root.jobs-any; }
         if (root.bar-importing != root.import-running) { root.bar-importing = root.import-running; }
         if (root.bar-hand != root.hand-now) { root.bar-hand = root.hand-now; }
-        if (root.bar-recent-stale) {
-            root.bar-recent = root.recent-folders;
-            root.bar-recent-stale = false;
-        }
+        root.bar-recent-asked();
     }
     property <bool> bar-frame: root.bar-free && root.selected >= 0;
+    /// Undo, Redo, Select all, and Copy settings on: a frame, and no
+    /// text field had the keys as the menu opened.
+    out property <bool> bar-frame-keys: root.bar-frame && !root.bar-typing;
     // Editable frames (excludes frozen export-queue snapshots).
     property <bool> bar-live: root.bar-frame && !root.frozen;
     // Single-photo or compare view (Library Loupe, Compare, or Develop).
@@ -4751,13 +4756,13 @@ export component App inherits Window {
             title: @tr("menu" => "Edit");
             MenuItem {
                 title: @tr("Undo");
-                enabled: root.bar-frame && !root.bar-typing;
+                enabled: root.bar-frame-keys;
                 shortcut: root.menu-key("Ctrl+Z", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Z", false); }
             }
             MenuItem {
                 title: @tr("Redo");
-                enabled: root.bar-frame && !root.bar-typing;
+                enabled: root.bar-frame-keys;
                 shortcut: root.menu-key("Ctrl+Shift+Z", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+Z", true); }
             }
@@ -4765,7 +4770,7 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: Edit
                 title: @tr("Select all");
-                enabled: root.bar-frame && !root.bar-typing;
+                enabled: root.bar-frame-keys;
                 shortcut: root.menu-key("Ctrl+A", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+A", false); }
             }
@@ -4971,7 +4976,7 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: Frame
                 title: @tr("Copy settings");
-                enabled: root.bar-frame && !root.bar-typing;
+                enabled: root.bar-frame-keys;
                 shortcut: root.menu-key("Ctrl+C", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+C", false); }
             }

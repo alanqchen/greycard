@@ -363,19 +363,25 @@ mod tests {
     }
 
     /// Undo in a menu opened from a text field stays off, as the field
-    /// had it: Ctrl+Z there was the field's own. The next menu has it.
+    /// had it: Ctrl+Z there was the field's own. Read off the items'
+    /// own `bar-frame-keys`, since a row moved under a click would keep
+    /// Undo from running too. The next menu has it.
     #[test]
     fn undo_in_a_menu_opened_from_a_field_is_the_fields() {
         use crate::panel::side_buttons::popups;
         let (app, _state, _worker) = drawn_bar();
         let (undos, _resets) = counters(&app);
         field_had_the_keys(&app, true, false);
-        bar_click(&app, 1, "Undo");
-        assert_eq!(undos.get(), 0, "off as the menu opened");
+        let x = bar_open(&app, 1);
+        assert!(!app.get_bar_frame_keys(), "off as the menu opened");
+        bar_pick(&app, x, "Undo");
+        assert!(!app.get_bar_frame_keys(), "off while the menu is up");
+        assert_eq!(undos.get(), 0);
         assert_eq!(popups(&app), 1, "an item that is off leaves its menu up");
         press(&app, Key::Escape);
         assert_eq!(popups(&app), 0);
         held_out();
+        assert!(app.get_bar_frame_keys(), "on once the menu is gone");
         bar_click(&app, 1, "Undo");
         assert_eq!(undos.get(), 1, "on in the next menu");
     }
@@ -390,6 +396,44 @@ mod tests {
         slint::platform::update_timers_and_animations();
         bar_pick(&app, x, "Reset to original");
         assert_eq!(resets.get(), 1);
+    }
+
+    /// Recently opened changing under an open menu (a folder chosen
+    /// from it opens up to 3 s later, off the window's thread) leaves the
+    /// menu's rows where they are: a row added, or the open one moved.
+    /// The bar's own rows catch up once the menu is gone.
+    #[test]
+    fn the_recent_folders_changing_under_an_open_menu_lose_no_click() {
+        use slint::Model;
+        for open in [false, true] {
+            let (app, state, _worker) = drawn_bar();
+            state.borrow_mut().views.recent.folders = vec!["/nowhere/a".into()];
+            crate::panel::recent::show(&state.borrow(), &app);
+            held_out();
+            let asked = Count::default();
+            let a = asked.clone();
+            app.on_import_asked(move || a.set(a.get() + 1));
+            let x = bar_open(&app, 0);
+            {
+                let mut st = state.borrow_mut();
+                if open {
+                    st.views.recent.open = Some("/nowhere/a".into());
+                } else {
+                    st.views.recent.folders.push("/nowhere/b".into());
+                }
+            }
+            crate::panel::recent::show(&state.borrow(), &app);
+            slint::platform::update_timers_and_animations();
+            bar_pick(&app, x, "Import from a card or folder...");
+            assert_eq!(asked.get(), 1, "open {open}: the pick under a change");
+            held_out();
+            let st = state.borrow();
+            let recent = &st.views.recent;
+            assert!(
+                recent.bar_rows.iter().eq(recent.rows.iter()),
+                "open {open}: caught up"
+            );
+        }
     }
 
     /// Sync settings is off with a tool in hand, as Ctrl+Shift+S is: a
