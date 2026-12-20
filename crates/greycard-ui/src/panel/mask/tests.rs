@@ -6632,6 +6632,98 @@ fn delete_on_the_masks_tab_takes_out_the_chosen_shape() {
     );
 }
 
+/// Each ask of the frames' delete, by its kind, in place of the sheet
+/// (which needs an index the window tests do not open).
+fn delete_asks(app: &App) -> Rc<std::cell::RefCell<Vec<String>>> {
+    let asks = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = asks.clone();
+    app.on_delete_asked(move |kind| seen.borrow_mut().push(kind.to_string()));
+    asks
+}
+
+/// Delete on the Masks tab with Global chosen does nothing, twice:
+/// no mask goes, and the frames' delete is not asked, as it was once
+/// Delete had taken out an empty mask and left Global chosen.
+#[test]
+fn delete_on_the_masks_tab_with_global_does_nothing() {
+    use slint::platform::Key;
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    app.invoke_new_mask();
+    crate::testing::settle(&app);
+    let asks = delete_asks(&app);
+    // The empty mask goes, and Global is chosen.
+    crate::testing::press(&app, Key::Delete);
+    crate::testing::settle(&app);
+    assert_eq!(state.borrow().develop.edit.adjustments.len(), 1);
+    assert_eq!(state.borrow().develop.target, None, "Global");
+    for _ in 0..2 {
+        crate::testing::press(&app, Key::Delete);
+        crate::testing::settle(&app);
+        assert!(asks.borrow().is_empty(), "not the frames' delete");
+        let st = state.borrow();
+        assert_eq!(st.develop.edit.adjustments.len(), 1, "the mask stays");
+        assert_eq!(st.develop.edit.adjustments[0].mask.components.len(), 1);
+    }
+}
+
+/// With the right panel put away (F8), Delete takes nothing out of a
+/// Masks tab out of sight: it is the frames' delete, which asks.
+#[test]
+fn delete_with_the_panel_away_leaves_the_masks() {
+    use slint::platform::Key;
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    app.invoke_component_changed(0);
+    crate::testing::settle(&app);
+    crate::testing::press(&app, Key::F8);
+    crate::testing::settle(&app);
+    assert!(app.get_right_hidden());
+    let asks = delete_asks(&app);
+    crate::testing::press(&app, Key::Delete);
+    crate::testing::settle(&app);
+    {
+        let st = state.borrow();
+        assert_eq!(st.develop.edit.adjustments.len(), 1, "the mask stays");
+        assert_eq!(st.develop.edit.adjustments[0].mask.components.len(), 1);
+    }
+    assert_eq!(*asks.borrow(), ["selection"], "the frames' delete asks");
+}
+
+/// Off the Masks tab, Delete asks to delete the frames, a mask chosen
+/// or not.
+#[test]
+fn delete_off_the_masks_tab_asks_for_the_frames() {
+    use slint::platform::Key;
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Luminance".into(), "Add".into());
+    app.set_panel_tab("Develop".into());
+    crate::testing::settle(&app);
+    let asks = delete_asks(&app);
+    crate::testing::press(&app, Key::Delete);
+    crate::testing::settle(&app);
+    assert_eq!(
+        state.borrow().develop.edit.adjustments[0]
+            .mask
+            .components
+            .len(),
+        1
+    );
+    assert_eq!(*asks.borrow(), ["selection"], "the frames' delete asks");
+}
+
 /// Four masks, the last chosen and holding a shape, Show mask on: its
 /// switch turns that mask off, and its overlay goes with it. A hover
 /// on its row still lights it, and switching it back on brings both

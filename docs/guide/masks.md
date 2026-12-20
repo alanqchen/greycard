@@ -109,7 +109,8 @@ its kind, such as "+ Radial".
 - **×** deletes the shape. Deleting the last one leaves the mask empty, as **New mask** makes it.
 - Click a row to choose it and see its settings. **Delete** then
   deletes that shape alone. On a mask with no shape, it deletes the
-  mask. On a Mac, so does the key marked delete.
+  mask. With Global chosen, it does nothing. On a Mac, so does the
+  key marked delete.
 - A warning sign on a row means a learned shape could not be made. Click
   it to try again.
 

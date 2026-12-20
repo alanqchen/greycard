@@ -4562,14 +4562,20 @@ export component App inherits Window {
             // has the key first. On a Mac the key marked delete sends Backspace,
             // so Backspace there too; elsewhere the table binds no
             // Backspace and its chord is empty.
-            // On the Masks tab with a mask selected, Delete/Backspace removes
-            // the selected shape (or the mask itself if it has no shapes).
+            // On the Masks tab, shown (`tool-lit`), Delete/Backspace removes
+            // the chosen mask's selected shape, or the mask itself if it has
+            // no shapes; with Global chosen it does nothing, never the
+            // frames' delete. With the panel away the tab is out of sight,
+            // so the key is the frames' delete, which asks first, as
+            // elsewhere: nothing is removed that cannot be seen.
             if ((chord == "Delete" || chord == "Backspace") && !e.repeat && !root.sheet-open()
-                && !root.grid-open && !root.cull-mode && root.panel-tab == "Masks" && root.target > 0) {
-                if (root.component-names.length > 0) {
-                    root.delete-shape-at(root.component);
-                } else {
-                    root.delete-adjustment();
+                && root.tool-lit == "masks") {
+                if (root.target > 0) {
+                    if (root.component-names.length > 0) {
+                        root.delete-shape-at(root.component);
+                    } else {
+                        root.delete-adjustment();
+                    }
                 }
                 return accept;
             }
