@@ -12,7 +12,7 @@ import { Theme, ScrollBars, LabelColumn, MenuFit, Motion } from "theme.slint";
 // the Rust side's tests.
 export { SectionDrag, FrameDrag } from "kit/globals.slint";
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
+import { Tips, EdgeStrip, PanelButton, Banner, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
 import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, WorkspaceLayout, SidebarEntry, JobRow, GeotagRow } from "structs.slint";
@@ -3960,7 +3960,7 @@ export component App inherits Window {
     in property <string> update-url: "";
     callback update-open();
     callback update-dismissed();
-    /// The top bar's banner: the ops on the CPU after a lost GPU.
+    /// The banner over the view: the ops on the CPU after a lost GPU.
     in property <bool> gpu-banner: false;
     /// The GPU lost again in the run the retry started: the banner
     /// offers no retry.
@@ -4286,6 +4286,8 @@ export component App inherits Window {
     out property <length> edge-r: root.chrome-away ? 0px : Theme.sidebar-strip;
     /// Top bar height; the side strips and body start below it.
     out property <length> top-h: root.chrome-away ? 0px : Theme.top-bar;
+    /// Height of the stacking banner row at the top of the center view.
+    out property <length> banner-h: root.gpu-banner ? Theme.banner : 0px;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
@@ -6264,30 +6266,34 @@ export component App inherits Window {
             if !root.left-hidden: Rectangle { width: root.left-w; }
             // The Original side by side with the edit: as wide as the
             // viewport, which keeps the right half, with a gap between.
-            if root.beside-shows && !root.beside-split: beside-pane := BesidePane {
+            if root.beside-shows && !root.beside-split: VerticalLayout {
                 // No width of its own, as the viewport has none: the row's
                 // stretch makes the two one size, whatever each picture is.
                 horizontal-stretch: 1;
                 preferred-width: 0px;
-                typing: root.snapshot-editing >= 0 || SliderKeys.holder != 0 || Typing.editing
-                    || Typing.boxes > 0;
-                source: root.beside-texture;
-                canvas: root.canvas-colors[root.canvas-choice];
-                label: root.beside-label;
-                plate-ground: root.canvas-light ? Theme.over-plate-dense : #00000099;
-                plate-hidden: root.all-hidden();
-                pan(a, b) => { root.pan(a, b); }
-                zoom(a, b, c) => { root.zoom(a, b, c); }
-                wheel-pan(a, b) => { root.wheel-pan(a, b); }
-                toggle-zoom(a, b) => { root.toggle-zoom(a, b); }
-                focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
-                // As over the edit: the frame menu, and the middle
-                // button's pan through the viewport's own, the two
-                // halves being one size at one zoom and pan.
-                ctrl-click-menu: root.ctrl-click-menu;
-                menu-shown => { return root.menu-shown(); }
-                frame-menu(x, y) => { root.frame-menu-at(-1, x, y, false); }
-                middle(e, x, y) => { view.middle-event(e, x, y, false); }
+                // The banner row's room over the photo, as over the edit.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
+                beside-pane := BesidePane {
+                    typing: root.snapshot-editing >= 0 || SliderKeys.holder != 0 || Typing.editing
+                        || Typing.boxes > 0;
+                    source: root.beside-texture;
+                    canvas: root.canvas-colors[root.canvas-choice];
+                    label: root.beside-label;
+                    plate-ground: root.canvas-light ? Theme.over-plate-dense : #00000099;
+                    plate-hidden: root.all-hidden();
+                    pan(a, b) => { root.pan(a, b); }
+                    zoom(a, b, c) => { root.zoom(a, b, c); }
+                    wheel-pan(a, b) => { root.wheel-pan(a, b); }
+                    toggle-zoom(a, b) => { root.toggle-zoom(a, b); }
+                    focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
+                    // As over the edit: the frame menu, and the middle
+                    // button's pan through the viewport's own, the two
+                    // halves being one size at one zoom and pan.
+                    ctrl-click-menu: root.ctrl-click-menu;
+                    menu-shown => { return root.menu-shown(); }
+                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, false); }
+                    middle(e, x, y) => { view.middle-event(e, x, y, false); }
+                }
             }
             // The compare view's gap (`zoom::TILE_GAP`), in the canvas.
             if root.beside-shows && !root.beside-split: Rectangle {
@@ -6305,8 +6311,9 @@ export component App inherits Window {
             VerticalLayout {
                 horizontal-stretch: 1;
                 preferred-width: 0px;
-                // Library's toolbar room over the photo: the bar
-                // itself is drawn after the grid, below.
+                // The banner row's and Library's toolbar's room over the
+                // photo: both are drawn after the grid, below.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 view := Viewport {
                     horizontal-stretch: 1;
@@ -8069,9 +8076,9 @@ export component App inherits Window {
     // of the window can reach it.
     if root.grid-open: GridSheet {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.top-h - root.banner-h - root.strip-room - root.edge-b;
         head-room: root.library-bar-h;
         thumbs: root.thumbs;
         cells: root.grid-cells;
@@ -8162,7 +8169,7 @@ export component App inherits Window {
     library-bar := LibraryBar {
         view-keys: root.view-keys;
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w
             - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-w);
         visible: root.library-bar-on;
@@ -8984,11 +8991,6 @@ export component App inherits Window {
         update-version: root.update-version;
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
-        gpu-banner: root.gpu-banner;
-        gpu-retry-failed: root.gpu-retry-failed;
-        // The button pressed goes with the banner: the keys come back here.
-        gpu-again => { root.gpu-again(); keys.focus(); }
-        gpu-banner-dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
         help-asked: root.help-menu-shown;
         help-taken => { root.help-menu-shown = false; }
         help-opened => { keys.focus(); }
@@ -8997,6 +8999,34 @@ export component App inherits Window {
             if (what == "keys") { root.keys-open = true; }
             if (what == "guide") { root.guide-asked(); root.menu-done(); }
             if (what == "report") { root.report-asked(); root.menu-done(); }
+        }
+    }
+    // Stacking notice banners at the top of the center view, between
+    // the side panels. Stays visible whether the top bar is shown or
+    // hidden.
+    // Notification banner: an error on the GPU turned acceleration off
+    property <string> gpu-failed: @tr("Error encountered on the GPU: Disabling GPU acceleration");
+    // Notification banner: the GPU failed again after a retry
+    property <string> gpu-failed-again: @tr("Error encountered on the GPU again: GPU acceleration stays off");
+    if root.banner-h > 0: banner-row := VerticalLayout {
+        x: root.edge-l + root.left-w;
+        y: root.top-h;
+        width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-w);
+        height: root.banner-h;
+        if root.gpu-banner: gpu-banner := Banner {
+            text: root.gpu-retry-failed ? root.gpu-failed-again : root.gpu-failed;
+            dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
+            if !root.gpu-retry-failed: gpu-again-button := PanelButton {
+                y: (parent.height - self.height) / 2;
+                // Notification banner: turns GPU acceleration back on
+                text: @tr("Attempt to re-enable GPU");
+                // Notification banner: what Attempt to re-enable GPU does
+                words: @tr("Saves and restarts greycard on the GPU");
+                outlined: true;
+                height: Theme.control-height;
+                horizontal-stretch: 0;
+                clicked => { root.gpu-again(); keys.focus(); }
+            }
         }
     }
     // An outcome with nothing wrong in it goes by itself.
