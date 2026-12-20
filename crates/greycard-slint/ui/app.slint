@@ -4406,9 +4406,8 @@ export component App inherits Window {
     /// The menu's shortcut for a key's default chord, as bound now
     /// (`keys.rs`): none for a single key, or when `live` is false.
     pure callback menu-key(string, int, bool) -> keys;
-    // True when the window key scope or an open drawn menu owns keyboard focus.
-    // Plain property updated imperatively (not a binding) so opening a drawn
-    // menu does not dirty `MenuItem.shortcut` and renumber open menu entries.
+    // True when the window key scope or an open drawn menu owns keyboard
+    // focus. Held while a popup is up (`bar-sync`).
     property <bool> menu-live: false;
     property <bool> menu-warning: root.warn-shadows || root.warn-highlights;
     // Two-way backing properties for checkable MenuItems: Slint's activate()
@@ -4477,8 +4476,55 @@ export component App inherits Window {
     // state owned by Rust (`menu-stack`, `menu-compare`, etc.) is refreshed
     // after selection changes settle via `bar-facts`.
     property <bool> bar-free: !root.sheet-open();
-    // True while a text input has focus, so Edit/Photo items do not act on photos.
-    property <bool> bar-typing: Typing.editing || Typing.boxes > 0;
+    // An open drawn menu renumbers its rows whenever a property of any of
+    // its items is marked dirty, and a click then lands on nothing. So what
+    // changes while a menu is up reaches its items through these copies,
+    // held while a popup is up and caught up after (`bar-sync`): a text
+    // field giving up the keys as the menu opens, a job or an import
+    // ending, the recent folders.
+    // True while a text input has focus, so Edit/Frame items do not act on
+    // frames. A menu opened from a field keeps them off, as the field's own
+    // keys would: Ctrl+Z there was the field's, not the frame's.
+    property <bool> bar-typing: false;
+    property <bool> bar-jobs: false;
+    property <bool> bar-importing: false;
+    property <[RecentFolder]> bar-recent: [];
+    property <bool> bar-recent-stale: true;
+    // The live values the copies follow.
+    property <bool> typing-now: Typing.editing || Typing.boxes > 0;
+    changed typing-now => { root.bar-sync(); }
+    changed jobs-any => { root.bar-sync(); }
+    changed import-running => { root.bar-sync(); }
+    changed recent-folders => { root.bar-recent-stale = true; root.bar-sync(); }
+    /// Whether one of Slint's popups is up (`side_buttons::popups`), a
+    /// drawn menu among them: asked as it stands, since `menu-up` is set
+    /// only before the next event and the keys' focus says so only when
+    /// they had it as the menu opened.
+    callback popup-up() -> bool;
+    bar-held := Timer {
+        interval: 100ms;
+        running: false;
+        triggered => { root.bar-sync(); }
+    }
+    // The copies caught up, unless a popup is up: then again until it is
+    // gone, however it goes. Each set only when it differs, so a copy
+    // marks nothing dirty for nothing.
+    function bar-sync() {
+        if (root.popup-up()) {
+            bar-held.running = true;
+            return;
+        }
+        bar-held.running = false;
+        let live = keys.has-focus || root.menu-up;
+        if (root.menu-live != live) { root.menu-live = live; }
+        if (root.bar-typing != root.typing-now) { root.bar-typing = root.typing-now; }
+        if (root.bar-jobs != root.jobs-any) { root.bar-jobs = root.jobs-any; }
+        if (root.bar-importing != root.import-running) { root.bar-importing = root.import-running; }
+        if (root.bar-recent-stale) {
+            root.bar-recent = root.recent-folders;
+            root.bar-recent-stale = false;
+        }
+    }
     property <bool> bar-frame: root.bar-free && root.selected >= 0;
     // Editable frames (excludes frozen export-queue snapshots).
     property <bool> bar-live: root.bar-frame && !root.frozen;
@@ -4509,10 +4555,10 @@ export component App inherits Window {
         bar-facts.stop();
         bar-facts.start();
     }
-    // Update menu-live without dirtying when unchanged, dismiss an active Alt
-    // peek once a drawn menu closes, and refresh after a context menu closes.
+    // Catch the bar's copies up, dismiss an active Alt peek once a drawn
+    // menu closes, and refresh after a context menu closes.
     changed menu-up => {
-        root.menu-live = keys.has-focus || root.menu-up;
+        root.bar-sync();
         if (!root.menu-up) {
             root.menu-peek = false;
             root.bar-refresh();
@@ -4636,8 +4682,8 @@ export component App inherits Window {
             Menu {
                 // Menu bar: File, recently opened folders
                 title: @tr("Recently opened");
-                enabled: root.bar-free && root.recent-folders.length > 0;
-                for folder in root.recent-folders: MenuItem {
+                enabled: root.bar-free && root.bar-recent.length > 0;
+                for folder in root.bar-recent: MenuItem {
                     title: folder.title;
                     activated => { root.recent-chosen(folder.path); keys.focus(); }
                 }
@@ -4646,7 +4692,7 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: File
                 title: @tr("Import from a card or folder...");
-                enabled: root.bar-free && !root.import-running;
+                enabled: root.bar-free && !root.bar-importing;
                 shortcut: root.menu-key("Ctrl+Shift+I", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("Ctrl+Shift+I", true); }
             }
@@ -5168,7 +5214,7 @@ export component App inherits Window {
             MenuItem {
                 // Menu bar: View, the list of the work running
                 title: @tr("Jobs");
-                enabled: root.bar-free && root.jobs-any;
+                enabled: root.bar-free && root.bar-jobs;
                 activated => { root.jobs-shown = true; }
             }
         }
@@ -5208,8 +5254,8 @@ export component App inherits Window {
     }
 
     keys := FocusScope {
-        init => { root.menu-live = self.has-focus || root.menu-up; }
-        changed has-focus => { root.menu-live = self.has-focus || root.menu-up; }
+        init => { root.bar-sync(); }
+        changed has-focus => { root.bar-sync(); }
         focus-lost(reason) => {
             if (reason == FocusReason.popup-activation) {
                 root.menu-up = true;

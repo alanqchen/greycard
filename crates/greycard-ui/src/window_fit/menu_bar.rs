@@ -226,4 +226,169 @@ mod tests {
         press(&app, Key::Escape);
         assert!(!app.get_menu_peek());
     }
+
+    /// Open the drawn bar's `menu`th menu by a click on its title.
+    fn bar_open(app: &crate::App, menu: usize) -> f32 {
+        let bar: Vec<_> = ElementHandle::find_by_element_type_name(app, "MenuBarItem").collect();
+        let (at, size) = (bar[menu].absolute_position(), bar[menu].size());
+        crate::testing::click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        slint::platform::update_timers_and_animations();
+        at.x
+    }
+
+    /// The open menu's row reading `title`. Slint's menu rows carry no
+    /// ids, so this one goes by the catalog's words.
+    fn bar_row(app: &crate::App, title: &str) -> ElementHandle {
+        ElementHandle::find_by_element_type_name(app, "MenuItem")
+            .find(|e| {
+                e.query_descendants()
+                    .match_accessible_label(crate::i18n::text(title))
+                    .find_first()
+                    .is_some()
+            })
+            .unwrap_or_else(|| panic!("no {title:?} in the menu"))
+    }
+
+    /// Click the open menu's row `title`, the menu opened at `x`.
+    fn bar_pick(app: &crate::App, x: f32, title: &str) {
+        let row = bar_row(app, title);
+        let (p, s) = (row.absolute_position(), row.size());
+        let top = ElementHandle::find_by_element_type_name(app, "MenuBarItem")
+            .next()
+            .map(|e| e.absolute_position().y + e.size().height)
+            .unwrap_or_default();
+        crate::testing::click(app, x + p.x + s.width / 2.0, top + p.y + s.height / 2.0);
+        slint::platform::update_timers_and_animations();
+    }
+
+    /// Open the drawn bar's `menu`th menu and click its row `title`.
+    fn bar_click(app: &crate::App, menu: usize, title: &str) {
+        let x = bar_open(app, menu);
+        bar_pick(app, x, title);
+    }
+
+    /// A window of five frames, the second open, its menu bar drawn.
+    fn drawn_bar() -> (
+        crate::App,
+        std::rc::Rc<crate::Shared>,
+        std::rc::Rc<crate::worker::Worker>,
+    ) {
+        let app = window(5);
+        app.window().set_size(slint::LogicalSize::new(
+            1500.0,
+            950.0 + crate::testing::STRIP_BAR,
+        ));
+        let (state, worker) = state_for(&app, folder(5));
+        app.invoke_select(1);
+        app.set_menu_bar_drawn(true);
+        app.set_menu_bar_shown(true);
+        slint::platform::update_timers_and_animations();
+        (app, state, worker)
+    }
+
+    type Count = std::rc::Rc<std::cell::Cell<u32>>;
+
+    /// Counts of Undo and of Reset to original as they run.
+    fn counters(app: &crate::App) -> (Count, Count) {
+        let undos = Count::default();
+        let u = undos.clone();
+        app.on_undo(move || u.set(u.get() + 1));
+        let resets = Count::default();
+        let r = resets.clone();
+        app.on_menu_reset(move || r.set(r.get() + 1));
+        (undos, resets)
+    }
+
+    /// The Exposure slider's value field given the keys, typed into
+    /// with `typed`, and let go of by Enter with `enter`.
+    fn field_had_the_keys(app: &crate::App, typed: bool, enter: bool) {
+        let (x, y) = crate::testing::slider_label(app, "LightSection::exposure");
+        crate::testing::click(app, x, y);
+        let (at, size) = crate::testing::slider_field(app, "LightSection::exposure");
+        crate::testing::click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        if typed {
+            crate::testing::type_text(app, "1");
+        }
+        if enter {
+            press(app, Key::Return);
+        }
+        slint::platform::update_timers_and_animations();
+    }
+
+    /// Time enough for the bar's held copies to catch up once its menu
+    /// is gone (`bar-held`).
+    fn held_out() {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
+        slint::platform::update_timers_and_animations();
+    }
+
+    #[test]
+    fn a_drawn_menu_s_items_run_by_a_click() {
+        let (app, _state, _worker) = drawn_bar();
+        let (undos, resets) = counters(&app);
+        bar_click(&app, 1, "Undo");
+        assert_eq!(undos.get(), 1, "Undo by a click");
+        bar_click(&app, 2, "Reset to Original");
+        assert_eq!(resets.get(), 1, "Reset by a click");
+    }
+
+    #[test]
+    fn a_click_after_a_slider_had_the_keys_lands() {
+        let (app, _state, _worker) = drawn_bar();
+        let (_undos, resets) = counters(&app);
+        let (x, y) = crate::testing::slider_label(&app, "LightSection::exposure");
+        crate::testing::click(&app, x, y);
+        bar_click(&app, 2, "Reset to Original");
+        assert_eq!(resets.get(), 1);
+    }
+
+    /// A menu opened from a text field: the field lets go of the keys
+    /// as it opens, which changed its items under the pointer, and the
+    /// first pick landed on nothing.
+    #[test]
+    fn the_first_pick_lands_after_a_text_field_had_the_keys() {
+        for (typed, enter) in [(false, false), (true, false), (true, true)] {
+            let (app, _state, _worker) = drawn_bar();
+            let (_undos, resets) = counters(&app);
+            field_had_the_keys(&app, typed, enter);
+            bar_click(&app, 2, "Reset to Original");
+            assert_eq!(
+                resets.get(),
+                1,
+                "typed {typed}, Enter {enter}: the first pick"
+            );
+            bar_click(&app, 2, "Reset to Original");
+            assert_eq!(resets.get(), 2, "typed {typed}, Enter {enter}: the second");
+        }
+    }
+
+    /// Undo in a menu opened from a text field stays off, as the field
+    /// had it: Ctrl+Z there was the field's own. The next menu has it.
+    #[test]
+    fn undo_in_a_menu_opened_from_a_field_is_the_fields() {
+        use crate::panel::side_buttons::popups;
+        let (app, _state, _worker) = drawn_bar();
+        let (undos, _resets) = counters(&app);
+        field_had_the_keys(&app, true, false);
+        bar_click(&app, 1, "Undo");
+        assert_eq!(undos.get(), 0, "off as the menu opened");
+        assert_eq!(popups(&app), 1, "an item that is off leaves its menu up");
+        press(&app, Key::Escape);
+        assert_eq!(popups(&app), 0);
+        held_out();
+        bar_click(&app, 1, "Undo");
+        assert_eq!(undos.get(), 1, "on in the next menu");
+    }
+
+    /// A job ending while a menu is up leaves its rows where they are.
+    #[test]
+    fn a_job_ending_under_an_open_menu_loses_no_click() {
+        let (app, _state, _worker) = drawn_bar();
+        let (_undos, resets) = counters(&app);
+        let x = bar_open(&app, 2);
+        app.set_jobs_any(true);
+        slint::platform::update_timers_and_animations();
+        bar_pick(&app, x, "Reset to Original");
+        assert_eq!(resets.get(), 1);
+    }
 }
