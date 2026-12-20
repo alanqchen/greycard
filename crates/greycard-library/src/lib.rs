@@ -369,8 +369,9 @@ macro_rules! taken_at {
 /// Schema 39 adds `edit_marks` to `files` and `versions`: whether the
 /// edit crops and whether it uses learned denoise ([`EditMarks`]), so
 /// a thumbnail shows both before its sidecar is read. Where the step
-/// adds them, it clears every sidecar's hash ([`WHEN_ADDED`]), and the
-/// next pass reads each sidecar once.
+/// adds them, it clears the sidecar's hash of each row that can carry
+/// a mark (an edited frame, or one with versions), and the next pass
+/// reads those sidecars once ([`WHEN_ADDED`]).
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -586,8 +587,9 @@ const MIGRATIONS: &[(i32, &str)] = &[
                    (SELECT pairkey(pr.folder, pr.name, 'raw') FROM files AS pr);",
     ),
     (KEYWORD_PATHS_FROM, KEYWORD_PATHS_STEP),
-    // `edit_marks` comes in on `files` and `versions` (`COLUMNS_ADDED`);
-    // where it is added, every sidecar is read again once (`WHEN_ADDED`).
+    // `edit_marks` comes in 0 on `files` and `versions`
+    // (`COLUMNS_ADDED`); where it is added, the sidecars that can carry
+    // a mark are read again once (`WHEN_ADDED`).
     (EDIT_MARKS_FROM, ""),
 ];
 
@@ -595,11 +597,17 @@ const MIGRATIONS: &[(i32, &str)] = &[
 /// ([`COLUMNS_ADDED`]): a read again of what the columns are for, which
 /// a library that already has them (one a build of this schema wrote
 /// and an older one marked back) has made already.
+///
+/// The `edit_marks` step reads again only the sidecars that can carry a
+/// mark: a frame with no edit has neither crop nor learned denoise (no
+/// start of a new edit has either), so a row neither edited nor with
+/// versions is left as it was.
 const WHEN_ADDED: &[(i32, &str)] = &[
     (35, "UPDATE files SET exif_unread = 1;"),
     (
         EDIT_MARKS_FROM,
-        "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL;",
+        "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL
+             AND (edited <> 0 OR id IN (SELECT file FROM versions));",
     ),
 ];
 
