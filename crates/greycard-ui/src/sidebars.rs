@@ -592,8 +592,8 @@ mod tests {
         );
         assert_eq!(
             (
-                again.get_library_left_away(),
-                again.get_library_right_away()
+                again.get_library_layout().hidden.left,
+                again.get_library_layout().hidden.right
             ),
             (false, true)
         );

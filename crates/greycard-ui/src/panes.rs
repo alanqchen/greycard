@@ -159,24 +159,39 @@ pub(crate) fn strips(app: &App) -> Strips {
     }
 }
 
-fn slot(app: &App, view: &str) -> [bool; 2] {
+fn layout(app: &App, view: &str) -> crate::WorkspaceLayout {
     match view {
-        "library" => [app.get_library_left_away(), app.get_library_right_away()],
-        _ => [app.get_develop_left_away(), app.get_develop_right_away()],
+        "library" => app.get_library_layout(),
+        _ => app.get_develop_layout(),
     }
 }
 
-fn set_slot(app: &App, view: &str, [left, right]: [bool; 2]) {
+fn set_layout(app: &App, view: &str, layout: crate::WorkspaceLayout) {
     match view {
-        "library" => {
-            app.set_library_left_away(left);
-            app.set_library_right_away(right);
-        }
-        _ => {
-            app.set_develop_left_away(left);
-            app.set_develop_right_away(right);
-        }
+        "library" => app.set_library_layout(layout),
+        _ => app.set_develop_layout(layout),
     }
+}
+
+fn slot(app: &App, view: &str) -> [bool; 2] {
+    let layout = layout(app, view);
+    [layout.hidden.left, layout.hidden.right]
+}
+
+fn set_slot(app: &App, view: &str, [left, right]: [bool; 2]) {
+    let mut layout = layout(app, view);
+    layout.hidden.left = left;
+    layout.hidden.right = right;
+    set_layout(app, view, layout);
+}
+
+/// Library's saved right panel, put away or not, for the tests that
+/// start with it a given way.
+#[cfg(test)]
+pub(crate) fn set_library_right_away(app: &App, away: bool) {
+    let mut layout = app.get_library_layout();
+    layout.hidden.right = away;
+    app.set_library_layout(layout);
 }
 
 #[cfg(test)]
@@ -237,5 +252,42 @@ mod tests {
         let back = tab(ALL, p(false, false, true));
         assert_eq!(back.hidden, p(true, true, false));
         assert_eq!(back.kept, NONE);
+    }
+
+    #[test]
+    fn workspace_round_trip_keeps_folds_and_tab_memory() {
+        let app = crate::testing::window(2);
+        // Develop: the left panel put away by hand, then Tab puts the
+        // right one away too and keeps it.
+        app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&app);
+        app.set_left_hidden(true);
+        app.set_right_hidden(false);
+        crate::testing::press(&app, slint::platform::Key::Tab);
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden() && app.get_right_hidden());
+
+        // Library: its own panels, the right one closed by hand.
+        app.invoke_workspace_asked("library".into());
+        crate::testing::settle(&app);
+        app.set_left_hidden(false);
+        app.set_right_hidden(true);
+        crate::testing::settle(&app);
+
+        // Back to Develop: Tab brings back only the right panel, the
+        // one Develop had showing.
+        app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden() && app.get_right_hidden());
+        crate::testing::press(&app, slint::platform::Key::Tab);
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden());
+        assert!(!app.get_right_hidden());
+
+        // Back to Library: its panels as they were left.
+        app.invoke_workspace_asked("library".into());
+        crate::testing::settle(&app);
+        assert!(!app.get_left_hidden());
+        assert!(app.get_right_hidden());
     }
 }

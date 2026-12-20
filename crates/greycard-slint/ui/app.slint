@@ -15,7 +15,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, SidebarEntry, JobRow, GeotagRow } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, WorkspaceLayout, SidebarEntry, JobRow, GeotagRow } from "structs.slint";
 import { ViewSection } from "panel/view-section.slint";
 import { LibraryBar } from "panel/library-bar.slint";
 import { BesidePane } from "panel/beside.slint";
@@ -1062,11 +1062,12 @@ export component App inherits Window {
     /// keeps its own left and right sidebars and Tab memory
     /// (`panes::folds`), handed over as the workspace changes.
     in-out property <string> folds-for: "develop";
-    in-out property <bool> library-left-away;
     // Library's right panel starts closed beside the grid, so the grid
     // keeps its width, and open in the Loupe and Compare, whichever
     // comes first (`library-right-default`).
-    in-out property <bool> library-right-away: true;
+    in-out property <WorkspaceLayout> library-layout: {
+        hidden: { right: true },
+    };
     /// Whether Library's right panel has been opened or closed, by its
     /// first-time default or by hand; from then on its state is one for
     /// the grid, the Loupe and Compare, and is saved.
@@ -1081,33 +1082,25 @@ export component App inherits Window {
         root.right-hidden = false;
         root.library-right-set = true;
     }
-    in-out property <bool> develop-left-away;
-    in-out property <bool> develop-right-away;
-    property <Panes> library-tab-kept;
-    property <Panes> develop-tab-kept;
+    in-out property <WorkspaceLayout> develop-layout;
     function swap-folds() {
         if (root.lightbox || root.workspace == root.folds-for) { return; }
+        let save = {
+            hidden: { left: root.left-hidden, right: root.right-hidden, strip: false },
+            kept: root.tab-kept,
+        };
         if (root.folds-for == "library") {
-            root.library-left-away = root.left-hidden;
-            root.library-right-away = root.right-hidden;
-            root.library-tab-kept = root.tab-kept;
+            root.library-layout = save;
         } else {
-            root.develop-left-away = root.left-hidden;
-            root.develop-right-away = root.right-hidden;
-            root.develop-tab-kept = root.tab-kept;
+            root.develop-layout = save;
         }
         // The strip's part of Tab's memory goes with the strip, the
         // grid's or one picture's (`swap-strip`), not the workspace.
         let strip = root.tab-kept.strip;
-        if (root.workspace == "library") {
-            root.left-hidden = root.library-left-away;
-            root.right-hidden = root.library-right-away;
-            root.tab-kept = { left: root.library-tab-kept.left, right: root.library-tab-kept.right, strip: strip };
-        } else {
-            root.left-hidden = root.develop-left-away;
-            root.right-hidden = root.develop-right-away;
-            root.tab-kept = { left: root.develop-tab-kept.left, right: root.develop-tab-kept.right, strip: strip };
-        }
+        let load = root.workspace == "library" ? root.library-layout : root.develop-layout;
+        root.left-hidden = load.hidden.left;
+        root.right-hidden = load.hidden.right;
+        root.tab-kept = { left: load.kept.left, right: load.kept.right, strip: strip };
         root.folds-for = root.workspace;
     }
     changed workspace => {
@@ -1568,7 +1561,7 @@ export component App inherits Window {
         // after it. Library's own fold, brought in as the workspace
         // changes, is no change from what it was.
         if (root.workspace == "library" && root.folds-for == "library" && !root.lightbox
-                && root.right-hidden != root.library-right-away) {
+                && root.right-hidden != root.library-layout.hidden.right) {
             root.library-right-set = true;
         }
         // The panel put away: a field or a slider in it lets go of
@@ -8063,10 +8056,10 @@ export component App inherits Window {
     out property <length> library-bar-h: root.library-bar-on ? library-bar.high : 0px;
 
     /// True while Library's right sidebar (METADATA) is visible beside the grid.
-    /// Reads `library-right-away` until `swap-folds` hands the fold over so
+    /// Reads Library's saved fold until `swap-folds` hands it over so
     /// the grid lays out once at its real width.
     out property <bool> library-right: root.grid-open && !root.lightbox
-        && (root.folds-for == "library" ? !root.right-hidden : !root.library-right-away);
+        && (root.folds-for == "library" ? !root.right-hidden : !root.library-layout.hidden.right);
 
     // The grid, over the window: the folder as a contact sheet, in
     // place of the viewport and both panels, above the filmstrip and

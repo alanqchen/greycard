@@ -357,6 +357,13 @@ export struct TabPanes {
     kept: Panes,
 }
 
+/// One workspace's saved pane layout: which panes are hidden, and what
+/// Tab will bring back.
+export struct WorkspaceLayout {
+    hidden: Panes,
+    kept: Panes,
+}
+
 /// One chip of the browser's filter: what it asks, how many frames
 /// would be left if it were the only thing that changed, whether it
 /// is on, and which flag or color it stands for. Rust owns what the
