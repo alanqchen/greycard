@@ -328,7 +328,7 @@ mod tests {
         let (undos, resets) = counters(&app);
         bar_click(&app, 1, "Undo");
         assert_eq!(undos.get(), 1, "Undo by a click");
-        bar_click(&app, 2, "Reset to Original");
+        bar_click(&app, 2, "Reset to original");
         assert_eq!(resets.get(), 1, "Reset by a click");
     }
 
@@ -338,7 +338,7 @@ mod tests {
         let (_undos, resets) = counters(&app);
         let (x, y) = crate::testing::slider_label(&app, "LightSection::exposure");
         crate::testing::click(&app, x, y);
-        bar_click(&app, 2, "Reset to Original");
+        bar_click(&app, 2, "Reset to original");
         assert_eq!(resets.get(), 1);
     }
 
@@ -351,13 +351,13 @@ mod tests {
             let (app, _state, _worker) = drawn_bar();
             let (_undos, resets) = counters(&app);
             field_had_the_keys(&app, typed, enter);
-            bar_click(&app, 2, "Reset to Original");
+            bar_click(&app, 2, "Reset to original");
             assert_eq!(
                 resets.get(),
                 1,
                 "typed {typed}, Enter {enter}: the first pick"
             );
-            bar_click(&app, 2, "Reset to Original");
+            bar_click(&app, 2, "Reset to original");
             assert_eq!(resets.get(), 2, "typed {typed}, Enter {enter}: the second");
         }
     }
@@ -388,7 +388,7 @@ mod tests {
         let x = bar_open(&app, 2);
         app.set_jobs_any(true);
         slint::platform::update_timers_and_animations();
-        bar_pick(&app, x, "Reset to Original");
+        bar_pick(&app, x, "Reset to original");
         assert_eq!(resets.get(), 1);
     }
 

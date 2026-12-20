@@ -4819,7 +4819,7 @@ export component App inherits Window {
                 }
                 MenuSeparator { }
                 MenuItem {
-                    title: root.menu-stack-open ? @tr("Collapse stack") : @tr("Expand stack");
+                    title: root.menu-stack-open ? @tr("Fold stack") : @tr("Unfold stack");
                     enabled: root.menu-stack > 0;
                     activated => { root.menu-picked("stack-toggle"); }
                 }
@@ -4886,7 +4886,7 @@ export component App inherits Window {
             MenuSeparator { }
             MenuItem {
                 // Menu bar: Edit, or on a Mac the application menu's
-                title: @tr("Settings...");
+                title: @tr("Settings");
                 role: preferences;
                 enabled: root.bar-free;
                 shortcut: root.menu-key("Ctrl+,", root.keys-rev, root.menu-live);
@@ -4940,7 +4940,7 @@ export component App inherits Window {
                 }
             }
             MenuItem {
-                title: @tr("Advance to next frame after rating, flag, or label");
+                title: @tr("Move on after a rating, flag, or label");
                 enabled: root.bar-free;
                 checkable: true;
                 checked <=> root.check-cull-move-on;
@@ -4992,7 +4992,7 @@ export component App inherits Window {
             }
             MenuSeparator { }
             MenuItem {
-                title: @tr("Reset to Original");
+                title: @tr("Reset to original");
                 enabled: root.bar-live;
                 activated => { root.menu-picked("reset"); }
             }
@@ -5025,11 +5025,11 @@ export component App inherits Window {
                     activated => { root.menu-picked("hdr"); }
                 }
                 MenuItem {
-                    title: @tr("Merge to Panorama");
+                    title: @tr("Merge to panorama");
                     activated => { root.menu-picked("panorama"); }
                 }
                 MenuItem {
-                    title: @tr("Merge to Focus stack");
+                    title: @tr("Merge to focus stack");
                     activated => { root.menu-picked("focus"); }
                 }
             }
