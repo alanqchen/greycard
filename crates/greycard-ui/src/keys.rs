@@ -310,11 +310,13 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"),
             ),
             line(&["Tab"], marked::tr!("Toggle panels and filmstrip")),
+            act("top-bar", &["F5"], marked::tr!("Toggle top bar")),
             shown(
                 &["F6", "F7", "F8"],
                 "F6, F7, F8",
                 marked::tr!("The filmstrip, the left panel, or the develop panel alone"),
             ),
+            act("side-strips", &["F9"], marked::tr!("Toggle side strips")),
             // Not on a Mac (`NOT_MAC`).
             line(&["F11"], marked::tr!("Toggle full screen")),
             act(

@@ -17,15 +17,22 @@
 
 use crate::{App, Panes, TabPanes};
 
+#[cfg(test)]
 const NONE: Panes = Panes {
     left: false,
     right: false,
     strip: false,
+    top: false,
+    modules: false,
+    tools: false,
 };
 const ALL: Panes = Panes {
     left: true,
     right: true,
     strip: true,
+    top: false,
+    modules: false,
+    tools: false,
 };
 
 /// Tab from `hidden`, with `kept` what earlier Tabs put away. Any
@@ -34,22 +41,38 @@ const ALL: Panes = Panes {
 pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
     if !(hidden.left && hidden.right && hidden.strip) {
         return TabPanes {
-            hidden: ALL,
+            hidden: Panes {
+                left: true,
+                right: true,
+                strip: true,
+                ..hidden
+            },
             kept: Panes {
                 left: kept.left || !hidden.left,
                 right: kept.right || !hidden.right,
                 strip: kept.strip || !hidden.strip,
+                ..kept
             },
         };
     }
-    let back = if kept == NONE { ALL } else { kept };
+    let back = if !kept.left && !kept.right && !kept.strip {
+        ALL
+    } else {
+        kept.clone()
+    };
     TabPanes {
         hidden: Panes {
             left: !back.left,
             right: !back.right,
             strip: !back.strip,
+            ..hidden
         },
-        kept: NONE,
+        kept: Panes {
+            left: false,
+            right: false,
+            strip: false,
+            ..kept
+        },
     }
 }
 
@@ -79,22 +102,51 @@ pub(crate) fn library_right_set(settings: &crate::settings::Settings) -> bool {
         .unwrap_or_else(|| settings.sidebars.contains_key("library"))
 }
 
-/// Apply saved per-view sidebar folds to the window. When `all_away`
-/// (`--hide-panels`) is set, hide the active view's sidebars for this
-/// run only.
+/// Apply saved per-view sidebar folds and bar visibility to the window.
+/// When `all_away` (`--hide-panels`) is set, hide the active view's
+/// sidebars for this run only (leaving the top bar and strips alone).
 pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_away: bool) {
     for view in VIEWS {
-        set_slot(app, view, kept(settings, view));
+        let b = settings.bars.get(view).cloned().unwrap_or_default();
+        set_slot(app, view, kept(settings, view), &b);
     }
     app.set_library_right_set(library_right_set(settings));
     let shown = app.get_workspace();
     let [left, right] = kept(settings, &shown);
+    let b = settings
+        .bars
+        .get(shown.as_str())
+        .cloned()
+        .unwrap_or_default();
     app.set_folds_for(shown);
     app.set_left_hidden(all_away || left);
     app.set_right_hidden(all_away || right);
+    app.set_top_hidden(b.top);
+    app.set_modules_hidden(b.modules);
+    app.set_tools_hidden(b.tools);
     if !all_away {
         app.invoke_library_right_default();
     }
+}
+
+/// Each workspace's hidden bars (`top`, `modules`, `tools`) for the settings.
+pub(crate) fn bars(app: &App) -> std::collections::BTreeMap<String, crate::settings::Bars> {
+    let shown = app.get_folds_for();
+    VIEWS
+        .iter()
+        .filter_map(|w| {
+            let b = if *w == shown.as_str() {
+                crate::settings::Bars {
+                    top: app.get_top_hidden(),
+                    modules: app.get_modules_hidden(),
+                    tools: app.get_tools_hidden(),
+                }
+            } else {
+                slot_bars(app, w)
+            };
+            (!b.is_empty()).then(|| (w.to_string(), b))
+        })
+        .collect()
 }
 
 /// Each workspace's sidebars as they stand, for the settings: the one
@@ -172,7 +224,20 @@ fn slot(app: &App, w: &str) -> [bool; 2] {
     [layout.hidden.left, layout.hidden.right]
 }
 
-fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
+fn slot_bars(app: &App, w: &str) -> crate::settings::Bars {
+    let layout = match w {
+        "library" => app.get_library_layout(),
+        "export" => app.get_export_layout(),
+        _ => app.get_develop_layout(),
+    };
+    crate::settings::Bars {
+        top: layout.hidden.top,
+        modules: layout.hidden.modules,
+        tools: layout.hidden.tools,
+    }
+}
+
+fn set_slot(app: &App, w: &str, [left, right]: [bool; 2], b: &crate::settings::Bars) {
     let mut layout = match w {
         "library" => app.get_library_layout(),
         "export" => app.get_export_layout(),
@@ -180,6 +245,9 @@ fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
     };
     layout.hidden.left = left;
     layout.hidden.right = right;
+    layout.hidden.top = b.top;
+    layout.hidden.modules = b.modules;
+    layout.hidden.tools = b.tools;
     match w {
         "library" => app.set_library_layout(layout),
         "export" => app.set_export_layout(layout),
@@ -200,7 +268,14 @@ mod tests {
     use super::*;
 
     fn p(left: bool, right: bool, strip: bool) -> Panes {
-        Panes { left, right, strip }
+        Panes {
+            left,
+            right,
+            strip,
+            top: false,
+            modules: false,
+            tools: false,
+        }
     }
 
     #[test]
@@ -294,5 +369,69 @@ mod tests {
         crate::testing::settle(&app);
         assert!(!app.get_left_hidden());
         assert!(app.get_right_hidden());
+    }
+
+    #[test]
+    fn f5_and_f9_toggle_bars_handles_and_jobs_bar() {
+        use i_slint_backend_testing::ElementHandle;
+        let app = crate::testing::window(2);
+        let shown = |id: &str| ElementHandle::find_by_element_id(&app, id).next().is_some();
+
+        // F5 hides top bar and shows top handle.
+        assert!(!app.get_top_hidden());
+        assert!(!shown("App::top-handle"));
+        crate::testing::press(&app, slint::platform::Key::F5);
+        crate::testing::settle(&app);
+        assert!(app.get_top_hidden());
+        assert!(shown("App::top-handle"));
+        assert!(!shown("App::jobs-bar"));
+
+        // Jobs bar appears while running or failed, and disappears when done.
+        app.set_jobs_running(1);
+        app.set_jobs_share(0.5);
+        crate::testing::settle(&app);
+        assert!(shown("App::jobs-bar"));
+        app.set_jobs_running(0);
+        app.set_jobs_failed(true);
+        crate::testing::settle(&app);
+        assert!(shown("App::jobs-bar"));
+        app.set_jobs_failed(false);
+        crate::testing::settle(&app);
+        assert!(!shown("App::jobs-bar"));
+
+        // F9 hides both strips when either is showing, shows both when neither is.
+        crate::testing::press(&app, slint::platform::Key::F9);
+        crate::testing::settle(&app);
+        assert!(app.get_modules_hidden() && app.get_tools_hidden());
+        assert!(shown("App::left-handle"));
+        assert!(shown("App::right-handle"));
+
+        // Partial strip state: one strip showing -> F9 hides both.
+        app.set_tools_hidden(false);
+        crate::testing::press(&app, slint::platform::Key::F9);
+        crate::testing::settle(&app);
+        assert!(app.get_modules_hidden() && app.get_tools_hidden());
+
+        // Neither strip showing -> F9 shows both.
+        crate::testing::press(&app, slint::platform::Key::F9);
+        crate::testing::settle(&app);
+        assert!(!app.get_modules_hidden() && !app.get_tools_hidden());
+        assert!(!shown("App::right-handle"));
+
+        // Settings round-trip preserves bars per workspace and omits empty entries.
+        app.set_top_hidden(true);
+        let saved = bars(&app);
+        assert!(
+            saved
+                .get("develop")
+                .is_some_and(|b| b.top && !b.modules && !b.tools)
+        );
+        assert!(!saved.contains_key("library"));
+        let mut settings = crate::settings::Settings::default();
+        settings.bars = saved;
+        let app2 = crate::testing::window(2);
+        show_folds(&app2, &settings, false);
+        assert!(app2.get_top_hidden());
+        assert!(!app2.get_modules_hidden());
     }
 }
