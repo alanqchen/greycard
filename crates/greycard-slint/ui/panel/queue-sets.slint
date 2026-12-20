@@ -7,7 +7,7 @@
 
 import { Theme } from "../theme.slint";
 import { QueueRow } from "../structs.slint";
-import { IconButton } from "../kit/mod.slint";
+import { IconButton, Meter } from "../kit/mod.slint";
 import { QueueTag } from "strip-foot.slint";
 
 component QueueSet inherits Rectangle {
@@ -125,17 +125,10 @@ component QueueSet inherits Rectangle {
                 color: root.set.failed ? Theme.warn-red : Theme.text-secondary;
                 overflow: elide;
             }
-            if root.set.running: Rectangle {
+            if root.set.running: Meter {
                 height: 3px;
-                border-radius: 1.5px;
-                background: Theme.border;
-                clip: true;
-                Rectangle {
-                    x: 0;
-                    width: parent.width * clamp(root.set.progress, 0, 1);
-                    border-radius: 1.5px;
-                    background: Theme.accent;
-                }
+                dot: false;
+                fill: clamp(root.set.progress, 0, 1);
             }
         }
         VerticalLayout {
