@@ -2143,7 +2143,7 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
 
     // The title and the keywords, in Library's right sidebar (§756),
     // the pointer over the grid.
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app.set_grid_open(true);
     crate::testing::settle(&app);
     click_on(&app, "MetaSection::title-field");

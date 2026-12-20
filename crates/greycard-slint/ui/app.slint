@@ -14,7 +14,7 @@ export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, WorkspaceLayout, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
@@ -1288,11 +1288,12 @@ export component App inherits Window {
     /// The strip is one for every workspace. Rust fills them at the
     /// start and keeps them at the close (`panes::folds`).
     in-out property <string> folds-for: "develop";
-    in-out property <bool> library-left-away;
     // Library's right panel starts closed beside the grid, so the grid
     // keeps its width, and open in the Loupe and Compare, whichever
     // comes first (`library-right-default`).
-    in-out property <bool> library-right-away: true;
+    in-out property <WorkspaceLayout> library-layout: {
+        hidden: { right: true },
+    };
     /// Whether Library's right panel has been opened or closed, by its
     /// first-time default or by hand; from then on its state is one for
     /// the grid, the Loupe and Compare, and is saved.
@@ -1307,14 +1308,8 @@ export component App inherits Window {
         root.right-hidden = false;
         root.library-right-set = true;
     }
-    in-out property <bool> develop-left-away;
-    in-out property <bool> develop-right-away;
-    in-out property <bool> export-left-away;
-    in-out property <bool> export-right-away;
-    // Tab's memory, each workspace's own as its sidebars are.
-    property <Panes> library-tab-kept;
-    property <Panes> develop-tab-kept;
-    property <Panes> export-tab-kept;
+    in-out property <WorkspaceLayout> develop-layout;
+    in-out property <WorkspaceLayout> export-layout;
     // The sidebars handed from the workspace left to the one shown.
     // Not while the lightbox is up: it puts the panes away itself and
     // flips the views under it, and hands back on leaving.
@@ -1322,35 +1317,26 @@ export component App inherits Window {
     property <string> folds-of: root.workspace == "map" ? "library" : root.workspace;
     function swap-folds() {
         if (root.lightbox || root.folds-of == root.folds-for) { return; }
+        let save = {
+            hidden: { left: root.left-hidden, right: root.right-hidden, strip: false },
+            kept: root.tab-kept,
+        };
         if (root.folds-for == "library") {
-            root.library-left-away = root.left-hidden;
-            root.library-right-away = root.right-hidden;
-            root.library-tab-kept = root.tab-kept;
+            root.library-layout = save;
         } else if (root.folds-for == "export") {
-            root.export-left-away = root.left-hidden;
-            root.export-right-away = root.right-hidden;
-            root.export-tab-kept = root.tab-kept;
+            root.export-layout = save;
         } else {
-            root.develop-left-away = root.left-hidden;
-            root.develop-right-away = root.right-hidden;
-            root.develop-tab-kept = root.tab-kept;
+            root.develop-layout = save;
         }
         // The strip's part of Tab's memory goes with the strip, the
         // grid's or one picture's (`swap-strip`), not the workspace.
         let strip = root.tab-kept.strip;
-        if (root.folds-of == "library") {
-            root.left-hidden = root.library-left-away;
-            root.right-hidden = root.library-right-away;
-            root.tab-kept = { left: root.library-tab-kept.left, right: root.library-tab-kept.right, strip: strip };
-        } else if (root.folds-of == "export") {
-            root.left-hidden = root.export-left-away;
-            root.right-hidden = root.export-right-away;
-            root.tab-kept = { left: root.export-tab-kept.left, right: root.export-tab-kept.right, strip: strip };
-        } else {
-            root.left-hidden = root.develop-left-away;
-            root.right-hidden = root.develop-right-away;
-            root.tab-kept = { left: root.develop-tab-kept.left, right: root.develop-tab-kept.right, strip: strip };
-        }
+        let load = root.folds-of == "library" ? root.library-layout
+            : root.folds-of == "export" ? root.export-layout
+            : root.develop-layout;
+        root.left-hidden = load.hidden.left;
+        root.right-hidden = load.hidden.right;
+        root.tab-kept = { left: load.kept.left, right: load.kept.right, strip: strip };
         root.folds-for = root.folds-of;
     }
     // The keys back to the window on a change of workspace (§756): a
@@ -1724,7 +1710,7 @@ export component App inherits Window {
         // after it. Library's own fold, brought in as the workspace
         // changes, is no change from what it was.
         if (root.workspace == "library" && root.folds-for == "library" && !root.lightbox
-                && root.right-hidden != root.library-right-away) {
+                && root.right-hidden != root.library-layout.hidden.right) {
             root.library-right-set = true;
         }
         // The panel put away: a field or a slider in it lets go of
@@ -4412,12 +4398,9 @@ export component App inherits Window {
             root.filter-one-picture ? root.loupe-text-open : root.filter-text-open,
             root.filter-one-picture ? root.loupe-attribute-open : root.filter-attribute-open,
             root.filter-one-picture ? root.loupe-metadata-open : root.filter-metadata-open);
-    out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
-    out property <length> edge-r: Theme.sidebar-strip;
-    /// The filmstrip's left edge: the module
-    /// strip's, the left panel's handle stopping above the filmstrip
-    /// rather than running down beside it.
     out property <length> foot-l: Theme.sidebar-strip;
+    out property <length> edge-l: root.foot-l + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
+    out property <length> edge-r: Theme.sidebar-strip;
     /// The foot: nothing while the filmstrip shows (it collapses from
     /// its bar) and its handle while it is shut.
     out property <length> edge-b: root.strip-hidden ? Theme.edge-handle : 0px;
@@ -8304,7 +8287,7 @@ export component App inherits Window {
     /// and SET say what the frame will become, in either view (§998).
     out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
-            : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away))
+            : root.folds-of == "export" ? !root.export-layout.hidden.right : !root.library-layout.hidden.right))
         || (root.workspace == "export" && !root.grid-open && !root.lightbox && !root.right-hidden);
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
@@ -9252,7 +9235,7 @@ export component App inherits Window {
     // (§769); open, it shuts from its header. Drawn before the strips,
     // so their hover cards, which reach out over it, stay on top.
     if root.left-hidden && !root.left-empty: left-handle := EdgeStrip {
-        x: Theme.sidebar-strip;
+        x: root.foot-l;
         y: root.top-h;
         width: Theme.edge-handle;
         height: root.height - root.top-h - root.strip-room - root.edge-b;
@@ -9268,7 +9251,7 @@ export component App inherits Window {
     SidebarStrip {
         x: 0;
         y: root.top-h;
-        width: Theme.sidebar-strip;
+        width: root.foot-l;
         height: root.height - root.top-h;
         // The module strip, to a screen reader
         label: @tr("Modules");

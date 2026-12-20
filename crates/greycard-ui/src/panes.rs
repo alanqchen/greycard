@@ -164,28 +164,35 @@ pub(crate) fn strips(app: &App) -> Strips {
 }
 
 fn slot(app: &App, w: &str) -> [bool; 2] {
-    match w {
-        "library" => [app.get_library_left_away(), app.get_library_right_away()],
-        "export" => [app.get_export_left_away(), app.get_export_right_away()],
-        _ => [app.get_develop_left_away(), app.get_develop_right_away()],
-    }
+    let layout = match w {
+        "library" => app.get_library_layout(),
+        "export" => app.get_export_layout(),
+        _ => app.get_develop_layout(),
+    };
+    [layout.hidden.left, layout.hidden.right]
 }
 
 fn set_slot(app: &App, w: &str, [left, right]: [bool; 2]) {
+    let mut layout = match w {
+        "library" => app.get_library_layout(),
+        "export" => app.get_export_layout(),
+        _ => app.get_develop_layout(),
+    };
+    layout.hidden.left = left;
+    layout.hidden.right = right;
     match w {
-        "library" => {
-            app.set_library_left_away(left);
-            app.set_library_right_away(right);
-        }
-        "export" => {
-            app.set_export_left_away(left);
-            app.set_export_right_away(right);
-        }
-        _ => {
-            app.set_develop_left_away(left);
-            app.set_develop_right_away(right);
-        }
+        "library" => app.set_library_layout(layout),
+        "export" => app.set_export_layout(layout),
+        _ => app.set_develop_layout(layout),
     }
+}
+
+/// Set Library's saved right-panel fold directly (for harness tests).
+#[cfg(test)]
+pub(crate) fn set_library_right_away(app: &App, away: bool) {
+    let mut layout = app.get_library_layout();
+    layout.hidden.right = away;
+    app.set_library_layout(layout);
 }
 
 #[cfg(test)]
@@ -246,5 +253,46 @@ mod tests {
         let back = tab(ALL, p(false, false, true));
         assert_eq!(back.hidden, p(true, true, false));
         assert_eq!(back.kept, NONE);
+    }
+
+    #[test]
+    fn workspace_round_trip_keeps_folds_and_tab_memory() {
+        let app = crate::testing::window(2);
+        // Start in Develop: hide left panel, then Tab to hide the rest.
+        app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&app);
+        app.set_left_hidden(true);
+        app.set_right_hidden(false);
+        crate::testing::press(&app, slint::platform::Key::Tab);
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden() && app.get_right_hidden());
+
+        // Switch to Library: distinct fold state (left open, right closed).
+        app.invoke_workspace_asked("library".into());
+        crate::testing::settle(&app);
+        assert!(!app.get_left_hidden());
+        assert!(app.get_right_hidden());
+
+        // Switch to Export: hide right panel.
+        app.invoke_workspace_asked("export".into());
+        crate::testing::settle(&app);
+        app.set_right_hidden(true);
+        assert!(!app.get_left_hidden());
+        assert!(app.get_right_hidden());
+
+        // Back to Develop: Tab brings back only right (the one Develop had open).
+        app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden() && app.get_right_hidden());
+        crate::testing::press(&app, slint::platform::Key::Tab);
+        crate::testing::settle(&app);
+        assert!(app.get_left_hidden());
+        assert!(!app.get_right_hidden());
+
+        // Back to Export: its right fold is still kept.
+        app.invoke_workspace_asked("export".into());
+        crate::testing::settle(&app);
+        assert!(!app.get_left_hidden());
+        assert!(app.get_right_hidden());
     }
 }

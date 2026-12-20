@@ -6707,7 +6707,7 @@ fn modes_window() -> (App, Rc<Shared>, Rc<Worker>) {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     // Library's right sidebar out, beside the Loupe.
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     let (state, worker) = state_for(&app, folder(6));
     app.invoke_select(2);
     (app, state, worker)

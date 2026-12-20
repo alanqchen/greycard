@@ -352,7 +352,7 @@ mod tests {
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         // Library's right sidebar out, METADATA in it over the loupe.
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         let (_state, _worker) = state_for(&app, folder(5));
         let steps = steps_of(&app);
         let typing = app.global::<crate::Typing>();

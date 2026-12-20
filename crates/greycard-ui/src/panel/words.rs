@@ -1258,7 +1258,7 @@ mod tests {
     /// Library with its right sidebar out, where the title and the
     /// keywords are beside the grid (§756).
     fn in_library(app: &App) {
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         testing::settle(app);
     }
@@ -1272,7 +1272,7 @@ mod tests {
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         // Library's right sidebar out, METADATA in it over the loupe.
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         let (state, _worker) = state_for(&app, folder(2));
         app.invoke_select(0);
         assert_eq!(testing::count_id(&app, "MetaSection::title-field"), 0);
@@ -1314,7 +1314,7 @@ mod tests {
         testing::settle(&app);
         let full = testing::by_id(&app, "MetaSection::keyword-field").1.height;
         assert_eq!(full, empty, "under CULLING");
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         testing::settle(&app);
         testing::settle(&app);

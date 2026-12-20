@@ -477,7 +477,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
         app.invoke_select(0);
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         crate::testing::settle(&app);
         let count = |id: &str| crate::testing::count_id(&app, id);
@@ -519,7 +519,7 @@ mod tests {
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         // Library's right sidebar out, the Loupe's panel with it.
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
         app.invoke_select(0);
         crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
@@ -554,7 +554,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
         app.invoke_select(0);
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         app.invoke_workspace_asked("map".into());
         app.set_map_tool("location".into());

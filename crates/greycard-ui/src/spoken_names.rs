@@ -435,7 +435,7 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_panel_tab("Develop".into());
     // Library as a first run has it: its right sidebar out (§756),
     // VIEW in it over the loupe (§762).
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app.set_culling(true);
     look("Cull", &app);
     app.set_culling(false);

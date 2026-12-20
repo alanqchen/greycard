@@ -17,7 +17,7 @@ fn loupe() -> App {
     let app = window(40);
     sized(&app, W, H);
     // Library's right sidebar out, beside its loupe (§762).
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app
 }
 
@@ -120,7 +120,7 @@ fn the_left_edge_drags_the_pane_within_its_range() {
 #[test]
 fn the_left_edge_drags_over_the_grid_too() {
     let app = loupe();
-    app.set_library_right_away(true);
+    crate::panes::set_library_right_away(&app, true);
     app.set_grid_open(true);
     settle(&app);
     assert!(

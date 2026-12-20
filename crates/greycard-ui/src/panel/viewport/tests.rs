@@ -6330,7 +6330,7 @@ fn each_workspace_captured_when_asked() {
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     app.invoke_select(0);
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     let shot = |name: &str| {
         crate::testing::settle(&app);
         crate::testing::settle(&app);
@@ -6357,7 +6357,7 @@ fn each_workspace_captured_when_asked() {
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
     // Library's right sidebar out, as a first run has it.
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
     let shown = |app: &App| (app.get_left_hidden(), app.get_right_hidden());
     assert_eq!(app.get_workspace(), "develop");

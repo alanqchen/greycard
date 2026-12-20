@@ -879,7 +879,7 @@ fn metadata_presets_dropdown_opens_under_section_header() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (_state, _worker) = state_for(&app, folder(3));
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app.set_grid_open(true);
     app.invoke_select(0);
     settle(&app);
