@@ -2895,6 +2895,7 @@ fn merged(
         mask_rows: _,
         filter: _,
         sync_shift: _,
+        bars: _,
     } = kept;
     settings.shared.last_file = last_file;
     settings.recent_folders = recent_folders;
@@ -3276,6 +3277,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         hide_strip: strips.view,
         hide_grid_strip: strips.grid,
         sidebars: crate::panes::folds(app),
+        bars: crate::panes::bars(app),
         library_right_set: Some(app.get_library_right_set()),
         // The sizes stand while their panes are away, the lightbox's
         // or the keys'.

@@ -18,6 +18,24 @@ use serde::{Deserialize, Serialize};
 
 pub(crate) use greycard_engine::settings::Shared;
 
+/// Hidden state for the top bar and side strips, saved per workspace.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Bars {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) top: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) modules: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) tools: bool,
+}
+
+impl Bars {
+    pub(crate) fn is_empty(&self) -> bool {
+        !self.top && !self.modules && !self.tools
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -166,6 +184,10 @@ pub struct Settings {
     /// starts closed (`panes::show_folds`).
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub(crate) sidebars: std::collections::BTreeMap<String, [bool; 2]>,
+    /// Per-workspace hidden state for the top bar and side strips
+    /// (`panes::show_folds`, `panes::bars`).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub(crate) bars: std::collections::BTreeMap<String, Bars>,
     /// Whether Library's right panel has been opened or closed, by its
     /// first-time default or by hand. Until it has, the grid leaves it
     /// closed and the Loupe or Compare opens it (`panes::library_right_set`).
@@ -1057,6 +1079,7 @@ impl Default for Settings {
             hide_strip: false,
             hide_grid_strip: false,
             sidebars: Default::default(),
+            bars: Default::default(),
             library_right_set: None,
             left_width: None,
             right_width: None,
@@ -1762,6 +1785,7 @@ mod tests {
             hide_strip: true,
             hide_grid_strip: true,
             sidebars: [("develop".to_string(), [true, true])].into(),
+            bars: Default::default(),
             library_right_set: Some(true),
             left_width: Some(300.0),
             right_width: Some(420.0),
