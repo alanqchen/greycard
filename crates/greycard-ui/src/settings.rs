@@ -84,7 +84,8 @@ pub struct Settings {
     /// Whether the default view (`zoom == 0`) fills the viewport instead of fitting.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub zoom_fill: bool,
-    /// The user's custom zoom level in the Navigator (100% when unset).
+    /// The level a click on the picture zooms to, picked from the
+    /// Navigator's list (100% when unset); a zoom by hand never sets it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user_zoom: Option<f32>,
     /// Whether the viewport past 100% draws each picture pixel as a

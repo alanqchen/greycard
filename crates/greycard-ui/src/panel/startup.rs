@@ -3228,7 +3228,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         mat: false,
         // The state's, put in by `take_state_choices`.
         zoom_fill: false,
-        user_zoom: Some(app.get_user_zoom().clamp(0.02, 16.0)),
+        user_zoom: Some(app.get_click_zoom().clamp(0.02, 16.0)),
         // Written as the switch is flipped; the caller keeps the file's.
         actual_pixels: false,
         // Written as the switch is flipped; the caller keeps the file's.

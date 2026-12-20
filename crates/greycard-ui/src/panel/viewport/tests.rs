@@ -1859,7 +1859,7 @@ fn a_click_on_a_fitted_picture_is_1_1_until_another_level_is_chosen() {
         assert_eq!(state.borrow().develop.zoom, 0.0, "opens fitted");
         let (x, y) = view_middle(&app);
         click(&app, x, y);
-        (app.get_user_zoom(), state.borrow().develop.zoom)
+        (app.get_click_zoom(), state.borrow().develop.zoom)
     };
     assert_eq!(zoom_after_click(None), (1.0, 1.0), "fresh settings");
     let before: crate::settings::Settings = serde_json::from_str(r#"{"mat": false}"#).unwrap();
@@ -2266,6 +2266,93 @@ fn the_200_percent_click_is_the_pictures_and_its_memory_the_frames() {
     state.borrow_mut().culling.hold = Some(cull);
     click_with(&app, middle, x, y);
     assert_eq!(zoom(), 1.0, "the compare view takes none");
+}
+
+/// Where a click on the picture goes is chosen only from the
+/// Navigator's list: a wheel's zoom moves the third button, in this
+/// run alone, and never the click, nor what the settings keep. A
+/// level picked from the list is the click's, and is kept; a wheel
+/// after it leaves it so.
+#[test]
+fn only_the_navigators_list_moves_where_a_click_goes() {
+    use crate::testing::click;
+    let (app, state, _worker) = hover_frame(1.0);
+    app.set_left_hidden(false);
+    crate::testing::settle(&app);
+    let zoom = || state.borrow().develop.zoom;
+    let (x, y) = view_middle(&app);
+    let shown = || {
+        let (vw, vh) = (app.get_view_width() as u32, app.get_view_height() as u32);
+        show_zoom_mode(&state.borrow(), &app, vw, vh);
+        crate::testing::settle(&app);
+    };
+    let wheel_then_click = |app: &App| {
+        app.invoke_zoom(1.25, x, y);
+        let wheeled = zoom();
+        assert!(wheeled > 0.0 && (wheeled - 1.0).abs() > 1e-3, "{wheeled}");
+        shown();
+        // The third button follows the wheel in this run.
+        assert_eq!(app.get_zoom_mode(), "custom");
+        assert_eq!(
+            crate::testing::label_of(app, "NavigatorSection::levels-button"),
+            format!("{}%", (wheeled * 1000.0).round() / 10.0)
+        );
+        app.invoke_reset_view();
+        assert_eq!(zoom(), 0.0);
+        click(app, x, y);
+        zoom()
+    };
+    assert_eq!(wheel_then_click(&app), 1.0, "fresh: 1:1, not the wheel's");
+    let kept = crate::panel::startup::remember(&app);
+    assert_eq!(kept.user_zoom, Some(1.0), "the wheel's is not kept");
+
+    // As the settings written open the next run.
+    let (again, state_again, _w) = hover_frame(1.0);
+    show_zoom_prefs(&again, &kept);
+    let (ax, ay) = view_middle(&again);
+    click(&again, ax, ay);
+    assert_eq!(
+        state_again.borrow().develop.zoom,
+        1.0,
+        "1:1 after a restart"
+    );
+
+    // 50% from the list is the click's, and stays through a wheel.
+    app.invoke_reset_view();
+    app.set_zoom_menu_shown(true);
+    for _ in 0..5 {
+        crate::testing::press(&app, slint::platform::Key::DownArrow);
+    }
+    crate::testing::press(&app, slint::platform::Key::Return);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(zoom(), 0.5, "50% picked");
+    app.invoke_reset_view();
+    assert_eq!(wheel_then_click(&app), 0.5, "the list's, not the wheel's");
+    assert_eq!(crate::panel::startup::remember(&app).user_zoom, Some(0.5));
+}
+
+/// Fill is the default view on one frame alone: a compare view and
+/// the crop tool fit. Chosen, it is kept in the settings, and read
+/// back at the start.
+#[test]
+fn fill_is_for_one_frame_and_is_kept() {
+    let (app, state, _worker) = hover_frame(1.0);
+    app.invoke_zoom_fill();
+    assert!(fills(&state.borrow()));
+    let mut cull = crate::panel::cull::Cull::new("".into(), 2048);
+    cull.compare = 2;
+    state.borrow_mut().culling.hold = Some(cull);
+    assert!(!fills(&state.borrow()), "a compare view fits");
+    state.borrow_mut().culling.hold = None;
+    assert!(fills(&state.borrow()));
+
+    let mut kept = crate::settings::Settings::default();
+    crate::panel::startup::take_state_choices(&mut kept, &state.borrow());
+    assert!(kept.zoom_fill, "kept");
+    let (again, _state, _w) = hover_frame(1.0);
+    assert_eq!(again.get_fit_pref(), "fit");
+    show_zoom_prefs(&again, &kept);
+    assert_eq!(again.get_fit_pref(), "fill", "read back");
 }
 
 /// Under a Straighten, a Shift drag placing a Linear steps its
@@ -5638,7 +5725,8 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     assert_eq!(zoom(), 2.0);
     assert_eq!(mode(), "custom");
     // Back to FILL by its text, then a click on the frame zooms to
-    // the user's zoom (200%) there, and a double-click goes back.
+    // the click's level there (50% from the list, not the hand's
+    // 200%), and a double-click goes back.
     click_word("NavigatorSection::fit-button");
     crate::testing::settle(&app);
     assert_eq!(mode(), "fill");
@@ -5661,7 +5749,8 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
         .dispatch_event(WindowEvent::PointerPressed { position, button });
     app.window()
         .dispatch_event(WindowEvent::PointerReleased { position, button });
-    assert_eq!(zoom(), 2.0, "the user's zoom");
+    // The level picked from the list (50%), not the hand's 200%.
+    assert_eq!(zoom(), 0.5, "the click's zoom");
     let c = state.borrow().develop.center;
     assert!(c.0 < 3000.0 && c.1 < 2000.0, "toward the click: {c:?}");
     // Check the reported mode without advancing time so the next press
@@ -5681,7 +5770,7 @@ fn the_navigators_zooms_fit_fill_and_choose_a_level() {
     app.window()
         .dispatch_event(WindowEvent::PointerMoved { position: further });
     press(further);
-    assert_eq!(zoom(), 2.0, "still zoomed");
+    assert_eq!(zoom(), 0.5, "still zoomed");
     let moved = state.borrow().develop.center;
     assert!(moved.0 > c.0 && moved.1 > c.1, "moved there: {moved:?}");
     // A double-click made while zoomed goes back.
@@ -5976,8 +6065,8 @@ fn fill_sticks_across_frames_zoom_toggles_resize_and_crop() {
     assert!(fill_narrow < fill_portrait);
     assert_eq!(mode(), "fill");
 
-    // Clicking the image zooms to the user's custom zoom level, and clicking again returns to Fill.
-    app.set_user_zoom(2.0);
+    // Clicking the image zooms to the click's level, and clicking again returns to Fill.
+    app.set_click_zoom(2.0);
     let scale = app.window().scale_factor();
     let (cx, cy) = (
         app.get_view_width() as f32 / 2.0 / scale,

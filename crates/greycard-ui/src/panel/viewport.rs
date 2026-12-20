@@ -1946,13 +1946,16 @@ fn pick_through(
     )
 }
 
-/// The Navigator's Fit or Fill and own zoom as the settings file has
-/// them. A file without an own zoom (one from before it) keeps the
-/// window's 1:1, so a click on the picture zooms to 1:1 as it did.
+/// The Navigator's Fit or Fill and the level a click zooms to, as the
+/// settings file has them; the third button starts at the click's. A
+/// file without one (one from before it) keeps the window's 1:1, so a
+/// click on the picture zooms to 1:1 as it did.
 pub(crate) fn show_zoom_prefs(app: &App, remembered: &crate::settings::Settings) {
     app.set_fit_pref(if remembered.zoom_fill { "fill" } else { "fit" }.into());
     if let Some(z) = remembered.user_zoom.filter(|z| z.is_finite() && *z > 0.0) {
-        app.set_user_zoom(z.clamp(0.02, 16.0));
+        let z = z.clamp(0.02, 16.0);
+        app.set_click_zoom(z);
+        app.set_user_zoom(z);
     }
 }
 
@@ -3159,7 +3162,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             }
             let fitted = st.develop.zoom == 0.0;
-            let target = app.get_user_zoom().clamp(0.02, 16.0);
+            let target = app.get_click_zoom().clamp(0.02, 16.0);
             drop(st);
             zoom_to2(if fitted { target } else { 0.0 }, x, y);
         });
