@@ -920,19 +920,38 @@ mod tests {
         let shown = |id: &str| ElementHandle::find_by_element_id(&app, id).next().is_some();
         offer_gpu_again(&app, Offer::Nothing);
         assert!(!app.get_gpu_banner());
+        assert_eq!(app.get_banner_h(), 0.0);
+        let view_y_before = ElementHandle::find_by_element_id(&app, "App::view")
+            .next()
+            .unwrap()
+            .absolute_position()
+            .y;
         offer_gpu_again(&app, Offer::Retry);
+        crate::testing::settle(&app);
         assert!(app.get_gpu_banner());
-        assert!(shown("TopBar::gpu-again-button"));
-        assert!(shown("TopBar::gpu-banner-dismiss"));
+        let bh = app.get_banner_h();
+        assert!(bh > 0.0);
+        let view_y_after = ElementHandle::find_by_element_id(&app, "App::view")
+            .next()
+            .unwrap()
+            .absolute_position()
+            .y;
+        assert!(
+            (view_y_after - view_y_before - bh).abs() < 0.5,
+            "viewport top moved by banner height"
+        );
+        assert!(shown("App::gpu-again-button"));
+        assert!(shown("Banner::dismiss-button"));
         offer_gpu_again(&app, Offer::FailedAgain);
         assert!(app.get_gpu_banner());
-        assert!(!shown("TopBar::gpu-again-button"));
-        assert!(shown("TopBar::gpu-banner-dismiss"));
+        assert!(!shown("App::gpu-again-button"));
+        assert!(shown("Banner::dismiss-button"));
         // The retry asked for anyway does nothing.
         app.invoke_gpu_again();
         assert!(!LOSS.gpu_again.load(Ordering::SeqCst));
         app.invoke_gpu_banner_dismissed();
         assert!(!app.get_gpu_banner());
+        assert_eq!(app.get_banner_h(), 0.0);
     }
 
     /// Attempt to Re-Enable GPU starts greycard on the file open now

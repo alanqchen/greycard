@@ -11,7 +11,7 @@ import { Theme, ScrollBars, PhotoControls, LabelColumn, MenuFit, Motion } from "
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
+import { Tips, TipArea, EdgeStrip, PanelButton, Banner, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
 import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, WorkspaceLayout, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
@@ -1159,9 +1159,9 @@ export component App inherits Window {
     callback map-chip-clicked();
     /// Where the map sits in the window, as `MapSheet` is placed.
     property <length> map-left: root.edge-l + root.left-w;
-    property <length> map-top: root.top-h;
+    property <length> map-top: root.top-h + root.banner-h;
     property <length> map-w: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-    property <length> map-h: root.height - root.top-h - root.strip-room - root.edge-b;
+    property <length> map-h: root.height - root.top-h - root.banner-h - root.strip-room - root.edge-b;
     /// A frame dragged from the strip toward the map (§759): under way,
     /// the row pressed, the pointer in the window, how many frames go
     /// and the position under the pointer while it is over the map.
@@ -4387,6 +4387,8 @@ export component App inherits Window {
     }
     /// The top bar's height, and where the body under it starts.
     out property <length> top-h: Theme.top-bar;
+    /// Height of the stacking banner row at the top of the center view.
+    out property <length> banner-h: root.gpu-banner ? (Theme.control-height + 2 * Theme.space-1) : 0px;
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,
@@ -6319,7 +6321,8 @@ export component App inherits Window {
                 // stretch makes the two one size, whatever each picture is.
                 horizontal-stretch: 1;
                 preferred-width: 0px;
-                // Library's toolbar's room over the photo, as over the edit.
+                // Banner row and Library's toolbar's room over the photo, as over the edit.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 beside-pane := BesidePane {
                     typing: root.snapshot-editing >= 0 || SliderKeys.holder != 0 || Typing.editing
@@ -6361,8 +6364,9 @@ export component App inherits Window {
                 // gives it the room, beside the Original's pane too.
                 horizontal-stretch: 1;
                 preferred-width: 0px;
-                // Library's toolbar's room over the photo: the bar
+                // Banner row and Library's toolbar's room over the photo: the bar
                 // itself is drawn after the grid, below.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 view := Viewport {
                     beside-split: root.beside-shows && root.beside-split;
@@ -8293,9 +8297,9 @@ export component App inherits Window {
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.top-h - root.banner-h - root.strip-room - root.edge-b;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -8390,7 +8394,7 @@ export component App inherits Window {
     // the lightbox and on the map.
     if root.library-bar-h > 0: library-bar := LibraryBar {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-hidden ? 0px : root.right-w);
         view: root.lightbox ? "lightbox" : root.library-view;
         grid-cell: root.tile-cell;
@@ -9302,11 +9306,6 @@ export component App inherits Window {
         update-version: root.update-version;
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
-        gpu-banner: root.gpu-banner;
-        gpu-retry-failed: root.gpu-retry-failed;
-        // The button pressed goes with the banner: the keys come back here.
-        gpu-again => { root.gpu-again(); keys.focus(); }
-        gpu-banner-dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
         // The bar's help is the Help menu, as the menu bar's is; the
         // keys sheet takes the focus itself.
         help-picked(what) => {
@@ -9340,6 +9339,32 @@ export component App inherits Window {
         queue-view => {
             root.workspace-asked("export");
             keys.focus();
+        }
+    }
+    // Stacking notice banners at the top of the center view, between
+    // the side panels. Stays visible whether the top bar is shown or
+    // hidden.
+    // Top bar banner: an error on the GPU turned acceleration off
+    property <string> gpu-failed: @tr("Error encountered on the GPU: Disabling GPU acceleration");
+    // Top bar banner: the GPU failed again after a retry
+    property <string> gpu-failed-again: @tr("Error encountered on the GPU again: GPU acceleration stays off");
+    if root.banner-h > 0: banner-row := VerticalLayout {
+        x: root.edge-l + root.left-w;
+        y: root.top-h;
+        width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-hidden ? 0px : root.right-w);
+        height: root.banner-h;
+        if root.gpu-banner: gpu-banner := Banner {
+            text: root.gpu-retry-failed ? root.gpu-failed-again : root.gpu-failed;
+            dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
+            if !root.gpu-retry-failed: gpu-again-button := PanelButton {
+                y: (parent.height - self.height) / 2;
+                // Top bar banner: turns GPU acceleration back on
+                text: @tr("Attempt to re-enable GPU");
+                // Top bar banner: what Attempt to Re-Enable GPU does
+                words: @tr("Saves and restarts greycard on the GPU");
+                horizontal-stretch: 0;
+                clicked => { root.gpu-again(); keys.focus(); }
+            }
         }
     }
     if root.strip-hidden: bottom-strip := EdgeStrip {
