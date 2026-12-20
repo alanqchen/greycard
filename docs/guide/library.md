@@ -154,7 +154,7 @@ show, faint where they are not set. Click a star to rate the frame
 that many, or its own rating again to take it off. Click the flag or
 the reject to set it, or again to clear it. As on the frame menu, a
 click on a frame in the selection sets the whole selection, and a
-click on another frame sets that frame alone and selects it.
+click on another frame sets that frame alone without selecting it.
 
 A frame with a color label has its whole cell tinted toward that
 color. A rejected frame's picture is dimmed.
