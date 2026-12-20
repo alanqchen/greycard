@@ -26,7 +26,7 @@ const NONE: Panes = Panes {
     modules: false,
     tools: false,
 };
-const ALL: Panes = Panes {
+const TAB_SCOPE: Panes = Panes {
     left: true,
     right: true,
     strip: true,
@@ -35,45 +35,115 @@ const ALL: Panes = Panes {
     tools: false,
 };
 
+/// Scoped Tab / Shift+Tab transition: operates only on parts where
+/// `scope` is true, leaving parts outside `scope` unchanged in both
+/// `hidden` and `kept`.
+pub(crate) fn tab_in_scope(hidden: Panes, kept: Panes, scope: Panes) -> TabPanes {
+    let any_showing = (scope.left && !hidden.left)
+        || (scope.right && !hidden.right)
+        || (scope.strip && !hidden.strip)
+        || (scope.top && !hidden.top)
+        || (scope.modules && !hidden.modules)
+        || (scope.tools && !hidden.tools);
+    if any_showing {
+        return TabPanes {
+            hidden: Panes {
+                left: if scope.left { true } else { hidden.left },
+                right: if scope.right { true } else { hidden.right },
+                strip: if scope.strip { true } else { hidden.strip },
+                top: if scope.top { true } else { hidden.top },
+                modules: if scope.modules { true } else { hidden.modules },
+                tools: if scope.tools { true } else { hidden.tools },
+            },
+            kept: Panes {
+                left: if scope.left {
+                    kept.left || !hidden.left
+                } else {
+                    kept.left
+                },
+                right: if scope.right {
+                    kept.right || !hidden.right
+                } else {
+                    kept.right
+                },
+                strip: if scope.strip {
+                    kept.strip || !hidden.strip
+                } else {
+                    kept.strip
+                },
+                top: if scope.top {
+                    kept.top || !hidden.top
+                } else {
+                    kept.top
+                },
+                modules: if scope.modules {
+                    kept.modules || !hidden.modules
+                } else {
+                    kept.modules
+                },
+                tools: if scope.tools {
+                    kept.tools || !hidden.tools
+                } else {
+                    kept.tools
+                },
+            },
+        };
+    }
+    let any_kept = (scope.left && kept.left)
+        || (scope.right && kept.right)
+        || (scope.strip && kept.strip)
+        || (scope.top && kept.top)
+        || (scope.modules && kept.modules)
+        || (scope.tools && kept.tools);
+    TabPanes {
+        hidden: Panes {
+            left: if scope.left {
+                any_kept && !kept.left
+            } else {
+                hidden.left
+            },
+            right: if scope.right {
+                any_kept && !kept.right
+            } else {
+                hidden.right
+            },
+            strip: if scope.strip {
+                any_kept && !kept.strip
+            } else {
+                hidden.strip
+            },
+            top: if scope.top {
+                any_kept && !kept.top
+            } else {
+                hidden.top
+            },
+            modules: if scope.modules {
+                any_kept && !kept.modules
+            } else {
+                hidden.modules
+            },
+            tools: if scope.tools {
+                any_kept && !kept.tools
+            } else {
+                hidden.tools
+            },
+        },
+        kept: Panes {
+            left: if scope.left { false } else { kept.left },
+            right: if scope.right { false } else { kept.right },
+            strip: if scope.strip { false } else { kept.strip },
+            top: if scope.top { false } else { kept.top },
+            modules: if scope.modules { false } else { kept.modules },
+            tools: if scope.tools { false } else { kept.tools },
+        },
+    }
+}
+
 /// Tab from `hidden`, with `kept` what earlier Tabs put away. Any
 /// showing: all away, the showing added to the kept. All away: the
 /// kept back, or all three when none is kept; nothing kept after.
 pub(crate) fn tab(hidden: Panes, kept: Panes) -> TabPanes {
-    if !(hidden.left && hidden.right && hidden.strip) {
-        return TabPanes {
-            hidden: Panes {
-                left: true,
-                right: true,
-                strip: true,
-                ..hidden
-            },
-            kept: Panes {
-                left: kept.left || !hidden.left,
-                right: kept.right || !hidden.right,
-                strip: kept.strip || !hidden.strip,
-                ..kept
-            },
-        };
-    }
-    let back = if !kept.left && !kept.right && !kept.strip {
-        ALL
-    } else {
-        kept.clone()
-    };
-    TabPanes {
-        hidden: Panes {
-            left: !back.left,
-            right: !back.right,
-            strip: !back.strip,
-            ..hidden
-        },
-        kept: Panes {
-            left: false,
-            right: false,
-            strip: false,
-            ..kept
-        },
-    }
+    tab_in_scope(hidden, kept, TAB_SCOPE)
 }
 
 /// The workspaces whose sidebars are kept apart (§756), by
@@ -124,22 +194,38 @@ pub(crate) fn show_folds(app: &App, settings: &crate::settings::Settings, all_aw
     app.set_top_hidden(b.top);
     app.set_modules_hidden(b.modules);
     app.set_tools_hidden(b.tools);
+    let mut pk = app.get_picture_kept();
+    pk.left = b.kept.left;
+    pk.right = b.kept.right;
+    pk.top = b.kept.top;
+    pk.modules = b.kept.modules;
+    pk.tools = b.kept.tools;
+    app.set_picture_kept(pk);
     if !all_away {
         app.invoke_library_right_default();
     }
 }
 
-/// Each workspace's hidden bars (`top`, `modules`, `tools`) for the settings.
+/// Each workspace's hidden bars (`top`, `modules`, `tools`) and
+/// Shift+Tab memory (`kept`) for the settings.
 pub(crate) fn bars(app: &App) -> std::collections::BTreeMap<String, crate::settings::Bars> {
     let shown = app.get_folds_for();
     VIEWS
         .iter()
         .filter_map(|w| {
             let b = if *w == shown.as_str() {
+                let pk = app.get_picture_kept();
                 crate::settings::Bars {
                     top: app.get_top_hidden(),
                     modules: app.get_modules_hidden(),
                     tools: app.get_tools_hidden(),
+                    kept: crate::settings::Kept {
+                        left: pk.left,
+                        right: pk.right,
+                        top: pk.top,
+                        modules: pk.modules,
+                        tools: pk.tools,
+                    },
                 }
             } else {
                 slot_bars(app, w)
@@ -185,6 +271,15 @@ pub(crate) fn show_strips(app: &App, settings: &crate::settings::Settings, all_a
     let on_grid = app.get_grid_open();
     app.set_grid_strip_away(settings.hide_grid_strip);
     app.set_view_strip_away(settings.hide_strip);
+    app.set_grid_strip_picture_kept(settings.picture_kept_grid_strip);
+    app.set_view_strip_picture_kept(settings.picture_kept_strip);
+    let mut pk = app.get_picture_kept();
+    pk.strip = if on_grid {
+        settings.picture_kept_grid_strip
+    } else {
+        settings.picture_kept_strip
+    };
+    app.set_picture_kept(pk);
     app.set_strip_for_grid(on_grid);
     let shown = if on_grid {
         settings.hide_grid_strip
@@ -215,6 +310,22 @@ pub(crate) fn strips(app: &App) -> Strips {
     }
 }
 
+/// Both filmstrip bits of Shift+Tab's memory for saving.
+pub(crate) fn picture_kept_strips(app: &App) -> Strips {
+    let shown = app.get_picture_kept().strip;
+    if app.get_strip_for_grid() {
+        Strips {
+            grid: shown,
+            view: app.get_view_strip_picture_kept(),
+        }
+    } else {
+        Strips {
+            grid: app.get_grid_strip_picture_kept(),
+            view: shown,
+        }
+    }
+}
+
 fn slot(app: &App, w: &str) -> [bool; 2] {
     let layout = match w {
         "library" => app.get_library_layout(),
@@ -234,6 +345,13 @@ fn slot_bars(app: &App, w: &str) -> crate::settings::Bars {
         top: layout.hidden.top,
         modules: layout.hidden.modules,
         tools: layout.hidden.tools,
+        kept: crate::settings::Kept {
+            left: layout.picture_kept.left,
+            right: layout.picture_kept.right,
+            top: layout.picture_kept.top,
+            modules: layout.picture_kept.modules,
+            tools: layout.picture_kept.tools,
+        },
     }
 }
 
@@ -248,6 +366,11 @@ fn set_slot(app: &App, w: &str, [left, right]: [bool; 2], b: &crate::settings::B
     layout.hidden.top = b.top;
     layout.hidden.modules = b.modules;
     layout.hidden.tools = b.tools;
+    layout.picture_kept.left = b.kept.left;
+    layout.picture_kept.right = b.kept.right;
+    layout.picture_kept.top = b.kept.top;
+    layout.picture_kept.modules = b.kept.modules;
+    layout.picture_kept.tools = b.kept.tools;
     match w {
         "library" => app.set_library_layout(layout),
         "export" => app.set_export_layout(layout),
@@ -266,6 +389,8 @@ pub(crate) fn set_library_right_away(app: &App, away: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ALL: Panes = TAB_SCOPE;
 
     fn p(left: bool, right: bool, strip: bool) -> Panes {
         Panes {
@@ -433,5 +558,117 @@ mod tests {
         show_folds(&app2, &settings, false);
         assert!(app2.get_top_hidden());
         assert!(!app2.get_modules_hidden());
+    }
+
+    #[test]
+    fn tab_in_scope_exhaustive_and_preserves_out_of_scope_bits() {
+        let all_six = Panes {
+            left: true,
+            right: true,
+            strip: true,
+            top: true,
+            modules: true,
+            tools: true,
+        };
+        let lightbox_scope = Panes {
+            left: false,
+            right: false,
+            strip: false,
+            top: true,
+            modules: true,
+            tools: true,
+        };
+        let from_bits = |b: u8| Panes {
+            left: b & 1 != 0,
+            right: b & 2 != 0,
+            strip: b & 4 != 0,
+            top: b & 8 != 0,
+            modules: b & 16 != 0,
+            tools: b & 32 != 0,
+        };
+        for scope in [TAB_SCOPE, all_six.clone(), lightbox_scope.clone()] {
+            for b in 0..64u8 {
+                let start = from_bits(b);
+                let out_kept = Panes {
+                    left: !scope.left,
+                    right: !scope.right,
+                    strip: !scope.strip,
+                    top: !scope.top,
+                    modules: !scope.modules,
+                    tools: !scope.tools,
+                };
+                let one = tab_in_scope(start.clone(), out_kept.clone(), scope.clone());
+                // Out-of-scope bits never change in hidden or kept.
+                if !scope.left {
+                    assert_eq!(one.hidden.left, start.left);
+                    assert_eq!(one.kept.left, out_kept.left);
+                }
+                if !scope.top {
+                    assert_eq!(one.hidden.top, start.top);
+                    assert_eq!(one.kept.top, out_kept.top);
+                }
+                let all_in_scope_hidden = (!scope.left || start.left)
+                    && (!scope.right || start.right)
+                    && (!scope.strip || start.strip)
+                    && (!scope.top || start.top)
+                    && (!scope.modules || start.modules)
+                    && (!scope.tools || start.tools);
+                if all_in_scope_hidden {
+                    // Never a dead key: all in-scope parts come back.
+                    assert!(!scope.top || !one.hidden.top);
+                    assert!(!scope.left || !one.hidden.left);
+                } else {
+                    // Round-trip restores exact starting state.
+                    let two = tab_in_scope(one.hidden, one.kept, scope.clone());
+                    assert_eq!(two.hidden, start);
+                    assert_eq!(two.kept, out_kept);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn shift_tab_toggles_picture_only_and_persists_memory() {
+        let app = crate::testing::window(2);
+        app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&app);
+        // Right-panel-only setup: hide left, strip, top, modules, tools.
+        app.set_left_hidden(true);
+        app.set_strip_hidden(true);
+        app.set_top_hidden(true);
+        app.set_modules_hidden(true);
+        app.set_tools_hidden(true);
+        assert!(!app.invoke_picture_only_active());
+
+        // Shift+Tab hides the right panel too and remembers only right.
+        crate::testing::press_shift(&app, slint::platform::Key::Tab);
+        crate::testing::settle(&app);
+        assert!(app.invoke_picture_only_active());
+        assert!(app.get_right_hidden());
+
+        // Persist across restart and press Shift+Tab in a fresh window.
+        let mut settings = crate::settings::Settings::default();
+        settings.sidebars = folds(&app);
+        settings.bars = bars(&app);
+        let st = strips(&app);
+        settings.hide_strip = st.view;
+        settings.hide_grid_strip = st.grid;
+        let pk_st = picture_kept_strips(&app);
+        settings.picture_kept_strip = pk_st.view;
+        settings.picture_kept_grid_strip = pk_st.grid;
+
+        let app2 = crate::testing::window(2);
+        show_folds(&app2, &settings, false);
+        show_strips(&app2, &settings, false);
+        crate::testing::settle(&app2);
+        assert!(app2.invoke_picture_only_active());
+        crate::testing::press_shift(&app2, slint::platform::Key::Tab);
+        crate::testing::settle(&app2);
+        // Only the right panel comes back!
+        assert!(!app2.get_right_hidden());
+        assert!(app2.get_left_hidden());
+        assert!(app2.get_top_hidden());
+        assert!(app2.get_modules_hidden());
+        assert!(app2.get_tools_hidden());
     }
 }

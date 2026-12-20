@@ -1333,6 +1333,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::sort::install(app, &state, &worker);
     lightbox::install(app, &state, &worker);
     app.on_tab_panes(panes::tab);
+    app.on_picture_panes(panes::tab_in_scope);
     tree::install(app, &state, &worker);
     panel::local_previews::install(app, &state, &worker);
     report::install(app, &state);

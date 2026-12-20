@@ -2933,6 +2933,8 @@ fn merged(
         last_grid: _,
         sync_shift: _,
         bars: _,
+        picture_kept_strip: _,
+        picture_kept_grid_strip: _,
     } = kept;
     settings.shared.last_file = last_file;
     settings.recent_folders = recent_folders;
@@ -3236,6 +3238,7 @@ fn interface_rgb(rgb: [f32; 3]) -> [f32; 3] {
 /// is put back from the file by the caller.
 pub(crate) fn remember(app: &App) -> settings::Settings {
     let strips = crate::panes::strips(app);
+    let pk_strips = crate::panes::picture_kept_strips(app);
     settings::Settings {
         shared: settings::Shared {
             export: read_sheet(app),
@@ -3325,6 +3328,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         hide_grid_strip: strips.grid,
         sidebars: crate::panes::folds(app),
         bars: crate::panes::bars(app),
+        picture_kept_strip: pk_strips.view,
+        picture_kept_grid_strip: pk_strips.grid,
         library_right_set: Some(app.get_library_right_set()),
         // The sizes stand while their panes are away, the lightbox's
         // or the keys'.

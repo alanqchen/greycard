@@ -196,6 +196,7 @@ pub(crate) fn window(count: usize) -> App {
     crate::panel::order::show(&app, &Default::default());
     crate::sidebars::show(&app);
     app.on_tab_panes(crate::panes::tab);
+    app.on_picture_panes(crate::panes::tab_in_scope);
     app.on_bar_length(grid::bar_length);
     app.on_bar_offset(grid::bar_offset);
     app.on_bar_drag(grid::bar_drag);

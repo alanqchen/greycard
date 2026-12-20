@@ -1327,6 +1327,7 @@ export component App inherits Window {
                 tools: root.tools-hidden,
             },
             kept: root.tab-kept,
+            picture-kept: root.picture-kept,
         };
         if (root.folds-for == "library") {
             root.library-layout = save;
@@ -1335,9 +1336,10 @@ export component App inherits Window {
         } else {
             root.develop-layout = save;
         }
-        // The strip's part of Tab's memory goes with the strip, the
-        // grid's or one picture's (`swap-strip`), not the workspace.
+        // The strip's part of Tab's and Shift+Tab's memory goes with the
+        // strip, the grid's or one picture's (`swap-strip`), not the workspace.
         let strip = root.tab-kept.strip;
+        let pk-strip = root.picture-kept.strip;
         let load = root.folds-of == "library" ? root.library-layout
             : root.folds-of == "export" ? root.export-layout
             : root.develop-layout;
@@ -1353,6 +1355,14 @@ export component App inherits Window {
             top: false,
             modules: false,
             tools: false,
+        };
+        root.picture-kept = {
+            left: load.picture-kept.left,
+            right: load.picture-kept.right,
+            strip: pk-strip,
+            top: load.picture-kept.top,
+            modules: load.picture-kept.modules,
+            tools: load.picture-kept.tools,
         };
         root.folds-for = root.folds-of;
     }
@@ -4274,19 +4284,32 @@ export component App inherits Window {
     in-out property <bool> view-strip-away: false;
     property <bool> grid-strip-tab: false;
     property <bool> view-strip-tab: false;
+    in-out property <bool> grid-strip-picture-kept: false;
+    in-out property <bool> view-strip-picture-kept: false;
     public function swap-strip() {
         if (root.lightbox || root.grid-open == root.strip-for-grid) { return; }
         let kept = root.tab-kept;
+        let pk = root.picture-kept;
         if (root.strip-for-grid) {
             root.grid-strip-away = root.strip-hidden;
             root.grid-strip-tab = kept.strip;
+            root.grid-strip-picture-kept = pk.strip;
             root.strip-hidden = root.view-strip-away;
             root.tab-kept = { left: kept.left, right: kept.right, strip: root.view-strip-tab };
+            root.picture-kept = {
+                left: pk.left, right: pk.right, strip: root.view-strip-picture-kept,
+                top: pk.top, modules: pk.modules, tools: pk.tools,
+            };
         } else {
             root.view-strip-away = root.strip-hidden;
             root.view-strip-tab = kept.strip;
+            root.view-strip-picture-kept = pk.strip;
             root.strip-hidden = root.grid-strip-away;
             root.tab-kept = { left: kept.left, right: kept.right, strip: root.grid-strip-tab };
+            root.picture-kept = {
+                left: pk.left, right: pk.right, strip: root.grid-strip-picture-kept,
+                top: pk.top, modules: pk.modules, tools: pk.tools,
+            };
         }
         root.strip-for-grid = root.grid-open;
     }
@@ -4435,14 +4458,58 @@ export component App inherits Window {
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
     property <Panes> tab-kept;
+    /// What Shift+Tab put away and will bring back (saved per workspace).
+    in-out property <Panes> picture-kept;
     pure callback tab-panes(Panes, Panes) -> TabPanes;
-    /// A pane shown or put away by hand leaves what Tab will bring
-    /// back, so the next Tab never undoes the hand.
+    pure callback picture-panes(Panes, Panes, Panes) -> TabPanes;
+    /// Which parts can show in the current view (used by Shift+Tab,
+    /// the Picture only checkmark, and tests).
+    public pure function picture-scope() -> Panes {
+        return {
+            left: !root.lightbox && !root.left-empty,
+            right: !root.lightbox,
+            strip: !root.lightbox,
+            top: true,
+            modules: true,
+            tools: true,
+        };
+    }
+    /// Whether every part in `picture-scope()` is currently hidden.
+    public pure function picture-only-active() -> bool {
+        let s = root.picture-scope();
+        return (!s.left || root.left-hidden)
+            && (!s.right || root.right-hidden)
+            && (!s.strip || root.strip-hidden)
+            && (!s.top || root.top-hidden)
+            && (!s.modules || root.modules-hidden)
+            && (!s.tools || root.tools-hidden);
+    }
+    /// A pane shown or put away by hand leaves what Tab and Shift+Tab
+    /// will bring back, so neither ever undoes a manual change.
     function panes-by-hand(left: bool, right: bool, strip: bool) {
         root.tab-kept = {
             left: root.tab-kept.left && !left,
             right: root.tab-kept.right && !right,
             strip: root.tab-kept.strip && !strip,
+        };
+        root.picture-kept = {
+            left: root.picture-kept.left && !left,
+            right: root.picture-kept.right && !right,
+            strip: root.picture-kept.strip && !strip,
+            top: root.picture-kept.top,
+            modules: root.picture-kept.modules,
+            tools: root.picture-kept.tools,
+        };
+    }
+    /// A bar shown or hidden manually leaves Shift+Tab's memory.
+    function bars-by-hand(top: bool, modules: bool, tools: bool) {
+        root.picture-kept = {
+            left: root.picture-kept.left,
+            right: root.picture-kept.right,
+            strip: root.picture-kept.strip,
+            top: root.picture-kept.top && !top,
+            modules: root.picture-kept.modules && !modules,
+            tools: root.picture-kept.tools && !tools,
         };
     }
     /// Public so the Rust side asks the same question before it puts
@@ -5286,6 +5353,15 @@ export component App inherits Window {
             }
             MenuItem {
                 // Menu bar: View
+                title: @tr("Picture only");
+                enabled: root.bar-free;
+                checkable: true;
+                checked: root.picture-only-active();
+                activated => { root.menu-chord("Shift+Tab", false); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: View
                 title: @tr("Top bar");
                 enabled: root.bar-free;
                 checkable: true;
@@ -5797,6 +5873,45 @@ export component App inherits Window {
                 root.right-hidden = step.hidden.right;
                 root.strip-hidden = step.hidden.strip;
                 root.tab-kept = step.kept;
+                // Tab counts as a manual change for Shift+Tab's memory.
+                root.picture-kept = {
+                    left: false,
+                    right: false,
+                    strip: false,
+                    top: root.picture-kept.top,
+                    modules: root.picture-kept.modules,
+                    tools: root.picture-kept.tools,
+                };
+                return EventResult.accept;
+            }
+            // Shift+Tab: toggle picture only over all parts in scope.
+            if (chord == "Shift+Tab" && !root.sheet-open()) {
+                let scope = root.picture-scope();
+                let step = root.picture-panes(
+                    {
+                        left: root.left-hidden,
+                        right: root.right-hidden,
+                        strip: root.strip-hidden,
+                        top: root.top-hidden,
+                        modules: root.modules-hidden,
+                        tools: root.tools-hidden,
+                    },
+                    root.picture-kept,
+                    scope);
+                root.left-hidden = step.hidden.left;
+                root.right-hidden = step.hidden.right;
+                root.strip-hidden = step.hidden.strip;
+                root.top-hidden = step.hidden.top;
+                root.modules-hidden = step.hidden.modules;
+                root.tools-hidden = step.hidden.tools;
+                root.picture-kept = step.kept;
+                // Shift+Tab counts as a manual change for Tab's memory
+                // on the parts it moves.
+                root.tab-kept = {
+                    left: root.tab-kept.left && !scope.left,
+                    right: root.tab-kept.right && !scope.right,
+                    strip: root.tab-kept.strip && !scope.strip,
+                };
                 return EventResult.accept;
             }
             // F5 for the top bar, F9 for both side strips (hides both when
@@ -5804,12 +5919,14 @@ export component App inherits Window {
             // view including the lightbox.
             if (chord == "F5" && !root.sheet-open()) {
                 root.top-hidden = !root.top-hidden;
+                root.bars-by-hand(true, false, false);
                 return EventResult.accept;
             }
             if (chord == "F9" && !root.sheet-open()) {
                 let hide = !root.modules-hidden || !root.tools-hidden;
                 root.modules-hidden = hide;
                 root.tools-hidden = hide;
+                root.bars-by-hand(false, true, true);
                 return EventResult.accept;
             }
             // One at a time, as Lightroom has F7 and F8 for its side
@@ -9309,7 +9426,10 @@ export component App inherits Window {
                 root.left-hidden = false;
                 root.panes-by-hand(true, false, false);
             }
-            root.modules-hidden = false;
+            if (root.modules-hidden) {
+                root.modules-hidden = false;
+                root.bars-by-hand(false, true, false);
+            }
             keys.focus();
         }
     }
@@ -9330,7 +9450,10 @@ export component App inherits Window {
                 root.right-hidden = false;
                 root.panes-by-hand(false, true, false);
             }
-            root.tools-hidden = false;
+            if (root.tools-hidden) {
+                root.tools-hidden = false;
+                root.bars-by-hand(false, false, true);
+            }
             keys.focus();
         }
     }
@@ -9383,7 +9506,11 @@ export component App inherits Window {
         label: @tr("Top bar");
         // Edge handle: top edge when the top bar is hidden
         words: @tr("Show top bar");
-        clicked => { root.top-hidden = false; keys.focus(); }
+        clicked => {
+            root.top-hidden = false;
+            root.bars-by-hand(true, false, false);
+            keys.focus();
+        }
         if root.jobs-running > 0 || root.jobs-failed: jobs-bar := Meter {
             x: parent.width - self.width - 10px;
             y: (parent.height - self.height) / 2;

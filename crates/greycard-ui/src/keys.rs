@@ -310,6 +310,11 @@ pub(crate) const TABLE: &[Group] = &[
                 marked::tr!("Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"),
             ),
             line(&["Tab"], marked::tr!("Toggle panels and filmstrip")),
+            act(
+                "picture-only",
+                &["Shift+Tab"],
+                marked::tr!("Toggle picture only"),
+            ),
             act("top-bar", &["F5"], marked::tr!("Toggle top bar")),
             shown(
                 &["F6", "F7", "F8"],
@@ -1178,6 +1183,9 @@ fn compose(key: &str, says_shift: bool, ctrl: bool, shift: bool, alt: bool, meta
 /// modifier. Pure: the name whether or not anything binds it, empty
 /// for a modifier alone or a key no chord names.
 pub(crate) fn name(text: &str, ctrl: bool, shift: bool, alt: bool, meta: bool) -> String {
+    if SharedString::from(Key::Backtab).as_str() == text {
+        return compose("Tab", true, ctrl, true, alt, meta);
+    }
     match key_of(text) {
         Some((key, says_shift)) => compose(&key, says_shift, ctrl, shift, alt, meta),
         None => String::new(),

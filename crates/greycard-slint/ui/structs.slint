@@ -363,10 +363,11 @@ export struct TabPanes {
 }
 
 /// One workspace's saved pane layout: which panes are hidden, and what
-/// Tab will bring back.
+/// Tab and Shift+Tab will bring back.
 export struct WorkspaceLayout {
     hidden: Panes,
     kept: Panes,
+    picture-kept: Panes,
 }
 
 /// One chip of the browser's filter: what it asks, how many frames
