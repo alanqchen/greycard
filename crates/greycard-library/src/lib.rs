@@ -125,15 +125,21 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = 39;
+pub const SCHEMA_VERSION: i32 = EDIT_MARKS_FROM + 1;
 
 /// The version the step that reads keywords again for their paths
-/// steps from. Every row with keywords, and every row with an XMP beside it and no `.gcd`, has its sidecar read once
-/// more, since a build before read a packet's keywords from its flat
-/// list alone (`dc:subject`) and the row holds the leaves; and every
-/// file's embedded words that named keywords are read again likewise.
-/// Nothing else of the file is read.
+/// steps from: the one number to change when the step is renumbered.
+/// Every row with keywords, and every row with an XMP beside it and no
+/// `.gcd`, has its sidecar read once more, since a build before read a
+/// packet's keywords from its flat list alone (`dc:subject`) and the
+/// row holds the leaves; and every file's embedded words that named
+/// keywords are read again likewise. Nothing else of the file is read.
 pub(crate) const KEYWORD_PATHS_FROM: i32 = 37;
+
+/// The version the step that adds `edit_marks` steps from: the one
+/// number to change when the step is renumbered, [`SCHEMA_VERSION`]
+/// following it.
+pub(crate) const EDIT_MARKS_FROM: i32 = 38;
 
 /// The step from [`KEYWORD_PATHS_FROM`]. Embedded words are read again
 /// only where they named keywords: a packet that holds paths and no
@@ -582,7 +588,7 @@ const MIGRATIONS: &[(i32, &str)] = &[
     (KEYWORD_PATHS_FROM, KEYWORD_PATHS_STEP),
     // `edit_marks` comes in on `files` and `versions` (`COLUMNS_ADDED`);
     // where it is added, every sidecar is read again once (`WHEN_ADDED`).
-    (38, ""),
+    (EDIT_MARKS_FROM, ""),
 ];
 
 /// The statements a step runs only where it added its columns
@@ -592,7 +598,7 @@ const MIGRATIONS: &[(i32, &str)] = &[
 const WHEN_ADDED: &[(i32, &str)] = &[
     (35, "UPDATE files SET exif_unread = 1;"),
     (
-        38,
+        EDIT_MARKS_FROM,
         "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL;",
     ),
 ];
@@ -619,8 +625,18 @@ const COLUMNS_ADDED: &[(i32, &str, &str, &str)] = &[
     (36, "files", "made_from", "TEXT"),
     (36, "files", "sidecar_size", "INTEGER"),
     (36, "files", "sidecar_unsure", "INTEGER"),
-    (38, "files", "edit_marks", "INTEGER NOT NULL DEFAULT 0"),
-    (38, "versions", "edit_marks", "INTEGER NOT NULL DEFAULT 0"),
+    (
+        EDIT_MARKS_FROM,
+        "files",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (
+        EDIT_MARKS_FROM,
+        "versions",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
 ];
 
 /// Add any columns in [`COLUMNS_ADDED`] for migration `from` that are missing from their table,
