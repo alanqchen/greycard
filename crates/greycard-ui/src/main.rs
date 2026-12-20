@@ -1184,6 +1184,7 @@ impl State {
                 white_profile: None,
                 mask_handles: Rc::new(VecModel::default()),
                 mask_line_angles: Rc::new(VecModel::default()),
+                mask_line_curves: Rc::new(VecModel::default()),
                 mask_boxes: Rc::new(VecModel::default()),
                 mask_picks: Rc::new(VecModel::default()),
                 person_boxes: Rc::new(VecModel::default()),
