@@ -652,17 +652,50 @@ const COLUMNS_ADDED: &[(i32, &str, &str, &str)] = &[
 fn add_columns(tx: &rusqlite::Transaction<'_>, from: i32) -> rusqlite::Result<bool> {
     let mut added = false;
     for (_, table, name, kind) in COLUMNS_ADDED.iter().filter(|(v, ..)| *v == from) {
-        let there: bool = tx.query_row(
-            "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
-            [table, name],
-            |r| r.get(0),
-        )?;
-        if !there {
+        if !has_column(tx, table, name)? {
             tx.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {name} {kind};"))?;
             added = true;
         }
     }
     Ok(added)
+}
+
+/// Whether `table` has the column `name`.
+fn has_column(tx: &rusqlite::Transaction<'_>, table: &str, name: &str) -> rusqlite::Result<bool> {
+    tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
+        [table, name],
+        |r| r.get(0),
+    )
+}
+
+/// The first step whose columns a library stamped past it is checked
+/// for ([`first_step`]). A test build that numbered the `edit_marks`
+/// step 36 (now [`EDIT_MARKS_FROM`]) stamped its libraries 37 without
+/// step 36's own columns, and a library at 37 or 38 is told from one
+/// that had step 36 by them. Every step from here runs again safely:
+/// each adds only what is missing and marks rows to read again.
+const CHECKED_FROM: i32 = 36;
+
+/// The step a library at `version` is brought up from: `version`, or
+/// the first step from [`CHECKED_FROM`] before it whose columns the
+/// library lacks, so it is walked again from there. Only a library at
+/// 37 or 38 is checked, the versions that test build, or a build of
+/// master over its library, could have stamped, and only the steps
+/// before [`EDIT_MARKS_FROM`]'s: any other library is brought up from
+/// its own version, so a later step that drops or renames one of these
+/// columns never rewinds one.
+fn first_step(tx: &rusqlite::Transaction<'_>, version: i32) -> rusqlite::Result<i32> {
+    if !(37..=38).contains(&version) {
+        return Ok(version);
+    }
+    let checked = CHECKED_FROM..version.min(EDIT_MARKS_FROM + 1);
+    for (from, table, name, _) in COLUMNS_ADDED.iter().filter(|(v, ..)| checked.contains(v)) {
+        if !has_column(tx, table, name)? {
+            return Ok(*from);
+        }
+    }
+    Ok(version)
 }
 
 /// The index's own facts about itself, by name: `develop_keys`, what
@@ -2113,7 +2146,8 @@ impl Library {
                     });
                 }
                 Judgement::ToMake if now.migrates() => {
-                    for (from, sql) in MIGRATIONS.iter().filter(|(v, _)| *v >= now.version) {
+                    let start = first_step(&tx, now.version)?;
+                    for (from, sql) in MIGRATIONS.iter().filter(|(v, _)| *v >= start) {
                         log::info!(
                             "{}: schema version {from} brought up to {}",
                             path.display(),

@@ -14094,6 +14094,138 @@ pub(crate) mod tests {
         greycard_core::testing::remove_dir_retry(&dir);
     }
 
+    /// A library from before `edit_marks` (schemas 35 to 38) comes up to
+    /// this schema with the columns added on `files` and `versions`, and
+    /// the next pass fills them: the sidecar of an edited frame, or one
+    /// with versions, is read again once, and a sidecar with no edit is
+    /// left as it was. A library a test build stamped 37 with
+    /// `edit_marks` and without step 36's columns, or that a build of
+    /// master then stamped 38, is walked again from step 36: it gets
+    /// those columns and step 36's read again of a picture beside its
+    /// raw, and keeps its marks. Its sidecars are not marked to read
+    /// again for the marks, but the next pass reads each `.gcd` once all
+    /// the same, as `sidecar_size` comes in NULL.
+    #[test]
+    fn libraries_before_edit_marks_come_up_and_fill_them() {
+        const STEP_36: &str = "ALTER TABLE files DROP COLUMN made_from; \
+             ALTER TABLE files DROP COLUMN sidecar_size; \
+             ALTER TABLE files DROP COLUMN sidecar_unsure;";
+        const STEP_35: &str = "ALTER TABLE files DROP COLUMN gps_lat; \
+             ALTER TABLE files DROP COLUMN gps_lon; ALTER TABLE files DROP COLUMN gps_alt;";
+        const MARKS: &str = "ALTER TABLE files DROP COLUMN edit_marks; \
+             ALTER TABLE versions DROP COLUMN edit_marks;";
+        // (version, the columns its library lacks, whether it lacks the
+        // marks, whether step 36 runs on it)
+        let cases = [
+            (35, format!("{STEP_35} {STEP_36} {MARKS}"), true, true),
+            (36, format!("{STEP_36} {MARKS}"), true, true),
+            // Master's own 37 and 38, with step 36's columns: brought up
+            // from their own version, the repair rewinding neither.
+            (crate::KEYWORD_PATHS_FROM, MARKS.to_string(), true, false),
+            (crate::EDIT_MARKS_FROM, MARKS.to_string(), true, false),
+            // The test build's 37, and master's 38 over it.
+            (crate::KEYWORD_PATHS_FROM, STEP_36.to_string(), false, true),
+            (crate::EDIT_MARKS_FROM, STEP_36.to_string(), false, true),
+        ];
+        for (from, drops, lacks_marks, runs_36) in cases {
+            let _held = lens_name_held();
+            let dir = scratch("edit-marks-step");
+            let (r5, r6, _a7) = shoot(&dir);
+            // A picture beside its raw, which step 36 marks to read again.
+            let (raw, jpeg) = (dir.join("IMG_1.dng"), dir.join("IMG_1.jpg"));
+            crate::fixture::write_mosaic_dng(&raw, "RGGB");
+            std::fs::write(&jpeg, greycard_core::testing::exports::plain_jpeg()).unwrap();
+            let words_unread = |lib: &Library| -> bool {
+                lib.conn
+                    .query_row(
+                        "SELECT camera_words IS NULL FROM files WHERE path = ?",
+                        params![path_bytes(&jpeg)],
+                        |r| r.get(0),
+                    )
+                    .unwrap()
+            };
+            let mut cleaned = greycard_edit::Edit::for_picture();
+            cleaned.noise.enabled = true;
+            cleaned.noise.learned = greycard_edit::Learned::Fast;
+            let mut cropped = greycard_edit::Edit::for_picture();
+            cropped.geometry.angle = 2.0;
+            let mut s = Sidecar {
+                line: greycard_edit::Line::of(cleaned, 0).unwrap(),
+                ..Sidecar::default()
+            };
+            let clean = s.new_version(None, Some("Clean")).unwrap();
+            assert!(s.record(cropped));
+            s.save(&r5).unwrap();
+            let db = dir.join("library.sqlite");
+            let unread = |lib: &Library, path: &Path| -> bool {
+                lib.conn
+                    .query_row(
+                        "SELECT sidecar_hash IS NULL FROM files WHERE path = ?",
+                        params![path_bytes(path)],
+                        |r| r.get(0),
+                    )
+                    .unwrap()
+            };
+            {
+                let mut lib = Library::open(&db).unwrap();
+                lib.index_folder(&dir, &mut quiet()).unwrap();
+                assert!(row_of(&lib, &r5).marks.cropped);
+                assert!(version_rows(&lib, &dir, &r5)[0].marks.denoised);
+                // The R6's sidecar holds a rating and a label, no edit.
+                assert!(!unread(&lib, &r6) && !row_of(&lib, &r6).edited);
+                assert!(!words_unread(&lib), "the picture's words read");
+                lib.conn
+                    .execute_batch(&format!("{drops} PRAGMA user_version = {from};"))
+                    .unwrap();
+            }
+            let mut lib = Library::open(&db).unwrap();
+            let version: i32 = lib
+                .conn
+                .query_row("PRAGMA user_version", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(version, crate::SCHEMA_VERSION, "from {from}");
+            for (table, column) in [
+                ("files", "gps_alt"),
+                ("files", "made_from"),
+                ("files", "sidecar_size"),
+                ("files", "sidecar_unsure"),
+                ("files", "edit_marks"),
+                ("versions", "edit_marks"),
+            ] {
+                let there: bool = lib
+                    .conn
+                    .query_row(
+                        "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = ?2)",
+                        [table, column],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert!(there, "{table}.{column} from {from}");
+            }
+            assert!(!unread(&lib, &r6), "a sidecar with no edit, from {from}");
+            assert_eq!(words_unread(&lib), runs_36, "step 36, from {from}");
+            if lacks_marks {
+                assert!(unread(&lib, &r5), "an edited frame's sidecar, from {from}");
+                assert!(!row_of(&lib, &r5).marks.cropped, "not filled yet");
+                assert!(
+                    !version_rows(&lib, &dir, &r5)[0].marks.denoised,
+                    "not filled yet"
+                );
+            } else {
+                assert!(!unread(&lib, &r5), "marks kept, from {from}");
+                assert!(row_of(&lib, &r5).marks.cropped, "kept");
+            }
+            lib.index_folder(&dir, &mut quiet()).unwrap();
+            assert!(row_of(&lib, &r5).marks.cropped, "filled, from {from}");
+            let versions = version_rows(&lib, &dir, &r5);
+            assert_eq!(versions.len(), 1);
+            assert_eq!(versions[0].id, clean);
+            assert!(versions[0].marks.denoised, "version filled, from {from}");
+            drop(lib);
+            greycard_core::testing::remove_dir_retry(&dir);
+        }
+    }
+
     /// A version deleted from the sidecar drops its row at the next
     /// pass, the last one deleted leaves none, and a file forgotten
     /// takes its versions' rows with it.
