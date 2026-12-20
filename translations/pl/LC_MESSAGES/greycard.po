@@ -17389,3 +17389,40 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #, fuzzy
 #~ msgid "{name} kept on the left"
 #~ msgstr "Brak na liście: {name}."
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint:5356
+msgid "Picture only"
+msgstr ""
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint:5394
+msgid "Side strips"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
+#: crates/greycard-slint/ui/app.slint:9423
+msgid "Show modules"
+msgstr ""
+
+#. Edge handle: right edge when only the tool strip is hidden
+#: crates/greycard-slint/ui/app.slint:9447
+msgid "Show tools"
+msgstr ""
+
+#. Edge handle: top edge when the top bar is hidden
+#: crates/greycard-slint/ui/app.slint:9508
+msgid "Show top bar"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs:316
+msgid "Toggle picture only"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs:318
+msgid "Toggle top bar"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs:324
+msgid "Toggle side strips"
+msgstr ""
