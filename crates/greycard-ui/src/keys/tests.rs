@@ -299,8 +299,10 @@ fn f11_is_bound_everywhere_but_a_mac() {
     };
     assert!(full(false));
     assert!(!full(true));
-    // F11's line and Ctrl+Q's (`ctrl_q_is_bound_everywhere_but_a_mac`).
-    assert_eq!(rows("", true).len() + 2, rows("", false).len());
+    // F11's line and Ctrl+Q's (`ctrl_q_is_bound_everywhere_but_a_mac`),
+    // and Ctrl+M's where it is bound (`LINUX_ONLY`).
+    let linux = usize::from(here("Ctrl+M", false));
+    assert_eq!(rows("", true).len() + 2 + linux, rows("", false).len());
 }
 
 /// Ctrl+Q quits (issue 300) but on a Mac, where Slint reads Cmd+Q as
@@ -343,6 +345,8 @@ fn the_sheet_says_the_platforms_modifier() {
     let delete = "Delete selected photos";
     assert_eq!(find(false, delete).as_deref(), Some("Delete"));
     assert_eq!(find(true, delete).as_deref(), Some("Delete, ⌫"));
+    let shape = "On the Masks tab, remove the selected shape, or a mask with no shapes";
+    assert_eq!(find(false, shape).as_deref(), Some("Delete"));
     let pointer = "Add a frame to the selection, or remove it";
     assert_eq!(find(true, pointer).as_deref(), Some("Cmd+click"));
 }
@@ -581,12 +585,13 @@ fn w_arms_the_white_balance_pipette() {
     assert_eq!(app.get_picking(), "White");
 }
 
-/// M starts a mask with a Linear in hand, Shift+M one with a
-/// Radial, and the next drag places it; M or Shift+M before the
-/// drag changes the shape in hand rather than leave an empty mask
-/// behind, and the same key again puts it down.
+/// M opens the Masks panel and makes no mask. Shift+M starts a mask
+/// with a Radial in hand, and the next drag places it. Shift+M or a
+/// Linear before the drag changes the shape in hand rather than leave
+/// an empty mask behind, and the same shape again puts it down.
 #[test]
-fn m_and_shift_m_start_a_mask_placed_by_the_next_drag() {
+fn m_opens_the_masks_panel_and_shift_m_starts_a_radial() {
+    use crate::testing::linear_in_hand;
     let (app, state, _worker) = develop_window();
     let masks = |state: &std::rc::Rc<crate::Shared>| state.borrow().develop.edit.adjustments.len();
     // M opens the Masks panel without creating a new mask automatically.
@@ -595,7 +600,6 @@ fn m_and_shift_m_start_a_mask_placed_by_the_next_drag() {
     assert_eq!(app.get_placing(), "");
     assert_eq!(masks(&state), 0);
 
-    // Shift+M creates a new Radial mask placed by the next drag.
     shifted(&app, "M");
     assert_eq!(app.get_placing(), "Radial");
     assert!(app.get_placing_into());
@@ -616,8 +620,18 @@ fn m_and_shift_m_start_a_mask_placed_by_the_next_drag() {
     shifted(&app, "M");
     assert_eq!(app.get_placing(), "Radial");
     assert_eq!(masks(&state), 2);
+    linear_in_hand(&app);
+    assert_eq!(app.get_placing(), "Linear", "the shape in hand changed");
+    assert_eq!(masks(&state), 2, "in the same mask");
+    shifted(&app, "M");
+    assert_eq!(app.get_placing(), "Radial");
+    assert_eq!(masks(&state), 2);
+    // Again before a drag: down, as the button again.
     shifted(&app, "M");
     assert_eq!(app.get_placing(), "");
+    // M with a mask chosen still makes none.
+    press(&app, "m");
+    assert_eq!(masks(&state), 2);
 }
 
 /// With the brush in hand, Shift and a bracket take its feather a
@@ -3032,9 +3046,62 @@ fn a_sheet_with_no_control_leaves_the_keys_to_the_window() {
     }
 }
 
-/// The menu bar's shortcuts (§756): a chord with Ctrl as Slint's
-/// Control, Shift and the key kept, a rebinding followed; a single
-/// key, an unknown chord and a chord with no key none; nothing at all
+/// Shift+I folds the panel's head in the Loupe, and the fold is still there
+/// after a restart.
+#[test]
+fn the_heads_fold_is_kept_across_a_restart() {
+    use crate::panel::startup::{remember, show_head};
+    let app = window(3);
+    app.set_grid_open(false);
+    assert!(!remember(&app).head_folded);
+    crate::testing::press_shift(&app, "I");
+    assert!(app.get_head_folded(), "Shift+I folds the head");
+
+    let kept = serde_json::to_string(&remember(&app)).unwrap();
+    let restarted = window(3);
+    show_head(&restarted, &serde_json::from_str(&kept).unwrap());
+    assert!(restarted.get_head_folded(), "kept across a restart");
+
+    crate::testing::press_shift(&app, "I");
+    assert!(!app.get_head_folded(), "and Shift+I brings it back");
+    assert!(!remember(&app).head_folded);
+}
+
+/// Shift+I folds the head in Develop's Loupe only: in Cull it does nothing.
+#[test]
+fn shift_i_folds_the_head_in_develop_and_not_in_cull() {
+    let app = window(3);
+    app.set_grid_open(false);
+    app.set_culling(true);
+    crate::testing::press_shift(&app, "I");
+    assert!(!app.get_head_folded(), "in Cull");
+    app.set_culling(false);
+    crate::testing::press_shift(&app, "I");
+    assert!(app.get_head_folded(), "in Develop");
+}
+
+/// A file that bound the Masks panel's key under its earlier id,
+/// `linear-mask`: the binding lands on `masks-panel`, the key does the
+/// action, and the file is written back under the new id.
+#[test]
+fn a_saved_linear_mask_binding_lands_on_the_masks_panel() {
+    let saved: BTreeMap<String, String> = [("linear-mask".to_string(), "K".to_string())].into();
+    let map = Keymap::from_saved(&saved);
+    let panel = actions()
+        .iter()
+        .find(|a| a.id == "masks-panel")
+        .expect("the Masks panel's action");
+    assert_eq!(map.chord_of(panel), "K");
+    assert_eq!(map.resolve("K", false, LOUPE), "M");
+    assert_eq!(
+        map.saved(),
+        BTreeMap::from([("masks-panel".to_string(), "K".to_string())])
+    );
+}
+
+/// The menu bar's shortcuts: a chord with Ctrl as Slint's
+/// Control, Shift and the key kept, a rebinding followed. A single
+/// key, an unknown chord and a chord with no key give none, and nothing at all
 /// while the window's keys are not its own.
 #[test]
 fn the_menu_shows_a_chord_with_a_modifier_as_bound_now() {
@@ -3075,38 +3142,4 @@ fn the_menu_shows_a_chord_with_a_modifier_as_bound_now() {
     assert_eq!(menu_chord_keys("Ctrl++"), Some(keys(&["Control", "+"])));
     assert_eq!(menu_chord_keys("Shift+A"), None);
     assert_eq!(menu_chord_keys("Ctrl+"), None);
-}
-
-/// Shift+I folds the panel's head in the Loupe, and the fold is still there
-/// after a restart.
-#[test]
-fn the_heads_fold_is_kept_across_a_restart() {
-    use crate::panel::startup::{remember, show_head};
-    let app = window(3);
-    app.set_grid_open(false);
-    assert!(!remember(&app).head_folded);
-    crate::testing::press_shift(&app, "I");
-    assert!(app.get_head_folded(), "Shift+I folds the head");
-
-    let kept = serde_json::to_string(&remember(&app)).unwrap();
-    let restarted = window(3);
-    show_head(&restarted, &serde_json::from_str(&kept).unwrap());
-    assert!(restarted.get_head_folded(), "kept across a restart");
-
-    crate::testing::press_shift(&app, "I");
-    assert!(!app.get_head_folded(), "and Shift+I brings it back");
-    assert!(!remember(&app).head_folded);
-}
-
-/// Shift+I folds the head in Develop's Loupe only: in Cull it does nothing.
-#[test]
-fn shift_i_folds_the_head_in_develop_and_not_in_cull() {
-    let app = window(3);
-    app.set_grid_open(false);
-    app.set_culling(true);
-    crate::testing::press_shift(&app, "I");
-    assert!(!app.get_head_folded(), "in Cull");
-    app.set_culling(false);
-    crate::testing::press_shift(&app, "I");
-    assert!(app.get_head_folded(), "in Develop");
 }

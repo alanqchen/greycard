@@ -616,11 +616,12 @@ mod tests {
 
     #[test]
     fn a_tile_asks_for_the_least_size_that_covers_it() {
-        // Four across a 1500 window: 351 and the rails' room (38), 389 -> 512.
+        // Four across a 1500 window: 351 and the lines' room, 389, so
+        // 512.
         assert_eq!(picture_size(351.0, 1.0), 512);
-        // On a screen at twice the scale: 778 -> 1024.
+        // On a screen at twice the scale: 778, so 1024.
         assert_eq!(picture_size(351.0, 2.0), 1024);
-        // A slightly smaller tile fits inside 384 / 768.
+        // A slightly smaller tile is covered by 384 and 768.
         assert_eq!(picture_size(340.0, 1.0), 384);
         assert_eq!(picture_size(340.0, 2.0), 768);
         // Two across a 2560 window at 2: 2048 and no more.
@@ -786,7 +787,7 @@ mod tests {
             t.flag = 1;
             t.label = 2;
             t.edited = true;
-            t.exported = true;
+            t.cropped = true;
             model.set_row_data(r, t);
         }
         press(&app, "g");
@@ -808,7 +809,7 @@ mod tests {
         assert!(name >= 1, "the grid names the photo");
         assert_eq!(button, 1, "the toolbar offers the lightbox");
         press(&app, "l");
-        // Library's toolbar stays, its switch lit on the lightbox (§1001).
+        // Library's toolbar stays, its switch lit on the lightbox (§1017).
         assert_eq!(counts(&app), (0, 0, 0, 1));
         let item = &crate::testing::all_by_id(&app, "ViewSwitch::lightbox-item")[0];
         assert_eq!(item.accessible_checked(), Some(true));
@@ -820,7 +821,7 @@ mod tests {
     }
 
     /// Library's lightbox is a view of Library's as the others are
-    /// (§1001): its toolbar stays over it, the switch lit on Lightbox,
+    /// (§1017): its toolbar stays over it, the switch lit on Lightbox,
     /// with the tile size slider and no bar fading over the tiles; the
     /// switch's Grid leaves for the grid, and its Loupe for the Loupe.
     #[test]

@@ -1020,13 +1020,16 @@ fn a_fitted_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view(
     assert_eq!(now, was, "the photos on screen moved");
     crate::testing::click(&app, x, y);
     assert_eq!(*clicks.borrow(), vec![first + 2]);
-    // The first frame past the right edge, chosen: in view, its
-    // right edge the strip's.
+    // The first frame past the right edge, chosen: in view with the
+    // one after it, its right edge and the pad the strip's.
     let past = last + 1;
     app.set_selected(past);
     press(&app, Key::Shift);
-    let (left, width) = cells::strip_layout(&app).place(past).unwrap();
-    assert_eq!(left + width, app.get_strip_scroll() + app.get_strip_view());
+    let (left, width) = cells::strip_layout(&app).place(past + 1).unwrap();
+    assert_eq!(
+        left + width + crate::panel::strip_look::look(&app).pad(),
+        app.get_strip_scroll() + app.get_strip_view()
+    );
 }
 
 /// A tile at the floor's width, a short strip's, in a stack and under
@@ -2596,7 +2599,9 @@ fn one_frame_has_no_strip_bar_and_a_folder_loaded_brings_one() {
         .expect("the photo's cell");
     let foot = cell.absolute_position().y + cell.size().height;
     assert_eq!(foot, 950.0 - 12.0);
-    crate::testing::click(&app, 100.0, foot - 1.0);
+    // At its left edge, in from the stars, which take their own click.
+    let edge = cell.absolute_position().x + 1.0;
+    crate::testing::click(&app, edge, foot - 1.0);
     assert_eq!(*clicks.borrow(), vec![0]);
     clicks.borrow_mut().clear();
     // A folder of forty swapped in while the strip is on screen:
@@ -2614,10 +2619,10 @@ fn one_frame_has_no_strip_bar_and_a_folder_loaded_brings_one() {
     assert_eq!(value, 0.0);
     // With the bar there the frame's last row is still the frame's,
     // and a press in the band below it is the bar's.
-    crate::testing::click(&app, 100.0, foot - 1.0);
+    crate::testing::click(&app, edge, foot - 1.0);
     assert_eq!(*clicks.borrow(), vec![0]);
     clicks.borrow_mut().clear();
-    crate::testing::click(&app, 100.0, foot + 1.0);
+    crate::testing::click(&app, edge, foot + 1.0);
     assert!(clicks.borrow().is_empty(), "{:?}", clicks.borrow());
     // Back to a folder that fits: gone again.
     cells::set_rows(&app, Vec::new());

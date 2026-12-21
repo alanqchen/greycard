@@ -127,17 +127,28 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = KEYWORD_PATHS_FROM + 2;
-
+pub const SCHEMA_VERSION: i32 = POSITION_FROM + 1;
 /// The version the step that reads keywords again for their paths
-/// steps from: the one number to change when the step is renumbered,
-/// [`SCHEMA_VERSION`] following it. Every row with keywords, and every
-/// row with an XMP beside it and no `.gcd`, has its sidecar read once
-/// more, since a build before read a packet's keywords from its flat
-/// list alone (`dc:subject`) and the row holds the leaves; and every
-/// file's embedded words that named keywords are read again likewise.
-/// Nothing else of the file is read.
+/// steps from: the one number to change when the step is renumbered.
+/// Every row with keywords, and every row with an XMP beside it and no
+/// `.gcd`, has its sidecar read once more, since a build before read a
+/// packet's keywords from its flat list alone (`dc:subject`) and the
+/// row holds the leaves; and every file's embedded words that named
+/// keywords are read again likewise. Nothing else of the file is read.
 pub(crate) const KEYWORD_PATHS_FROM: i32 = 37;
+
+/// The version the step that adds `edit_marks` steps from: the one
+/// number to change when the step is renumbered.
+pub(crate) const EDIT_MARKS_FROM: i32 = 38;
+
+/// The version the step that reads a Panasonic RW2's EXIF again for
+/// its GPS steps from: the one number to change when the step is
+/// renumbered, [`SCHEMA_VERSION`] following it.
+pub(crate) const RW2_GPS_FROM: i32 = 39;
+
+/// The version this fork's step that adds the frame's position as the
+/// sidecar says it steps from, after upstream's.
+pub(crate) const POSITION_FROM: i32 = RW2_GPS_FROM + 1;
 
 /// The step from [`KEYWORD_PATHS_FROM`]. Embedded words are read again
 /// only where they named keywords: a packet that holds paths and no
@@ -378,7 +389,19 @@ macro_rules! taken_at {
 /// Schema 38 adds nothing: keywords are kept as paths, so the rows
 /// that hold them are read again, once ([`KEYWORD_PATHS_FROM`]).
 ///
-/// Schema 39, this fork's, adds the frame's position as the sidecar
+/// Schema 39 adds `edit_marks` to `files` and `versions`: whether the
+/// edit crops and whether it uses learned denoise ([`EditMarks`]), so
+/// a thumbnail shows both before its sidecar is read. Where the step
+/// adds them, it clears the sidecar's hash of each row that can carry
+/// a mark (an edited frame, or one with versions), and the next pass
+/// reads those sidecars once ([`WHEN_ADDED`]).
+///
+/// Schema 40 adds nothing: some Panasonic bodies keep the GPS IFD only
+/// in the EXIF of the JPEG their RW2 embeds, which the reader now
+/// reads, so every Panasonic RW2 row with no position has its EXIF
+/// read again, once ([`RW2_GPS_FROM`]).
+///
+/// Schema 41, this fork's, adds the frame's position as the sidecar
 /// says it: the one put there (`hand_lat`, `hand_lon`, `hand_alt`), or
 /// that the camera's is withheld (`hand_gone`); and the frame's
 /// position, which is that over the camera's (`pos_lat`, `pos_lon`,
@@ -390,7 +413,10 @@ macro_rules! taken_at {
 /// 35, before upstream's took those numbers, holds these columns and
 /// may have missed upstream's steps from 25 to 34: the step from 35
 /// marks the rows as those steps mark them, on such a library alone.
-/// One this fork wrote at 36 missed none.
+/// One this fork wrote at 36 missed none. One this fork wrote at 39,
+/// before upstream's took 39 and 40, lacks `edit_marks`: the step
+/// from [`RW2_GPS_FROM`] adds it where it is missing, as
+/// [`EDIT_MARKS_FROM`]'s does. This step is [`POSITION_FROM`]'s.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -631,12 +657,23 @@ const MIGRATIONS: &[(i32, &str)] = &[
                    (SELECT pairkey(pr.folder, pr.name, 'raw') FROM files AS pr);",
     ),
     (KEYWORD_PATHS_FROM, KEYWORD_PATHS_STEP),
+    // `edit_marks` comes in 0 on `files` and `versions`
+    // (`COLUMNS_ADDED`); where it is added, the sidecars that can carry
+    // a mark are read again once (`WHEN_ADDED`).
+    (EDIT_MARKS_FROM, ""),
+    // A Panasonic RW2's GPS from its embedded JPEG's EXIF: the rows
+    // with no position read again, once.
+    (
+        RW2_GPS_FROM,
+        "UPDATE files SET exif_unread = 1 WHERE make LIKE 'Panasonic%'
+             AND lower(name) LIKE '%.rw2' AND gps_lat IS NULL;",
+    ),
     // This fork's step: the position's columns come in
     // (`COLUMNS_ADDED`), and where they do every sidecar is read once
     // more (`WHEN_ADDED`). A row of this fork's from before 36 whose
     // GPS was not read yet has its EXIF read for it.
     (
-        38,
+        POSITION_FROM,
         "UPDATE files SET exif_unread = 1 WHERE gps_read = 0
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
@@ -646,10 +683,26 @@ const MIGRATIONS: &[(i32, &str)] = &[
 /// ([`COLUMNS_ADDED`]): a read again of what the columns are for, which
 /// a library that already has them (one a build of this schema wrote
 /// and an older one marked back) has made already.
+///
+/// The `edit_marks` step reads again only the sidecars that can carry a
+/// mark: a frame with no edit has neither crop nor learned denoise (no
+/// start of a new edit has either), so a row neither edited nor with
+/// versions is left as it was.
 const WHEN_ADDED: &[(i32, &str)] = &[
     (35, "UPDATE files SET exif_unread = 1;"),
     (
-        38,
+        EDIT_MARKS_FROM,
+        "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL
+             AND (edited <> 0 OR id IN (SELECT file FROM versions));",
+    ),
+    // A library this fork stamped 39 before upstream took it.
+    (
+        RW2_GPS_FROM,
+        "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL
+             AND (edited <> 0 OR id IN (SELECT file FROM versions));",
+    ),
+    (
+        POSITION_FROM,
         "UPDATE files SET sidecar_hash = NULL WHERE sidecar_hash IS NOT NULL;",
     ),
 ];
@@ -659,67 +712,137 @@ const WHEN_ADDED: &[(i32, &str)] = &[
 /// step met again (a library a build of this schema wrote and an older
 /// one marked back) adds nothing twice. The steps before these add
 /// theirs in their statements.
-const COLUMNS_ADDED: &[(i32, &str, &str)] = &[
-    (16, "camera_frame", "TEXT"),
-    (21, "lift", "REAL"),
-    (22, "camera_stars", "INTEGER"),
-    (23, "style_failed", "TEXT"),
-    (23, "exif_unread", "INTEGER"),
-    (24, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (28, "camera_words", "TEXT"),
-    (27, "style_failed", "TEXT"),
-    (27, "exif_unread", "INTEGER"),
-    (27, "own_render", "INTEGER NOT NULL DEFAULT 0"),
-    (32, "style_recipe", "TEXT"),
-    (33, "bracket", "TEXT"),
-    (33, "shot", "INTEGER"),
-    (35, "gps_lat", "REAL"),
-    (35, "gps_lon", "REAL"),
-    (35, "gps_alt", "REAL"),
-    (35, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (35, "camera_words", "TEXT"),
-    (36, "made_from", "TEXT"),
-    (36, "sidecar_size", "INTEGER"),
-    (36, "sidecar_unsure", "INTEGER"),
-    (38, "gps_read", "INTEGER NOT NULL DEFAULT 0"),
-    (38, "hand_lat", "REAL"),
-    (38, "hand_lon", "REAL"),
-    (38, "hand_alt", "REAL"),
-    (38, "hand_gone", "INTEGER NOT NULL DEFAULT 0"),
+const COLUMNS_ADDED: &[(i32, &str, &str, &str)] = &[
+    (16, "files", "camera_frame", "TEXT"),
+    (21, "files", "lift", "REAL"),
+    (22, "files", "camera_stars", "INTEGER"),
+    (23, "files", "style_failed", "TEXT"),
+    (23, "files", "exif_unread", "INTEGER"),
+    (24, "files", "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (28, "files", "camera_words", "TEXT"),
+    (32, "files", "style_recipe", "TEXT"),
+    (33, "files", "bracket", "TEXT"),
+    (33, "files", "shot", "INTEGER"),
+    (35, "files", "gps_lat", "REAL"),
+    (35, "files", "gps_lon", "REAL"),
+    (35, "files", "gps_alt", "REAL"),
+    (36, "files", "made_from", "TEXT"),
+    (36, "files", "sidecar_size", "INTEGER"),
+    (36, "files", "sidecar_unsure", "INTEGER"),
     (
-        38,
+        EDIT_MARKS_FROM,
+        "files",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (
+        EDIT_MARKS_FROM,
+        "versions",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (27, "files", "style_failed", "TEXT"),
+    (27, "files", "exif_unread", "INTEGER"),
+    (27, "files", "own_render", "INTEGER NOT NULL DEFAULT 0"),
+    (35, "files", "gps_read", "INTEGER NOT NULL DEFAULT 0"),
+    (35, "files", "camera_words", "TEXT"),
+    // A library this fork stamped 39 before upstream took it.
+    (
+        RW2_GPS_FROM,
+        "files",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (
+        RW2_GPS_FROM,
+        "versions",
+        "edit_marks",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (
+        POSITION_FROM,
+        "files",
+        "gps_read",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (POSITION_FROM, "files", "hand_lat", "REAL"),
+    (POSITION_FROM, "files", "hand_lon", "REAL"),
+    (POSITION_FROM, "files", "hand_alt", "REAL"),
+    (
+        POSITION_FROM,
+        "files",
+        "hand_gone",
+        "INTEGER NOT NULL DEFAULT 0",
+    ),
+    (
+        POSITION_FROM,
+        "files",
         "pos_lat",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lat), ") VIRTUAL"),
     ),
     (
-        38,
+        POSITION_FROM,
+        "files",
         "pos_lon",
         concat!("REAL GENERATED ALWAYS AS (", pos!(lon), ") VIRTUAL"),
     ),
     (
-        38,
+        POSITION_FROM,
+        "files",
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
 ];
 
-/// [`COLUMNS_ADDED`]'s for the step from `from`, each where `files`
-/// lacks it; whether any was added. Asked of `table_xinfo`, which lists the generated columns
-/// that `table_info` leaves out.
+/// Add any columns in [`COLUMNS_ADDED`] for migration `from` that are missing from their table,
+/// and return whether any was added.
 fn add_columns(tx: &rusqlite::Transaction<'_>, from: i32) -> rusqlite::Result<bool> {
     let mut added = false;
-    for (_, name, kind) in COLUMNS_ADDED.iter().filter(|(v, ..)| *v == from) {
-        let there: bool = tx.query_row(
-            "SELECT EXISTS (SELECT 1 FROM pragma_table_xinfo('files') WHERE name = ?)",
-            [name],
-            |r| r.get(0),
-        )?;
-        if !there {
-            tx.execute_batch(&format!("ALTER TABLE files ADD COLUMN {name} {kind};"))?;
+    for (_, table, name, kind) in COLUMNS_ADDED.iter().filter(|(v, ..)| *v == from) {
+        if !has_column(tx, table, name)? {
+            tx.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {name} {kind};"))?;
             added = true;
         }
     }
     Ok(added)
+}
+
+/// Whether `table` has the column `name`.
+fn has_column(tx: &rusqlite::Transaction<'_>, table: &str, name: &str) -> rusqlite::Result<bool> {
+    tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM pragma_table_xinfo(?1) WHERE name = ?2)",
+        [table, name],
+        |r| r.get(0),
+    )
+}
+
+/// The first step whose columns a library stamped past it is checked
+/// for ([`first_step`]). A test build that numbered the `edit_marks`
+/// step 36 (now [`EDIT_MARKS_FROM`]) stamped its libraries 37 without
+/// step 36's own columns, and a library at 37 or 38 is told from one
+/// that had step 36 by them. Every step from here runs again safely:
+/// each adds only what is missing and marks rows to read again.
+const CHECKED_FROM: i32 = 36;
+
+/// The step a library at `version` is brought up from: `version`, or
+/// the first step from [`CHECKED_FROM`] before it whose columns the
+/// library lacks, so it is walked again from there. Only a library at
+/// 37 or 38 is checked, the versions that test build, or a build of
+/// master over its library, could have stamped, and only the steps
+/// before [`EDIT_MARKS_FROM`]'s: any other library is brought up from
+/// its own version, so a later step that drops or renames one of these
+/// columns never rewinds one.
+fn first_step(tx: &rusqlite::Transaction<'_>, version: i32) -> rusqlite::Result<i32> {
+    if !(37..=38).contains(&version) {
+        return Ok(version);
+    }
+    let checked = CHECKED_FROM..version.min(EDIT_MARKS_FROM + 1);
+    for (from, table, name, _) in COLUMNS_ADDED.iter().filter(|(v, ..)| checked.contains(v)) {
+        if !has_column(tx, table, name)? {
+            return Ok(*from);
+        }
+    }
+    Ok(version)
 }
 
 /// The index's own facts about itself, by name: `develop_keys`, what
@@ -881,6 +1004,7 @@ CREATE TABLE IF NOT EXISTS files (
     made_from     TEXT,
     sidecar_size  INTEGER,
     sidecar_unsure INTEGER,
+    edit_marks    INTEGER NOT NULL DEFAULT 0,
     hand_lat      REAL,
     hand_lon      REAL,
     hand_alt      REAL,
@@ -916,6 +1040,7 @@ CREATE TABLE IF NOT EXISTS versions (
     edited      INTEGER NOT NULL DEFAULT 0,
     exported    INTEGER NOT NULL DEFAULT 0,
     develop_key INTEGER,
+    edit_marks  INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (file, version)
 );
 "
@@ -997,11 +1122,11 @@ const META_COLUMNS: &str = "files.id, files.hash, files.mtime, files.rating, fil
     files.keywords, files.edited, files.turns, files.exported, files.iso, files.sidecar_hash, \
     files.develop_key, \
     (SELECT json_group_array(json_array(v.version, v.name, v.made, v.edited, v.exported, \
-     v.develop_key) ORDER BY v.position) FROM versions v WHERE v.file = files.id), \
+     v.develop_key, v.edit_marks) ORDER BY v.position) FROM versions v WHERE v.file = files.id), \
     files.taken_at, CASE WHEN files.edited <> 0 THEN files.sidecar_mtime END, files.shift, \
     files.focus, CASE WHEN files.style_read <> 0 THEN COALESCE(files.camera_frame, '') END, \
     files.lift, files.camera_stars, files.own_render, files.camera_words, files.gps_lat, \
-    files.gps_lon, files.gps_alt, files.sidecar IS NOT NULL";
+    files.gps_lon, files.gps_alt, files.sidecar IS NOT NULL, files.edit_marks";
 
 /// Whether the learned denoiser's `blend` is what nobody has touched:
 /// the default, or what the first open or export of a raw seeds from
@@ -1068,6 +1193,43 @@ pub fn line_marks(
         || !line.current_exports.is_empty()
         || line.history.iter().any(|s| !s.exports.is_empty());
     (edited, exported)
+}
+
+/// Per-edit crop/straighten and learned-denoise flags stored in the index (`edit_marks`)
+/// so thumbnails can display them before the sidecar is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct EditMarks {
+    /// True when the edit crops or straightens the frame.
+    pub cropped: bool,
+    /// True when learned denoise is active.
+    pub denoised: bool,
+}
+
+impl EditMarks {
+    /// Derive marks from `edit`.
+    pub fn of(edit: &greycard_edit::Edit) -> Self {
+        let g = &edit.geometry;
+        let crops = g
+            .crop
+            .is_some_and(|c| c.x > 1e-3 || c.y > 1e-3 || c.w < 0.999 || c.h < 0.999);
+        EditMarks {
+            cropped: crops || g.angle.abs() > 1e-3,
+            denoised: edit.noise.tier().is_some(),
+        }
+    }
+
+    /// Pack into the `edit_marks` bitmask column.
+    pub(crate) fn pack(self) -> i64 {
+        i64::from(self.cropped) | (i64::from(self.denoised) << 1)
+    }
+
+    /// Unpack from the `edit_marks` bitmask column.
+    pub(crate) fn unpack(bits: i64) -> Self {
+        EditMarks {
+            cropped: bits & 1 != 0,
+            denoised: bits & 2 != 0,
+        }
+    }
 }
 
 /// The index, open.
@@ -1547,6 +1709,8 @@ pub struct RowMeta {
     /// sidecar out of reach must not lose. A pass that cannot look at
     /// the `.gcd` leaves it as it was (`index::sidecar_of`).
     pub gcd: bool,
+    /// Crop and learned-denoise flags for the file's edit.
+    pub marks: EditMarks,
 }
 
 /// One version of a file as the index mirrors it from the sidecar: what
@@ -1565,6 +1729,8 @@ pub struct VersionRow {
     pub exported: bool,
     /// As [`RowMeta::develop_key`], of the version's edit.
     pub develop_key: Option<u64>,
+    /// Crop and learned-denoise flags for this version's edit.
+    pub marks: EditMarks,
 }
 
 /// The `versions` column of [`META_COLUMNS`]: a JSON array of arrays,
@@ -1588,6 +1754,7 @@ fn version_rows(json: Option<String>) -> Vec<VersionRow> {
                 edited: a.get(3)?.as_i64().unwrap_or(0) != 0,
                 exported: a.get(4)?.as_i64().unwrap_or(0) != 0,
                 develop_key: a.get(5)?.as_i64().map(|k| k as u64),
+                marks: EditMarks::unpack(a.get(6).and_then(|m| m.as_i64()).unwrap_or(0)),
             })
         })
         .collect()
@@ -2140,7 +2307,8 @@ impl Library {
                     });
                 }
                 Judgement::ToMake if now.migrates() => {
-                    for (from, sql) in MIGRATIONS.iter().filter(|(v, _)| *v >= now.version) {
+                    let start = first_step(&tx, now.version)?;
+                    for (from, sql) in MIGRATIONS.iter().filter(|(v, _)| *v >= start) {
                         log::info!(
                             "{}: schema version {from} brought up to {}",
                             path.display(),
@@ -3817,6 +3985,7 @@ fn row_meta(row: &rusqlite::Row<'_>, from: usize) -> rusqlite::Result<RowMeta> {
             row.get(from + 25)?,
         ),
         gcd: row.get::<_, i64>(from + 26)? != 0,
+        marks: EditMarks::unpack(row.get(from + 27)?),
     })
 }
 

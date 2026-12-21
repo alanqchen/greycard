@@ -277,7 +277,13 @@ fn the_detail_section_paced_is_itself() {
     let out = the_same_under_each_pacing(&ctx, "the dehaze", || {
         let mut out = image.clone();
         let stats = ctx
-            .dehaze_image(&mut out, &DehazeOptions { amount: 0.6 })
+            .dehaze_image(
+                &mut out,
+                &DehazeOptions {
+                    amount: 0.6,
+                    ..Default::default()
+                },
+            )
             .expect("runs");
         (bits(&out.data), format!("{stats:?}"))
     });

@@ -102,8 +102,8 @@ pub(crate) const DEVELOP_TOOLS: &[Entry] = &[
         key: "Shift+E",
         icon: icon!("sparkles.svg"),
     },
-    // Drawn only where the frame is a raw and the film's data is here
-    // or offered (`film-shown`); its place here and in the dots stays.
+    // Drawn on every frame: the tab's Negative section needs neither a
+    // raw nor the film's data (`film-shown` gates the FILM section).
     Entry {
         id: "film",
         // Tool strip: the film simulation, a negative printed on a paper
@@ -122,7 +122,7 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
-/// The Export queue module's tool (§995): its right panel, PHOTO and
+/// The Export queue module's tool (§1011): its right panel, PHOTO and
 /// SET. A panel's icon, not Info's, so it is not taken for Library's
 /// metadata.
 pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
@@ -133,7 +133,7 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§996): Location, the photo's card over LOCATION, and
+/// Map's tools (§1012): Location, the photo's card over LOCATION, and
 /// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
@@ -171,9 +171,10 @@ fn model(entries: &[Entry]) -> ModelRc<SidebarEntry> {
 /// Which of Develop's tools hold a change from the frame's default, in
 /// [`DEVELOP_TOOLS`]' order: Crop its geometry, Masks an adjustment,
 /// Retouch a patch, Effects one of its sections' fields (every raw and
-/// picture default has them at theirs), Film whether the film is on,
-/// and Edit anything else ([`greycard_library::is_default_edit`] on the
-/// edit with those put back).
+/// picture default has them at theirs), Film whether the film is on
+/// or the Negative section moved from its default, and Edit anything
+/// else ([`greycard_library::is_default_edit`] on the edit with those
+/// put back).
 pub(crate) fn tool_dots(
     edit: &greycard_edit::Edit,
     path: &std::path::Path,
@@ -184,6 +185,7 @@ pub(crate) fn tool_dots(
         || edit.grain != plain.grain
         || edit.effects != plain.effects
         || edit.lens_blur != plain.lens_blur;
+    let film = edit.film.enabled || edit.negative != plain.negative;
     let rest = || {
         let mut rest = edit.clone();
         rest.geometry = Default::default();
@@ -194,6 +196,7 @@ pub(crate) fn tool_dots(
         rest.effects = plain.effects;
         rest.lens_blur = plain.lens_blur;
         rest.film = plain.film.clone();
+        rest.negative = plain.negative.clone();
         !greycard_library::is_default_edit(&rest, path, iso)
     };
     DEVELOP_TOOLS
@@ -203,7 +206,7 @@ pub(crate) fn tool_dots(
             "masks" => !edit.adjustments.is_empty(),
             "remove" => !edit.retouch.patches.is_empty(),
             "effects" => effects,
-            "film" => edit.film.enabled,
+            "film" => film,
             _ => rest(),
         })
         .collect()
@@ -273,6 +276,12 @@ mod tests {
                 .unwrap_or_default()
         };
         assert_eq!(crop(&app), "C");
+        let masks = app
+            .get_develop_tools()
+            .iter()
+            .find(|e| e.id == "masks")
+            .map(|e| e.key.to_string());
+        assert_eq!(masks.as_deref(), Some("M"), "M opens the Masks panel");
         let moved = std::collections::BTreeMap::from([("crop".to_string(), "K".to_string())]);
         crate::keys::load(&app, &moved);
         assert_eq!(crop(&app), "K");
@@ -303,7 +312,7 @@ mod tests {
     #[test]
     fn the_strips_open_their_panels_and_the_lit_one_shuts() {
         let app = crate::testing::window(3);
-        let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+        let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
         app.invoke_select(0);
         crate::testing::settle(&app);
         let icon = |id: &str| {
@@ -328,12 +337,22 @@ mod tests {
         crate::testing::press(&app, "r");
         assert!(!app.get_right_hidden(), "R expands the right sidebar");
         assert_eq!(app.get_panel_tab(), "Crop");
-        icon("crop").invoke_accessible_default_action();
-        assert!(app.get_right_hidden());
+        // M opens the Masks panel and makes no mask, and M again shuts
+        // the sidebar, as the strip's Masks button does.
+        crate::testing::press(&app, "m");
+        assert!(!app.get_right_hidden());
+        assert_eq!(app.get_panel_tab(), "Masks");
+        assert_eq!(app.get_tool_lit(), "masks");
+        assert!(state.borrow().develop.edit.adjustments.is_empty());
+        assert_eq!(app.get_placing(), "");
+        crate::testing::press(&app, "m");
+        assert!(app.get_right_hidden(), "M again hides the panel");
         crate::testing::press(&app, "m");
         assert!(!app.get_right_hidden(), "M expands the right sidebar");
         assert_eq!(app.get_panel_tab(), "Masks");
-        // Info tool is at the bottom of Develop's right toolbar and shows the card + METADATA.
+        // Info sits at the foot of Develop's right strip: the frame's
+        // card in the panel head's place, and METADATA under it. The
+        // card opens on a click.
         icon("info").invoke_accessible_default_action();
         crate::testing::settle(&app);
         assert_eq!(app.get_panel_tab(), "Info");
@@ -466,7 +485,7 @@ mod tests {
     }
 
     /// The photo's card heads Library's and the Map's right sidebars
-    /// (§996): in INFO's place in Library and the Map's Info tool, over
+    /// (§1012): in INFO's place in Library and the Map's Info tool, over
     /// LOCATION alone in the Location tool. The Info tool's place is a
     /// line, and a click on it lights the Location tool.
     #[test]
@@ -510,7 +529,7 @@ mod tests {
         assert_eq!(count("App::map-location"), 1);
     }
 
-    /// Library's Loupe heads its panel with the photo's card too (§996),
+    /// Library's Loupe heads its panel with the photo's card too (§1012),
     /// over METADATA, and INFO is gone from it.
     #[test]
     fn the_loupe_s_panel_is_headed_by_the_card() {
@@ -543,7 +562,7 @@ mod tests {
         );
     }
 
-    /// LOCATION's buttons wrap (§996): one line in a wide panel; at the
+    /// LOCATION's buttons wrap (§1012): one line in a wide panel; at the
     /// narrowest a button moves to a second line, and none is cut, each
     /// as wide as it was.
     #[test]
@@ -722,7 +741,7 @@ mod tests {
     }
 
     /// The top bar holds the jobs, the export queue, update and help in
-    /// that order (§1000), the queue's button and help as big as the
+    /// that order (§1016), the queue's button and help as big as the
     /// strips' icons, help over the right strip's column; Settings is
     /// alone at the module strip's foot. Help's menu opens and shuts, at
     /// a wide window and a short one.
@@ -741,7 +760,7 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
-            // A strip's icon, its card saying the module's key (§1002).
+            // A strip's icon, its card saying the module's key (§1018).
             let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
             assert_eq!(
                 queue_button.accessible_description().as_deref(),
@@ -828,6 +847,15 @@ mod tests {
         assert_eq!(dots(&e), [false; 6]);
         e.film.enabled = true;
         assert_eq!(dots(&e), [false, false, false, false, false, true]);
+        // The Negative section is the Film tab's: switched on, or a
+        // setting moved, it lights the Film tab's dot and not Edit's.
+        let negatives: [fn(&mut Edit); 2] =
+            [|e| e.negative.enabled = true, |e| e.negative.exposure = 0.5];
+        for set in negatives {
+            let mut e = base.clone();
+            set(&mut e);
+            assert_eq!(dots(&e), [false, false, false, false, false, true], "{e:?}");
+        }
         // The Effects tab's sections light its dot and not Edit's, each
         // of them, a switch as well as a slider.
         let effects: [fn(&mut Edit); 7] = [

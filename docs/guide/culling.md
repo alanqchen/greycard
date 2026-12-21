@@ -116,13 +116,13 @@ export's **Metadata** is **None**.
 
 ### How they show
 
-Small badges over each thumbnail show the flag, the stars and the
-label. A labeled frame's tile in the grid is also tinted toward its
-label's color, so a run of red frames stands out. In the filmstrip,
-which sits beside the picture you are judging, the label shows as a
-thin colored line under the thumbnail instead of a tint. In the
-develop view the badge also shows over the picture for a moment after
-a key, and stays while the strip is hidden.
+Each thumbnail shows its stars and its flag on the line under its
+picture, in the grid and the filmstrip, and you can click them there
+(see [What a thumbnail shows](library.md#what-a-thumbnail-shows)). A
+labeled frame's whole cell is tinted toward its label's color in
+both, so a run of red frames stands out. In the develop view a badge
+with the flag, the stars, and the label also shows over the picture
+for a moment after a key, and stays while the strip is hidden.
 
 A star rating given in the camera shows on the frame and goes into its
 first sidecar. A rating in an XMP beside the raw stands over the
@@ -293,7 +293,7 @@ greycard has indexed the folder.
   frame excepted.
 - On the camera's JPEG the zoom stays as you move between frames, and
   a frame of another size opens centered; **Developed** opens each
-  frame fitted. With **Settings > Interface > Keep the zoom between
+  frame at fit or fill, whichever you chose last. With **Settings > Interface > Keep the zoom between
   frames** on, both keep the zoom, on the same spot of a frame of any
   size, or where you left it on a frame you zoomed or panned on
   earlier.

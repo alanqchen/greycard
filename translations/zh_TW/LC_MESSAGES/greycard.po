@@ -60,7 +60,7 @@ msgstr "相機 JPEG"
 msgid "Developed"
 msgstr "已處理"
 
-#. Menu bar: a menu's title
+#. Export sheet: a heading over a group of rows
 #: crates/greycard-slint/ui/app.slint
 msgid "File"
 msgstr "檔案"
@@ -109,6 +109,14 @@ msgstr "全部下載"
 msgid "Edit in"
 msgstr "外部編輯"
 
+#. Menu bar: a menu's title
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "File"
+msgctxt "menu"
+msgid "File"
+msgstr "檔案"
+
 #. File menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Open folder..."
@@ -122,12 +130,14 @@ msgstr "最近開啟"
 #. Menu bar: File
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "From a card or folder..."
 msgid "Import from a card or folder..."
 msgstr "從記憶卡或資料夾..."
 
 #. Menu bar: File
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Import a Lightroom catalog"
 msgid "Import a Lightroom catalog..."
 msgstr "匯入 Lightroom 目錄"
 
@@ -154,15 +164,17 @@ msgstr "在檔案管理員中顯示"
 msgid "Go to folder"
 msgstr "到此資料夾："
 
-#. Menu bar: File; on a Mac, the application menu's
+#. Menu bar: File, or on a Mac the application menu's
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Light grey"
 msgid "Quit greycard"
 msgstr "淺灰色"
 
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+msgctxt "menu"
 msgid "Edit"
 msgstr "已編輯"
 
@@ -179,19 +191,19 @@ msgstr "重做"
 #. Menu bar: Edit
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Select All"
 msgid "Select all"
-msgstr "全部重設"
+msgstr "選取範圍"
 
-#. A stack card's arrow
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Previous photo"
+#| msgid "Previous or next frame"
+msgid "Previous frame"
 msgstr "上一張或下一張相片"
 
-#. A stack card's arrow
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Next photo"
+msgid "Next frame"
 msgstr "{n} 張相片"
 
 #. Menu bar: Edit, collection actions for selected photos
@@ -202,6 +214,7 @@ msgstr "加入收藏集"
 #. Menu bar: Edit › Add to collection, toggle last-used collection
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Add to collection"
 msgid "Add to or remove from collection"
 msgstr "加入收藏集"
 
@@ -217,13 +230,15 @@ msgstr "新增收藏集..."
 #. Menu bar: Edit, the stacks
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+msgctxt "menu"
 msgid "Stack"
 msgstr "取消堆疊"
 
-#. Menu bar: Edit › Stack, group selected photos into a stack
+#. Menu bar: Edit › Stack, group selected frames into a stack
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Stack selected photos"
+#| msgid "Stack the selected frames"
+msgid "Stack selected frames"
 msgstr "堆疊所選相片"
 
 #: crates/greycard-slint/ui/app.slint
@@ -231,11 +246,15 @@ msgid "Unstack"
 msgstr "取消堆疊"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Collapse stack"
+#, fuzzy
+#| msgid "Collapse stack"
+msgid "Fold stack"
 msgstr "收合堆疊"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Expand stack"
+#, fuzzy
+#| msgid "Expand stack"
+msgid "Unfold stack"
 msgstr "展開堆疊"
 
 #: crates/greycard-slint/ui/app.slint
@@ -268,37 +287,40 @@ msgstr "從原始狀態新增版本"
 msgid "Delete..."
 msgstr "刪除..."
 
-#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
+#. Menu bar: Edit, archive submenu. {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "Back up"
 msgstr "備份"
 
-#. Menu bar: Edit, archive submenu; {} is "Back up" or "Bring back"
+#. Menu bar: Edit, archive submenu. {} is "Back up" or "Bring back"
 #: crates/greycard-slint/ui/app.slint
 msgid "{} to"
 msgstr "{}到"
 
-#. Menu bar: Edit, move rejected photos out of the folder
+#. Menu bar: Edit, move rejected frames out of the folder
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Move rejected photos..."
-msgstr "移動排除的相片？"
+#| msgid "Remove rejects from {}..."
+msgid "Move rejected frames..."
+msgstr "從 {} 移除排除的相片..."
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Remove from queue..."
 msgstr "從佇列移出..."
 
-#. Menu bar: Edit; on a Mac, the application menu's
+#. Menu bar: Edit, or on a Mac the application menu's
 #: crates/greycard-slint/ui/app.slint
-msgid "Settings..."
-msgstr "設定..."
+msgid "Settings"
+msgstr "設定"
 
 #. Menu bar: a menu's title, for the selected frames
 #: crates/greycard-slint/ui/app.slint
-msgid "Photo"
-msgstr ""
+#, fuzzy
+msgctxt "menu"
+msgid "Frame"
+msgstr "相片標題"
 
-#. Menu bar: Photo, the stars
+#. Menu bar: Frame, the stars
 #: crates/greycard-slint/ui/app.slint
 msgid "Rating"
 msgstr "星等"
@@ -308,33 +330,33 @@ msgstr "星等"
 msgid "No stars"
 msgstr "無星等"
 
-#. Menu bar: Photo › Rating, a number of stars
+#. Menu bar: Frame › Rating, a number of stars
 #: crates/greycard-slint/ui/app.slint
 msgid "{n} star"
 msgid_plural "{n} stars"
 msgstr[0] "{n} 星"
 
-#. Menu bar: Photo, the pick and the reject
+#. Menu bar: Frame, the pick and the reject
 #: crates/greycard-slint/ui/app.slint
 msgid "Flag"
 msgstr "旗標"
 
-#. Menu bar: Photo › Flag
+#. Menu bar: Frame › Flag
 #: crates/greycard-slint/ui/app.slint
 msgid "Pick"
 msgstr "留用"
 
-#. Menu bar: Photo › Flag
+#. Menu bar: Frame › Flag
 #: crates/greycard-slint/ui/app.slint
 msgid "Reject"
 msgstr "排除"
 
-#. Menu bar: Photo › Flag
+#. Menu bar: Frame › Flag
 #: crates/greycard-slint/ui/app.slint
 msgid "Unflag"
 msgstr "取消旗標"
 
-#. Menu bar: Photo, the colour labels
+#. Menu bar: Frame, the color labels
 #: crates/greycard-slint/ui/app.slint
 msgid "Label"
 msgstr "色標"
@@ -371,24 +393,25 @@ msgstr "黃色"
 
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Advance to next photo after rating, flag, or label"
+#| msgid "Move on after a rating, flag or label"
+msgid "Move on after a rating, flag, or label"
 msgstr "評星等、加旗標或色標後跳到下一張"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Shift capture time..."
 msgstr "調整拍攝時間..."
 
-#. Menu bar: Photo, a metadata preset laid on the selection
+#. Menu bar: Frame, a metadata preset laid on the selection
 #: crates/greycard-slint/ui/app.slint
 msgid "Apply metadata preset"
 msgstr ""
 
-#. Menu bar: Photo, the metadata presets' editor
+#. Menu bar: Frame, the metadata presets' editor
 #: crates/greycard-slint/ui/app.slint
 msgid "Edit metadata presets..."
 msgstr ""
 
-#. Menu bar: Photo, remove GPS coordinates from selected photos (in Map)
+#. Menu bar: Frame, remove GPS coordinates from selected frames (in Map)
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Remove location"
@@ -402,41 +425,44 @@ msgstr "向左轉"
 msgid "Turn right"
 msgstr "向右轉"
 
-#. Menu bar: Photo
+#. Menu bar: Frame
 #: crates/greycard-slint/ui/app.slint
 msgid "Copy settings"
 msgstr "拷貝設定"
 
-#. Menu bar: Photo
+#. Menu bar: Frame
 #: crates/greycard-slint/ui/app.slint
 msgid "Paste settings"
 msgstr "貼上設定"
 
-#. Menu bar: Photo
+#. Menu bar: Frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Sync settings"
 msgid "Sync settings..."
 msgstr "同步設定"
 
-#. Menu bar: Photo, update queued export to use the current edit
+#. Menu bar: Frame, update queued export to use the current edit
 #: crates/greycard-slint/ui/app.slint
 msgid "Use current edit"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Reset to Original"
+#, fuzzy
+#| msgid "Reset to Original"
+msgid "Reset to original"
 msgstr "重設為原始狀態"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Clear history"
 msgstr "清空步驟記錄"
 
-#. Menu bar: Photo, toggle black and white
+#. Menu bar: Frame, toggle black and white
 #: crates/greycard-slint/ui/app.slint
 msgid "Black and white"
 msgstr "黑白"
 
-#. Menu bar: Photo, create a new mask
+#. Menu bar: Frame, a new mask of a shape, on the Masks tool
 #: crates/greycard-slint/ui/app.slint
 msgid "New mask"
 msgstr "新增遮色片"
@@ -490,28 +516,33 @@ msgstr "明度"
 msgid "Paste mask"
 msgstr "貼上遮色片"
 
-#. Menu bar: Photo, the merges
+#. Menu bar: Frame, the merges
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
 msgid "Merge"
-msgstr ""
+msgstr "邊距"
 
 #: crates/greycard-slint/ui/app.slint
 msgid "Merge to HDR"
 msgstr "合併為 HDR"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Merge to Panorama"
+#, fuzzy
+#| msgid "Merge to Panorama"
+msgid "Merge to panorama"
 msgstr "合併為全景"
 
 #: crates/greycard-slint/ui/app.slint
-msgid "Merge to Focus stack"
+#, fuzzy
+#| msgid "Merge to Focus stack"
+msgid "Merge to focus stack"
 msgstr "合併為焦點堆疊"
 
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
+msgctxt "menu"
 msgid "View"
-msgstr "檢視"
+msgstr ""
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/app.slint
@@ -569,8 +600,13 @@ msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
-msgid "Crop and Transform"
-msgstr "裁切，及「完成」"
+msgid "Edit"
+msgstr "已編輯"
+
+#. Crop section: the button that goes back into the crop
+#: crates/greycard-slint/ui/app.slint
+msgid "Crop"
+msgstr "裁切"
 
 #. where edits are kept
 #: crates/greycard-slint/ui/app.slint
@@ -594,6 +630,7 @@ msgstr "底片列"
 msgid "Info"
 msgstr ""
 
+#. Menu bar: View › Tools, the Map's Location panel
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
 msgid "Location"
@@ -617,6 +654,11 @@ msgstr "底片列"
 #: crates/greycard-slint/ui/app.slint
 msgid "Full screen"
 msgstr "全螢幕"
+
+#. Menu bar: View, toggle drawn menu bar visibility (Linux)
+#: crates/greycard-slint/ui/app.slint
+msgid "Menu bar"
+msgstr ""
 
 #. Menu bar: View, the frame as it was
 #: crates/greycard-slint/ui/app.slint
@@ -643,7 +685,7 @@ msgstr ""
 msgid "Show mask"
 msgstr "顯示遮色片"
 
-#. Menu bar: View, lock map pins against dragging
+#. Menu bar: View, the Map's pins held where they are
 #: crates/greycard-slint/ui/app.slint
 msgid "Lock pins"
 msgstr ""
@@ -655,6 +697,9 @@ msgstr ""
 
 #. Menu bar: a menu's title
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Help"
+msgctxt "menu"
 msgid "Help"
 msgstr "說明"
 
@@ -683,15 +728,13 @@ msgstr ""
 
 #. Menu bar: Help, open Settings > About and check for updates
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Check for updates..."
-msgstr "啟動時檢查新版本"
+msgstr ""
 
-#. Menu bar: Help; on a Mac, the application menu's
+#. Menu bar: Help, or on a Mac the application menu's
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "About greycard"
-msgstr "淺灰色"
+msgstr ""
 
 #. The masks list's button: out of the panel, floating over the picture
 #: crates/greycard-slint/ui/app.slint
@@ -769,6 +812,31 @@ msgstr "沒有符合的應用程式。"
 #: crates/greycard-slint/ui/app.slint
 msgid "No matching archives."
 msgstr "沒有符合的封存。"
+
+#. Readout menu: show only the luminance line, or all four again
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Show panel"
+msgid "Show L only"
+msgstr "顯示面板"
+
+#. Readout menu: show only the luminance line, or all four again
+#: crates/greycard-slint/ui/app.slint
+msgid "Show RGB and L"
+msgstr ""
+
+#. Readout menu: remove the readout right-clicked
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Remove readout"
+msgstr "從 {} 移出"
+
+#. Readout menu: remove every readout on the frame
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Remove from group"
+msgid "Remove all readouts"
+msgstr "從群組中移出"
 
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
@@ -1140,11 +1208,6 @@ msgstr "著色"
 
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "CROP"
-msgstr "裁切"
-
-#. Crop section: the button that goes back into the crop
-#: crates/greycard-slint/ui/panel/crop.slint
-msgid "Crop"
 msgstr "裁切"
 
 #. Crop section: the button that starts a new crop drawn by hand
@@ -2288,6 +2351,11 @@ msgstr "包含子資料夾"
 msgid "Make local previews..."
 msgstr "相機預覽"
 
+#. Frame menu: pin a readout at the point right-clicked
+#: crates/greycard-slint/ui/panel/frame-menu.slint
+msgid "Add RGB readout"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 #, fuzzy
 msgid "Open in Develop"
@@ -2318,12 +2386,6 @@ msgid "this one"
 msgstr "此相片"
 
 #: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-#| msgid "Reset to Original"
-msgid "Reset to original"
-msgstr "重設為原始狀態"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Rename version..."
 msgstr "重新命名版本..."
 
@@ -2339,30 +2401,6 @@ msgstr "刪除版本..."
 msgid "Stack {n} photo"
 msgid_plural "Stack {n} photos"
 msgstr[0] "堆疊 {n} 張相片"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-#| msgid "Collapse stack"
-msgid "Fold stack"
-msgstr "收合堆疊"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-#| msgid "Expand stack"
-msgid "Unfold stack"
-msgstr "展開堆疊"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-#| msgid "Merge to Panorama"
-msgid "Merge to panorama"
-msgstr "合併為全景"
-
-#: crates/greycard-slint/ui/panel/frame-menu.slint
-#, fuzzy
-#| msgid "Merge to Focus stack"
-msgid "Merge to focus stack"
-msgstr "合併為焦點堆疊"
 
 #. language.
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -3030,6 +3068,18 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/map-consent.slint
 msgid "Agree and continue"
 msgstr ""
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Next photo"
+msgstr "{n} 張相片"
+
+#. A stack card's arrow
+#: crates/greycard-slint/ui/panel/map-marks.slint
+#, fuzzy
+msgid "Previous photo"
+msgstr "上一張或下一張相片"
 
 #. The map: put the chosen photos where the menu was opened
 #: crates/greycard-slint/ui/panel/map.slint
@@ -4134,10 +4184,6 @@ msgid "Models"
 msgstr "模型"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Settings"
-msgstr "設定"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "APPEARANCE"
 msgstr ""
 
@@ -4237,6 +4283,20 @@ msgstr "為相片新增版本"
 msgid "One section open at a time"
 msgstr "一次只展開一個區段"
 
+#. Workspace: the menu bar drawn in the window (Linux)
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Show the filter bar"
+msgid "Show the menu bar"
+msgstr "顯示篩選列"
+
+#. frame either side
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Delete the selected frames, after a confirmation"
+msgid "Keep the selected frame centered in the filmstrip"
+msgstr "刪除所選相片（需確認）"
+
 #. their first order, after dragging them
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset section order"
@@ -4318,12 +4378,6 @@ msgstr "啟動檢視"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "CULLING"
 msgstr "挑片"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-#| msgid "Move on after a rating, flag or label"
-msgid "Move on after a rating, flag, or label"
-msgstr "評星等、加旗標或色標後跳到下一張"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 #, fuzzy
@@ -5007,6 +5061,11 @@ msgstr "{} 已推出"
 msgid "Update available: {}"
 msgstr "圖庫索引無法使用：{e}"
 
+#. The top bar's help button: the Help menu
+#: crates/greycard-slint/ui/panel/top-bar.slint
+msgid "Help"
+msgstr "說明"
+
 #. Top bar banner: an error on the GPU turned acceleration off
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Error encountered on the GPU: Disabling GPU acceleration"
@@ -5251,7 +5310,7 @@ msgstr "附相機 JPEG"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Photo {} of a stack of {}, open"
+msgid "Frame {} of a stack of {}, open"
 msgstr "堆疊中的第 {} 張，共 {} 張，已展開"
 
 #. Spoken by a screen reader: a thumbnail's stack badge
@@ -5486,11 +5545,11 @@ msgstr "無法讀取 {}"
 msgid "{} is not in the folder open"
 msgstr "{} 不在開啟的資料夾中"
 
-#: crates/greycard-ui/src/delete.rs
+#: crates/greycard-ui/src/delete.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} is a link"
 msgstr "{} 是連結"
 
-#: crates/greycard-ui/src/delete.rs
+#: crates/greycard-ui/src/delete.rs crates/greycard-ui/src/move_frames.rs
 msgid "{} is not a file"
 msgstr "{} 不是檔案"
 
@@ -5684,7 +5743,7 @@ msgstr "位置"
 #: crates/greycard-ui/src/filter.rs crates/greycard-ui/src/tags.rs
 #, fuzzy
 msgid "No position"
-msgstr "位置"
+msgstr "無變更"
 
 #: crates/greycard-ui/src/filter.rs
 msgid "{n} star or more"
@@ -6191,6 +6250,10 @@ msgid "Toggle full screen"
 msgstr "全螢幕"
 
 #: crates/greycard-ui/src/keys.rs
+msgid "Hide the menu bar, and bring it back"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Toggle Fit and 1:1 zoom"
 msgstr ""
 
@@ -6276,6 +6339,11 @@ msgstr "將所選相片加入收藏集，或從中移出"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
+msgid "Stack selected photos"
+msgstr "堆疊所選相片"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
 msgid "Unstack selected photos"
 msgstr "堆疊所選相片"
 
@@ -6337,11 +6405,17 @@ msgid "White balance eyedropper"
 msgstr "白平衡"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Toggle Masks panel"
-msgstr ""
+#, fuzzy
+#| msgid "Show the mask"
+msgid "Show or hide the Masks tab"
+msgstr "顯示遮色片"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "New radial gradient mask"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "On the Masks tab, remove the selected shape, or a mask with no shapes"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -10947,8 +11021,18 @@ msgstr "按一下加入天空，按右鍵移除；按 Esc 結束"
 #| "drag to place; drag an end line to turn and stretch, Alt to move just "
 #| "that end"
 msgid ""
-"drag to place; drag an end line to rotate and stretch, Alt to move just that "
-"end"
+"drag to place, then drag an end line to move it (Alt or Ctrl+Alt for both) "
+"or the ring to rotate"
+msgstr "拖曳以放置；拖曳端線可旋轉和拉伸，按住 Alt 只移動該端"
+
+#: crates/greycard-ui/src/panel/mask.rs
+#, fuzzy
+#| msgid ""
+#| "drag to place; drag an end line to turn and stretch, Alt to move just "
+#| "that end"
+msgid ""
+"drag to place, then drag an end line to move that end (Alt for both) or the "
+"ring to rotate"
 msgstr "拖曳以放置；拖曳端線可旋轉和拉伸，按住 Alt 只移動該端"
 
 #: crates/greycard-ui/src/panel/mask.rs
@@ -12730,6 +12814,7 @@ msgstr "時間調整"
 #. A position pasted, cleared, or geotagged
 #: crates/greycard-ui/src/rows.rs
 #, fuzzy
+#| msgid "Position"
 msgid "the position"
 msgstr "位置"
 
@@ -12817,6 +12902,8 @@ msgstr[0] "{n} 次時間調整"
 #. Positions pasted, cleared, or geotagged
 #: crates/greycard-ui/src/rows.rs
 #, fuzzy
+#| msgid "{n} section"
+#| msgid_plural "{n} sections"
 msgid "{n} position"
 msgid_plural "{n} positions"
 msgstr[0] "{n} 個區段"
@@ -12924,6 +13011,8 @@ msgstr[0] "未套用時間調整"
 #. before it ran
 #: crates/greycard-ui/src/rows.rs
 #, fuzzy
+#| msgid "the paste was not applied to it"
+#| msgid_plural "the paste was not applied to them"
 msgid "the position was not applied to it"
 msgid_plural "the position was not applied to them"
 msgstr[0] "未套用貼上"
@@ -13001,6 +13090,12 @@ msgstr "{} 已丟棄：附屬檔案未載入"
 #: crates/greycard-ui/src/rows.rs
 msgid ": left out"
 msgstr "：未計入"
+
+#. The tool strip: crop, straighten, rotate and perspective
+#: crates/greycard-ui/src/sidebars.rs
+#, fuzzy
+msgid "Crop and Transform"
+msgstr "裁切，及「完成」"
 
 #. The tool strip: the Export queue module's right panel
 #: crates/greycard-ui/src/sidebars.rs
@@ -13370,14 +13465,1971 @@ msgstr "正在檢查..."
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
-#~ msgid "Auto scale"
-#~ msgstr "自動縮放"
+#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
+#~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
+
+#~ msgid "Stop import"
+#~ msgstr "停止匯入"
+
+#~ msgid "Importing the catalog..."
+#~ msgstr "正在匯入目錄..."
+
+#~ msgid "From a card or folder..."
+#~ msgstr "從記憶卡或資料夾..."
+
+#~ msgid "A Lightroom catalog..."
+#~ msgstr "Lightroom 目錄..."
+
+#, fuzzy
+#~ msgid "Move {n} frame to {}"
+#~ msgid_plural "Move {n} frames to {}"
+#~ msgstr[0] "將 {n} 張相片移回 {}"
+
+#, fuzzy
+#~ msgid "Move {n} frame"
+#~ msgid_plural "Move {n} frames"
+#~ msgstr[0] "{n} 張相片"
+
+#~ msgid "To this folder:"
+#~ msgstr "到此資料夾："
+
+#~ msgid "Include the rejects folder ({n} frame)"
+#~ msgid_plural "Include the rejects folder ({n} frames)"
+#~ msgstr[0] "包括排除資料夾（{n} 張相片）"
+
+#~ msgid "Copies are verified; nothing is deleted."
+#~ msgstr "副本皆經過驗證；不會刪除任何檔案。"
+
+#~ msgid "Masks go"
+#~ msgstr "遮色片"
+
+#~ msgid "Forget {n} missing frame"
+#~ msgid_plural "Forget {n} missing frames"
+#~ msgstr[0] "忘記 {n} 張遺失的相片"
+
+#~ msgid "Move to the trash"
+#~ msgstr "移到垃圾桶"
+
+#~ msgid "{} and {n} other, each under its own edit"
+#~ msgid_plural "{} and {n} others, each under its own edit"
+#~ msgstr[0] "{} 和其他 {n} 張相片，各依其編輯"
+
+#~ msgid "{} × {}, as it is"
+#~ msgstr "{} × {}，原樣"
+
+#~ msgid "Frames with Output sharpen use it instead"
+#~ msgstr "設有輸出銳利化的相片改用其輸出銳利化"
+
+#~ msgid "Saved in {} beside each original."
+#~ msgstr "儲存在每張原始相片旁的 {} 中。"
+
+#~ msgid "Added outside the picture; the file is {} × {}."
+#~ msgstr "加在影像之外；檔案為 {} × {}。"
+
+#~ msgid "Added outside the picture."
+#~ msgstr "加在影像之外。"
+
+#~ msgid "Export the queue"
+#~ msgstr "開始匯出佇列"
+
+#~ msgid "SOFT PROOF"
+#~ msgstr "螢幕校樣"
+
+#~ msgid "Gamut warning"
+#~ msgstr "色域警告"
+
+#~ msgid "MONITOR"
+#~ msgstr "顯示器"
+
+#~ msgid "Denoise the frames and merge again"
+#~ msgstr "對這些相片降噪後重新合併"
+
+#~ msgid "Paste settings from {} onto {n} frame..."
+#~ msgid_plural "Paste settings from {} onto {n} frames..."
+#~ msgstr[0] "將 {} 的設定貼至 {n} 張相片..."
+
+#~ msgid "Sync {n} frame to {}..."
+#~ msgid_plural "Sync {n} frames to {}..."
+#~ msgstr[0] "將 {n} 張相片同步到 {}..."
+
+#~ msgid "Stack {n} frame"
+#~ msgid_plural "Stack {n} frames"
+#~ msgstr[0] "堆疊 {n} 張相片"
+
+#~ msgid "Shift capture time of {n} frame..."
+#~ msgid_plural "Shift capture time of {n} frames..."
+#~ msgstr[0] "調整 {n} 張相片的拍攝時間..."
+
+#~ msgid "Remove {n} frame from {}"
+#~ msgid_plural "Remove {n} frames from {}"
+#~ msgstr[0] "從 {} 移出 {n} 張相片"
+
+#~ msgid "Export {n} frame..."
+#~ msgid_plural "Export {n} frames..."
+#~ msgstr[0] "匯出 {n} 張相片..."
+
+#~ msgid "Move {n} frame back to {}"
+#~ msgid_plural "Move {n} frames back to {}"
+#~ msgstr[0] "將 {n} 張相片移回 {}"
+
+#, fuzzy
+#~ msgid "Move {n} frame to folder..."
+#~ msgid_plural "Move {n} frames to folder..."
+#~ msgstr[0] "將 {n} 張相片移回 {}"
+
+#, fuzzy
+#~ msgid "Copies are verified; the originals stay untouched."
+#~ msgstr "副本皆經過驗證；記憶卡不會有任何更動。"
+
+#~ msgid ""
+#~ "Adds a folder and its subfolders to the library where it is; nothing is "
+#~ "copied."
+#~ msgstr "將資料夾及其子資料夾依原位置加入圖庫；不拷貝任何檔案。"
+
+#~ msgid "{}; a / in Folders makes a folder in a folder."
+#~ msgstr "{}；「資料夾」中的 / 表示資料夾中的資料夾。"
+
+#~ msgid "None: one copy only"
+#~ msgstr "無：只保留一份"
+
+#, fuzzy
+#~ msgid "Verify against original"
+#~ msgstr "對照記憶卡驗證"
+
+#, fuzzy
+#~ msgid "Compares every byte with the source (slower)."
+#~ msgstr "驗證會逐位元組比較（較慢）。"
+
+#~ msgid "Import {n} frame"
+#~ msgid_plural "Import {n} frames"
+#~ msgstr[0] "匯入 {n} 張相片"
+
+#~ msgid "Add {n} frame"
+#~ msgid_plural "Add {n} frames"
+#~ msgstr[0] "加入 {n} 張相片"
+
+#~ msgid "No key does that."
+#~ msgstr "沒有執行此操作的快速鍵。"
+
+#~ msgid "Close the keys"
+#~ msgstr "關閉快速鍵表"
+
+#, fuzzy
+#~| msgid "Export every queued set, in order"
+#~ msgid "Export every queued batch, in order"
+#~ msgstr "依序匯出佇列中的每一組"
+
+#~ msgid "None: the collections at the top"
+#~ msgstr "無：收藏集位於頂層"
+
+#~ msgid "Books, prints, slideshows, and web pages as collections"
+#~ msgstr "將書冊、列印、幻燈片播放和網頁視為收藏集"
+
+#~ msgid "Write over the {n} frame with edits here already"
+#~ msgid_plural "Write over the {n} frames with edits here already"
+#~ msgstr[0] "覆寫此處已有編輯的 {n} 張相片"
+
+#~ msgid "ADJUSTMENTS"
+#~ msgstr "調整"
+
+#~ msgid "Copy masks"
+#~ msgstr "拷貝遮色片"
+
+#, fuzzy
+#~ msgid "Mask"
+#~ msgstr "遮色片"
+
+#~ msgid "Invert this shape"
+#~ msgstr "反轉此形狀"
+
+#~ msgid "Remove this shape"
+#~ msgstr "移除此形狀"
+
+#~ msgid "Add a shape"
+#~ msgstr "加入形狀"
+
+#~ msgid "Next shape mode"
+#~ msgstr "下一種形狀模式"
+
+#~ msgid "Intersect"
+#~ msgstr "交集"
+
+#~ msgid "Paint"
+#~ msgstr "繪製"
+
+#~ msgid ""
+#~ "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
+#~ "frames borrow or are skipped."
+#~ msgstr ""
+#~ "依相機和相片風格，根據其 JPEG 擬合風格。不足 20 張的群組會借用其他群組的風"
+#~ "格，或被略過。"
+
+#~ msgid "Frame title"
+#~ msgstr "相片標題"
 
 #, fuzzy
 #~| msgid "Position"
 #~ msgctxt "metadata"
 #~ msgid "Position"
 #~ msgstr "位置"
+
+#, fuzzy
+#~| msgid ""
+#~| "What is typed goes on all {n} frame chosen; a dimmed word is on some of "
+#~| "them."
+#~| msgid_plural ""
+#~| "What is typed goes on all {n} frames chosen; a dimmed word is on some of "
+#~| "them."
+#~ msgid ""
+#~ "What is typed goes on all {n} frame selected; a dimmed keyword is on some "
+#~ "of them."
+#~ msgid_plural ""
+#~ "What is typed goes on all {n} frames selected; a dimmed keyword is on "
+#~ "some of them."
+#~ msgstr[0] ""
+#~ "輸入的內容會套用到所選的全部 {n} 張相片；呈灰色的字詞只在其中部分相片上。"
+
+#~ msgid "Overwrite writes over this file:"
+#~ msgstr "「覆寫」會覆寫此檔案："
+
+#~ msgid "Overwrite writes over each of these files:"
+#~ msgstr "「覆寫」會覆寫以下每個檔案："
+
+#~ msgid ""
+#~ "Keep both writes each beside the one there, under the next free name."
+#~ msgstr "「保留兩者」會以下一個可用的名稱，把每個檔案寫在原檔案旁。"
+
+#~ msgid "Keep both"
+#~ msgstr "保留兩者"
+
+#~ msgid "Checked: only what differs from the defaults."
+#~ msgstr "已勾選：僅與預設值不同的項目。"
+
+#~ msgid "Save the edit or import a Lightroom preset."
+#~ msgstr "儲存目前編輯，或匯入 Lightroom 預設集。"
+
+#~ msgid "Write over the {n} frame developed or rated here already"
+#~ msgid_plural "Write over the {n} frames developed or rated here already"
+#~ msgstr[0] "覆寫此處已處理或已評星等的 {n} 張相片"
+
+#~ msgid "The report goes on below: scroll for the rest."
+#~ msgstr "報告在下方繼續：捲動以檢視其餘部分。"
+
+#~ msgid "Move the rejects?"
+#~ msgstr "移動排除的相片？"
+
+#~ msgid "Nothing is deleted; Move back undoes it."
+#~ msgstr "不刪除任何檔案；「移回」可以復原。"
+
+#~ msgid "From the picture around it, at once"
+#~ msgstr "依據周圍的影像，立即完成"
+
+#~ msgid "The remove in four steps: quicker, rougher on large areas"
+#~ msgstr "分四個步驟移除：較快，大面積時較粗糙"
+
+#~ msgid "The remove in full"
+#~ msgstr "完整移除"
+
+#~ msgid "Sync {n} frame to this one..."
+#~ msgid_plural "Sync {n} frames to this one..."
+#~ msgstr[0] "將 {n} 張相片同步到此相片..."
+
+#~ msgid "Sync"
+#~ msgstr "同步"
+
+#~ msgid "Selection"
+#~ msgstr "選取範圍"
+
+#~ msgid "the open frame"
+#~ msgstr "開啟的相片"
+
+#~ msgid "the {n} open frame"
+#~ msgid_plural "the {n} open frames"
+#~ msgstr[0] "開啟的 {n} 張相片"
+
+#~ msgid "Type and controls, on top of the system's own scaling."
+#~ msgstr "文字和控制項的大小，疊加於系統本身的縮放比例之上。"
+
+#~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
+#~ msgstr "已設定 SLINT_SCALE_FACTOR，它優先於此項。"
+
+#~ msgid "Applies at the next start."
+#~ msgstr "下次啟動時生效。"
+
+#~ msgid "Edits go"
+#~ msgstr "編輯存放於"
+
+#~ msgid "In a hidden .greycard folder."
+#~ msgstr "在隱藏的 .greycard 資料夾中。"
+
+#~ msgid "IMG_0001.CR3.gcd, beside the raw."
+#~ msgstr "IMG_0001.CR3.gcd，在 RAW 檔案旁。"
+
+#~ msgid "Sidecars move when next saved."
+#~ msgstr "附屬檔案會在下次儲存時移動。"
+
+#~ msgid ""
+#~ "Sidecars are not written this run (--no-sidecars), so none are moved."
+#~ msgstr "本次執行不寫入附屬檔案 (--no-sidecars)，因此不移動任何附屬檔案。"
+
+#~ msgid "Counting the sidecars of {}..."
+#~ msgstr "正在計算{}的附屬檔案..."
+
+#~ msgid "Every sidecar of {} is in the chosen place."
+#~ msgstr "{}的所有附屬檔案都在所選位置。"
+
+#~ msgid "{} of {} is in the other place."
+#~ msgid_plural "{} of {} are in the other place."
+#~ msgstr[0] "{1}中有 {0}在另一位置。"
+
+#~ msgid "Move the open frame's sidecar"
+#~ msgstr "移動所開啟相片的附屬檔案"
+
+#~ msgid "Move the open frames' sidecars"
+#~ msgstr "移動所開啟相片的附屬檔案"
+
+#~ msgid "An uncropped frame's crop opens at the aspect last picked."
+#~ msgstr "未裁切相片的裁切框依上次選擇的長寬比開啟。"
+
+#~ msgid "An uncropped frame's crop opens free, any shape."
+#~ msgstr "未裁切相片的裁切框以自由形狀開啟。"
+
+#~ msgid "An uncropped frame's crop opens at the frame's own shape."
+#~ msgstr "未裁切相片的裁切框依相片本身的形狀開啟。"
+
+#~ msgid "Check for a new version at launch"
+#~ msgstr "啟動時檢查新版本"
+
+#~ msgid "Once a day; sends only the version number."
+#~ msgstr "每天一次；只傳送版本號。"
+
+#~ msgid "Set this frame to"
+#~ msgstr "將此相片設為"
+
+#~ msgid "The camera's own time is kept: Clear shift goes back to it."
+#~ msgstr "相機本身的時間會保留：「清除偏移」可回到該時間。"
+
+#~ msgid "Help menu"
+#~ msgstr "說明選單"
+
+#~ msgid "Not now: do not offer {} again"
+#~ msgstr "以後再說：不再提示 {}"
+
+#~ msgid "Soft proof on (S turns it off)"
+#~ msgstr "螢幕校樣已開啟（按 S 關閉）"
+
+#~ msgid "Now the second line"
+#~ msgstr "現在畫第二條線"
+
+#~ msgid "Drag along two lines that should stand upright"
+#~ msgstr "沿兩條應當垂直的線拖曳"
+
+#~ msgid "Drag along two lines that should lie flat"
+#~ msgstr "沿兩條應當水平的線拖曳"
+
+#~ msgid ""
+#~ "no GPU greycard can draw on through {api}: drawing in software and "
+#~ "developing on the CPU, which is slow"
+#~ msgstr ""
+#~ "沒有 greycard 能透過 {api} 繪製的 GPU：改用軟體繪製並在 CPU 上處理，速度較"
+#~ "慢"
+
+#~ msgid ""
+#~ "drawing in software on {name} and developing on the CPU, which is slow"
+#~ msgstr "正在 {name} 上以軟體繪製並在 CPU 上處理，速度較慢"
+
+#~ msgid ""
+#~ "no file chooser: there is no D-Bus session bus; install zenity, or see "
+#~ "the user guide"
+#~ msgstr ""
+#~ "無法開啟檔案選擇器：沒有 D-Bus 工作階段匯流排；請安裝 zenity，或參閱使用者"
+#~ "指南"
+
+#~ msgid ""
+#~ "no file chooser: no desktop portal answered; install xdg-desktop-portal-"
+#~ "gtk or zenity"
+#~ msgstr ""
+#~ "無法開啟檔案選擇器：沒有桌面入口程式回應；請安裝 xdg-desktop-portal-gtk "
+#~ "或 zenity"
+
+#~ msgid "the file chooser failed: {e}"
+#~ msgstr "檔案選擇器出錯：{e}"
+
+#~ msgid "its root is offline, and no local preview of it is kept"
+#~ msgstr "其根資料夾已離線，且沒有保留它的本機預覽"
+
+#~ msgid "the decode panicked"
+#~ msgstr "解碼時當機"
+
+#~ msgid "; {n} frame still where it was: ask again to delete permanently"
+#~ msgid_plural ""
+#~ "; {n} frames still where they were: ask again to delete permanently"
+#~ msgstr[0] "；{n} 張相片仍在原處：再次操作可永久刪除"
+
+#~ msgid "; {n} frame not deleted ({name}: {why}{each})"
+#~ msgid_plural "; {n} frames not deleted ({name}: {why}{each})"
+#~ msgstr[0] "；{n} 張相片未刪除（{name}：{why}{each}）"
+
+#~ msgid "no frames pass the filter; Clear shows the folder again"
+#~ msgstr "沒有相片符合篩選條件；「清除」可重新顯示資料夾"
+
+#~ msgid "all frames"
+#~ msgstr "所有相片"
+
+#~ msgid "import stopped: {done} of {n} frame imported"
+#~ msgid_plural "import stopped: {done} of {n} frames imported"
+#~ msgstr[0] "匯入已停止：已匯入 {n} 張相片中的 {done} 張"
+
+#~ msgid "import failed after {done} of {n} frame"
+#~ msgid_plural "import failed after {done} of {n} frames"
+#~ msgstr[0] "匯入失敗，此前已匯入 {n} 張相片中的 {done} 張"
+
+#~ msgid "imported {n} frame"
+#~ msgid_plural "imported {n} frames"
+#~ msgstr[0] "已匯入 {n} 張相片"
+
+#~ msgid ""
+#~ ", the preset's camera profile left off {n} frame (made for another camera)"
+#~ msgid_plural ""
+#~ ", the preset's camera profile left off {n} frames (made for another "
+#~ "camera)"
+#~ msgstr[0] "，預設集的相機描述檔未用於 {n} 張相片（為其他相機製作）"
+
+#~ msgid "; {n} folder could not be read, its frames not imported"
+#~ msgid_plural "; {n} folders could not be read, their frames not imported"
+#~ msgstr[0] "；{n} 個資料夾無法讀取，其中的相片未匯入"
+
+#~ msgid "the copy it was made from no longer matches the card"
+#~ msgstr "產生副本所依據的資料與記憶卡已不一致"
+
+#~ msgid "the copy does not read back the same"
+#~ msgstr "副本回讀的結果不一致"
+
+#~ msgid "the backup {} holds the source {}"
+#~ msgstr "備份 {} 包含來源 {}"
+
+#~ msgid "the destination {} holds the source {}"
+#~ msgstr "目標 {} 包含來源 {}"
+
+#~ msgid "the card read differently twice"
+#~ msgstr "兩次讀取記憶卡的結果不同"
+
+#, fuzzy
+#~ msgid "Export {n} frame {place}"
+#~ msgid_plural "Export {n} frames {place}"
+#~ msgstr[0] "匯出 {n} 張相片"
+
+#~ msgid "Select every frame from the open one to this one (with Ctrl, added)"
+#~ msgstr "選取從開啟的相片到此相片之間的每張相片（按住 Ctrl 則加入）"
+
+#~ msgid "Moving around"
+#~ msgstr "瀏覽"
+
+#~ msgid "Previous or next frame"
+#~ msgstr "上一張或下一張相片"
+
+#~ msgid "Previous or next frame, added to the selection"
+#~ msgstr "上一張或下一張相片，並加入選取"
+
+#~ msgid "In the grid, the frame above or below (with Shift, added)"
+#~ msgstr "在格點中，上方或下方的相片（按住 Shift 則加入）"
+
+#~ msgid "The first or the last frame (with Shift, added)"
+#~ msgstr "第一張或最後一張相片（按住 Shift 則加入）"
+
+#~ msgid "In the grid, back or forward through the folders visited"
+#~ msgstr "在格點中，在瀏覽過的資料夾間後退或前進"
+
+#~ msgid "Select every frame shown"
+#~ msgstr "選取顯示的所有相片"
+
+#~ msgid "Library (the grid), and back to the Loupe as it was left"
+#~ msgstr "圖庫（格點），再按一次返回離開時的放大檢視"
+
+#~ msgid "Develop: the Loupe with the edit panel"
+#~ msgstr "編修：附編輯面板的放大檢視"
+
+#, fuzzy
+#~ msgid "Develop, on the open frame"
+#~ msgstr "為相片新增版本"
+
+#, fuzzy
+#~ msgid "Info: the frame's metadata, and back"
+#~ msgstr "顯示相片原來的樣子，再按一次返回"
+
+#~ msgid "The lightbox, and back"
+#~ msgstr "燈箱，再按一次返回"
+
+#~ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
+#~ msgstr "在燈箱中，顯示或隱藏圖塊上的星等、旗標和色標"
+
+#~ msgid ""
+#~ "Bigger or smaller tiles in the grid; fewer or more across the lightbox; "
+#~ "in the Loupe, zoom in or out"
+#~ msgstr ""
+#~ "在格點中放大或縮小圖塊；在燈箱中每列減少或增加相片；在放大檢視中放大或縮小"
+
+#, fuzzy
+#~| msgid ""
+#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~| "sidebars; in the lightbox, the left pane)"
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "side panels; in the lightbox, the left panel)"
+#~ msgstr "隱藏面板和底片列，再按一次還原（在格點中為左側窗格）"
+
+#~ msgid "Full screen, and back"
+#~ msgstr "全螢幕，再按一次返回"
+
+#~ msgid "Fit or 1:1"
+#~ msgstr "符合視窗或 1:1"
+
+#~ msgid "Fit or 3:1"
+#~ msgstr "符合視窗或 3:1"
+
+#~ msgid "A mat of the canvas around the picture at Fit, or none"
+#~ msgstr "符合視窗時在影像周圍加一圈畫布襯邊，或不加"
+
+#~ msgid "In the Loupe, shadow and highlight clipping warnings"
+#~ msgstr "在放大檢視中，陰影和亮部剪裁警告"
+
+#~ msgid ""
+#~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
+#~ msgstr "在放大檢視中，峰值對焦：在影像上標出最清晰的部分"
+
+#~ msgid "Soft proof (in the grid, a stack: below)"
+#~ msgstr "螢幕校樣（在格點中為堆疊：見下文）"
+
+#~ msgid "Rating and sorting"
+#~ msgstr "星等與排序"
+
+#~ msgid "Set a rating, or clear it"
+#~ msgstr "設定星等，或清除星等"
+
+#~ msgid "Pick, reject, unflag"
+#~ msgstr "留用、排除、取消旗標"
+
+#~ msgid "Turn the frame a quarter left or right; not part of the edit"
+#~ msgstr "將相片向左或向右轉四分之一圈；不屬於編輯"
+
+#~ msgid "Stack the selected frames"
+#~ msgstr "堆疊所選相片"
+
+#~ msgid "Unstack them"
+#~ msgstr "取消它們的堆疊"
+
+#~ msgid "In the grid, move the frame up or down in its stack"
+#~ msgstr "在格點中，在堆疊內上移或下移相片"
+
+#~ msgid "New version of the frame"
+#~ msgstr "為相片新增版本"
+
+#~ msgid "Delete the selected frames, after a confirmation"
+#~ msgstr "刪除所選相片（需確認）"
+
+#~ msgid "Copy the open frame's settings"
+#~ msgstr "拷貝所開啟相片的設定"
+
+#~ msgid "Paste them onto the selected frames"
+#~ msgstr "將設定貼至所選相片"
+
+#~ msgid "Sync the selected frames to the open one"
+#~ msgstr "將所選相片同步到開啟的相片"
+
+#~ msgid "Crop, and Done"
+#~ msgstr "裁切，及「完成」"
+
+#~ msgid "White balance from a neutral patch: the pipette"
+#~ msgstr "從中性色塊取白平衡：滴管"
+
+#~ msgid "New mask with a Radial, placed by the next drag"
+#~ msgstr "新增放射狀漸層遮色片，由下一次拖曳放置"
+
+#~ msgid "Brush size, smaller and bigger"
+#~ msgstr "筆刷大小，減小和增大"
+
+#~ msgid "Brush feather, less and more"
+#~ msgstr "筆刷羽化，減少和增加"
+
+#~ msgid "Brush opacity, less and more"
+#~ msgstr "筆刷不透明度，降低和提高"
+
+#~ msgid "Show the mask"
+#~ msgstr "顯示遮色片"
+
+#~ msgid "In the crop, the next guide over it"
+#~ msgstr "裁切時，切換到下一種參考線"
+
+#~ msgid "In the crop, turn the golden spiral or the triangles"
+#~ msgstr "裁切時，轉動黃金螺旋或三角形"
+
+#~ msgid "Show the frame as it was, and back"
+#~ msgstr "顯示相片原來的樣子，再按一次返回"
+
+#~ msgid ""
+#~ "Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow "
+#~ "for more, Ctrl on the slider for less, and Shift on a drag for finer"
+#~ msgstr ""
+#~ "微調獲得焦點的滑桿，或用 ↑ ↓ 微調其輸入值；箭頭鍵加 Shift 幅度更大，在滑桿"
+#~ "上加 Ctrl 幅度更小，拖曳時加 Shift 更精細"
+
+#~ msgid "The previous or the next slider"
+#~ msgstr "上一個或下一個滑桿"
+
+#~ msgid "In a slider's typed value, the next or the previous one"
+#~ msgstr "在滑桿的輸入值中，跳到下一個或上一個"
+
+#~ msgid "Import from a card"
+#~ msgstr "從記憶卡匯入"
+
+#~ msgid "the guide is open in the browser"
+#~ msgstr "已在瀏覽器中開啟指南"
+
+#~ msgid "no browser would open: the guide is at {url}"
+#~ msgstr "無法開啟瀏覽器：指南位於 {url}"
+
+#~ msgid "the indexer panicked: {}"
+#~ msgstr "索引程式當機：{}"
+
+#~ msgid "the passes' connection to the library could not be had"
+#~ msgstr "處理過程無法連線到圖庫"
+
+#~ msgid "backing up to {label}: {done} of {total}; stopping after this frame"
+#~ msgstr "正在備份到 {label}：{done}/{total}；完成這張後停止"
+
+#~ msgid ""
+#~ "bringing back to {label}: {done} of {total}; stopping after this frame"
+#~ msgstr "正在取回到 {label}：{done}/{total}；完成這張後停止"
+
+#~ msgid ""
+#~ "moving the rejects on {label}: {done} of {total}; stopping after this "
+#~ "frame"
+#~ msgstr "正在移動 {label} 上排除的相片：{done}/{total}；完成這張後停止"
+
+#~ msgid ""
+#~ "deleting the rejects from {label}: {done} of {total}; stopping after this "
+#~ "frame"
+#~ msgstr "正在從 {label} 刪除排除的相片：{done}/{total}；完成這張後停止"
+
+#~ msgid "{n} frame not on {label}"
+#~ msgid_plural "{n} frames not on {label}"
+#~ msgstr[0] "{n} 張相片不在 {label} 上"
+
+#~ msgid "{n} frame not known on {label}"
+#~ msgid_plural "{n} frames not known on {label}"
+#~ msgstr[0] "{n} 張相片在 {label} 上的狀態未知"
+
+#~ msgid "{n} frame not on {label}, {unknown} not known"
+#~ msgid_plural "{n} frames not on {label}, {unknown} not known"
+#~ msgstr[0] "{n} 張相片不在 {label} 上，{unknown} 張未知"
+
+#~ msgid ""
+#~ "these frames are under more than one root: back up a root's or a folder's "
+#~ "at a time"
+#~ msgstr ""
+#~ "這些相片位於多個根資料夾下：請一次備份一個根資料夾或一個資料夾的相片"
+
+#~ msgid ""
+#~ "{n} frame already there has newer sidecars here; only the sidecars copy."
+#~ msgid_plural ""
+#~ "{n} frames already there have newer sidecars here; only the sidecars copy."
+#~ msgstr[0] "{n} 張已在那裡的相片在此處有更新的附屬檔案；只拷貝附屬檔案。"
+
+#~ msgid ""
+#~ "{n} frame already there has newer sidecars on the archive; only the "
+#~ "sidecars copy."
+#~ msgid_plural ""
+#~ "{n} frames already there have newer sidecars on the archive; only the "
+#~ "sidecars copy."
+#~ msgstr[0] "{n} 張已在那裡的相片在封存上有更新的附屬檔案；只拷貝附屬檔案。"
+
+#~ msgid "{n} frame already on {label}, skipped."
+#~ msgid_plural "{n} frames already on {label}, skipped."
+#~ msgstr[0] "{n} 張相片已在 {label} 上，已跳過。"
+
+#~ msgid ""
+#~ "{n} frame already on {label}, {elsewhere} under a different folder, "
+#~ "skipped."
+#~ msgid_plural ""
+#~ "{n} frames already on {label}, {elsewhere} under a different folder, "
+#~ "skipped."
+#~ msgstr[0] ""
+#~ "{n} 張相片已在 {label} 上（其中 {elsewhere} 張在其他資料夾下），已跳過。"
+
+#~ msgid "{n} frame already here, skipped."
+#~ msgid_plural "{n} frames already here, skipped."
+#~ msgstr[0] "{n} 張相片已在此處，已跳過。"
+
+#~ msgid ""
+#~ "{n} frame already here, {elsewhere} under a different folder, skipped."
+#~ msgid_plural ""
+#~ "{n} frames already here, {elsewhere} under a different folder, skipped."
+#~ msgstr[0] ""
+#~ "{n} 張相片已在此處（其中 {elsewhere} 張在其他資料夾下），已跳過。"
+
+#~ msgid "Back up {n} frame"
+#~ msgid_plural "Back up {n} frames"
+#~ msgstr[0] "備份 {n} 張相片"
+
+#~ msgid "Bring back {n} frame"
+#~ msgid_plural "Bring back {n} frames"
+#~ msgstr[0] "取回 {n} 張相片"
+
+#~ msgid "Copy the sidecars of {n} frame"
+#~ msgid_plural "Copy the sidecars of {n} frames"
+#~ msgstr[0] "拷貝 {n} 張相片的附屬檔案"
+
+#~ msgid "backing up {n} frame to {label}..."
+#~ msgid_plural "backing up {n} frames to {label}..."
+#~ msgstr[0] "正在將 {n} 張相片備份到 {label}..."
+
+#~ msgid "bringing back {n} frame to {label}..."
+#~ msgid_plural "bringing back {n} frames to {label}..."
+#~ msgstr[0] "正在將 {n} 張相片取回到 {label}..."
+
+#, fuzzy
+#~ msgid "Back up {n} frame to {label}"
+#~ msgid_plural "Back up {n} frames to {label}"
+#~ msgstr[0] "正在將 {n} 張相片備份到 {label}..."
+
+#, fuzzy
+#~ msgid "Bring back {n} frame from {label}"
+#~ msgid_plural "Bring back {n} frames from {label}"
+#~ msgstr[0] "正在將 {n} 張相片取回到 {label}..."
+
+#~ msgid "{label} timed out after {seconds} s; stopping after this frame"
+#~ msgstr "{label} 在 {seconds} s 後逾時；完成這張後停止"
+
+#~ msgid "backed up {n} frame ({size})"
+#~ msgid_plural "backed up {n} frames ({size})"
+#~ msgstr[0] "已備份 {n} 張相片（{size}）"
+
+#~ msgid "backed up {n} frame to {label} ({size})"
+#~ msgid_plural "backed up {n} frames to {label} ({size})"
+#~ msgstr[0] "已將 {n} 張相片備份到 {label}（{size}）"
+
+#~ msgid "brought back {n} frame ({size})"
+#~ msgid_plural "brought back {n} frames ({size})"
+#~ msgstr[0] "已取回 {n} 張相片（{size}）"
+
+#~ msgid "brought back {n} frame to {label} ({size})"
+#~ msgid_plural "brought back {n} frames to {label} ({size})"
+#~ msgstr[0] "已將 {n} 張相片取回到 {label}（{size}）"
+
+#~ msgid "the sidecars of {n} frame already there"
+#~ msgid_plural "the sidecars of {n} frames already there"
+#~ msgstr[0] "{n} 張已在那裡的相片的附屬檔案"
+
+#~ msgid "It is on no other root."
+#~ msgstr "它不在其他任何根資料夾上。"
+
+#~ msgid "All {n} are on no other root."
+#~ msgid_plural "All {n} are on no other root."
+#~ msgstr[0] "這 {n} 張都不在其他任何根資料夾上。"
+
+#~ msgid "It is on no archive."
+#~ msgstr "它不在任何封存上。"
+
+#~ msgid "{n} of these is on no other root."
+#~ msgid_plural "{n} of these are on no other root."
+#~ msgstr[0] "其中 {n} 張不在其他任何根資料夾上。"
+
+#~ msgid "{n} of these is on no archive."
+#~ msgid_plural "{n} of these are on no archive."
+#~ msgstr[0] "其中 {n} 張不在任何封存上。"
+
+#~ msgid "{} has no frames in it"
+#~ msgstr "{} 中沒有相片"
+
+#~ msgid "{} timed out after {} s; stopping after this frame"
+#~ msgstr "{} 在 {} s 後逾時；完成這張後停止"
+
+#~ msgid ""
+#~ "; the {n} frame not reached are queued until {label} is back{dropped}"
+#~ msgid_plural ""
+#~ "; the {n} frames not reached are queued until {label} is back{dropped}"
+#~ msgstr[0] ""
+#~ "；未到達的 {n} 張相片已排入佇列，待 {label} 重新連上後執行{dropped}"
+
+#~ msgid "; the {n} frame not reached could not be queued: {e}"
+#~ msgid_plural "; the {n} frames not reached could not be queued: {e}"
+#~ msgstr[0] "；未到達的 {n} 張相片無法排入佇列：{e}"
+
+#~ msgid "; {why} {n} frame not reached"
+#~ msgid_plural "; {why} {n} frames not reached"
+#~ msgstr[0] "；{why}{n} 張相片未到達"
+
+#~ msgid "Download the lens profiles?"
+#~ msgstr "下載鏡頭描述檔？"
+
+#, fuzzy
+#~ msgid ""
+#~ "The lensfun database: about {size} KB from {host}.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
+#~ "授權：{license}（{url}）。\n"
+#~ "儲存在 {kept_in}。"
+
+#~ msgid "greycard's faster copy; {license} license."
+#~ msgstr "greycard 的較快版本；{license} 授權。"
+
+#~ msgid "Its own license."
+#~ msgstr "有其自己的授權。"
+
+#~ msgid ""
+#~ "{size} MB from {host}.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "{size} MB，來自 {host}。\n"
+#~ "授權：{license}（{url}）。\n"
+#~ "儲存在 {kept_in}。"
+
+#~ msgid "Download ONNX Runtime for the CPU?"
+#~ msgstr "下載用於 CPU 的 ONNX Runtime？"
+
+#~ msgid ""
+#~ "{reason}, so the AI features are off.\n"
+#~ "\n"
+#~ "{name} runs them on the CPU only, slower: {download} MB from {host}, "
+#~ "{kept} MB kept.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "{reason}，因此 AI 功能已關閉。\n"
+#~ "\n"
+#~ "{name} 只能在 CPU 上執行這些功能，速度較慢：從 {host} 下載 {download} MB，"
+#~ "佔用 {kept} MB。\n"
+#~ "授權：{license}（{url}）。\n"
+#~ "儲存在 {kept_in}。"
+
+#~ msgid ""
+#~ "Microsoft's own build, as published. Not now keeps the AI features off "
+#~ "this session."
+#~ msgstr ""
+#~ "Microsoft 官方建置版本，依原樣發佈。選「以後再說」則本次工作階段中 AI 功能"
+#~ "保持關閉。"
+
+#~ msgid "Whole person keeps its coarser edge without the Subject model"
+#~ msgstr "沒有主體模型時，「整個人」保留較粗糙的邊緣"
+
+#~ msgid ""
+#~ "For a Whole person's finer edge, hair against the sky; the mask is made "
+#~ "meanwhile with a coarser one. {note}"
+#~ msgstr ""
+#~ "用於「整個人」更精細的邊緣，例如天空前的頭髮；在此期間先用較粗糙的邊緣產生"
+#~ "遮色片。{note}"
+
+#~ msgid "Every default preset is in the list."
+#~ msgstr "所有內建預設集都在清單中。"
+
+#~ msgid ""
+#~ "{file} was not imported: there is a preset called \"{name}\" already."
+#~ msgstr "{file} 未匯入：已有名為「{name}」的預設集。"
+
+#~ msgid "{file} could not be written into the list: {why}."
+#~ msgstr "{file} 無法寫入清單：{why}。"
+
+#, fuzzy
+#~ msgid "; not supported: {names}"
+#~ msgstr "匯出預設集 {name}"
+
+#~ msgid "no lens profiles on this machine"
+#~ msgstr "此電腦上沒有鏡頭描述檔"
+
+#~ msgid "the file names no lens"
+#~ msgstr "檔案未註明鏡頭"
+
+#~ msgid "no profile for {name}"
+#~ msgstr "沒有 {name} 的描述檔"
+
+#, fuzzy
+#~ msgid "No profiles yet. Put DCP files in this folder: {folder}"
+#~ msgstr "尚無描述檔：請將 DCP 檔案放入 {folder}。"
+
+#~ msgid "{n} more there, for other cameras."
+#~ msgid_plural "{n} more there, for other cameras."
+#~ msgstr[0] "那裡還有 {n} 個，適用於其他相機。"
+
+#~ msgid "without the People model a People shape masks nothing"
+#~ msgstr "沒有人物模型時，人物形狀不選取任何區域"
+
+#~ msgid "without the GPU model the original Subject model is offered"
+#~ msgstr "沒有 GPU 模型時，提供原始的主體模型"
+
+#~ msgid "without the model a fill is left as it was"
+#~ msgstr "沒有模型時，填補保持原樣"
+
+#~ msgid "without the model the engine's own denoise stands in"
+#~ msgstr "沒有模型時，由引擎內建的降噪代替"
+
+#~ msgid "without the model the shape masks nothing"
+#~ msgstr "沒有模型時，該形狀不選取任何區域"
+
+#~ msgid "without the profiles the lens is corrected by hand only"
+#~ msgstr "沒有描述檔時，鏡頭只能手動校正"
+
+#~ msgid "a preset needs a name"
+#~ msgstr "預設集需要名稱"
+
+#~ msgid "choose what the preset carries"
+#~ msgstr "請選擇預設集包含的內容"
+
+#~ msgid "{name} removed; Settings can restore it"
+#~ msgstr "已移除 {name}；可在設定中還原"
+
+#~ msgid "every default preset is in the list"
+#~ msgstr "所有內建預設集都在清單中"
+
+#~ msgid "{n} frame stacked"
+#~ msgid_plural "{n} frames stacked"
+#~ msgstr[0] "已堆疊 {n} 張相片"
+
+#~ msgid "{index} of {n} frame · {group}"
+#~ msgid_plural "{index} of {n} frames · {group}"
+#~ msgstr[0] "第 {index} 張，共 {n} 張 · {group}"
+
+#~ msgid "stopping after this frame..."
+#~ msgstr "完成這張後停止..."
+
+#~ msgid "{name}: {n} frame, {fixed} with the adaptive settings off"
+#~ msgid_plural "{name}: {n} frames, {fixed} with the adaptive settings off"
+#~ msgstr[0] "{name}：{n} 張相片，其中 {fixed} 張已關閉自適應設定"
+
+#~ msgid "Reading the frames' picture styles..."
+#~ msgstr "正在讀取相片風格..."
+
+#~ msgid ""
+#~ "{name} is empty: add frames with B, or Add to collection in the frame menu"
+#~ msgstr "{name} 為空：按 B 加入相片，或在相片選單中選擇「加入收藏集」"
+
+#~ msgid ""
+#~ "{name}: {n} frame shown, {missing} missing (moved or deleted, and kept "
+#~ "until found)"
+#~ msgid_plural ""
+#~ "{name}: {n} frames shown, {missing} missing (moved or deleted, and kept "
+#~ "until found)"
+#~ msgstr[0] ""
+#~ "{name}：顯示 {n} 張相片，遺失 {missing} 張（已移動或刪除，找到前保留）"
+
+#~ msgid "{name}: {n} frame"
+#~ msgid_plural "{name}: {n} frames"
+#~ msgstr[0] "{name}：{n} 張相片"
+
+#~ msgid "{n} frame added to {name}"
+#~ msgid_plural "{n} frames added to {name}"
+#~ msgstr[0] "已將 {n} 張相片加入 {name}"
+
+#~ msgid ""
+#~ "{words}; nothing forgotten: the sidecar of {n} frame could not be read"
+#~ msgid_plural ""
+#~ "{words}; nothing forgotten: the sidecar of {n} frames could not be read"
+#~ msgstr[0] "{words}；未忘記任何相片：{n} 張相片的附屬檔案無法讀取"
+
+#~ msgid ""
+#~ "{words}; nothing forgotten: {n} frame on a drive that is offline or not "
+#~ "answering"
+#~ msgid_plural ""
+#~ "{words}; nothing forgotten: {n} frames on a drive that is offline or not "
+#~ "answering"
+#~ msgstr[0] "{words}；未忘記任何相片：{n} 張相片位於離線或無回應的磁碟機上"
+
+#~ msgid "{n} frame go into it"
+#~ msgid_plural "{n} frames go into it"
+#~ msgstr[0] "{n} 張相片將放入其中"
+
+#~ msgid "Save the filter as a smart collection"
+#~ msgstr "將篩選條件儲存為智慧型收藏集"
+
+#~ msgid "{}, under {}"
+#~ msgstr "{}，位於 {} 下"
+
+#~ msgid "Rename the collection"
+#~ msgstr "重新命名收藏集"
+
+#~ msgid "A slash puts it in sets: Clients/2026/Cover"
+#~ msgstr "斜線可將其放入組合：Clients/2026/Cover"
+
+#~ msgid "Its file is deleted. The frames in it are not touched."
+#~ msgstr "其檔案會被刪除。其中的相片不受影響。"
+
+#~ msgid "made {name} with {n} frame"
+#~ msgid_plural "made {name} with {n} frames"
+#~ msgstr[0] "已建立 {name}，包含 {n} 張相片"
+
+#~ msgid "deleted {name}; no frame was touched"
+#~ msgstr "已刪除 {name}；未改動任何相片"
+
+#~ msgid "nothing to save: the filter shows every frame"
+#~ msgstr "沒有可儲存的內容：篩選條件顯示所有相片"
+
+#~ msgid "a smart collection is saved from a root's view, not a collection's"
+#~ msgstr "智慧型收藏集只能從根資料夾的檢視儲存，不能從收藏集儲存"
+
+#~ msgid "no frames are flagged reject"
+#~ msgstr "沒有標記為排除的相片"
+
+#~ msgid ""
+#~ "{n} frame flagged reject, with its sidecar, will be moved to {folder}."
+#~ msgid_plural ""
+#~ "{n} frames flagged reject, with their sidecars, will be moved to {folder}."
+#~ msgstr[0] "{n} 張標記為排除的相片將連同其附屬檔案移到 {folder}。"
+
+#~ msgid "moved {n} frame{companions} and {sidecars} back to {folder}"
+#~ msgid_plural "moved {n} frames{companions} and {sidecars} back to {folder}"
+#~ msgstr[0] "已將 {n} 張相片{companions}和 {sidecars}移回 {folder}"
+
+#~ msgid "No trash here: this is permanent."
+#~ msgstr "此處沒有垃圾桶：刪除是永久的。"
+
+#~ msgid ": its frames are left out"
+#~ msgstr "：其中的相片未計入"
+
+#~ msgid "no frame here is in a rejects folder"
+#~ msgstr "此處沒有相片位於排除資料夾中"
+
+#~ msgid "Delete {n} frame?"
+#~ msgid_plural "Delete {n} frames?"
+#~ msgstr[0] "刪除 {n} 張相片？"
+
+#~ msgid "Delete the rejects folder's {n} frame?"
+#~ msgid_plural "Delete the rejects folder's {n} frames?"
+#~ msgstr[0] "刪除排除資料夾中的 {n} 張相片？"
+
+#~ msgid "Delete {n} frame from {folders} rejects folders?"
+#~ msgid_plural "Delete {n} frames from {folders} rejects folders?"
+#~ msgstr[0] "從 {folders} 個排除資料夾中刪除 {n} 張相片？"
+
+#~ msgid ""
+#~ " {n} frame on an archive left alone: delete it from the archive's own "
+#~ "view."
+#~ msgid_plural ""
+#~ " {n} frames on an archive left alone: delete them from the archive's own "
+#~ "view."
+#~ msgstr[0] "封存上的 {n} 張相片未改動：請從封存自身的檢視中刪除。"
+
+#~ msgid "deleting {n} frame..."
+#~ msgid_plural "deleting {n} frames..."
+#~ msgstr[0] "正在刪除 {n} 張相片..."
+
+#, fuzzy
+#~| msgid ""
+#~| "the delete failed, and nothing more was deleted ({n} frame went before "
+#~| "it did; the log has why)"
+#~| msgid_plural ""
+#~| "the delete failed, and nothing more was deleted ({n} frames went before "
+#~| "it did; the log has why)"
+#~ msgid ""
+#~ "the delete failed, and nothing more was deleted ({n} frame went before it "
+#~ "did; see the log)"
+#~ msgid_plural ""
+#~ "the delete failed, and nothing more was deleted ({n} frames went before "
+#~ "it did; see the log)"
+#~ msgstr[0] ""
+#~ "刪除失敗，未再刪除其他內容（此前已刪除 {n} 張相片；原因見記錄檔）"
+
+#~ msgid "the engine's denoise until the model is fetched"
+#~ msgstr "取得模型前，使用引擎內建的降噪"
+
+#, fuzzy
+#~ msgid "learned denoise failed"
+#~ msgstr "此顯示卡不支援 AI 降噪"
+
+#~ msgid "{names} left as it was until the fill model is fetched"
+#~ msgid_plural "{names} left as they were until the fill model is fetched"
+#~ msgstr[0] "取得填補模型前，{names} 保持原樣"
+
+#~ msgid "{name} left as it was: the remove needs a GPU"
+#~ msgstr "{name} 保持原樣：移除需要 GPU"
+
+#, fuzzy
+#~ msgid "{name} left as it was: the fill model failed"
+#~ msgstr "{name} 保持原樣：填補模型失敗（{why}）"
+
+#~ msgid "one thing the edit names that this machine has not got (see the log)"
+#~ msgid_plural ""
+#~ "{n} things the edit names that this machine has not got (see the log)"
+#~ msgstr[0] "編輯所指定的 {n} 項內容此電腦上沒有（見記錄檔）"
+
+#~ msgid "exporting {n} frame..."
+#~ msgid_plural "exporting {n} frames..."
+#~ msgstr[0] "正在匯出 {n} 張相片..."
+
+#~ msgid "{title}: overwrite?"
+#~ msgstr "{title}：覆寫？"
+
+#~ msgid " beside each original"
+#~ msgstr "，位於每張原始相片旁"
+
+#~ msgid "the export folder is as it was"
+#~ msgstr "匯出資料夾未變更"
+
+#~ msgid "stopping the export after the frame in hand..."
+#~ msgstr "完成目前相片後停止匯出..."
+
+#~ msgid "{none} is the picker's; choose another name"
+#~ msgstr "{none} 是選擇器內建的名稱；請換一個名稱"
+
+#~ msgid "; {n} frame not there, left queued"
+#~ msgid_plural "; {n} frames not there, left queued"
+#~ msgstr[0] "；{n} 張相片不在那裡，保留在佇列中"
+
+#~ msgid "{n} frame queued; {sets} in the queue"
+#~ msgid_plural "{n} frames queued; {sets} in the queue"
+#~ msgstr[0] "已將 {n} 張相片排入佇列；佇列中共 {sets}"
+
+#~ msgid "an export is running; the queue waits for it"
+#~ msgstr "正在匯出；佇列會等待其完成"
+
+#~ msgid "the watermark's PNG {file} is not there"
+#~ msgstr "浮水印 PNG {file} 不存在"
+
+#~ msgid "exporting {n} frame from the queue, {sets} after it...{deleted}"
+#~ msgid_plural ""
+#~ "exporting {n} frames from the queue, {sets} after it...{deleted}"
+#~ msgstr[0] "正在從佇列匯出 {n} 張相片，之後還有 {sets}...{deleted}"
+
+#~ msgid "the queue is running; stop it first"
+#~ msgstr "佇列正在執行；請先停止"
+
+#~ msgid "no frames here the editor opens"
+#~ msgstr "此處沒有編輯器能開啟的相片"
+
+#, fuzzy
+#~ msgid "{day}, {n} frame"
+#~ msgid_plural "{day}, {n} frames"
+#~ msgstr[0] "{name}：{n} 張相片"
+
+#~ msgid "importing {n} frame..."
+#~ msgid_plural "importing {n} frames..."
+#~ msgstr[0] "正在匯入 {n} 張相片..."
+
+#~ msgid "finishing {}... the window closes once it has landed"
+#~ msgstr "正在完成 {}...匯入完成後視窗會關閉"
+
+#~ msgid "stopping the import after the frame in hand..."
+#~ msgstr "完成目前相片後停止匯入..."
+
+#~ msgid "the Sky model could not be fetched this session"
+#~ msgstr "本次工作階段無法取得天空模型"
+
+#~ msgid "the landscape is found once the download in hand is done"
+#~ msgstr "目前下載完成後才能找到風景"
+
+#~ msgid "without the Sky model no landscape can be found"
+#~ msgstr "沒有天空模型就無法找到風景"
+
+#~ msgid "finding the landscape"
+#~ msgstr "正在尋找風景"
+
+#~ msgid "finding the sky"
+#~ msgstr "正在尋找天空"
+
+#~ msgid "finding the water"
+#~ msgstr "正在尋找水面"
+
+#~ msgid "finding the foliage"
+#~ msgstr "正在尋找植物"
+
+#~ msgid "finding the mountain"
+#~ msgstr "正在尋找山脈"
+
+#~ msgid "finding the building"
+#~ msgstr "正在尋找建築"
+
+#~ msgid ""
+#~ "This run writes no sidecars (--no-sidecars), so nothing can be imported."
+#~ msgstr "本次執行不寫入附屬檔案 (--no-sidecars)，因此無法匯入任何內容。"
+
+#~ msgid ""
+#~ "There is no library to import into: this installation has no data folder."
+#~ msgstr "沒有可匯入的圖庫：此安裝沒有資料目錄。"
+
+#, fuzzy
+#~ msgid "Stack"
+#~ msgid_plural "Stacks"
+#~ msgstr[0] "取消堆疊"
+
+#~ msgid ""
+#~ "Only the case differs from its name now, and Windows and macOS take the "
+#~ "two for one name. Rename it to another name first, then to this one."
+#~ msgstr ""
+#~ "現在的名稱與原名僅大小寫不同，而 Windows 和 macOS 將二者視為同一名稱。請先"
+#~ "重新命名為其他名稱，再改為此名稱。"
+
+#~ msgid "finding the subject"
+#~ msgstr "正在尋找主體"
+
+#~ msgid "finding the background"
+#~ msgstr "正在尋找背景"
+
+#~ msgid ""
+#~ "click a color in the picture to center the window on it; Esc to keep the "
+#~ "skin"
+#~ msgstr "按一下影像中的顏色，使視窗以其為中心；按 Esc 保留皮膚"
+
+#~ msgid ""
+#~ "finding the whole person; loading Subject for its edge takes a few "
+#~ "seconds the first time"
+#~ msgstr "正在尋找整個人；首次載入主體模型以取得邊緣需要幾秒鐘"
+
+#~ msgid ""
+#~ "the GPU Subject model could not be fetched ({message}); the original is "
+#~ "offered instead"
+#~ msgstr "無法取得 GPU 主體模型（{message}）；改為提供原始模型"
+
+#~ msgid "{name} could not be fetched: {message}"
+#~ msgstr "無法取得 {name}：{message}"
+
+#~ msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
+#~ msgstr "按一下加入，按右鍵排除，或拖出一個框；按 Esc 結束"
+
+#~ msgid "click to add sky, right-click to remove; Esc to finish"
+#~ msgstr "按一下加入天空，按右鍵移除；按 Esc 結束"
+
+#~ msgid "drag to place"
+#~ msgstr "拖曳以放置"
+
+#~ msgid "no sky found in this picture"
+#~ msgstr "此影像中找不到天空"
+
+#~ msgid ""
+#~ "right-click to remove sky (adding needs the Object model); Esc to finish"
+#~ msgstr "按右鍵移除天空（加入需要物件模型）；按 Esc 結束"
+
+#, fuzzy
+#~ msgid "Merge {n} frame to HDR"
+#~ msgid_plural "Merge {n} frames to HDR"
+#~ msgstr[0] "將 {n} 張相片移回 {}"
+
+#, fuzzy
+#~ msgid "Merge {n} frame to a panorama"
+#~ msgid_plural "Merge {n} frames to a panorama"
+#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
+
+#, fuzzy
+#~ msgid "Merge {n} frame to a focus stack"
+#~ msgid_plural "Merge {n} frames to a focus stack"
+#~ msgstr[0] "合併為焦點堆疊"
+
+#, fuzzy
+#~ msgid "Merge {n} frame again"
+#~ msgid_plural "Merge {n} frames again"
+#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
+
+#~ msgid "these frames are merged once the merge in hand is done"
+#~ msgstr "目前合併完成後再合併這些相片"
+
+#~ msgid "merging frame {index} of {of}"
+#~ msgstr "正在合併第 {index} 張，共 {of} 張"
+
+#~ msgid "merging: placing the frames"
+#~ msgstr "正在合併：對齊相片"
+
+#~ msgid "merging: blending frame {index} of {of}"
+#~ msgstr "正在合併：混合第 {index} 張，共 {of} 張"
+
+#~ msgid "merged {n} frame into {name}"
+#~ msgid_plural "merged {n} frames into {name}"
+#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
+
+#~ msgid "after the runtime"
+#~ msgstr "等待 Runtime"
+
+#~ msgid "checking this machine..."
+#~ msgstr "正在檢查此電腦..."
+
+#~ msgid "Each under its own license, kept beside it in the store."
+#~ msgstr "各有其授權，儲存在模型庫中的模型旁。"
+
+#~ msgid "Download every model now?"
+#~ msgstr "立即下載所有模型？"
+
+#~ msgid " {} comes first."
+#~ msgstr "{} 會先下載。"
+
+#~ msgid ""
+#~ "\n"
+#~ "\n"
+#~ "{n} skipped here: {why}."
+#~ msgstr ""
+#~ "\n"
+#~ "\n"
+#~ "此處跳過 {n} 個：{why}。"
+
+#~ msgid ""
+#~ "Licenses: {}; each full text sits beside its model in the store. Asked "
+#~ "once; Download all is also in Settings, Models."
+#~ msgstr ""
+#~ "授權：{}；每個模型的完整授權文字位於模型庫中的模型旁。只詢問一次；「全部下"
+#~ "載」也可在「設定 > 模型」中找到。"
+
+#~ msgid "Now"
+#~ msgstr "現在"
+
+#~ msgid "As needed"
+#~ msgstr "需要時"
+
+#~ msgid "finding the people"
+#~ msgstr "正在尋找人物"
+
+#~ msgid "click the person, or All people"
+#~ msgstr "按一下人物，或選擇「所有人物」"
+
+#~ msgid "finding the {part}"
+#~ msgstr "正在尋找{part}"
+
+#~ msgid "no one there: click a person, or All people"
+#~ msgstr "那裡沒有人：請按一下人物，或選擇「所有人物」"
+
+#~ msgid "No cache folder: thumbnails are rebuilt each time."
+#~ msgstr "沒有快取資料夾：每次都重新產生縮圖。"
+
+#~ msgid "Off: thumbnails are rebuilt each time."
+#~ msgstr "關：每次都重新產生縮圖。"
+
+#~ msgid "{sheet}, to {folder}"
+#~ msgstr "{sheet}，到 {folder}"
+
+#~ msgid "{sheet}, to {folder} beside each original"
+#~ msgstr "{sheet}，到每張原始相片旁的 {folder}"
+
+#~ msgid "{sheet}, beside each original"
+#~ msgstr "{sheet}，到每張原始相片旁"
+
+#~ msgid "RawTherapee profiles found beside {n} frame"
+#~ msgid_plural "RawTherapee profiles found beside {n} frames"
+#~ msgstr[0] "在 {n} 張相片旁找到 RawTherapee 描述檔"
+
+#~ msgid "{dir}; {n} frame, {profiled} with a profile"
+#~ msgid_plural "{dir}; {n} frames, {profiled} with a profile"
+#~ msgstr[0] "{dir}；{n} 張相片，其中 {profiled} 張有描述檔"
+
+#~ msgid "importing the RawTherapee profiles: {} of {} frames"
+#~ msgstr "正在匯入 RawTherapee 描述檔：{}/{} 張相片"
+
+#~ msgid "imported the RawTherapee profiles: {n} frame written"
+#~ msgid_plural "imported the RawTherapee profiles: {n} frames written"
+#~ msgstr[0] "已匯入 RawTherapee 描述檔：已寫入 {n} 張相片"
+
+#~ msgid ""
+#~ "click or drag to repair; scroll for size; drag pins to move; Esc to finish"
+#~ msgstr "按一下或拖曳進行修復；捲動以調整大小；拖曳圖釘可移動；按 Esc 結束"
+
+#~ msgid "the order is kept; it applies the next time the list is read"
+#~ msgstr "順序已保留；下次讀取清單時生效"
+
+#~ msgid "a stack is made of frames in one folder"
+#~ msgstr "堆疊只能由同一資料夾中的相片組成"
+
+#~ msgid "{n} frame stacked{under}"
+#~ msgid_plural "{n} frames stacked{under}"
+#~ msgstr[0] "已堆疊 {n} 張相片{under}"
+
+#~ msgid "the stack's frames are hidden by the filter"
+#~ msgstr "堆疊中的相片被篩選器隱藏"
+
+#, fuzzy
+#~| msgid ""
+#~| "Library and Loupe, top left (or G), switch between the grid and one "
+#~| "frame; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
+#~| "keys"
+#~ msgid ""
+#~ "Library and Loupe, top left (or G), switch between the grid and one "
+#~ "frame; Cull and Develop (C and D) work on the frame in the Loupe; ? lists "
+#~ "the keys"
+#~ msgstr ""
+#~ "左上角的「圖庫」和「放大檢視」（或按 G）在格點和單張相片之間切換；「挑片」"
+#~ "和「編修」（C 和 D）是放大檢視的兩種模式；按 ? 列出快速鍵"
+
+#~ msgid "From {from} onto {n} other frame."
+#~ msgid_plural "From {from} onto {n} other frames."
+#~ msgstr[0] "從 {from} 同步到其他 {n} 張相片。"
+
+#~ msgid ""
+#~ "This frame's as-shot light cannot be read (it is no raw, or its raw does "
+#~ "not say): its Temperature and Tint are set."
+#~ msgstr ""
+#~ "此相片拍攝時的光線無法讀取（它不是 RAW，或其 RAW 未記錄）：其色溫和色調為"
+#~ "設定值。"
+
+#~ msgid ""
+#~ "Set gives every frame this frame's value. Shift moves each frame from its "
+#~ "own by this frame's difference from its as-shot light (Temperature, Tint) "
+#~ "or from 0 EV (Exposure)."
+#~ msgstr ""
+#~ "「設為」會將每張相片設為此相片的值。「偏移」會讓每張相片在各自的值上，移動"
+#~ "此相片相對其拍攝時光線（色溫、色調）或 0 EV（曝光度）的差值。"
+
+#~ msgid ""
+#~ "Each frame moves from its own value: {}. That is this frame's difference "
+#~ "from its as-shot light and from 0 EV."
+#~ msgstr ""
+#~ "每張相片從各自的值移動：{}。即此相片相對其拍攝時光線和 0 EV 的差值。"
+
+#~ msgid "put the tool down first (Esc), then sync"
+#~ msgstr "請先放下工具 (Esc)，再同步"
+
+#~ msgid "the frame to sync from is gone; nothing synced"
+#~ msgstr "要同步的來源相片已不在；未同步任何內容"
+
+#~ msgid "{} K at this frame's {k} K, "
+#~ msgstr "在此相片的 {k} K 時為 {} K，"
+
+#~ msgid "the other {n} frame had these already"
+#~ msgid_plural "the other {n} frames had these already"
+#~ msgstr[0] "其他 {n} 張相片已有這些設定"
+
+#~ msgid "synced {what} onto {n} frame"
+#~ msgid_plural "synced {what} onto {n} frames"
+#~ msgstr[0] "已將 {what}同步到 {n} 張相片"
+
+#~ msgid "{name} onto {n} frame"
+#~ msgid_plural "{name} onto {n} frames"
+#~ msgstr[0] "{name} 已套用到 {n} 張相片"
+
+#~ msgid "open a frame to copy its settings"
+#~ msgstr "開啟一張相片才能拷貝其設定"
+
+#~ msgid "Onto {onto}; {}, which they came from, is left as it is."
+#~ msgstr "貼至 {onto}；它們的來源 {} 保持不變。"
+
+#~ msgid "Onto {onto}."
+#~ msgstr "貼至 {onto}。"
+
+#~ msgid "nothing copied yet: right-click a frame for Copy settings, or Ctrl+C"
+#~ msgstr "尚無拷貝任何內容：在相片上按右鍵選擇「拷貝設定」，或按 Ctrl+C"
+
+#~ msgid "put the tool down first (Esc), then paste"
+#~ msgstr "請先放下工具 (Esc)，再貼上"
+
+#~ msgid "the {n} frame had these already"
+#~ msgid_plural "the {n} frames had these already"
+#~ msgstr[0] "這 {n} 張相片已有這些設定"
+
+#~ msgid "pasted {what} onto {n} frame"
+#~ msgid_plural "pasted {what} onto {n} frames"
+#~ msgstr[0] "已將 {what}貼至 {n} 張相片"
+
+#~ msgid "capture time of {n} frame moved"
+#~ msgid_plural "capture time of {n} frames moved"
+#~ msgstr[0] "已調整 {n} 張相片的拍攝時間"
+
+#~ msgid "Shift the capture time of {n} frame"
+#~ msgid_plural "Shift the capture time of {n} frames"
+#~ msgstr[0] "調整 {n} 張相片的拍攝時間"
+
+#~ msgid "{}: its camera wrote no capture time"
+#~ msgstr "{}：其相機未記錄拍攝時間"
+
+#~ msgid "; the other frame moves with it"
+#~ msgstr "；另一張相片隨之移動"
+
+#~ msgid "; the other {n} frame moves with it"
+#~ msgid_plural "; the other {n} frames move with it"
+#~ msgstr[0] "；其他 {n} 張相片隨之移動"
+
+#~ msgid "{}: taken {camera} by its camera's clock{others}"
+#~ msgstr "{}：依其相機的時鐘拍攝於 {camera}{others}"
+
+#~ msgid ""
+#~ "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
+#~ msgstr "{}：依其相機的時鐘拍攝於 {camera}，現為 {}（偏移 {}）{others}"
+
+#~ msgid "{} has no capture time to set from: shift it by a difference instead"
+#~ msgstr "{} 沒有可作為依據的拍攝時間：請改為依差值偏移"
+
+#~ msgid "Type the date and time as 2026-09-20 14:05:00"
+#~ msgstr "依 2026-09-20 14:05:00 的格式輸入日期和時間"
+
+#~ msgid "That is further than any clock is set wrong"
+#~ msgstr "這超出了任何時鐘可能設錯的範圍"
+
+#~ msgid "a version is made from the editor, not while culling"
+#~ msgstr "版本只能在編輯器中建立，挑片時不能建立"
+
+#~ msgid "no frame to make a version of"
+#~ msgstr "沒有可建立版本的相片"
+
+#~ msgid "The version's name"
+#~ msgstr "版本名稱"
+
+#~ msgid "the file's own frame is renamed as a file, not as a version"
+#~ msgstr "檔案自身的相片要作為檔案重新命名，而不是作為版本"
+
+#~ msgid "the original is swapped from one of its versions"
+#~ msgstr "互換要從原始相片的某個版本發起"
+
+#~ msgid "The file and its other versions stay."
+#~ msgstr "檔案及其其他版本會保留。"
+
+#~ msgid "The files and their other versions stay."
+#~ msgstr "這些檔案及其其他版本會保留。"
+
+#~ msgid "no frame to compare"
+#~ msgstr "沒有可比較的相片"
+
+#~ msgid "{what}: no camera profile for this frame"
+#~ msgstr "{what}：此相片沒有相機描述檔"
+
+#~ msgid "click something neutral; Esc to finish"
+#~ msgstr "按一下中性色的部分；按 Esc 結束"
+
+#~ msgid ""
+#~ "click a tone to add a point, drag up or down to move it; Esc to finish"
+#~ msgstr "按一下某個色調加入點，上下拖曳可移動它；按 Esc 結束"
+
+#~ msgid "click a color to center the mask's hue on it; Esc to finish"
+#~ msgstr "按一下某種顏色，使遮色片的色相以其為中心；按 Esc 結束"
+
+#~ msgid ""
+#~ "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
+#~ "finish"
+#~ msgstr "取樣時去除色邊已關閉；縮放到 1:1 並按一下色邊；按 Esc 結束"
+
+#~ msgid ""
+#~ "click a color for its band, drag up or down for saturation, sideways for "
+#~ "hue; Esc to finish"
+#~ msgstr ""
+#~ "按一下某種顏色選擇其色帶，上下拖曳調整飽和度，左右拖曳調整色相；按 Esc 結"
+#~ "束"
+
+#~ msgid "no fringe there: that color does not depart from its neighbors'"
+#~ msgstr "那裡沒有色邊：該顏色與周圍的顏色沒有偏離"
+
+#~ msgid ""
+#~ "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
+#~ "lower Chroma to take it in"
+#~ msgstr ""
+#~ "該顏色接近灰色（色度 {chroma}，低於下限 {floor}）：降低「色度」才能納入它"
+
+#~ msgid ""
+#~ "the form is open in the browser, and the log's folder: drag greycard-ui."
+#~ "log into the form"
+#~ msgstr ""
+#~ "已在瀏覽器中開啟表單，並開啟了記錄檔所在的資料夾：請將 greycard-ui.log 拖"
+#~ "入表單"
+
+#~ msgid "the form is open in the browser; there is no log to attach"
+#~ msgstr "已在瀏覽器中開啟表單；沒有可附加的記錄檔"
+
+#~ msgid "no browser would open: the form is at {}/issues/new"
+#~ msgstr "無法開啟瀏覽器：表單位於 {}/issues/new"
+
+#~ msgid "the library has no folders: nothing to show"
+#~ msgstr "圖庫中沒有資料夾：沒有可顯示的內容"
+
+#~ msgid "every folder in the library is offline: nothing to show"
+#~ msgstr "圖庫中的所有資料夾都已離線：沒有可顯示的內容"
+
+#~ msgid "nothing under the library's folders"
+#~ msgstr "圖庫的資料夾下沒有任何內容"
+
+#~ msgid "Nothing indexed under the roots yet; the pass is running"
+#~ msgstr "根資料夾下尚未編入任何索引；處理正在進行"
+
+#~ msgid "reading {n} frame..."
+#~ msgid_plural "reading {n} frames..."
+#~ msgstr[0] "正在讀取 {n} 張相片..."
+
+#~ msgid "the folder could not be read: no thread to read it on"
+#~ msgstr "無法讀取資料夾：沒有可用的讀取執行緒"
+
+#~ msgid "the library's frames did not come in; the list is as it was"
+#~ msgstr "圖庫的相片未載入；清單保持原樣"
+
+#~ msgid "{n} frame moved or is gone; {not_applied}"
+#~ msgid_plural "{n} frames moved or are gone; {not_applied}"
+#~ msgstr[0] "{n} 張相片已移動或不存在；{not_applied}"
+
+#~ msgid "{n} frame was edited elsewhere; other copy kept beside it"
+#~ msgid_plural ""
+#~ "{n} frames were edited elsewhere; other copies kept beside them"
+#~ msgstr[0] "{n} 張相片已在別處編輯；另一副本儲存在其旁邊"
+
+#~ msgid "{n} unreadable sidecar kept beside its frame; edit saved"
+#~ msgid_plural "{n} unreadable sidecars kept beside their frames; edits saved"
+#~ msgstr[0] "{n} 個無法讀取的附屬檔案已儲存在其相片旁；編輯已儲存"
+
+#~ msgid "nothing under {name}"
+#~ msgstr "{name} 下沒有任何內容"
+
+#~ msgid ""
+#~ "nothing directly in {name}: turn on With subfolders to see the frames "
+#~ "under it"
+#~ msgstr "{name} 中沒有直接包含的相片：開啟「包含子資料夾」可檢視其下的相片"
+
+#~ msgid "the release page is open in the browser: {url}"
+#~ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Collapse stack"
+#~ msgstr "收合堆疊"
+
+#~ msgid "Expand stack"
+#~ msgstr "展開堆疊"
+
+#, fuzzy
+#~ msgid "Move rejected photos..."
+#~ msgstr "移動排除的相片？"
+
+#, fuzzy
+#~ msgid "Advance to next photo after rating, flag, or label"
+#~ msgstr "評星等、加旗標或色標後跳到下一張"
+
+#~ msgid "Reset to Original"
+#~ msgstr "重設為原始狀態"
+
+#~ msgid "Merge to Panorama"
+#~ msgstr "合併為全景"
+
+#~ msgid "Merge to Focus stack"
+#~ msgstr "合併為焦點堆疊"
+
+#, fuzzy
+#~ msgid "View"
+#~ msgstr "檢視"
+
+#~ msgid "Photo {} of a stack of {}, open"
+#~ msgstr "堆疊中的第 {} 張，共 {} 張，已展開"
+
+#, fuzzy
+#~| msgid ""
+#~| "drag to place; drag an end line to turn and stretch, Alt to move just "
+#~| "that end"
+#~ msgid ""
+#~ "drag to place; drag an end line to rotate and stretch, Alt to move just "
+#~ "that end"
+#~ msgstr "拖曳以放置；拖曳端線可旋轉和拉伸，按住 Alt 只移動該端"
+
+#~ msgid "New mask with a Linear, placed by the next drag"
+#~ msgstr "新增線性漸層遮色片，由下一次拖曳放置"
+
+#~ msgid "paint; scroll for size; Esc to finish"
+#~ msgstr "繪製；捲動以調整大小；按 Esc 結束"
+
+#~ msgid "Auto scale"
+#~ msgstr "自動縮放"
+
+#~ msgid "not deleted: a capture, an export or a timing run never deletes"
+#~ msgstr "未刪除：擷取畫面、匯出或計時執行從不刪除"
+
+#~ msgid "Leave lightbox"
+#~ msgstr "離開燈箱"
+
+#~ msgid "the removal could not be started; nothing was removed"
+#~ msgstr "無法開始移除；未移除任何內容"
+
+#~ msgid "{n} picture"
+#~ msgid_plural "{n} pictures"
+#~ msgstr[0] "{n} 張相片"
+
+#~ msgid "Stop export"
+#~ msgstr "停止匯出"
+
+#~ msgid "Camera JPEG pictures"
+#~ msgstr "相機 JPEG 影像"
+
+#~ msgid "Developed pictures"
+#~ msgstr "處理後的影像"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
+#~ "develops"
+#~ msgstr ""
+#~ "1-5 星 · P 留用 · X 排除 · U 取消旗標 · 6-9 色標 · Space 1:1 · Enter 編修"
+
+#~ msgid ""
+#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
+#~ "compare · Enter develops"
+#~ msgstr ""
+#~ "1-5 星 · P 留用 · X 排除 · U 取消旗標 · 6-9 色標 · Space 1:1 · V 比較 · "
+#~ "Enter 編修"
+
+#~ msgid "Turn"
+#~ msgstr "轉向"
+
+#~ msgid "Turn the frame left"
+#~ msgstr "將相片向左轉"
+
+#~ msgid "Right"
+#~ msgstr "向右"
+
+#~ msgid "Turn the frame right"
+#~ msgstr "將相片向右轉"
+
+#~ msgid "Delete selection..."
+#~ msgstr "刪除選取項目..."
+
+#~ msgid "by {}"
+#~ msgstr "依{}"
+
+#~ msgid "Cull"
+#~ msgstr "挑片"
+
+#~ msgid "Full screen (F11)"
+#~ msgstr "全螢幕 (F11)"
+
+#~ msgid ""
+#~ "{}'s sidecar was not found, though the library has an edit, an export or "
+#~ "a version of it on record; nothing is written over it"
+#~ msgstr ""
+#~ "找不到 {} 的附屬檔案，但圖庫中記錄了它的編輯、匯出或版本；不會覆寫它"
+
+#~ msgid "Stars"
+#~ msgstr "星等"
+
+#~ msgid "Kind"
+#~ msgstr "類型"
+
+#~ msgid "Focal"
+#~ msgstr "焦距"
+
+#~ msgid "Day"
+#~ msgstr "日期"
+
+#~ msgid "kind {}"
+#~ msgstr "類型 {}"
+
+#~ msgid "Not part of the edit."
+#~ msgstr "不屬於編輯。"
+
+#~ msgid ""
+#~ "The lensfun database, about {size} KB from {host}.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
+#~ "授權：{license}（{url}）。\n"
+#~ "儲存在 {kept_in}。"
+
+#, fuzzy
+#~ msgid ""
+#~ "The lensfun database: about {size} KB.\n"
+#~ "License: {license} ({url}).\n"
+#~ "Kept in {kept_in}."
+#~ msgstr ""
+#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
+#~ "授權：{license}（{url}）。\n"
+#~ "儲存在 {kept_in}。"
+
+#~ msgid "Portrait"
+#~ msgstr "直向"
+
+#, fuzzy
+#~ msgid "From a file..."
+#~ msgstr "來自檔案"
+
+#, fuzzy
+#~ msgid "If it exists, more options"
+#~ msgstr "如已存在"
+
+#~ msgid "Copies are verified; the card is untouched."
+#~ msgstr "副本皆經過驗證；記憶卡不會有任何更動。"
+
+#~ msgid "Verify against the card"
+#~ msgstr "對照記憶卡驗證"
+
+#~ msgid "Verify compares every byte (slower)."
+#~ msgstr "驗證會逐位元組比較（較慢）。"
+
+#~ msgid "These files go:"
+#~ msgstr "以下檔案將被移除："
+
+#~ msgid "This file goes:"
+#~ msgstr "此檔案將被移除："
+
+#~ msgid "Shapes"
+#~ msgstr "形狀"
+
+#, fuzzy
+#~ msgid "Retouch never copies; camera profiles only to the same camera."
+#~ msgstr ""
+#~ "裁切和修飾從不拷貝；相機描述檔只拷貝到同款相機。單獨拷貝某一項時，其所在區"
+#~ "段的其餘內容維持各相片原樣。"
+
+#~ msgid "{n} frame to copy, {size}, with their sidecars."
+#~ msgid_plural "{n} frames to copy, {size}, with their sidecars."
+#~ msgstr[0] "要拷貝 {n} 張相片，{size}，連同其附屬檔案。"
+
+#~ msgid "{n} frame to copy, {size}."
+#~ msgid_plural "{n} frames to copy, {size}."
+#~ msgstr[0] "要拷貝 {n} 張相片，{size}。"
+
+#~ msgid "Sidecars are off for this run."
+#~ msgstr "本次執行已關閉附屬檔案。"
+
+#~ msgid "Under {label}; remembered for this folder."
+#~ msgstr "位於 {label} 下；已為此資料夾記住。"
+
+#~ msgid "{n} reject here has {copies} on {label}, {size}:"
+#~ msgid_plural "{n} rejects here have {copies} on {label}, {size}:"
+#~ msgstr[0] "此處 {n} 張排除的相片在 {label} 上有 {copies}，{size}："
+
+#~ msgid "No copy of the {n} reject in {dir} was found on {label}."
+#~ msgid_plural "No copy of the {n} rejects in {dir} was found on {label}."
+#~ msgstr[0] "在 {label} 上找不到 {dir} 中 {n} 張排除相片的副本。"
+
+#~ msgid "No lens profiles installed; lenses aren't corrected."
+#~ msgstr "未安裝鏡頭描述檔；不校正鏡頭。"
+
+#~ msgid "Their own license. Not now won't ask again; it's also in LENS."
+#~ msgstr "各有其授權。選「以後再說」後不再詢問；也可在「鏡頭」中下載。"
+
+#~ msgid "Their own license."
+#~ msgstr "各有其授權。"
+
+#~ msgid "; no place here for {names}"
+#~ msgstr "；此處無法放置 {names}"
+
+#~ msgid ""
+#~ "What had no place here is named as Lightroom names it; set it by hand "
+#~ "where a picture wants it."
+#~ msgstr "在此無處對應的設定依 Lightroom 的名稱列出；如影像需要，請手動設定。"
+
+#~ msgid "No profiles yet: put DCP files in {folder}."
+#~ msgstr "尚無描述檔：請將 DCP 檔案放入 {folder}。"
+
+#~ msgid "No looks yet. Add .cube or HaldCLUT .png files to {folder}."
+#~ msgstr "尚無風格。請將 .cube 或 HaldCLUT .png 檔案加入 {folder}。"
+
+#~ msgid "They go to the trash."
+#~ msgstr "它們會被移到垃圾桶。"
+
+#~ msgid "{frames}{companions} and {sidecars}, from {place}."
+#~ msgstr "{frames}{companions}和 {sidecars}，來自 {place}。"
+
+#~ msgid " {n} left where it is ({why})."
+#~ msgid_plural " {n} left where they are ({why})."
+#~ msgstr[0] "{n} 張留在原處（{why}）。"
+
+#~ msgid ", {files} files with the JPEGs and XMPs that go with their raws"
+#~ msgstr "，{files} 個檔案，含隨 RAW 檔案一起的 JPEG 和 XMP"
+
+#~ msgid "; {} left on the card (videos, and files the editor does not open)"
+#~ msgstr "；記憶卡上還剩 {} 個（影片，以及編輯器無法開啟的檔案）"
+
+#~ msgid "no subfolders"
+#~ msgstr "沒有子資料夾"
+
+#~ msgid "{n} subfolder"
+#~ msgid_plural "{n} subfolders"
+#~ msgstr[0] "{n} 個子資料夾"
+
+#~ msgid "no frames here the editor opens; {folders}"
+#~ msgstr "此處沒有編輯器能開啟的相片；{folders}"
+
+#~ msgid "{n} frame, {folders}"
+#~ msgid_plural "{n} frames, {folders}"
+#~ msgstr[0] "{n} 張相片，{folders}"
+
+#~ msgid "; {n} folder could not be read"
+#~ msgid_plural "; {n} folders could not be read"
+#~ msgstr[0] "；{n} 個資料夾無法讀取"
+
+#~ msgid "No picture {place} names it."
+#~ msgstr "{place}沒有相片引用它。"
+
+#~ msgid ""
+#~ "{n} picture {place} names it; its edit, history and snapshots will name "
+#~ "the new one."
+#~ msgid_plural ""
+#~ "{n} pictures {place} name it; their edits, history and snapshots will "
+#~ "name the new one."
+#~ msgstr[0] ""
+#~ "{place}有 {n} 張相片引用它；其編輯、步驟記錄和快照將改為引用新名稱。"
+
+#~ msgid "{n} preset names it and will name the new one."
+#~ msgid_plural "{n} presets name it and will name the new one."
+#~ msgstr[0] "有 {n} 個預設集引用它，將改為引用新名稱。"
+
+#~ msgid ""
+#~ "Edits in other folders that name {old} will show it as missing; renaming "
+#~ "it back to {old} brings them back."
+#~ msgstr ""
+#~ "其他資料夾中引用 {old} 的編輯會將其顯示為遺失；改回 {old} 即可還原。"
+
+#~ msgid "Its edit, history and snapshots go with it."
+#~ msgstr "其編輯、步驟記錄和快照會一併刪除。"
+
+#~ msgid "Cull mode"
+#~ msgstr "挑片模式"
+
+#~ msgid "Panel tabs"
+#~ msgstr "面板分頁"
+
+#~ msgid "Library view"
+#~ msgstr "圖庫檢視"
+
+#~ msgid "Loupe view"
+#~ msgstr "放大檢視"
+
+#~ msgid "Settings..."
+#~ msgstr "設定..."
+
+#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
+#~ msgstr "放大檢視（單張相片），保持離開時的模式：挑片或編修"
+
+#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
+#~ msgstr "挑片；在放大檢視中，在挑片和編修之間切換"
+
+#, fuzzy
+#~ msgid "The edit's picture could not be made"
+#~ msgstr "無法讀取其檔案頭"
+
+#~ msgid "INTERFACE"
+#~ msgstr "介面"
+
+#~ msgid "Treat a JPEG beside its raw as a separate frame"
+#~ msgstr "將 RAW 檔案旁的 JPEG 視為單獨的相片"
+
+#~ msgid "MODELS"
+#~ msgstr "模型"
+
+#~ msgid "KEYS"
+#~ msgstr "快速鍵"
+
+#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
+#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
+#~ msgstr[0] "已保留 {n} 張縮圖，{mb} MB / {cap} MB。"
+
+#~ msgid "{thumbs} {n} preview from before, {mb} MB."
+#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
+#~ msgstr[0] "{thumbs}之前的 {n} 張預覽，{mb} MB。"
+
+#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
+#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
+#~ msgstr[0] "{thumbs}{n} 張本機預覽，{mb} MB / {cap} MB。"
+
+#~ msgid "the engine's denoise: the learned one failed ({message})"
+#~ msgstr "引擎內建的降噪：AI 降噪失敗（{message}）"
+
+#~ msgid "no learned denoise in an X-Trans merge"
+#~ msgstr "X-Trans 合併不支援 AI 降噪"
+
+#~ msgid "learned: not on X-Trans yet"
+#~ msgstr "AI：暫不支援 X-Trans"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr "隱藏面板和底片列，再按一次還原（在格點中為左側窗格）"
+
+#~ msgid "+ New collection..."
+#~ msgstr "+ 新增收藏集..."
+
+#~ msgid "Save..."
+#~ msgstr "儲存..."
+
+#~ msgid "+ Add this folder"
+#~ msgstr "+ 加入此資料夾"
+
+#~ msgid "+ Add a root..."
+#~ msgstr "+ 加入根資料夾..."
+
+#~ msgid "Exported"
+#~ msgstr "已匯出"
 
 #, fuzzy
 #~ msgid "Select All"
@@ -13388,9 +15440,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "© Your Name"
 #~ msgstr "© 姓名"
-
-#~ msgid "Leave lightbox"
-#~ msgstr "離開燈箱"
 
 #~ msgid "Not in the lens profile."
 #~ msgstr "鏡頭描述檔中沒有此項。"
@@ -13612,9 +15661,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "nothing is chosen to delete"
 #~ msgstr "沒有選擇要刪除的內容"
 
-#~ msgid "not deleted: a capture, an export or a timing run never deletes"
-#~ msgstr "未刪除：擷取畫面、匯出或計時執行從不刪除"
-
 #~ msgid "making {n} picture..."
 #~ msgid_plural "making {n} pictures..."
 #~ msgstr[0] "正在產生 {n} 張影像..."
@@ -13672,9 +15718,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "removing {}..."
 #~ msgstr "正在移除 {}..."
 
-#~ msgid "the removal could not be started; nothing was removed"
-#~ msgstr "無法開始移除；未移除任何內容"
-
 #~ msgid "the removal of {} failed ({why}); {} of {} went before it did"
 #~ msgstr "移除 {0} 失敗（{why}）；此前已移除 {2}中的 {1} 個"
 
@@ -13690,10 +15733,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #, fuzzy
 #~ msgid "pictures are being moved; rename the look when that is done"
 #~ msgstr "正在刪除相片；請在完成後再重新命名風格"
-
-#~ msgid "{n} picture"
-#~ msgid_plural "{n} pictures"
-#~ msgstr[0] "{n} 張相片"
 
 #, fuzzy
 #~ msgid ""
@@ -13835,274 +15874,12 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "You have the latest version"
 #~ msgstr "已是最新版本"
 
-#, fuzzy
-#~| msgid "Export every queued set, in order"
-#~ msgid "Export every queued batch, in order"
-#~ msgstr "依序匯出佇列中的每一組"
-
-#, fuzzy
-#~| msgid ""
-#~| "What is typed goes on all {n} frame chosen; a dimmed word is on some of "
-#~| "them."
-#~| msgid_plural ""
-#~| "What is typed goes on all {n} frames chosen; a dimmed word is on some of "
-#~| "them."
-#~ msgid ""
-#~ "What is typed goes on all {n} frame selected; a dimmed keyword is on some "
-#~ "of them."
-#~ msgid_plural ""
-#~ "What is typed goes on all {n} frames selected; a dimmed keyword is on "
-#~ "some of them."
-#~ msgstr[0] ""
-#~ "輸入的內容會套用到所選的全部 {n} 張相片；呈灰色的字詞只在其中部分相片上。"
-
-#, fuzzy
-#~| msgid ""
-#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~| "sidebars; in the lightbox, the left pane)"
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "side panels; in the lightbox, the left panel)"
-#~ msgstr "隱藏面板和底片列，再按一次還原（在格點中為左側窗格）"
-
-#, fuzzy
-#~| msgid ""
-#~| "the delete failed, and nothing more was deleted ({n} frame went before "
-#~| "it did; the log has why)"
-#~| msgid_plural ""
-#~| "the delete failed, and nothing more was deleted ({n} frames went before "
-#~| "it did; the log has why)"
-#~ msgid ""
-#~ "the delete failed, and nothing more was deleted ({n} frame went before it "
-#~ "did; see the log)"
-#~ msgid_plural ""
-#~ "the delete failed, and nothing more was deleted ({n} frames went before "
-#~ "it did; see the log)"
-#~ msgstr[0] ""
-#~ "刪除失敗，未再刪除其他內容（此前已刪除 {n} 張相片；原因見記錄檔）"
-
-#, fuzzy
-#~| msgid ""
-#~| "Library and Loupe, top left (or G), switch between the grid and one "
-#~| "frame; Cull and Develop (C and D) are the Loupe's two modes; ? lists the "
-#~| "keys"
-#~ msgid ""
-#~ "Library and Loupe, top left (or G), switch between the grid and one "
-#~ "frame; Cull and Develop (C and D) work on the frame in the Loupe; ? lists "
-#~ "the keys"
-#~ msgstr ""
-#~ "左上角的「圖庫」和「放大檢視」（或按 G）在格點和單張相片之間切換；「挑片」"
-#~ "和「編修」（C 和 D）是放大檢視的兩種模式；按 ? 列出快速鍵"
-
-#~ msgid "Queued for export, shown as it will export. Edit it from its folder."
-#~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"
-
-#~ msgid "Stop export"
-#~ msgstr "停止匯出"
-
-#~ msgid "Stop import"
-#~ msgstr "停止匯入"
-
-#~ msgid "Importing the catalog..."
-#~ msgstr "正在匯入目錄..."
-
-#~ msgid "From a card or folder..."
-#~ msgstr "從記憶卡或資料夾..."
-
-#~ msgid "A Lightroom catalog..."
-#~ msgstr "Lightroom 目錄..."
-
-#, fuzzy
-#~ msgid "Move {n} frame to {}"
-#~ msgid_plural "Move {n} frames to {}"
-#~ msgstr[0] "將 {n} 張相片移回 {}"
-
-#, fuzzy
-#~ msgid "Move {n} frame"
-#~ msgid_plural "Move {n} frames"
-#~ msgstr[0] "{n} 張相片"
-
-#~ msgid "To this folder:"
-#~ msgstr "到此資料夾："
-
-#~ msgid "Include the rejects folder ({n} frame)"
-#~ msgid_plural "Include the rejects folder ({n} frames)"
-#~ msgstr[0] "包括排除資料夾（{n} 張相片）"
-
-#~ msgid "Copies are verified; nothing is deleted."
-#~ msgstr "副本皆經過驗證；不會刪除任何檔案。"
-
-#~ msgid "Masks go"
-#~ msgstr "遮色片"
-
-#~ msgid "Forget {n} missing frame"
-#~ msgid_plural "Forget {n} missing frames"
-#~ msgstr[0] "忘記 {n} 張遺失的相片"
-
-#~ msgid "+ New collection..."
-#~ msgstr "+ 新增收藏集..."
-
-#~ msgid "Move to the trash"
-#~ msgstr "移到垃圾桶"
-
-#~ msgid "{} and {n} other, each under its own edit"
-#~ msgid_plural "{} and {n} others, each under its own edit"
-#~ msgstr[0] "{} 和其他 {n} 張相片，各依其編輯"
-
-#~ msgid "{} × {}, as it is"
-#~ msgstr "{} × {}，原樣"
-
-#~ msgid "Frames with Output sharpen use it instead"
-#~ msgstr "設有輸出銳利化的相片改用其輸出銳利化"
-
-#~ msgid "Saved in {} beside each original."
-#~ msgstr "儲存在每張原始相片旁的 {} 中。"
-
-#~ msgid "Added outside the picture; the file is {} × {}."
-#~ msgstr "加在影像之外；檔案為 {} × {}。"
-
-#~ msgid "Added outside the picture."
-#~ msgstr "加在影像之外。"
-
-#~ msgid "Export the queue"
-#~ msgstr "開始匯出佇列"
-
 #~ msgid "Clear the queue of {n} set?"
 #~ msgid_plural "Clear the queue of {n} sets?"
 #~ msgstr[0] "清空佇列中的 {n} 組？"
 
-#~ msgid "SOFT PROOF"
-#~ msgstr "螢幕校樣"
-
-#~ msgid "Gamut warning"
-#~ msgstr "色域警告"
-
-#~ msgid "MONITOR"
-#~ msgstr "顯示器"
-
-#~ msgid "Denoise the frames and merge again"
-#~ msgstr "對這些相片降噪後重新合併"
-
-#~ msgid "Paste settings from {} onto {n} frame..."
-#~ msgid_plural "Paste settings from {} onto {n} frames..."
-#~ msgstr[0] "將 {} 的設定貼至 {n} 張相片..."
-
-#~ msgid "Sync {n} frame to {}..."
-#~ msgid_plural "Sync {n} frames to {}..."
-#~ msgstr[0] "將 {n} 張相片同步到 {}..."
-
-#~ msgid "Stack {n} frame"
-#~ msgid_plural "Stack {n} frames"
-#~ msgstr[0] "堆疊 {n} 張相片"
-
-#~ msgid "Shift capture time of {n} frame..."
-#~ msgid_plural "Shift capture time of {n} frames..."
-#~ msgstr[0] "調整 {n} 張相片的拍攝時間..."
-
-#~ msgid "Remove {n} frame from {}"
-#~ msgid_plural "Remove {n} frames from {}"
-#~ msgstr[0] "從 {} 移出 {n} 張相片"
-
-#~ msgid "Export {n} frame..."
-#~ msgid_plural "Export {n} frames..."
-#~ msgstr[0] "匯出 {n} 張相片..."
-
-#~ msgid "Move {n} frame back to {}"
-#~ msgid_plural "Move {n} frames back to {}"
-#~ msgstr[0] "將 {n} 張相片移回 {}"
-
-#, fuzzy
-#~ msgid "Move {n} frame to folder..."
-#~ msgid_plural "Move {n} frames to folder..."
-#~ msgstr[0] "將 {n} 張相片移回 {}"
-
-#, fuzzy
-#~ msgid "Copies are verified; the originals stay untouched."
-#~ msgstr "副本皆經過驗證；記憶卡不會有任何更動。"
-
-#~ msgid ""
-#~ "Adds a folder and its subfolders to the library where it is; nothing is "
-#~ "copied."
-#~ msgstr "將資料夾及其子資料夾依原位置加入圖庫；不拷貝任何檔案。"
-
-#~ msgid "{}; a / in Folders makes a folder in a folder."
-#~ msgstr "{}；「資料夾」中的 / 表示資料夾中的資料夾。"
-
-#~ msgid "None: one copy only"
-#~ msgstr "無：只保留一份"
-
-#, fuzzy
-#~ msgid "Verify against original"
-#~ msgstr "對照記憶卡驗證"
-
-#, fuzzy
-#~ msgid "Compares every byte with the source (slower)."
-#~ msgstr "驗證會逐位元組比較（較慢）。"
-
-#~ msgid "Import {n} frame"
-#~ msgid_plural "Import {n} frames"
-#~ msgstr[0] "匯入 {n} 張相片"
-
-#~ msgid "Add {n} frame"
-#~ msgid_plural "Add {n} frames"
-#~ msgstr[0] "加入 {n} 張相片"
-
-#~ msgid "No key does that."
-#~ msgstr "沒有執行此操作的快速鍵。"
-
-#~ msgid "Close the keys"
-#~ msgstr "關閉快速鍵表"
-
 #~ msgid "Export every queued set, in order"
 #~ msgstr "依序匯出佇列中的每一組"
-
-#~ msgid "None: the collections at the top"
-#~ msgstr "無：收藏集位於頂層"
-
-#~ msgid "Books, prints, slideshows, and web pages as collections"
-#~ msgstr "將書冊、列印、幻燈片播放和網頁視為收藏集"
-
-#~ msgid "Write over the {n} frame with edits here already"
-#~ msgid_plural "Write over the {n} frames with edits here already"
-#~ msgstr[0] "覆寫此處已有編輯的 {n} 張相片"
-
-#~ msgid "ADJUSTMENTS"
-#~ msgstr "調整"
-
-#~ msgid "Copy masks"
-#~ msgstr "拷貝遮色片"
-
-#, fuzzy
-#~ msgid "Mask"
-#~ msgstr "遮色片"
-
-#~ msgid "Invert this shape"
-#~ msgstr "反轉此形狀"
-
-#~ msgid "Remove this shape"
-#~ msgstr "移除此形狀"
-
-#~ msgid "Add a shape"
-#~ msgstr "加入形狀"
-
-#~ msgid "Next shape mode"
-#~ msgstr "下一種形狀模式"
-
-#~ msgid "Intersect"
-#~ msgstr "交集"
-
-#~ msgid "Paint"
-#~ msgstr "繪製"
-
-#~ msgid ""
-#~ "Fits a look per camera and picture style to its JPEGs. Groups under 20 "
-#~ "frames borrow or are skipped."
-#~ msgstr ""
-#~ "依相機和相片風格，根據其 JPEG 擬合風格。不足 20 張的群組會借用其他群組的風"
-#~ "格，或被略過。"
-
-#~ msgid "Frame title"
-#~ msgstr "相片標題"
 
 #~ msgid ""
 #~ "What is typed goes on all {n} frame chosen; a dimmed word is on some of "
@@ -14113,116 +15890,8 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgstr[0] ""
 #~ "輸入的內容會套用到所選的全部 {n} 張相片；呈灰色的字詞只在其中部分相片上。"
 
-#~ msgid "Overwrite writes over this file:"
-#~ msgstr "「覆寫」會覆寫此檔案："
-
-#~ msgid "Overwrite writes over each of these files:"
-#~ msgstr "「覆寫」會覆寫以下每個檔案："
-
-#~ msgid ""
-#~ "Keep both writes each beside the one there, under the next free name."
-#~ msgstr "「保留兩者」會以下一個可用的名稱，把每個檔案寫在原檔案旁。"
-
-#~ msgid "Keep both"
-#~ msgstr "保留兩者"
-
-#~ msgid "Checked: only what differs from the defaults."
-#~ msgstr "已勾選：僅與預設值不同的項目。"
-
-#~ msgid "Save the edit or import a Lightroom preset."
-#~ msgstr "儲存目前編輯，或匯入 Lightroom 預設集。"
-
-#~ msgid "Save..."
-#~ msgstr "儲存..."
-
-#~ msgid "Write over the {n} frame developed or rated here already"
-#~ msgid_plural "Write over the {n} frames developed or rated here already"
-#~ msgstr[0] "覆寫此處已處理或已評星等的 {n} 張相片"
-
-#~ msgid "The report goes on below: scroll for the rest."
-#~ msgstr "報告在下方繼續：捲動以檢視其餘部分。"
-
-#~ msgid "Move the rejects?"
-#~ msgstr "移動排除的相片？"
-
-#~ msgid "Nothing is deleted; Move back undoes it."
-#~ msgstr "不刪除任何檔案；「移回」可以復原。"
-
-#~ msgid "From the picture around it, at once"
-#~ msgstr "依據周圍的影像，立即完成"
-
-#~ msgid "The remove in four steps: quicker, rougher on large areas"
-#~ msgstr "分四個步驟移除：較快，大面積時較粗糙"
-
-#~ msgid "The remove in full"
-#~ msgstr "完整移除"
-
 #~ msgid "Empty uses the folder's name. The folder isn't renamed."
 #~ msgstr "留空則使用資料夾的名稱。不會重新命名資料夾。"
-
-#~ msgid "+ Add this folder"
-#~ msgstr "+ 加入此資料夾"
-
-#~ msgid "+ Add a root..."
-#~ msgstr "+ 加入根資料夾..."
-
-#~ msgid "Sync {n} frame to this one..."
-#~ msgid_plural "Sync {n} frames to this one..."
-#~ msgstr[0] "將 {n} 張相片同步到此相片..."
-
-#~ msgid "Sync"
-#~ msgstr "同步"
-
-#~ msgid "Selection"
-#~ msgstr "選取範圍"
-
-#~ msgid "the open frame"
-#~ msgstr "開啟的相片"
-
-#~ msgid "the {n} open frame"
-#~ msgid_plural "the {n} open frames"
-#~ msgstr[0] "開啟的 {n} 張相片"
-
-#~ msgid "Type and controls, on top of the system's own scaling."
-#~ msgstr "文字和控制項的大小，疊加於系統本身的縮放比例之上。"
-
-#~ msgid "SLINT_SCALE_FACTOR is set, and wins over this."
-#~ msgstr "已設定 SLINT_SCALE_FACTOR，它優先於此項。"
-
-#~ msgid "Applies at the next start."
-#~ msgstr "下次啟動時生效。"
-
-#~ msgid "Edits go"
-#~ msgstr "編輯存放於"
-
-#~ msgid "In a hidden .greycard folder."
-#~ msgstr "在隱藏的 .greycard 資料夾中。"
-
-#~ msgid "IMG_0001.CR3.gcd, beside the raw."
-#~ msgstr "IMG_0001.CR3.gcd，在 RAW 檔案旁。"
-
-#~ msgid "Sidecars move when next saved."
-#~ msgstr "附屬檔案會在下次儲存時移動。"
-
-#~ msgid ""
-#~ "Sidecars are not written this run (--no-sidecars), so none are moved."
-#~ msgstr "本次執行不寫入附屬檔案 (--no-sidecars)，因此不移動任何附屬檔案。"
-
-#~ msgid "Counting the sidecars of {}..."
-#~ msgstr "正在計算{}的附屬檔案..."
-
-#~ msgid "Every sidecar of {} is in the chosen place."
-#~ msgstr "{}的所有附屬檔案都在所選位置。"
-
-#~ msgid "{} of {} is in the other place."
-#~ msgid_plural "{} of {} are in the other place."
-#~ msgstr[0] "{1}中有 {0}在另一位置。"
-
-#~ msgid "Move the open frame's sidecar"
-#~ msgstr "移動所開啟相片的附屬檔案"
-
-#~ msgid "Move the open frames' sidecars"
-#~ msgstr "移動所開啟相片的附屬檔案"
 
 #~ msgid "Rating, label and keywords, for Lightroom and darktable."
 #~ msgstr "星等、色標和關鍵字，供 Lightroom 和 darktable 讀取。"
@@ -14239,195 +15908,8 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "Shares can't be watched, so they're rescanned."
 #~ msgstr "共用資料夾無法監視，因此會定期重新掃描。"
 
-#~ msgid "An uncropped frame's crop opens at the aspect last picked."
-#~ msgstr "未裁切相片的裁切框依上次選擇的長寬比開啟。"
-
-#~ msgid "An uncropped frame's crop opens free, any shape."
-#~ msgstr "未裁切相片的裁切框以自由形狀開啟。"
-
-#~ msgid "An uncropped frame's crop opens at the frame's own shape."
-#~ msgstr "未裁切相片的裁切框依相片本身的形狀開啟。"
-
-#~ msgid "Check for a new version at launch"
-#~ msgstr "啟動時檢查新版本"
-
-#~ msgid "Once a day; sends only the version number."
-#~ msgstr "每天一次；只傳送版本號。"
-
-#~ msgid "Set this frame to"
-#~ msgstr "將此相片設為"
-
-#~ msgid "The camera's own time is kept: Clear shift goes back to it."
-#~ msgstr "相機本身的時間會保留：「清除偏移」可回到該時間。"
-
-#~ msgid "Help menu"
-#~ msgstr "說明選單"
-
-#~ msgid "Not now: do not offer {} again"
-#~ msgstr "以後再說：不再提示 {}"
-
-#~ msgid "Soft proof on (S turns it off)"
-#~ msgstr "螢幕校樣已開啟（按 S 關閉）"
-
-#~ msgid "Now the second line"
-#~ msgstr "現在畫第二條線"
-
-#~ msgid "Drag along two lines that should stand upright"
-#~ msgstr "沿兩條應當垂直的線拖曳"
-
-#~ msgid "Drag along two lines that should lie flat"
-#~ msgstr "沿兩條應當水平的線拖曳"
-
-#~ msgid "Exported"
-#~ msgstr "已匯出"
-
-#~ msgid "Frame {} of a stack of {}, open"
-#~ msgstr "堆疊中的第 {} 張，共 {} 張，已展開"
-
-#~ msgid ""
-#~ "no GPU greycard can draw on through {api}: drawing in software and "
-#~ "developing on the CPU, which is slow"
-#~ msgstr ""
-#~ "沒有 greycard 能透過 {api} 繪製的 GPU：改用軟體繪製並在 CPU 上處理，速度較"
-#~ "慢"
-
-#~ msgid ""
-#~ "drawing in software on {name} and developing on the CPU, which is slow"
-#~ msgstr "正在 {name} 上以軟體繪製並在 CPU 上處理，速度較慢"
-
-#~ msgid ""
-#~ "no file chooser: there is no D-Bus session bus; install zenity, or see "
-#~ "the user guide"
-#~ msgstr ""
-#~ "無法開啟檔案選擇器：沒有 D-Bus 工作階段匯流排；請安裝 zenity，或參閱使用者"
-#~ "指南"
-
-#~ msgid ""
-#~ "no file chooser: no desktop portal answered; install xdg-desktop-portal-"
-#~ "gtk or zenity"
-#~ msgstr ""
-#~ "無法開啟檔案選擇器：沒有桌面入口程式回應；請安裝 xdg-desktop-portal-gtk "
-#~ "或 zenity"
-
-#~ msgid "the file chooser failed: {e}"
-#~ msgstr "檔案選擇器出錯：{e}"
-
-#~ msgid "its root is offline, and no local preview of it is kept"
-#~ msgstr "其根資料夾已離線，且沒有保留它的本機預覽"
-
-#~ msgid "the decode panicked"
-#~ msgstr "解碼時當機"
-
-#~ msgid "; {n} frame still where it was: ask again to delete permanently"
-#~ msgid_plural ""
-#~ "; {n} frames still where they were: ask again to delete permanently"
-#~ msgstr[0] "；{n} 張相片仍在原處：再次操作可永久刪除"
-
-#~ msgid "; {n} frame not deleted ({name}: {why}{each})"
-#~ msgid_plural "; {n} frames not deleted ({name}: {why}{each})"
-#~ msgstr[0] "；{n} 張相片未刪除（{name}：{why}{each}）"
-
-#~ msgid "no frames pass the filter; Clear shows the folder again"
-#~ msgstr "沒有相片符合篩選條件；「清除」可重新顯示資料夾"
-
-#~ msgid "all frames"
-#~ msgstr "所有相片"
-
-#~ msgid "import stopped: {done} of {n} frame imported"
-#~ msgid_plural "import stopped: {done} of {n} frames imported"
-#~ msgstr[0] "匯入已停止：已匯入 {n} 張相片中的 {done} 張"
-
-#~ msgid "import failed after {done} of {n} frame"
-#~ msgid_plural "import failed after {done} of {n} frames"
-#~ msgstr[0] "匯入失敗，此前已匯入 {n} 張相片中的 {done} 張"
-
-#~ msgid "imported {n} frame"
-#~ msgid_plural "imported {n} frames"
-#~ msgstr[0] "已匯入 {n} 張相片"
-
-#~ msgid ""
-#~ ", the preset's camera profile left off {n} frame (made for another camera)"
-#~ msgid_plural ""
-#~ ", the preset's camera profile left off {n} frames (made for another "
-#~ "camera)"
-#~ msgstr[0] "，預設集的相機描述檔未用於 {n} 張相片（為其他相機製作）"
-
-#~ msgid "; {n} folder could not be read, its frames not imported"
-#~ msgid_plural "; {n} folders could not be read, their frames not imported"
-#~ msgstr[0] "；{n} 個資料夾無法讀取，其中的相片未匯入"
-
-#~ msgid "the copy it was made from no longer matches the card"
-#~ msgstr "產生副本所依據的資料與記憶卡已不一致"
-
-#~ msgid "the copy does not read back the same"
-#~ msgstr "副本回讀的結果不一致"
-
-#~ msgid "the backup {} holds the source {}"
-#~ msgstr "備份 {} 包含來源 {}"
-
-#~ msgid "the destination {} holds the source {}"
-#~ msgstr "目標 {} 包含來源 {}"
-
-#~ msgid "the card read differently twice"
-#~ msgstr "兩次讀取記憶卡的結果不同"
-
-#, fuzzy
-#~ msgid "Export {n} frame {place}"
-#~ msgid_plural "Export {n} frames {place}"
-#~ msgstr[0] "匯出 {n} 張相片"
-
 #~ msgid "Add a frame to the selection, or take it out"
 #~ msgstr "將相片加入選取，或從中移出"
-
-#~ msgid "Select every frame from the open one to this one (with Ctrl, added)"
-#~ msgstr "選取從開啟的相片到此相片之間的每張相片（按住 Ctrl 則加入）"
-
-#~ msgid "Moving around"
-#~ msgstr "瀏覽"
-
-#~ msgid "Previous or next frame"
-#~ msgstr "上一張或下一張相片"
-
-#~ msgid "Previous or next frame, added to the selection"
-#~ msgstr "上一張或下一張相片，並加入選取"
-
-#~ msgid "In the grid, the frame above or below (with Shift, added)"
-#~ msgstr "在格點中，上方或下方的相片（按住 Shift 則加入）"
-
-#~ msgid "The first or the last frame (with Shift, added)"
-#~ msgstr "第一張或最後一張相片（按住 Shift 則加入）"
-
-#~ msgid "In the grid, back or forward through the folders visited"
-#~ msgstr "在格點中，在瀏覽過的資料夾間後退或前進"
-
-#~ msgid "Select every frame shown"
-#~ msgstr "選取顯示的所有相片"
-
-#~ msgid "Library (the grid), and back to the Loupe as it was left"
-#~ msgstr "圖庫（格點），再按一次返回離開時的放大檢視"
-
-#~ msgid "Develop: the Loupe with the edit panel"
-#~ msgstr "編修：附編輯面板的放大檢視"
-
-#, fuzzy
-#~ msgid "Develop, on the open frame"
-#~ msgstr "為相片新增版本"
-
-#, fuzzy
-#~ msgid "Info: the frame's metadata, and back"
-#~ msgstr "顯示相片原來的樣子，再按一次返回"
-
-#~ msgid "The lightbox, and back"
-#~ msgstr "燈箱，再按一次返回"
-
-#~ msgid "In the lightbox, the rating, flag, and label on the tiles, or not"
-#~ msgstr "在燈箱中，顯示或隱藏圖塊上的星等、旗標和色標"
-
-#~ msgid ""
-#~ "Bigger or smaller tiles in the grid; fewer or more across the lightbox; "
-#~ "in the Loupe, zoom in or out"
-#~ msgstr ""
-#~ "在格點中放大或縮小圖塊；在燈箱中每列減少或增加相片；在放大檢視中放大或縮小"
 
 #, fuzzy
 #~ msgid ""
@@ -14438,127 +15920,20 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "The filmstrip, the left pane or the develop panel alone"
 #~ msgstr "單獨顯示或隱藏底片列、左側窗格或編修面板"
 
-#~ msgid "Full screen, and back"
-#~ msgstr "全螢幕，再按一次返回"
-
-#~ msgid "Fit or 1:1"
-#~ msgstr "符合視窗或 1:1"
-
-#~ msgid "Fit or 3:1"
-#~ msgstr "符合視窗或 3:1"
-
-#~ msgid "A mat of the canvas around the picture at Fit, or none"
-#~ msgstr "符合視窗時在影像周圍加一圈畫布襯邊，或不加"
-
-#~ msgid "In the Loupe, shadow and highlight clipping warnings"
-#~ msgstr "在放大檢視中，陰影和亮部剪裁警告"
-
-#~ msgid ""
-#~ "In the Loupe, focus peaking: the sharpest parts painted over the picture"
-#~ msgstr "在放大檢視中，峰值對焦：在影像上標出最清晰的部分"
-
-#~ msgid "Soft proof (in the grid, a stack: below)"
-#~ msgstr "螢幕校樣（在格點中為堆疊：見下文）"
-
-#~ msgid "Rating and sorting"
-#~ msgstr "星等與排序"
-
-#~ msgid "Set a rating, or clear it"
-#~ msgstr "設定星等，或清除星等"
-
-#~ msgid "Pick, reject, unflag"
-#~ msgstr "留用、排除、取消旗標"
-
 #~ msgid "Red, yellow, green or blue label (again to clear)"
 #~ msgstr "紅色、黃色、綠色或藍色色標（再按一次清除）"
-
-#~ msgid "Turn the frame a quarter left or right; not part of the edit"
-#~ msgstr "將相片向左或向右轉四分之一圈；不屬於編輯"
 
 #~ msgid "Add the selected frames to a collection, or take them out"
 #~ msgstr "將所選相片加入收藏集，或從中移出"
 
-#~ msgid "Stack the selected frames"
-#~ msgstr "堆疊所選相片"
-
-#~ msgid "Unstack them"
-#~ msgstr "取消它們的堆疊"
-
 #~ msgid "In the grid, open or close a stack; make the frame its top"
 #~ msgstr "在格點中，展開或收合堆疊；將相片設為堆疊頂端"
-
-#~ msgid "In the grid, move the frame up or down in its stack"
-#~ msgstr "在格點中，在堆疊內上移或下移相片"
-
-#~ msgid "New version of the frame"
-#~ msgstr "為相片新增版本"
-
-#~ msgid "Delete the selected frames, after a confirmation"
-#~ msgstr "刪除所選相片（需確認）"
-
-#~ msgid "Copy the open frame's settings"
-#~ msgstr "拷貝所開啟相片的設定"
-
-#~ msgid "Paste them onto the selected frames"
-#~ msgstr "將設定貼至所選相片"
-
-#~ msgid "Sync the selected frames to the open one"
-#~ msgstr "將所選相片同步到開啟的相片"
-
-#~ msgid "Crop, and Done"
-#~ msgstr "裁切，及「完成」"
-
-#~ msgid "White balance from a neutral patch: the pipette"
-#~ msgstr "從中性色塊取白平衡：滴管"
-
-#~ msgid "New mask with a Linear, placed by the next drag"
-#~ msgstr "新增線性漸層遮色片，由下一次拖曳放置"
-
-#~ msgid "New mask with a Radial, placed by the next drag"
-#~ msgstr "新增放射狀漸層遮色片，由下一次拖曳放置"
-
-#~ msgid "Brush size, smaller and bigger"
-#~ msgstr "筆刷大小，減小和增大"
-
-#~ msgid "Brush feather, less and more"
-#~ msgstr "筆刷羽化，減少和增加"
-
-#~ msgid "Brush opacity, less and more"
-#~ msgstr "筆刷不透明度，降低和提高"
-
-#~ msgid "Show the mask"
-#~ msgstr "顯示遮色片"
-
-#~ msgid "In the crop, the next guide over it"
-#~ msgstr "裁切時，切換到下一種參考線"
-
-#~ msgid "In the crop, turn the golden spiral or the triangles"
-#~ msgstr "裁切時，轉動黃金螺旋或三角形"
-
-#~ msgid "Show the frame as it was, and back"
-#~ msgstr "顯示相片原來的樣子，再按一次返回"
-
-#~ msgid ""
-#~ "Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow "
-#~ "for more, Ctrl on the slider for less, and Shift on a drag for finer"
-#~ msgstr ""
-#~ "微調獲得焦點的滑桿，或用 ↑ ↓ 微調其輸入值；箭頭鍵加 Shift 幅度更大，在滑桿"
-#~ "上加 Ctrl 幅度更小，拖曳時加 Shift 更精細"
-
-#~ msgid "The previous or the next slider"
-#~ msgstr "上一個或下一個滑桿"
-
-#~ msgid "In a slider's typed value, the next or the previous one"
-#~ msgstr "在滑桿的輸入值中，跳到下一個或上一個"
 
 #~ msgid "Files, sheets and help"
 #~ msgstr "檔案、面板和說明"
 
 #~ msgid "Filter the folder by rating, flag, label or words"
 #~ msgstr "依星等、旗標、色標或文字篩選資料夾"
-
-#~ msgid "Import from a card"
-#~ msgstr "從記憶卡匯入"
 
 #~ msgid "The keys sheet"
 #~ msgstr "快速鍵表"
@@ -14568,479 +15943,47 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ "back to one frame"
 #~ msgstr "關閉面板、放下工具、離開裁切、放開選取的一組，或返回單張相片"
 
-#~ msgid "the guide is open in the browser"
-#~ msgstr "已在瀏覽器中開啟指南"
-
-#~ msgid "no browser would open: the guide is at {url}"
-#~ msgstr "無法開啟瀏覽器：指南位於 {url}"
-
-#~ msgid "the indexer panicked: {}"
-#~ msgstr "索引程式當機：{}"
-
-#~ msgid "the passes' connection to the library could not be had"
-#~ msgstr "處理過程無法連線到圖庫"
-
 #~ msgid "{name} isn't reachable; showing its last indexed frames"
 #~ msgstr "{name} 無法存取；顯示上次編入索引的相片"
 
-#~ msgid "backing up to {label}: {done} of {total}; stopping after this frame"
-#~ msgstr "正在備份到 {label}：{done}/{total}；完成這張後停止"
-
-#~ msgid ""
-#~ "bringing back to {label}: {done} of {total}; stopping after this frame"
-#~ msgstr "正在取回到 {label}：{done}/{total}；完成這張後停止"
-
-#~ msgid ""
-#~ "moving the rejects on {label}: {done} of {total}; stopping after this "
-#~ "frame"
-#~ msgstr "正在移動 {label} 上排除的相片：{done}/{total}；完成這張後停止"
-
-#~ msgid ""
-#~ "deleting the rejects from {label}: {done} of {total}; stopping after this "
-#~ "frame"
-#~ msgstr "正在從 {label} 刪除排除的相片：{done}/{total}；完成這張後停止"
-
-#~ msgid "{n} frame not on {label}"
-#~ msgid_plural "{n} frames not on {label}"
-#~ msgstr[0] "{n} 張相片不在 {label} 上"
-
-#~ msgid "{n} frame not known on {label}"
-#~ msgid_plural "{n} frames not known on {label}"
-#~ msgstr[0] "{n} 張相片在 {label} 上的狀態未知"
-
-#~ msgid "{n} frame not on {label}, {unknown} not known"
-#~ msgid_plural "{n} frames not on {label}, {unknown} not known"
-#~ msgstr[0] "{n} 張相片不在 {label} 上，{unknown} 張未知"
-
-#~ msgid ""
-#~ "these frames are under more than one root: back up a root's or a folder's "
-#~ "at a time"
-#~ msgstr ""
-#~ "這些相片位於多個根資料夾下：請一次備份一個根資料夾或一個資料夾的相片"
-
-#~ msgid ""
-#~ "{n} frame already there has newer sidecars here; only the sidecars copy."
-#~ msgid_plural ""
-#~ "{n} frames already there have newer sidecars here; only the sidecars copy."
-#~ msgstr[0] "{n} 張已在那裡的相片在此處有更新的附屬檔案；只拷貝附屬檔案。"
-
-#~ msgid ""
-#~ "{n} frame already there has newer sidecars on the archive; only the "
-#~ "sidecars copy."
-#~ msgid_plural ""
-#~ "{n} frames already there have newer sidecars on the archive; only the "
-#~ "sidecars copy."
-#~ msgstr[0] "{n} 張已在那裡的相片在封存上有更新的附屬檔案；只拷貝附屬檔案。"
-
-#~ msgid "{n} frame already on {label}, skipped."
-#~ msgid_plural "{n} frames already on {label}, skipped."
-#~ msgstr[0] "{n} 張相片已在 {label} 上，已跳過。"
-
-#~ msgid ""
-#~ "{n} frame already on {label}, {elsewhere} under a different folder, "
-#~ "skipped."
-#~ msgid_plural ""
-#~ "{n} frames already on {label}, {elsewhere} under a different folder, "
-#~ "skipped."
-#~ msgstr[0] ""
-#~ "{n} 張相片已在 {label} 上（其中 {elsewhere} 張在其他資料夾下），已跳過。"
-
-#~ msgid "{n} frame already here, skipped."
-#~ msgid_plural "{n} frames already here, skipped."
-#~ msgstr[0] "{n} 張相片已在此處，已跳過。"
-
-#~ msgid ""
-#~ "{n} frame already here, {elsewhere} under a different folder, skipped."
-#~ msgid_plural ""
-#~ "{n} frames already here, {elsewhere} under a different folder, skipped."
-#~ msgstr[0] ""
-#~ "{n} 張相片已在此處（其中 {elsewhere} 張在其他資料夾下），已跳過。"
-
-#~ msgid "Back up {n} frame"
-#~ msgid_plural "Back up {n} frames"
-#~ msgstr[0] "備份 {n} 張相片"
-
-#~ msgid "Bring back {n} frame"
-#~ msgid_plural "Bring back {n} frames"
-#~ msgstr[0] "取回 {n} 張相片"
-
-#~ msgid "Copy the sidecars of {n} frame"
-#~ msgid_plural "Copy the sidecars of {n} frames"
-#~ msgstr[0] "拷貝 {n} 張相片的附屬檔案"
-
 #~ msgid "not copied: a capture, an export or a timing run never copies"
 #~ msgstr "未拷貝：擷取畫面、匯出或計時執行從不拷貝"
-
-#~ msgid "backing up {n} frame to {label}..."
-#~ msgid_plural "backing up {n} frames to {label}..."
-#~ msgstr[0] "正在將 {n} 張相片備份到 {label}..."
-
-#~ msgid "bringing back {n} frame to {label}..."
-#~ msgid_plural "bringing back {n} frames to {label}..."
-#~ msgstr[0] "正在將 {n} 張相片取回到 {label}..."
-
-#, fuzzy
-#~ msgid "Back up {n} frame to {label}"
-#~ msgid_plural "Back up {n} frames to {label}"
-#~ msgstr[0] "正在將 {n} 張相片備份到 {label}..."
-
-#, fuzzy
-#~ msgid "Bring back {n} frame from {label}"
-#~ msgid_plural "Bring back {n} frames from {label}"
-#~ msgstr[0] "正在將 {n} 張相片取回到 {label}..."
-
-#~ msgid "{label} timed out after {seconds} s; stopping after this frame"
-#~ msgstr "{label} 在 {seconds} s 後逾時；完成這張後停止"
-
-#~ msgid "backed up {n} frame ({size})"
-#~ msgid_plural "backed up {n} frames ({size})"
-#~ msgstr[0] "已備份 {n} 張相片（{size}）"
-
-#~ msgid "backed up {n} frame to {label} ({size})"
-#~ msgid_plural "backed up {n} frames to {label} ({size})"
-#~ msgstr[0] "已將 {n} 張相片備份到 {label}（{size}）"
-
-#~ msgid "brought back {n} frame ({size})"
-#~ msgid_plural "brought back {n} frames ({size})"
-#~ msgstr[0] "已取回 {n} 張相片（{size}）"
-
-#~ msgid "brought back {n} frame to {label} ({size})"
-#~ msgid_plural "brought back {n} frames to {label} ({size})"
-#~ msgstr[0] "已將 {n} 張相片取回到 {label}（{size}）"
-
-#~ msgid "the sidecars of {n} frame already there"
-#~ msgid_plural "the sidecars of {n} frames already there"
-#~ msgstr[0] "{n} 張已在那裡的相片的附屬檔案"
 
 #~ msgid "canceled, {n} frame not copied"
 #~ msgid_plural "canceled, {n} frames not copied"
 #~ msgstr[0] "已取消，{n} 張相片未拷貝"
 
-#~ msgid "It is on no other root."
-#~ msgstr "它不在其他任何根資料夾上。"
-
-#~ msgid "All {n} are on no other root."
-#~ msgid_plural "All {n} are on no other root."
-#~ msgstr[0] "這 {n} 張都不在其他任何根資料夾上。"
-
-#~ msgid "It is on no archive."
-#~ msgstr "它不在任何封存上。"
-
-#~ msgid "{n} of these is on no other root."
-#~ msgid_plural "{n} of these are on no other root."
-#~ msgstr[0] "其中 {n} 張不在其他任何根資料夾上。"
-
-#~ msgid "{n} of these is on no archive."
-#~ msgid_plural "{n} of these are on no archive."
-#~ msgstr[0] "其中 {n} 張不在任何封存上。"
-
-#~ msgid "{} has no frames in it"
-#~ msgstr "{} 中沒有相片"
-
-#~ msgid "{} timed out after {} s; stopping after this frame"
-#~ msgstr "{} 在 {} s 後逾時；完成這張後停止"
-
-#~ msgid ""
-#~ "; the {n} frame not reached are queued until {label} is back{dropped}"
-#~ msgid_plural ""
-#~ "; the {n} frames not reached are queued until {label} is back{dropped}"
-#~ msgstr[0] ""
-#~ "；未到達的 {n} 張相片已排入佇列，待 {label} 重新連上後執行{dropped}"
-
-#~ msgid "; the {n} frame not reached could not be queued: {e}"
-#~ msgid_plural "; the {n} frames not reached could not be queued: {e}"
-#~ msgstr[0] "；未到達的 {n} 張相片無法排入佇列：{e}"
-
 #~ msgid "canceled, {n} frame not reached"
 #~ msgid_plural "canceled, {n} frames not reached"
 #~ msgstr[0] "已取消，{n} 張相片未到達"
-
-#~ msgid "; {why} {n} frame not reached"
-#~ msgid_plural "; {why} {n} frames not reached"
-#~ msgstr[0] "；{why}{n} 張相片未到達"
-
-#~ msgid "Download the lens profiles?"
-#~ msgstr "下載鏡頭描述檔？"
-
-#, fuzzy
-#~ msgid ""
-#~ "The lensfun database: about {size} KB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
-#~ "授權：{license}（{url}）。\n"
-#~ "儲存在 {kept_in}。"
-
-#~ msgid "greycard's faster copy; {license} license."
-#~ msgstr "greycard 的較快版本；{license} 授權。"
-
-#~ msgid "Its own license."
-#~ msgstr "有其自己的授權。"
 
 #~ msgid ""
 #~ "Your Subject model runs on the CPU here; a GPU version is {size} MB. "
 #~ "{note}"
 #~ msgstr "此處的主體模型在 CPU 上執行；GPU 版本為 {size} MB。{note}"
 
-#~ msgid ""
-#~ "{size} MB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{size} MB，來自 {host}。\n"
-#~ "授權：{license}（{url}）。\n"
-#~ "儲存在 {kept_in}。"
-
-#~ msgid "Download ONNX Runtime for the CPU?"
-#~ msgstr "下載用於 CPU 的 ONNX Runtime？"
-
-#~ msgid ""
-#~ "{reason}, so the AI features are off.\n"
-#~ "\n"
-#~ "{name} runs them on the CPU only, slower: {download} MB from {host}, "
-#~ "{kept} MB kept.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "{reason}，因此 AI 功能已關閉。\n"
-#~ "\n"
-#~ "{name} 只能在 CPU 上執行這些功能，速度較慢：從 {host} 下載 {download} MB，"
-#~ "佔用 {kept} MB。\n"
-#~ "授權：{license}（{url}）。\n"
-#~ "儲存在 {kept_in}。"
-
-#~ msgid ""
-#~ "Microsoft's own build, as published. Not now keeps the AI features off "
-#~ "this session."
-#~ msgstr ""
-#~ "Microsoft 官方建置版本，依原樣發佈。選「以後再說」則本次工作階段中 AI 功能"
-#~ "保持關閉。"
-
-#~ msgid "Whole person keeps its coarser edge without the Subject model"
-#~ msgstr "沒有主體模型時，「整個人」保留較粗糙的邊緣"
-
-#~ msgid ""
-#~ "For a Whole person's finer edge, hair against the sky; the mask is made "
-#~ "meanwhile with a coarser one. {note}"
-#~ msgstr ""
-#~ "用於「整個人」更精細的邊緣，例如天空前的頭髮；在此期間先用較粗糙的邊緣產生"
-#~ "遮色片。{note}"
-
 #~ msgid "No configuration directory to keep presets in."
 #~ msgstr "沒有可存放預設集的設定目錄。"
-
-#~ msgid "Every default preset is in the list."
-#~ msgstr "所有內建預設集都在清單中。"
-
-#~ msgid ""
-#~ "{file} was not imported: there is a preset called \"{name}\" already."
-#~ msgstr "{file} 未匯入：已有名為「{name}」的預設集。"
-
-#~ msgid "{file} could not be written into the list: {why}."
-#~ msgstr "{file} 無法寫入清單：{why}。"
-
-#, fuzzy
-#~ msgid "; not supported: {names}"
-#~ msgstr "匯出預設集 {name}"
-
-#~ msgid "no lens profiles on this machine"
-#~ msgstr "此電腦上沒有鏡頭描述檔"
-
-#~ msgid "the file names no lens"
-#~ msgstr "檔案未註明鏡頭"
-
-#~ msgid "no profile for {name}"
-#~ msgstr "沒有 {name} 的描述檔"
-
-#, fuzzy
-#~ msgid "No profiles yet. Put DCP files in this folder: {folder}"
-#~ msgstr "尚無描述檔：請將 DCP 檔案放入 {folder}。"
 
 #~ msgid "No profile directory on this machine."
 #~ msgstr "此電腦上沒有描述檔目錄。"
 
-#~ msgid "{n} more there, for other cameras."
-#~ msgid_plural "{n} more there, for other cameras."
-#~ msgstr[0] "那裡還有 {n} 個，適用於其他相機。"
-
 #~ msgid "No look directory on this machine."
 #~ msgstr "此電腦上沒有風格目錄。"
-
-#~ msgid "without the People model a People shape masks nothing"
-#~ msgstr "沒有人物模型時，人物形狀不選取任何區域"
-
-#~ msgid "without the GPU model the original Subject model is offered"
-#~ msgstr "沒有 GPU 模型時，提供原始的主體模型"
-
-#~ msgid "without the model a fill is left as it was"
-#~ msgstr "沒有模型時，填補保持原樣"
-
-#~ msgid "without the model the engine's own denoise stands in"
-#~ msgstr "沒有模型時，由引擎內建的降噪代替"
-
-#~ msgid "without the model the shape masks nothing"
-#~ msgstr "沒有模型時，該形狀不選取任何區域"
-
-#~ msgid "without the profiles the lens is corrected by hand only"
-#~ msgstr "沒有描述檔時，鏡頭只能手動校正"
-
-#~ msgid "a preset needs a name"
-#~ msgstr "預設集需要名稱"
-
-#~ msgid "choose what the preset carries"
-#~ msgstr "請選擇預設集包含的內容"
-
-#~ msgid "{name} removed; Settings can restore it"
-#~ msgstr "已移除 {name}；可在設定中還原"
-
-#~ msgid "every default preset is in the list"
-#~ msgstr "所有內建預設集都在清單中"
-
-#~ msgid "{n} frame stacked"
-#~ msgid_plural "{n} frames stacked"
-#~ msgstr[0] "已堆疊 {n} 張相片"
-
-#~ msgid "{index} of {n} frame · {group}"
-#~ msgid_plural "{index} of {n} frames · {group}"
-#~ msgstr[0] "第 {index} 張，共 {n} 張 · {group}"
-
-#~ msgid "stopping after this frame..."
-#~ msgstr "完成這張後停止..."
-
-#~ msgid "{name}: {n} frame, {fixed} with the adaptive settings off"
-#~ msgid_plural "{name}: {n} frames, {fixed} with the adaptive settings off"
-#~ msgstr[0] "{name}：{n} 張相片，其中 {fixed} 張已關閉自適應設定"
-
-#~ msgid "Reading the frames' picture styles..."
-#~ msgstr "正在讀取相片風格..."
-
-#~ msgid ""
-#~ "{name} is empty: add frames with B, or Add to collection in the frame menu"
-#~ msgstr "{name} 為空：按 B 加入相片，或在相片選單中選擇「加入收藏集」"
-
-#~ msgid ""
-#~ "{name}: {n} frame shown, {missing} missing (moved or deleted, and kept "
-#~ "until found)"
-#~ msgid_plural ""
-#~ "{name}: {n} frames shown, {missing} missing (moved or deleted, and kept "
-#~ "until found)"
-#~ msgstr[0] ""
-#~ "{name}：顯示 {n} 張相片，遺失 {missing} 張（已移動或刪除，找到前保留）"
-
-#~ msgid "{name}: {n} frame"
-#~ msgid_plural "{name}: {n} frames"
-#~ msgstr[0] "{name}：{n} 張相片"
-
-#~ msgid "{n} frame added to {name}"
-#~ msgid_plural "{n} frames added to {name}"
-#~ msgstr[0] "已將 {n} 張相片加入 {name}"
 
 #~ msgid "{n} frame taken out of {name}"
 #~ msgid_plural "{n} frames taken out of {name}"
 #~ msgstr[0] "已從 {name} 中移出 {n} 張相片"
 
-#~ msgid ""
-#~ "{words}; nothing forgotten: the sidecar of {n} frame could not be read"
-#~ msgid_plural ""
-#~ "{words}; nothing forgotten: the sidecar of {n} frames could not be read"
-#~ msgstr[0] "{words}；未忘記任何相片：{n} 張相片的附屬檔案無法讀取"
-
-#~ msgid ""
-#~ "{words}; nothing forgotten: {n} frame on a drive that is offline or not "
-#~ "answering"
-#~ msgid_plural ""
-#~ "{words}; nothing forgotten: {n} frames on a drive that is offline or not "
-#~ "answering"
-#~ msgstr[0] "{words}；未忘記任何相片：{n} 張相片位於離線或無回應的磁碟機上"
-
-#~ msgid "{n} frame go into it"
-#~ msgid_plural "{n} frames go into it"
-#~ msgstr[0] "{n} 張相片將放入其中"
-
-#~ msgid "Save the filter as a smart collection"
-#~ msgstr "將篩選條件儲存為智慧型收藏集"
-
-#~ msgid "{}, under {}"
-#~ msgstr "{}，位於 {} 下"
-
-#~ msgid "Rename the collection"
-#~ msgstr "重新命名收藏集"
-
-#~ msgid "A slash puts it in sets: Clients/2026/Cover"
-#~ msgstr "斜線可將其放入組合：Clients/2026/Cover"
-
-#~ msgid "Its file is deleted. The frames in it are not touched."
-#~ msgstr "其檔案會被刪除。其中的相片不受影響。"
-
 #~ msgid "Take {n} frame out of the queue?"
 #~ msgid_plural "Take {n} frames out of the queue?"
 #~ msgstr[0] "將 {n} 張相片移出佇列？"
 
-#~ msgid "made {name} with {n} frame"
-#~ msgid_plural "made {name} with {n} frames"
-#~ msgstr[0] "已建立 {name}，包含 {n} 張相片"
-
-#~ msgid "deleted {name}; no frame was touched"
-#~ msgstr "已刪除 {name}；未改動任何相片"
-
-#~ msgid "nothing to save: the filter shows every frame"
-#~ msgstr "沒有可儲存的內容：篩選條件顯示所有相片"
-
-#~ msgid "a smart collection is saved from a root's view, not a collection's"
-#~ msgstr "智慧型收藏集只能從根資料夾的檢視儲存，不能從收藏集儲存"
-
-#~ msgid "no frames are flagged reject"
-#~ msgstr "沒有標記為排除的相片"
-
-#~ msgid ""
-#~ "{n} frame flagged reject, with its sidecar, will be moved to {folder}."
-#~ msgid_plural ""
-#~ "{n} frames flagged reject, with their sidecars, will be moved to {folder}."
-#~ msgstr[0] "{n} 張標記為排除的相片將連同其附屬檔案移到 {folder}。"
-
 #~ msgid "no frame chosen is in a rejects folder"
 #~ msgstr "所選相片都不在排除資料夾中"
 
-#~ msgid "moved {n} frame{companions} and {sidecars} back to {folder}"
-#~ msgid_plural "moved {n} frames{companions} and {sidecars} back to {folder}"
-#~ msgstr[0] "已將 {n} 張相片{companions}和 {sidecars}移回 {folder}"
-
 #~ msgid "The trash failed here earlier; a permanent delete can't be undone."
 #~ msgstr "此處的垃圾桶之前出錯；永久刪除無法復原。"
-
-#~ msgid "No trash here: this is permanent."
-#~ msgstr "此處沒有垃圾桶：刪除是永久的。"
-
-#~ msgid ": its frames are left out"
-#~ msgstr "：其中的相片未計入"
-
-#~ msgid "no frame here is in a rejects folder"
-#~ msgstr "此處沒有相片位於排除資料夾中"
-
-#~ msgid "Delete {n} frame?"
-#~ msgid_plural "Delete {n} frames?"
-#~ msgstr[0] "刪除 {n} 張相片？"
-
-#~ msgid "Delete the rejects folder's {n} frame?"
-#~ msgid_plural "Delete the rejects folder's {n} frames?"
-#~ msgstr[0] "刪除排除資料夾中的 {n} 張相片？"
-
-#~ msgid "Delete {n} frame from {folders} rejects folders?"
-#~ msgid_plural "Delete {n} frames from {folders} rejects folders?"
-#~ msgstr[0] "從 {folders} 個排除資料夾中刪除 {n} 張相片？"
-
-#~ msgid ""
-#~ " {n} frame on an archive left alone: delete it from the archive's own "
-#~ "view."
-#~ msgid_plural ""
-#~ " {n} frames on an archive left alone: delete them from the archive's own "
-#~ "view."
-#~ msgstr[0] "封存上的 {n} 張相片未改動：請從封存自身的檢視中刪除。"
-
-#~ msgid "deleting {n} frame..."
-#~ msgid_plural "deleting {n} frames..."
-#~ msgstr[0] "正在刪除 {n} 張相片..."
 
 #~ msgid ""
 #~ "the delete failed, and nothing more was deleted ({n} frame went before it "
@@ -15051,231 +15994,16 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgstr[0] ""
 #~ "刪除失敗，未再刪除其他內容（此前已刪除 {n} 張相片；原因見記錄檔）"
 
-#~ msgid "the engine's denoise until the model is fetched"
-#~ msgstr "取得模型前，使用引擎內建的降噪"
-
-#, fuzzy
-#~ msgid "learned denoise failed"
-#~ msgstr "此顯示卡不支援 AI 降噪"
-
-#~ msgid "{names} left as it was until the fill model is fetched"
-#~ msgid_plural "{names} left as they were until the fill model is fetched"
-#~ msgstr[0] "取得填補模型前，{names} 保持原樣"
-
-#~ msgid "{name} left as it was: the remove needs a GPU"
-#~ msgstr "{name} 保持原樣：移除需要 GPU"
-
-#, fuzzy
-#~ msgid "{name} left as it was: the fill model failed"
-#~ msgstr "{name} 保持原樣：填補模型失敗（{why}）"
-
-#~ msgid "one thing the edit names that this machine has not got (see the log)"
-#~ msgid_plural ""
-#~ "{n} things the edit names that this machine has not got (see the log)"
-#~ msgstr[0] "編輯所指定的 {n} 項內容此電腦上沒有（見記錄檔）"
-
-#~ msgid "exporting {n} frame..."
-#~ msgid_plural "exporting {n} frames..."
-#~ msgstr[0] "正在匯出 {n} 張相片..."
-
-#~ msgid "{title}: overwrite?"
-#~ msgstr "{title}：覆寫？"
-
-#~ msgid " beside each original"
-#~ msgstr "，位於每張原始相片旁"
-
-#~ msgid "the export folder is as it was"
-#~ msgstr "匯出資料夾未變更"
-
-#~ msgid "stopping the export after the frame in hand..."
-#~ msgstr "完成目前相片後停止匯出..."
-
-#~ msgid "{none} is the picker's; choose another name"
-#~ msgstr "{none} 是選擇器內建的名稱；請換一個名稱"
-
-#~ msgid "; {n} frame not there, left queued"
-#~ msgid_plural "; {n} frames not there, left queued"
-#~ msgstr[0] "；{n} 張相片不在那裡，保留在佇列中"
-
-#~ msgid "{n} frame queued; {sets} in the queue"
-#~ msgid_plural "{n} frames queued; {sets} in the queue"
-#~ msgstr[0] "已將 {n} 張相片排入佇列；佇列中共 {sets}"
-
-#~ msgid "an export is running; the queue waits for it"
-#~ msgstr "正在匯出；佇列會等待其完成"
-
-#~ msgid "the watermark's PNG {file} is not there"
-#~ msgstr "浮水印 PNG {file} 不存在"
-
-#~ msgid "exporting {n} frame from the queue, {sets} after it...{deleted}"
-#~ msgid_plural ""
-#~ "exporting {n} frames from the queue, {sets} after it...{deleted}"
-#~ msgstr[0] "正在從佇列匯出 {n} 張相片，之後還有 {sets}...{deleted}"
-
-#~ msgid "the queue is running; stop it first"
-#~ msgstr "佇列正在執行；請先停止"
-
-#~ msgid "no frames here the editor opens"
-#~ msgstr "此處沒有編輯器能開啟的相片"
-
-#, fuzzy
-#~ msgid "{day}, {n} frame"
-#~ msgid_plural "{day}, {n} frames"
-#~ msgstr[0] "{name}：{n} 張相片"
-
-#~ msgid "importing {n} frame..."
-#~ msgid_plural "importing {n} frames..."
-#~ msgstr[0] "正在匯入 {n} 張相片..."
-
-#~ msgid "finishing {}... the window closes once it has landed"
-#~ msgstr "正在完成 {}...匯入完成後視窗會關閉"
-
-#~ msgid "stopping the import after the frame in hand..."
-#~ msgstr "完成目前相片後停止匯入..."
-
-#~ msgid "the Sky model could not be fetched this session"
-#~ msgstr "本次工作階段無法取得天空模型"
-
-#~ msgid "the landscape is found once the download in hand is done"
-#~ msgstr "目前下載完成後才能找到風景"
-
-#~ msgid "without the Sky model no landscape can be found"
-#~ msgstr "沒有天空模型就無法找到風景"
-
-#~ msgid "finding the landscape"
-#~ msgstr "正在尋找風景"
-
-#~ msgid "finding the sky"
-#~ msgstr "正在尋找天空"
-
-#~ msgid "finding the water"
-#~ msgstr "正在尋找水面"
-
-#~ msgid "finding the foliage"
-#~ msgstr "正在尋找植物"
-
-#~ msgid "finding the mountain"
-#~ msgstr "正在尋找山脈"
-
-#~ msgid "finding the building"
-#~ msgstr "正在尋找建築"
-
-#~ msgid ""
-#~ "This run writes no sidecars (--no-sidecars), so nothing can be imported."
-#~ msgstr "本次執行不寫入附屬檔案 (--no-sidecars)，因此無法匯入任何內容。"
-
-#~ msgid ""
-#~ "There is no library to import into: this installation has no data folder."
-#~ msgstr "沒有可匯入的圖庫：此安裝沒有資料目錄。"
-
-#~ msgid ""
-#~ "Only the case differs from its name now, and Windows and macOS take the "
-#~ "two for one name. Rename it to another name first, then to this one."
-#~ msgstr ""
-#~ "現在的名稱與原名僅大小寫不同，而 Windows 和 macOS 將二者視為同一名稱。請先"
-#~ "重新命名為其他名稱，再改為此名稱。"
-
-#~ msgid "finding the subject"
-#~ msgstr "正在尋找主體"
-
-#~ msgid "finding the background"
-#~ msgstr "正在尋找背景"
-
-#~ msgid ""
-#~ "click a color in the picture to center the window on it; Esc to keep the "
-#~ "skin"
-#~ msgstr "按一下影像中的顏色，使視窗以其為中心；按 Esc 保留皮膚"
-
-#~ msgid ""
-#~ "finding the whole person; loading Subject for its edge takes a few "
-#~ "seconds the first time"
-#~ msgstr "正在尋找整個人；首次載入主體模型以取得邊緣需要幾秒鐘"
-
-#~ msgid ""
-#~ "the GPU Subject model could not be fetched ({message}); the original is "
-#~ "offered instead"
-#~ msgstr "無法取得 GPU 主體模型（{message}）；改為提供原始模型"
-
-#~ msgid "{name} could not be fetched: {message}"
-#~ msgstr "無法取得 {name}：{message}"
-
-#~ msgid "paint; scroll for size; Esc to finish"
-#~ msgstr "繪製；捲動以調整大小；按 Esc 結束"
-
-#~ msgid "click to add, right-click to exclude, or drag a box; Esc to finish"
-#~ msgstr "按一下加入，按右鍵排除，或拖出一個框；按 Esc 結束"
-
-#~ msgid "click to add sky, right-click to remove; Esc to finish"
-#~ msgstr "按一下加入天空，按右鍵移除；按 Esc 結束"
-
 #~ msgid ""
 #~ "drag to place; drag an end line to turn and stretch, Alt to move just "
 #~ "that end"
 #~ msgstr "拖曳以放置；拖曳端線可旋轉和拉伸，按住 Alt 只移動該端"
 
-#~ msgid "drag to place"
-#~ msgstr "拖曳以放置"
-
-#~ msgid "no sky found in this picture"
-#~ msgstr "此影像中找不到天空"
-
-#~ msgid ""
-#~ "right-click to remove sky (adding needs the Object model); Esc to finish"
-#~ msgstr "按右鍵移除天空（加入需要物件模型）；按 Esc 結束"
-
 #~ msgid "choose two frames or more to merge"
 #~ msgstr "請選擇兩張或更多相片進行合併"
 
-#, fuzzy
-#~ msgid "Merge {n} frame to HDR"
-#~ msgid_plural "Merge {n} frames to HDR"
-#~ msgstr[0] "將 {n} 張相片移回 {}"
-
-#, fuzzy
-#~ msgid "Merge {n} frame to a panorama"
-#~ msgid_plural "Merge {n} frames to a panorama"
-#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
-
-#, fuzzy
-#~ msgid "Merge {n} frame to a focus stack"
-#~ msgid_plural "Merge {n} frames to a focus stack"
-#~ msgstr[0] "合併為焦點堆疊"
-
-#, fuzzy
-#~ msgid "Merge {n} frame again"
-#~ msgid_plural "Merge {n} frames again"
-#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
-
-#~ msgid "these frames are merged once the merge in hand is done"
-#~ msgstr "目前合併完成後再合併這些相片"
-
-#~ msgid "merging frame {index} of {of}"
-#~ msgstr "正在合併第 {index} 張，共 {of} 張"
-
-#~ msgid "merging: placing the frames"
-#~ msgstr "正在合併：對齊相片"
-
-#~ msgid "merging: blending frame {index} of {of}"
-#~ msgstr "正在合併：混合第 {index} 張，共 {of} 張"
-
-#~ msgid "merged {n} frame into {name}"
-#~ msgid_plural "merged {n} frames into {name}"
-#~ msgstr[0] "已將 {n} 張相片合併為 {name}"
-
-#~ msgid "after the runtime"
-#~ msgstr "等待 Runtime"
-
-#~ msgid "checking this machine..."
-#~ msgstr "正在檢查此電腦..."
-
-#~ msgid "Each under its own license, kept beside it in the store."
-#~ msgstr "各有其授權，儲存在模型庫中的模型旁。"
-
 #~ msgid "No cache directory, so nothing can be downloaded."
 #~ msgstr "沒有快取目錄，因此無法下載任何內容。"
-
-#~ msgid "Download every model now?"
-#~ msgstr "立即下載所有模型？"
 
 #~ msgid ""
 #~ "{n} model, {size} from {host}. Or each comes as needed, the first time "
@@ -15285,89 +16013,12 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ "it's used."
 #~ msgstr[0] "{n} 個模型，{size}，來自 {host}。也可以在首次使用時各自下載。"
 
-#~ msgid " {} comes first."
-#~ msgstr "{} 會先下載。"
-
-#~ msgid ""
-#~ "\n"
-#~ "\n"
-#~ "{n} skipped here: {why}."
-#~ msgstr ""
-#~ "\n"
-#~ "\n"
-#~ "此處跳過 {n} 個：{why}。"
-
-#~ msgid ""
-#~ "Licenses: {}; each full text sits beside its model in the store. Asked "
-#~ "once; Download all is also in Settings, Models."
-#~ msgstr ""
-#~ "授權：{}；每個模型的完整授權文字位於模型庫中的模型旁。只詢問一次；「全部下"
-#~ "載」也可在「設定 > 模型」中找到。"
-
 #~ msgid "each model comes the first time it's used"
 #~ msgstr "每個模型在首次使用時下載"
-
-#~ msgid "Now"
-#~ msgstr "現在"
-
-#~ msgid "As needed"
-#~ msgstr "需要時"
-
-#~ msgid "finding the people"
-#~ msgstr "正在尋找人物"
-
-#~ msgid "click the person, or All people"
-#~ msgstr "按一下人物，或選擇「所有人物」"
-
-#~ msgid "finding the {part}"
-#~ msgstr "正在尋找{part}"
-
-#~ msgid "no one there: click a person, or All people"
-#~ msgstr "那裡沒有人：請按一下人物，或選擇「所有人物」"
-
-#~ msgid "No cache folder: thumbnails are rebuilt each time."
-#~ msgstr "沒有快取資料夾：每次都重新產生縮圖。"
-
-#~ msgid "Off: thumbnails are rebuilt each time."
-#~ msgstr "關：每次都重新產生縮圖。"
 
 #~ msgid "Off. {n} picture from before, {mb} MB."
 #~ msgid_plural "Off. {n} pictures from before, {mb} MB."
 #~ msgstr[0] "關。之前的 {n} 張，{mb} MB。"
-
-#~ msgid "{sheet}, to {folder}"
-#~ msgstr "{sheet}，到 {folder}"
-
-#~ msgid "{sheet}, to {folder} beside each original"
-#~ msgstr "{sheet}，到每張原始相片旁的 {folder}"
-
-#~ msgid "{sheet}, beside each original"
-#~ msgstr "{sheet}，到每張原始相片旁"
-
-#~ msgid "RawTherapee profiles found beside {n} frame"
-#~ msgid_plural "RawTherapee profiles found beside {n} frames"
-#~ msgstr[0] "在 {n} 張相片旁找到 RawTherapee 描述檔"
-
-#~ msgid "{dir}; {n} frame, {profiled} with a profile"
-#~ msgid_plural "{dir}; {n} frames, {profiled} with a profile"
-#~ msgstr[0] "{dir}；{n} 張相片，其中 {profiled} 張有描述檔"
-
-#~ msgid "importing the RawTherapee profiles: {} of {} frames"
-#~ msgstr "正在匯入 RawTherapee 描述檔：{}/{} 張相片"
-
-#~ msgid "imported the RawTherapee profiles: {n} frame written"
-#~ msgid_plural "imported the RawTherapee profiles: {n} frames written"
-#~ msgstr[0] "已匯入 RawTherapee 描述檔：已寫入 {n} 張相片"
-
-#~ msgid ""
-#~ "click or drag to repair; scroll for size; drag pins to move; Esc to finish"
-#~ msgstr "按一下或拖曳進行修復；捲動以調整大小；拖曳圖釘可移動；按 Esc 結束"
-
-#~ msgid "the order is kept; it applies the next time the list is read"
-#~ msgstr "順序已保留；下次讀取清單時生效"
-
-#~ msgid "a stack is made of frames in one folder"
-#~ msgstr "堆疊只能由同一資料夾中的相片組成"
 
 #~ msgid "not stacked: a frame chosen could not be read"
 #~ msgstr "未堆疊：有一張所選相片無法讀取"
@@ -15375,19 +16026,12 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "choose two frames or more to stack"
 #~ msgstr "請選擇兩張或更多相片進行堆疊"
 
-#~ msgid "{n} frame stacked{under}"
-#~ msgid_plural "{n} frames stacked{under}"
-#~ msgstr[0] "已堆疊 {n} 張相片{under}"
-
 #~ msgid "no frame chosen is in a stack"
 #~ msgstr "所選相片都不在堆疊中"
 
 #~ msgid "{n} frame taken out of {stacks}"
 #~ msgid_plural "{n} frames taken out of {stacks}"
 #~ msgstr[0] "已從{stacks}中移出 {n} 張相片"
-
-#~ msgid "the stack's frames are hidden by the filter"
-#~ msgstr "堆疊中的相片被篩選器隱藏"
 
 #~ msgid ""
 #~ "Library and Loupe, top left (or G), switch between the grid and one "
@@ -15397,531 +16041,26 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ "左上角的「圖庫」和「放大檢視」（或按 G）在格點和單張相片之間切換；「挑片」"
 #~ "和「編修」（C 和 D）是放大檢視的兩種模式；按 ? 列出快速鍵"
 
-#~ msgid "From {from} onto {n} other frame."
-#~ msgid_plural "From {from} onto {n} other frames."
-#~ msgstr[0] "從 {from} 同步到其他 {n} 張相片。"
-
-#~ msgid ""
-#~ "This frame's as-shot light cannot be read (it is no raw, or its raw does "
-#~ "not say): its Temperature and Tint are set."
-#~ msgstr ""
-#~ "此相片拍攝時的光線無法讀取（它不是 RAW，或其 RAW 未記錄）：其色溫和色調為"
-#~ "設定值。"
-
-#~ msgid ""
-#~ "Set gives every frame this frame's value. Shift moves each frame from its "
-#~ "own by this frame's difference from its as-shot light (Temperature, Tint) "
-#~ "or from 0 EV (Exposure)."
-#~ msgstr ""
-#~ "「設為」會將每張相片設為此相片的值。「偏移」會讓每張相片在各自的值上，移動"
-#~ "此相片相對其拍攝時光線（色溫、色調）或 0 EV（曝光度）的差值。"
-
-#~ msgid ""
-#~ "Each frame moves from its own value: {}. That is this frame's difference "
-#~ "from its as-shot light and from 0 EV."
-#~ msgstr ""
-#~ "每張相片從各自的值移動：{}。即此相片相對其拍攝時光線和 0 EV 的差值。"
-
-#~ msgid "put the tool down first (Esc), then sync"
-#~ msgstr "請先放下工具 (Esc)，再同步"
-
 #~ msgid "choose the frames to sync onto: Ctrl+click or Shift+click"
 #~ msgstr "請選擇要同步到的相片：Ctrl+按一下或 Shift+按一下"
 
-#~ msgid "the frame to sync from is gone; nothing synced"
-#~ msgstr "要同步的來源相片已不在；未同步任何內容"
-
-#~ msgid "{} K at this frame's {k} K, "
-#~ msgstr "在此相片的 {k} K 時為 {} K，"
-
-#~ msgid "the other {n} frame had these already"
-#~ msgid_plural "the other {n} frames had these already"
-#~ msgstr[0] "其他 {n} 張相片已有這些設定"
-
-#~ msgid "synced {what} onto {n} frame"
-#~ msgid_plural "synced {what} onto {n} frames"
-#~ msgstr[0] "已將 {what}同步到 {n} 張相片"
-
-#~ msgid "{name} onto {n} frame"
-#~ msgid_plural "{name} onto {n} frames"
-#~ msgstr[0] "{name} 已套用到 {n} 張相片"
-
-#~ msgid "open a frame to copy its settings"
-#~ msgstr "開啟一張相片才能拷貝其設定"
-
-#~ msgid "Onto {onto}; {}, which they came from, is left as it is."
-#~ msgstr "貼至 {onto}；它們的來源 {} 保持不變。"
-
-#~ msgid "Onto {onto}."
-#~ msgstr "貼至 {onto}。"
-
-#~ msgid "nothing copied yet: right-click a frame for Copy settings, or Ctrl+C"
-#~ msgstr "尚無拷貝任何內容：在相片上按右鍵選擇「拷貝設定」，或按 Ctrl+C"
-
-#~ msgid "put the tool down first (Esc), then paste"
-#~ msgstr "請先放下工具 (Esc)，再貼上"
-
 #~ msgid "{} is the frame these came from; choose the frames to paste onto"
 #~ msgstr "{} 是這些設定的來源相片；請選擇要貼至的相片"
-
-#~ msgid "the {n} frame had these already"
-#~ msgid_plural "the {n} frames had these already"
-#~ msgstr[0] "這 {n} 張相片已有這些設定"
-
-#~ msgid "pasted {what} onto {n} frame"
-#~ msgid_plural "pasted {what} onto {n} frames"
-#~ msgstr[0] "已將 {what}貼至 {n} 張相片"
-
-#~ msgid "capture time of {n} frame moved"
-#~ msgid_plural "capture time of {n} frames moved"
-#~ msgstr[0] "已調整 {n} 張相片的拍攝時間"
-
-#~ msgid "Shift the capture time of {n} frame"
-#~ msgid_plural "Shift the capture time of {n} frames"
-#~ msgstr[0] "調整 {n} 張相片的拍攝時間"
-
-#~ msgid "{}: its camera wrote no capture time"
-#~ msgstr "{}：其相機未記錄拍攝時間"
-
-#~ msgid "; the other frame moves with it"
-#~ msgstr "；另一張相片隨之移動"
-
-#~ msgid "; the other {n} frame moves with it"
-#~ msgid_plural "; the other {n} frames move with it"
-#~ msgstr[0] "；其他 {n} 張相片隨之移動"
-
-#~ msgid "{}: taken {camera} by its camera's clock{others}"
-#~ msgstr "{}：依其相機的時鐘拍攝於 {camera}{others}"
-
-#~ msgid ""
-#~ "{}: taken {camera} by its camera's clock, {} now (shifted {}){others}"
-#~ msgstr "{}：依其相機的時鐘拍攝於 {camera}，現為 {}（偏移 {}）{others}"
-
-#~ msgid "{} has no capture time to set from: shift it by a difference instead"
-#~ msgstr "{} 沒有可作為依據的拍攝時間：請改為依差值偏移"
-
-#~ msgid "Type the date and time as 2026-09-20 14:05:00"
-#~ msgstr "依 2026-09-20 14:05:00 的格式輸入日期和時間"
-
-#~ msgid "That is further than any clock is set wrong"
-#~ msgstr "這超出了任何時鐘可能設錯的範圍"
-
-#~ msgid "a version is made from the editor, not while culling"
-#~ msgstr "版本只能在編輯器中建立，挑片時不能建立"
-
-#~ msgid "no frame to make a version of"
-#~ msgstr "沒有可建立版本的相片"
 
 #~ msgid ""
 #~ "A version of {file}, with an edit of its own; the rating, flag, label and "
 #~ "keywords are the file's"
 #~ msgstr "{file} 的一個版本，有自己的編輯；星等、旗標、色標和關鍵字屬於該檔案"
 
-#~ msgid "The version's name"
-#~ msgstr "版本名稱"
-
-#~ msgid "the file's own frame is renamed as a file, not as a version"
-#~ msgstr "檔案自身的相片要作為檔案重新命名，而不是作為版本"
-
-#~ msgid "the original is swapped from one of its versions"
-#~ msgstr "互換要從原始相片的某個版本發起"
-
-#~ msgid "The file and its other versions stay."
-#~ msgstr "檔案及其其他版本會保留。"
-
-#~ msgid "The files and their other versions stay."
-#~ msgstr "這些檔案及其其他版本會保留。"
-
-#~ msgid "no frame to compare"
-#~ msgstr "沒有可比較的相片"
-
-#~ msgid "{what}: no camera profile for this frame"
-#~ msgstr "{what}：此相片沒有相機描述檔"
-
-#~ msgid "click something neutral; Esc to finish"
-#~ msgstr "按一下中性色的部分；按 Esc 結束"
-
-#~ msgid ""
-#~ "click a tone to add a point, drag up or down to move it; Esc to finish"
-#~ msgstr "按一下某個色調加入點，上下拖曳可移動它；按 Esc 結束"
-
-#~ msgid "click a color to center the mask's hue on it; Esc to finish"
-#~ msgstr "按一下某種顏色，使遮色片的色相以其為中心；按 Esc 結束"
-
-#~ msgid ""
-#~ "defringe is off while picking; zoom to 1:1 and click a fringe; Esc to "
-#~ "finish"
-#~ msgstr "取樣時去除色邊已關閉；縮放到 1:1 並按一下色邊；按 Esc 結束"
-
-#~ msgid ""
-#~ "click a color for its band, drag up or down for saturation, sideways for "
-#~ "hue; Esc to finish"
-#~ msgstr ""
-#~ "按一下某種顏色選擇其色帶，上下拖曳調整飽和度，左右拖曳調整色相；按 Esc 結"
-#~ "束"
-
-#~ msgid "no fringe there: that color does not depart from its neighbors'"
-#~ msgstr "那裡沒有色邊：該顏色與周圍的顏色沒有偏離"
-
-#~ msgid ""
-#~ "that color is nearly grey (chroma {chroma}, under the floor's {floor}): "
-#~ "lower Chroma to take it in"
-#~ msgstr ""
-#~ "該顏色接近灰色（色度 {chroma}，低於下限 {floor}）：降低「色度」才能納入它"
-
-#~ msgid ""
-#~ "the form is open in the browser, and the log's folder: drag greycard-ui."
-#~ "log into the form"
-#~ msgstr ""
-#~ "已在瀏覽器中開啟表單，並開啟了記錄檔所在的資料夾：請將 greycard-ui.log 拖"
-#~ "入表單"
-
-#~ msgid "the form is open in the browser; there is no log to attach"
-#~ msgstr "已在瀏覽器中開啟表單；沒有可附加的記錄檔"
-
-#~ msgid "no browser would open: the form is at {}/issues/new"
-#~ msgstr "無法開啟瀏覽器：表單位於 {}/issues/new"
-
-#~ msgid "the library has no folders: nothing to show"
-#~ msgstr "圖庫中沒有資料夾：沒有可顯示的內容"
-
-#~ msgid "every folder in the library is offline: nothing to show"
-#~ msgstr "圖庫中的所有資料夾都已離線：沒有可顯示的內容"
-
-#~ msgid "nothing under the library's folders"
-#~ msgstr "圖庫的資料夾下沒有任何內容"
-
-#~ msgid "Nothing indexed under the roots yet; the pass is running"
-#~ msgstr "根資料夾下尚未編入任何索引；處理正在進行"
-
-#~ msgid "reading {n} frame..."
-#~ msgid_plural "reading {n} frames..."
-#~ msgstr[0] "正在讀取 {n} 張相片..."
-
-#~ msgid "the folder could not be read: no thread to read it on"
-#~ msgstr "無法讀取資料夾：沒有可用的讀取執行緒"
-
-#~ msgid "the library's frames did not come in; the list is as it was"
-#~ msgstr "圖庫的相片未載入；清單保持原樣"
-
-#~ msgid "{n} frame moved or is gone; {not_applied}"
-#~ msgid_plural "{n} frames moved or are gone; {not_applied}"
-#~ msgstr[0] "{n} 張相片已移動或不存在；{not_applied}"
-
-#~ msgid "{n} frame was edited elsewhere; other copy kept beside it"
-#~ msgid_plural ""
-#~ "{n} frames were edited elsewhere; other copies kept beside them"
-#~ msgstr[0] "{n} 張相片已在別處編輯；另一副本儲存在其旁邊"
-
-#~ msgid "{n} unreadable sidecar kept beside its frame; edit saved"
-#~ msgid_plural "{n} unreadable sidecars kept beside their frames; edits saved"
-#~ msgstr[0] "{n} 個無法讀取的附屬檔案已儲存在其相片旁；編輯已儲存"
-
-#~ msgid "nothing under {name}"
-#~ msgstr "{name} 下沒有任何內容"
-
-#~ msgid ""
-#~ "nothing directly in {name}: turn on With subfolders to see the frames "
-#~ "under it"
-#~ msgstr "{name} 中沒有直接包含的相片：開啟「包含子資料夾」可檢視其下的相片"
-
-#~ msgid "the release page is open in the browser: {url}"
-#~ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
-
 #, fuzzy
 #~ msgid "{} of {} photos"
 #~ msgstr "{name} 已套用到 {n} 張相片"
 
-#~ msgid "Camera JPEG pictures"
-#~ msgstr "相機 JPEG 影像"
-
-#~ msgid "Developed pictures"
-#~ msgstr "處理後的影像"
-
-#~ msgid ""
-#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · Enter "
-#~ "develops"
-#~ msgstr ""
-#~ "1-5 星 · P 留用 · X 排除 · U 取消旗標 · 6-9 色標 · Space 1:1 · Enter 編修"
-
-#~ msgid ""
-#~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
-#~ "compare · Enter develops"
-#~ msgstr ""
-#~ "1-5 星 · P 留用 · X 排除 · U 取消旗標 · 6-9 色標 · Space 1:1 · V 比較 · "
-#~ "Enter 編修"
-
-#~ msgid "Turn"
-#~ msgstr "轉向"
-
-#~ msgid "Turn the frame left"
-#~ msgstr "將相片向左轉"
-
-#~ msgid "Right"
-#~ msgstr "向右"
-
-#~ msgid "Turn the frame right"
-#~ msgstr "將相片向右轉"
-
-#~ msgid "Delete selection..."
-#~ msgstr "刪除選取項目..."
-
-#~ msgid "by {}"
-#~ msgstr "依{}"
-
-#~ msgid "Cull"
-#~ msgstr "挑片"
-
-#~ msgid "Full screen (F11)"
-#~ msgstr "全螢幕 (F11)"
-
-#~ msgid ""
-#~ "{}'s sidecar was not found, though the library has an edit, an export or "
-#~ "a version of it on record; nothing is written over it"
-#~ msgstr ""
-#~ "找不到 {} 的附屬檔案，但圖庫中記錄了它的編輯、匯出或版本；不會覆寫它"
-
-#~ msgid "Stars"
-#~ msgstr "星等"
-
-#~ msgid "Kind"
-#~ msgstr "類型"
-
-#~ msgid "Focal"
-#~ msgstr "焦距"
-
-#~ msgid "Day"
-#~ msgstr "日期"
-
-#~ msgid "kind {}"
-#~ msgstr "類型 {}"
-
-#~ msgid "Not part of the edit."
-#~ msgstr "不屬於編輯。"
-
-#~ msgid ""
-#~ "The lensfun database, about {size} KB from {host}.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
-#~ "授權：{license}（{url}）。\n"
-#~ "儲存在 {kept_in}。"
-
-#, fuzzy
-#~ msgid ""
-#~ "The lensfun database: about {size} KB.\n"
-#~ "License: {license} ({url}).\n"
-#~ "Kept in {kept_in}."
-#~ msgstr ""
-#~ "lensfun 資料庫，約 {size} KB，來自 {host}。\n"
-#~ "授權：{license}（{url}）。\n"
-#~ "儲存在 {kept_in}。"
-
-#~ msgid "Portrait"
-#~ msgstr "直向"
-
-#, fuzzy
-#~ msgid "From a file..."
-#~ msgstr "來自檔案"
-
 #~ msgid "None: the folder below"
 #~ msgstr "無：即下方的資料夾"
 
-#, fuzzy
-#~ msgid "If it exists, more options"
-#~ msgstr "如已存在"
-
-#~ msgid "Copies are verified; the card is untouched."
-#~ msgstr "副本皆經過驗證；記憶卡不會有任何更動。"
-
-#~ msgid "Verify against the card"
-#~ msgstr "對照記憶卡驗證"
-
-#~ msgid "Verify compares every byte (slower)."
-#~ msgstr "驗證會逐位元組比較（較慢）。"
-
-#~ msgid "These files go:"
-#~ msgstr "以下檔案將被移除："
-
-#~ msgid "This file goes:"
-#~ msgstr "此檔案將被移除："
-
-#~ msgid "Shapes"
-#~ msgstr "形狀"
-
-#, fuzzy
-#~ msgid "Retouch never copies; camera profiles only to the same camera."
-#~ msgstr ""
-#~ "裁切和修飾從不拷貝；相機描述檔只拷貝到同款相機。單獨拷貝某一項時，其所在區"
-#~ "段的其餘內容維持各相片原樣。"
-
-#~ msgid "{n} frame to copy, {size}, with their sidecars."
-#~ msgid_plural "{n} frames to copy, {size}, with their sidecars."
-#~ msgstr[0] "要拷貝 {n} 張相片，{size}，連同其附屬檔案。"
-
-#~ msgid "{n} frame to copy, {size}."
-#~ msgid_plural "{n} frames to copy, {size}."
-#~ msgstr[0] "要拷貝 {n} 張相片，{size}。"
-
-#~ msgid "Sidecars are off for this run."
-#~ msgstr "本次執行已關閉附屬檔案。"
-
-#~ msgid "Under {label}; remembered for this folder."
-#~ msgstr "位於 {label} 下；已為此資料夾記住。"
-
-#~ msgid "{n} reject here has {copies} on {label}, {size}:"
-#~ msgid_plural "{n} rejects here have {copies} on {label}, {size}:"
-#~ msgstr[0] "此處 {n} 張排除的相片在 {label} 上有 {copies}，{size}："
-
-#~ msgid "No copy of the {n} reject in {dir} was found on {label}."
-#~ msgid_plural "No copy of the {n} rejects in {dir} was found on {label}."
-#~ msgstr[0] "在 {label} 上找不到 {dir} 中 {n} 張排除相片的副本。"
-
-#~ msgid "No lens profiles installed; lenses aren't corrected."
-#~ msgstr "未安裝鏡頭描述檔；不校正鏡頭。"
-
-#~ msgid "Their own license. Not now won't ask again; it's also in LENS."
-#~ msgstr "各有其授權。選「以後再說」後不再詢問；也可在「鏡頭」中下載。"
-
-#~ msgid "Their own license."
-#~ msgstr "各有其授權。"
-
-#~ msgid "; no place here for {names}"
-#~ msgstr "；此處無法放置 {names}"
-
-#~ msgid ""
-#~ "What had no place here is named as Lightroom names it; set it by hand "
-#~ "where a picture wants it."
-#~ msgstr "在此無處對應的設定依 Lightroom 的名稱列出；如影像需要，請手動設定。"
-
-#~ msgid "No profiles yet: put DCP files in {folder}."
-#~ msgstr "尚無描述檔：請將 DCP 檔案放入 {folder}。"
-
-#~ msgid "No looks yet. Add .cube or HaldCLUT .png files to {folder}."
-#~ msgstr "尚無風格。請將 .cube 或 HaldCLUT .png 檔案加入 {folder}。"
-
-#~ msgid "They go to the trash."
-#~ msgstr "它們會被移到垃圾桶。"
-
-#~ msgid "{frames}{companions} and {sidecars}, from {place}."
-#~ msgstr "{frames}{companions}和 {sidecars}，來自 {place}。"
-
-#~ msgid " {n} left where it is ({why})."
-#~ msgid_plural " {n} left where they are ({why})."
-#~ msgstr[0] "{n} 張留在原處（{why}）。"
-
-#~ msgid ", {files} files with the JPEGs and XMPs that go with their raws"
-#~ msgstr "，{files} 個檔案，含隨 RAW 檔案一起的 JPEG 和 XMP"
-
-#~ msgid "; {} left on the card (videos, and files the editor does not open)"
-#~ msgstr "；記憶卡上還剩 {} 個（影片，以及編輯器無法開啟的檔案）"
-
-#~ msgid "no subfolders"
-#~ msgstr "沒有子資料夾"
-
-#~ msgid "{n} subfolder"
-#~ msgid_plural "{n} subfolders"
-#~ msgstr[0] "{n} 個子資料夾"
-
-#~ msgid "no frames here the editor opens; {folders}"
-#~ msgstr "此處沒有編輯器能開啟的相片；{folders}"
-
-#~ msgid "{n} frame, {folders}"
-#~ msgid_plural "{n} frames, {folders}"
-#~ msgstr[0] "{n} 張相片，{folders}"
-
-#~ msgid "; {n} folder could not be read"
-#~ msgid_plural "; {n} folders could not be read"
-#~ msgstr[0] "；{n} 個資料夾無法讀取"
-
-#~ msgid "No picture {place} names it."
-#~ msgstr "{place}沒有相片引用它。"
-
-#~ msgid ""
-#~ "{n} picture {place} names it; its edit, history and snapshots will name "
-#~ "the new one."
-#~ msgid_plural ""
-#~ "{n} pictures {place} name it; their edits, history and snapshots will "
-#~ "name the new one."
-#~ msgstr[0] ""
-#~ "{place}有 {n} 張相片引用它；其編輯、步驟記錄和快照將改為引用新名稱。"
-
-#~ msgid "{n} preset names it and will name the new one."
-#~ msgid_plural "{n} presets name it and will name the new one."
-#~ msgstr[0] "有 {n} 個預設集引用它，將改為引用新名稱。"
-
-#~ msgid ""
-#~ "Edits in other folders that name {old} will show it as missing; renaming "
-#~ "it back to {old} brings them back."
-#~ msgstr ""
-#~ "其他資料夾中引用 {old} 的編輯會將其顯示為遺失；改回 {old} 即可還原。"
-
-#~ msgid "Its edit, history and snapshots go with it."
-#~ msgstr "其編輯、步驟記錄和快照會一併刪除。"
-
-#~ msgid "Cull mode"
-#~ msgstr "挑片模式"
-
-#~ msgid "Panel tabs"
-#~ msgstr "面板分頁"
-
-#~ msgid "Library view"
-#~ msgstr "圖庫檢視"
-
-#~ msgid "Loupe view"
-#~ msgstr "放大檢視"
-
-#~ msgid "The Loupe (one frame), in the mode it was left in: Cull or Develop"
-#~ msgstr "放大檢視（單張相片），保持離開時的模式：挑片或編修"
-
-#~ msgid "Cull; in the Loupe, Cull or Develop in turn"
-#~ msgstr "挑片；在放大檢視中，在挑片和編修之間切換"
-
-#, fuzzy
-#~ msgid "The edit's picture could not be made"
-#~ msgstr "無法讀取其檔案頭"
-
-#~ msgid "INTERFACE"
-#~ msgstr "介面"
-
-#~ msgid "Treat a JPEG beside its raw as a separate frame"
-#~ msgstr "將 RAW 檔案旁的 JPEG 視為單獨的相片"
-
 #~ msgid "EXPORT"
 #~ msgstr "匯出"
-
-#~ msgid "MODELS"
-#~ msgstr "模型"
-
-#~ msgid "KEYS"
-#~ msgstr "快速鍵"
-
-#~ msgid "{n} thumbnail kept, {mb} MB of {cap} MB."
-#~ msgid_plural "{n} thumbnails kept, {mb} MB of {cap} MB."
-#~ msgstr[0] "已保留 {n} 張縮圖，{mb} MB / {cap} MB。"
-
-#~ msgid "{thumbs} {n} preview from before, {mb} MB."
-#~ msgid_plural "{thumbs} {n} previews from before, {mb} MB."
-#~ msgstr[0] "{thumbs}之前的 {n} 張預覽，{mb} MB。"
-
-#~ msgid "{thumbs} {n} local preview, {mb} MB of {cap} MB."
-#~ msgid_plural "{thumbs} {n} local previews, {mb} MB of {cap} MB."
-#~ msgstr[0] "{thumbs}{n} 張本機預覽，{mb} MB / {cap} MB。"
-
-#~ msgid "the engine's denoise: the learned one failed ({message})"
-#~ msgstr "引擎內建的降噪：AI 降噪失敗（{message}）"
-
-#~ msgid "no learned denoise in an X-Trans merge"
-#~ msgstr "X-Trans 合併不支援 AI 降噪"
-
-#~ msgid "learned: not on X-Trans yet"
-#~ msgstr "AI：暫不支援 X-Trans"
-
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
-#~ msgstr "隱藏面板和底片列，再按一次還原（在格點中為左側窗格）"
 
 #, fuzzy
 #~ msgid "Hide the left panel"

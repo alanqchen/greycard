@@ -3,6 +3,7 @@
 //! grid header's line naming the chosen frame, the open frame's name
 //! over the Develop panel, and the folder tree. A name that fits says
 //! nothing, and a press takes the name down until the pointer leaves.
+//! A strip cell says its file's name whether it is cut or not.
 
 use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
 use slint::platform::{PointerEventButton, WindowEvent};

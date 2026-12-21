@@ -15,8 +15,8 @@
 pub const GAP: f32 = 4.0;
 /// The padding round the whole grid, logical pixels.
 pub const PAD: f32 = 12.0;
-/// The room around a cell's picture for its top badge rail (18 px)
-/// and bottom stars/filename rail (20 px), logical pixels.
+/// The room a cell's lines take around its picture, logical pixels:
+/// the name's line above it (18 px) and the stars' line below (20 px).
 pub const LABEL: f32 = 38.0;
 /// The cell sizes the zoom steps through, logical pixels. The first
 /// is the smallest a name still reads under, the last as large as a
@@ -55,9 +55,8 @@ pub fn wants_bigger(made: u32, want: u32) -> bool {
     want * 4 >= made * 5
 }
 
-/// A row's pitch: its picture room (the cell, for a row with a
-/// square picture in it; [`picture_room`] for a shaped one), its name,
-/// and the gap below it.
+/// Row pitch: picture room (square cell or shaped [`picture_room`]), top and
+/// bottom caption lines, and the inter-row gap.
 pub fn row_pitch(room: f32) -> f32 {
     room + LABEL + GAP
 }
@@ -531,7 +530,7 @@ pub fn common_pitch(cell: f32) -> f32 {
 /// Where a frame sits on the shaped grid: its column, its grid row,
 /// the headings above it with its own, its row's top from the padding
 /// and the folder tiles, and its row's picture room, which every cell
-/// of the row takes, its own picture centred in it.
+/// of the row takes, its own picture centered in it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Place {
     pub col: i32,
@@ -635,9 +634,8 @@ impl Layout {
         out
     }
 
-    /// Every frame a square, as the grid was before its rows took the
-    /// pictures' shape, and as the lightbox, which fills its tiles,
-    /// still is.
+    /// Every frame a square: the grid's rows, each one known height
+    /// whatever its pictures' shapes, and the lightbox's tiles.
     pub fn square(cell: f32, columns: i32, count: i32, heads: &[i32]) -> Self {
         Self::new(cell, columns, count, heads, |_| 1.0)
     }

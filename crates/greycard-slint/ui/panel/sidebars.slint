@@ -86,7 +86,7 @@ export component StripCard inherits Rectangle {
 
 // One icon of a strip, its hover card beside it: on the right of a
 // left strip's icon, on the left of a right strip's, under the top
-// bar's, whose buttons are these too (§1002).
+// bar's, whose buttons are these too (§1018).
 export component StripIcon inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <bool> lit;
@@ -193,11 +193,7 @@ export component SidebarStrip inherits Rectangle {
     in property <string> lit;
     /// Which of `entries` hold a change, by index: a dot on each's edge.
     in property <[bool]> dots;
-    /// An entry's id that is not drawn now (the Film tab's without its
-    /// data or a raw), "" for none: its place in `entries` and `dots`
-    /// is kept, so the two still match by index.
-    in property <string> absent;
-    /// The right edge's: its cards open to the left.
+    /// True for the right edge strip (hover cards open to the left).
     in property <bool> right: false;
     in property <string> label;
     callback chosen(string);
@@ -216,7 +212,7 @@ export component SidebarStrip inherits Rectangle {
         spacing: Theme.space-1;
         for e[i] in root.entries: HorizontalLayout {
             alignment: center;
-            if e.id != root.absent: StripIcon {
+            StripIcon {
                 entry: e;
                 lit: e.id == root.lit;
                 card-left: root.right;

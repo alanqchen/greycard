@@ -3285,7 +3285,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§980), under the sections.
+    // (§996), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {

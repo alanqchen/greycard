@@ -5,7 +5,7 @@
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, LabelColumn } from "../theme.slint";
-import { Tips, TipArea, Eye, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels } from "../controls.slint";
+import { Tips, TipArea, Eye, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels, DragEdge } from "../controls.slint";
 import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
 import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
@@ -146,12 +146,13 @@ export component MaskEmptyPicker inherits VerticalLayout {
 
 // The list: Global, then each mask with its switch, the chosen one
 // with its bin; then New mask. It never scrolls with the sections
-// under it, and holds at most six rows, and fewer in a short window,
-// before it scrolls inside itself, so a long list or a short window
-// leaves the sections their room. Folded, its
-// header names the chosen row. A mask's ⋯, or a right-click on it,
-// has its menu, and a shape's its own; a shape's row dragged up or
-// down the list moves it.
+// under it. Left to the window, it holds at most six rows, and fewer
+// in a short window, before it scrolls inside itself, so a long list
+// or a short window leaves the sections their room. A drag on its foot
+// sets how many rows it shows, kept between runs; a double-click there
+// gives the count back to the window. Folded, its header names the
+// chosen row. A mask's ⋯, or a right-click on it, has its menu, and a
+// shape's its own; a shape's row dragged up or down the list moves it.
 export component AdjustmentsList inherits Section {
     /// The Depth shape's model is in the store or can be had.
     in property <bool> depth-offered;
@@ -273,13 +274,25 @@ export component AdjustmentsList inherits Section {
     // The least view of the sections under the list a row is given up
     // for.
     in property <length> sections-view: 214px;
+    // The rows the list's foot was dragged to, 0 for none. A drag
+    // may take the sections' view down to `least-view`, a few
+    // sliders, and the list up to twelve rows.
+    in-out property <int> rows-set: 0;
+    property <length> least-view: 120px;
+    property <int> most-rows: clamp(floor((root.room - root.chrome - root.least-view) / root.pitch), 1, 12);
     // Set when the room changes, not bound: the window's height itself
     // answers to what is laid out in it, this list among it, and a
     // binding would be a loop.
     function fit-rows() {
-        root.max-rows = clamp(floor((root.room - root.chrome - root.sections-view) / root.pitch), 1, 6);
+        root.max-rows = root.rows-set > 0 ? min(root.rows-set, root.most-rows)
+            : clamp(floor((root.room - root.chrome - root.sections-view) / root.pitch), 1, 6);
     }
     changed room => { root.fit-rows(); }
+    changed rows-set => { root.fit-rows(); }
+    // The rows on show when the foot was pressed, and the count set
+    // then (0 for the window's).
+    property <int> rows-from;
+    property <int> set-from;
     // A row's pitch in the list.
     property <length> pitch: Theme.control-height + 2px;
 
@@ -364,8 +377,11 @@ export component AdjustmentsList inherits Section {
         border-width: 1px;
         border-color: Theme.border;
         // The rows, and the chosen mask's parts under its row (up to
-        // 180 px more), within what leaves the sections their view.
-        height: min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - root.sections-view))) + 2px;
+        // 180 px more), within what leaves the sections their view; or
+        // as many rows as the foot was dragged to, and no more.
+        height: (root.rows-set > 0
+            ? min(rows.preferred-height, root.max-rows * root.pitch)
+            : min(rows.preferred-height, max(root.pitch, min(root.max-rows * root.pitch + 180px, root.room - root.chrome - root.sections-view)))) + 2px;
         menu := PopMenu {
             x: 0;
             y: 0;
@@ -542,6 +558,19 @@ export component AdjustmentsList inherits Section {
             height: parent.height - 2px;
             content-height: rows.preferred-height;
             content-width: self.visible-width;
+            // A row a notch, so a one-row list reaches every row.
+            step: root.pitch;
+            // Under the rows, the wheel they let through: taken here
+            // before the Flickable's own, which moves 60 px a notch.
+            TouchArea {
+                width: list.visible-width;
+                height: rows.preferred-height;
+                scroll-event(e) => {
+                    if (e.delta-y == 0px) { return reject; }
+                    list.wheel-by(e.delta-y);
+                    return accept;
+                }
+            }
             rows := VerticalLayout {
                 width: list.visible-width;
                 height: self.preferred-height;
@@ -613,7 +642,7 @@ export component AdjustmentsList inherits Section {
                                     y: (parent.height - self.height) / 2;
                                     transform-rotation: on && !root.shapes-folded ? 0deg : -90deg;
                                 }
-                                Text {
+                                mask-name := Text {
                                     // Said by the control it names.
                                     accessible-role: none;
                                     text: name;
@@ -869,6 +898,26 @@ export component AdjustmentsList inherits Section {
                     }
                 }
             }
+        }
+        // The list's foot: a drag sets how many rows show, a row at a
+        // time; a double-click hands the count back to the window.
+        foot-edge := DragEdge {
+            y: parent.height - 3px;
+            height: 6px;
+            // Only where a drag can change the count.
+            live: root.most-rows > 1;
+            started => {
+                root.rows-from = min(root.adjustment-names.length, root.max-rows);
+                root.set-from = root.rows-set;
+            }
+            // Under a row's travel the count is what it was at the
+            // press: a click's wobble sets nothing, and a drag brought
+            // back leaves it as it found it.
+            dragged(d) => {
+                let by = round(d / root.pitch);
+                root.rows-set = by == 0 ? root.set-from : clamp(root.rows-from + by, 1, root.most-rows);
+            }
+            evened => { root.rows-set = 0; }
         }
     }
     HorizontalLayout {

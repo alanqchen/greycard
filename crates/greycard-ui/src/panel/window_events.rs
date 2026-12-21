@@ -147,6 +147,14 @@ impl Pointer {
             WindowEvent::MouseInput { state, .. } => {
                 self.down = *state == ElementState::Pressed;
             }
+            WindowEvent::Focused(false) => {
+                self.down = false;
+                self.at = None;
+                return Some(Over {
+                    strip: Some(false),
+                    view: Some(false),
+                });
+            }
             _ => return None,
         }
         let view = (
@@ -196,6 +204,12 @@ pub(crate) fn install(app: &App) {
             {
                 marks.set_pointer_in(over);
             }
+            let masks = app.global::<crate::MasksState>();
+            if let Some(over) = over.view
+                && masks.get_pointer_in() != over
+            {
+                masks.set_pointer_in(over);
+            }
         }
         let result = weak
             .upgrade()
@@ -235,6 +249,30 @@ mod tests {
         assert!(!over_view(Some((199.0, 300.0)), view), "the left pane");
         assert!(!over_view(Some((500.0, 640.0)), view), "the filmstrip");
         assert!(!over_view(None, view));
+    }
+
+    /// A pointer over the view and not the strip says so for each. With
+    /// a button held, an area it leaves keeps its hover, one it enters
+    /// gains it, and none is changed by leaving.
+    #[test]
+    fn the_pointer_is_over_the_view_and_the_strip_each_on_its_own() {
+        let strip = (48.0, 700.0, 1200.0, 200.0);
+        let view = (48.0, 40.0, 900.0, 660.0);
+        let mut p = Pointer {
+            at: Some((400.0, 300.0)),
+            down: false,
+        };
+        assert_eq!((p.over(strip), p.over(view)), (Some(false), Some(true)));
+        p.at = Some((1000.0, 300.0));
+        assert_eq!(p.over(view), Some(false), "the right panel");
+        p.at = Some((400.0, 300.0));
+        p.down = true;
+        p.at = Some((1000.0, 300.0));
+        assert_eq!(p.over(view), None, "a drag keeps the view's hover");
+        p.at = Some((400.0, 750.0));
+        assert_eq!((p.over(strip), p.over(view)), (Some(true), None));
+        p.down = false;
+        assert_eq!((p.over(strip), p.over(view)), (Some(true), Some(false)));
     }
 
     /// Events as winit hands them, each with the window minimized or

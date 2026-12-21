@@ -4825,7 +4825,7 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 /// An export is a job on the jobs list (§756): its row and the title
 /// row's button come with it, its frames move it on, and a frame that
 /// did not go ends it failed and red, with no Retry. At its end a
-/// dialog lists what did not go, with why (§995); OK closes it and the
+/// dialog lists what did not go, with why (§1011); OK closes it and the
 /// job stays.
 #[test]
 fn an_export_is_a_job_and_a_failed_one_is_listed() {

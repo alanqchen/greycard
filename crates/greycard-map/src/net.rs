@@ -31,7 +31,7 @@ pub struct Net {
     hosts: Arc<RwLock<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
     keyed: Arc<RwLock<Vec<Keyed>>>,
-    /// The tiles kept on disk, for every context made here (§991).
+    /// The tiles kept on disk, for every context made here (§1007).
     cache: Arc<RwLock<Option<Arc<TileCache>>>>,
     /// The cache's own way to the network, behind the same status and
     /// guard as a context's; made when first asked for.
@@ -158,7 +158,7 @@ impl Net {
 
     /// A context whose maps' requests go through this network, their
     /// tiles kept in memory by mln-rs and on disk by the cache
-    /// [`Net::use_cache`] names (§991).
+    /// [`Net::use_cache`] names (§1007).
     pub(crate) fn context(&self) -> Result<Context> {
         // Our own status, so the context never follows the system's
         // reachability: the map stays offline until the user agrees.

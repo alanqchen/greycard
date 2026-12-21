@@ -47,7 +47,7 @@ on a menu underneath goes to the row there (`MenuState.point`): a plain
 row is picked, and a submenu row opens its submenu in place of the one
 up. The pointer resting on a row underneath for 250 ms after its last
 move does the same as hovering it, so a diagonal pass across rows on
-the way into a submenu leaves it alone (§1009 puts a reading of the
+the way into a submenu leaves it alone (§1025 puts a reading of the
 pointer's way to the submenu in the rest's place). To find the menu under the
 pointer, each card records its place in the window by depth
 (`MenuState.cards`). Before a row underneath takes the keys, Rust shuts
@@ -80,7 +80,7 @@ covering the window is the window's, so every card is placed in window
 coordinates and kept inside the window. A submenu opens to the right of
 its parent row when it fits within `MenuFit.window-width`, and to the
 left of its parent menu otherwise. A menu inside a popover is placed
-from the popover's corner, which §1010 adds.
+from the popover's corner, which §1026 adds.
 
 **A text field's menu.** `TextField` puts a `TouchArea` around its
 `TextInput`. The text lets a right press go by, so the area takes it

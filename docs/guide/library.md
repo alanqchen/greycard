@@ -165,7 +165,7 @@ for the photos alone (see
   flag and, on a stack, its button (see
   [Stacks](culling.md#stacks)).
 
-Hold the pointer on the marks and the tile says which picture it
+Hold the pointer on the icons and the tile says which picture it
 shows, "Showing the edit" or "Showing the camera preview", and why a
 picture is behind or failed: "Updating to show the edit..." or
 "Could not render the edit".
@@ -182,11 +182,11 @@ sets the whole selection; on another frame, that frame alone.
 
 A camera set to RAW+JPEG writes two files for each press, such as
 `IMG_0001.CR3` and `IMG_0001.JPG`. greycard lists them as one frame,
-the raw, its kind reading **CR3 + JPG**; under the frame's name the panel says "With
-the camera's JPEG, IMG_0001.JPG". The pair has one rating, flag,
-label and set of keywords, kept in the raw's `.gcd`. Moving rejects,
-Move back and deleting take the JPEG with its raw, and the delete
-sheet counts the JPEGs. An export writes the raw's develop.
+the raw, its kind reading **CR3 + JPG**. Under the frame's name the
+panel says "With the camera's JPEG, IMG_0001.JPG". The pair has one
+rating, flag, label and set of keywords, kept in the raw's `.gcd`.
+Moving rejects, Move back and deleting take the JPEG with its raw, and
+the delete sheet counts the JPEGs. An export writes the raw's develop.
 
 Culling shows the camera's JPEG when it is at least as large as the
 preview inside the raw, and the status line says "the camera's JPEG

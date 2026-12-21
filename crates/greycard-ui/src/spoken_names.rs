@@ -61,49 +61,49 @@ const COUNTED: [AccessibleRole; 3] = [
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
 const LEAST: [(&str, [usize; 3]); 41] = [
-    ("Cull", [71, 23, 12]),
+    ("Cull", [71, 21, 11]),
     ("the Crop tab", [69, 1, 0]),
-    ("the Develop tab", [89, 23, 12]),
+    ("the Develop tab", [89, 21, 11]),
     ("the Effects tab", [47, 7, 2]),
     // No radio group: the Film tab's own rows have none, and the
     // scopes' choice over it is a menu, not a row of choices.
     ("the Film tab", [44, 3, 0]),
     ("the Info tab", [35, 0, 0]),
-    ("the Lightroom sheet", [91, 23, 12]),
+    ("the Lightroom sheet", [91, 21, 11]),
     ("the Masks tab", [87, 15, 3]),
-    ("the RawTherapee sheet", [91, 23, 12]),
+    ("the RawTherapee sheet", [91, 21, 11]),
     ("the Retouch tab", [59, 1, 0]),
-    ("the archive rejects sheet", [90, 23, 12]),
-    ("the archive sheet", [91, 23, 12]),
-    ("the collection sheet", [91, 23, 12]),
-    ("the delete sheet", [91, 23, 12]),
-    ("the export sheet", [96, 25, 22]),
-    ("the geotag sheet", [91, 24, 12]),
-    ("the grid", [84, 23, 12]),
-    ("the import sheet", [94, 24, 14]),
-    ("the keys sheet", [90, 23, 12]),
-    ("the lightbox", [72, 23, 12]),
-    ("the look remove sheet", [91, 23, 12]),
-    ("the look rename sheet", [91, 23, 12]),
-    ("the match sheet", [91, 24, 13]),
-    ("the model sheet", [91, 23, 12]),
-    ("the overwrite sheet", [93, 23, 12]),
-    ("the preset group sheet", [91, 23, 12]),
-    ("the preset report", [90, 23, 12]),
-    ("the preset sheet", [93, 23, 12]),
-    ("the rejects sheet", [91, 23, 12]),
-    ("the root sheet", [91, 23, 12]),
-    ("the settings sheet, About", [94, 24, 12]),
-    ("the settings sheet, Editing", [90, 25, 14]),
-    ("the settings sheet, Export", [91, 23, 14]),
-    ("the settings sheet, Filmstrip", [91, 26, 12]),
-    ("the settings sheet, Interface", [91, 26, 20]),
-    ("the settings sheet, Keys", [138, 23, 12]),
-    ("the settings sheet, Library", [90, 28, 18]),
-    ("the settings sheet, Map", [91, 23, 13]),
-    ("the settings sheet, Models", [91, 23, 12]),
-    ("the sync sheet", [93, 23, 12]),
-    ("the time shift sheet", [92, 23, 13]),
+    ("the archive rejects sheet", [90, 21, 11]),
+    ("the archive sheet", [91, 21, 11]),
+    ("the collection sheet", [91, 21, 11]),
+    ("the delete sheet", [91, 21, 11]),
+    ("the export sheet", [96, 23, 21]),
+    ("the geotag sheet", [91, 22, 11]),
+    ("the grid", [84, 21, 11]),
+    ("the import sheet", [94, 22, 13]),
+    ("the keys sheet", [90, 21, 11]),
+    ("the lightbox", [72, 21, 11]),
+    ("the look remove sheet", [91, 21, 11]),
+    ("the look rename sheet", [91, 21, 11]),
+    ("the match sheet", [91, 22, 12]),
+    ("the model sheet", [91, 21, 11]),
+    ("the overwrite sheet", [93, 21, 11]),
+    ("the preset group sheet", [91, 21, 11]),
+    ("the preset report", [90, 21, 11]),
+    ("the preset sheet", [93, 21, 11]),
+    ("the rejects sheet", [91, 21, 11]),
+    ("the root sheet", [91, 21, 11]),
+    ("the settings sheet, About", [94, 22, 11]),
+    ("the settings sheet, Editing", [90, 23, 13]),
+    ("the settings sheet, Export", [91, 21, 13]),
+    ("the settings sheet, Filmstrip", [91, 24, 11]),
+    ("the settings sheet, Interface", [91, 25, 19]),
+    ("the settings sheet, Keys", [138, 21, 11]),
+    ("the settings sheet, Library", [90, 26, 17]),
+    ("the settings sheet, Map", [91, 21, 12]),
+    ("the settings sheet, Models", [91, 21, 11]),
+    ("the sync sheet", [93, 21, 11]),
+    ("the time shift sheet", [92, 21, 12]),
 ];
 
 /// Controls left unnamed on purpose, by element id, each with why.
@@ -603,7 +603,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§979) carry the flags' names too, and set rather than filter.
+    // (§995) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

@@ -24,8 +24,8 @@ use crate::panel::mask::{ask_for, chosen_shape, show_shape};
 use crate::panel::retouch::{patch_handles, pending_outlines, shown_outlines, source_outline};
 use crate::panel::viewport::{
     display_key, drawn_kind, effective_zoom, picture_up, proof_settings, settle_source_size,
-    show_crop_on_view, show_hover, show_source_shape, source_known, source_to_view, sync_display,
-    zoom_label,
+    show_crop_on_view, show_hover, show_readouts, show_source_shape, source_known, source_to_view,
+    sync_display, zoom_label,
 };
 use crate::render::{Renderer, View};
 use crate::worker::{Job, WhiteBase, Worker};
@@ -661,11 +661,13 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     crate::panel::crop::overlay::show(&app, &remembered);
     crate::panel::crop::show_aspects(&app, &remembered.crop_saved_aspects);
     app.set_one_section(remembered.one_section);
+    app.set_strip_centered(remembered.strip_centered);
     app.set_filter_bar(remembered.filter_bar);
     crate::panel::strip_look::show(&app, remembered.strip_look);
     crate::panel::filter_columns::show_tabs(&app, &remembered);
     app.set_actual_pixels(remembered.actual_pixels);
     app.set_keep_zoom(remembered.keep_zoom);
+    crate::panel::viewport::show_zoom_prefs(&app, &remembered);
     app.set_camera_profiles_all(remembered.profiles_all_cameras);
     if remembered.curve_mode == PARAMETRIC {
         app.set_curve_mode(PARAMETRIC.into());
@@ -929,6 +931,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         st.views.recent = recent;
         st.views.tree = tree;
         st.develop.zoom = zoom;
+        st.develop.fill = remembered.zoom_fill;
         st.develop.mat = remembered.mat;
         st.develop.scope = scope;
         app.set_depth_offered(greycard_engine::ai::depth_offered(store.as_ref()));
@@ -986,6 +989,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_cull_move_on(state.borrow().culling.cull_move_on);
     app.global::<crate::MetaApplyState>()
         .set_onto(crate::panel::meta_presets::onto_name(&meta_preset_onto).into());
+    crate::window_fit::menu_bar::show_kept(&app, remembered.menu_bar_shown);
     // The browser's list under the filter asked for, the files it
     // hides left out of the strip and the grid; and the chips, which
     // count the folder whether or not anything is filtered.
@@ -1502,6 +1506,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         app.get_view_width().max(1) as u32,
                         app.get_view_height().max(1) as u32,
                     );
+                    st.develop.crop_mode = app.get_crop_mode();
                     let zoom = effective_zoom(st, vw, vh);
                     // What the view shows, for the worker's next
                     // develop to sharpen first.
@@ -1515,8 +1520,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // The readout, from the one place the zoom is settled
                     // per frame, so it cannot go stale.
                     // A glide says the zoom it lands on, not each step's.
-                    let label =
-                        zoom_label(st.develop.zoom_glide.map_or(st.develop.zoom, |g| g.asked));
+                    let label = zoom_label(
+                        st.develop.zoom_glide.map_or(st.develop.zoom, |g| g.asked),
+                        crate::panel::viewport::fills(st),
+                    );
                     if app.get_zoom_text() != label {
                         app.set_zoom_text(label);
                     }
@@ -1994,6 +2001,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // the fit or a resize puts another spot there.
                     if new_picture || (drew && st.develop.hover.is_some()) {
                         show_hover(st, &app);
+                    }
+                    if new_picture || drew {
+                        show_readouts(st, &app);
                     }
                     // The variable is the gate; the line is kept at info so
                     // asking for it is enough to get it.
@@ -2727,6 +2737,7 @@ pub(crate) fn remembered_folder(settings: &settings::Settings) -> Option<PathBuf
 /// settings the panel's choices made, for the file at close.
 pub(crate) fn take_state_choices(settings: &mut settings::Settings, st: &State) {
     settings.mat = st.develop.mat;
+    settings.zoom_fill = st.develop.fill;
     settings.shared.export_presets = st.work.export_presets.clone();
     settings.export_last_folder = st
         .work
@@ -2858,6 +2869,7 @@ fn merged(
         folder_tree_subfolders,
         profiles_all_cameras,
         one_section,
+        strip_centered,
         exported,
         export_recent_presets,
         edit_in,
@@ -2865,6 +2877,7 @@ fn merged(
         meta_preset_onto,
         loupe_cull,
         cull_developed,
+        menu_bar_shown,
         sort,
         lenses_declined,
         models_asked,
@@ -2918,6 +2931,8 @@ fn merged(
         display_monitor: _,
         canvas_color: _,
         mat: _,
+        zoom_fill: _,
+        user_zoom: _,
         collapsed: _,
         unfolded: _,
         section_orders: _,
@@ -2929,6 +2944,7 @@ fn merged(
         right_width: _,
         strip_photo: _,
         strip_look,
+        mask_rows: _,
         filter: _,
         last_grid: _,
         sync_shift: _,
@@ -2959,6 +2975,7 @@ fn merged(
     settings.shared.copyright = copyright;
     settings.shared.models_folder = models_folder;
     settings.one_section = one_section;
+    settings.strip_centered = strip_centered;
     settings.exported = exported;
     settings.export_recent_presets = export_recent_presets;
     settings.edit_in = edit_in;
@@ -2966,6 +2983,7 @@ fn merged(
     settings.meta_preset_onto = meta_preset_onto;
     settings.loupe_cull = loupe_cull;
     settings.cull_developed = cull_developed;
+    settings.menu_bar_shown = menu_bar_shown;
     settings.sort = sort;
     settings.lenses_declined = lenses_declined;
     settings.models_asked = models_asked;
@@ -3287,6 +3305,9 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         canvas_color: render::canvas_name(app.get_canvas_choice()).to_string(),
         // The state's, put in by `take_state_choices`.
         mat: false,
+        // The state's, put in by `take_state_choices`.
+        zoom_fill: false,
+        user_zoom: Some(app.get_click_zoom().clamp(0.02, 16.0)),
         // Written as the switch is flipped; the caller keeps the file's.
         actual_pixels: false,
         // Written as the switch is flipped; the caller keeps the file's.
@@ -3297,6 +3318,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         shares: crate::panel::shares::read(app),
         // Written as the switch is flipped; the caller keeps the file's.
         one_section: false,
+        // Written as the switch is flipped; the caller keeps the file's.
+        strip_centered: false,
         grid_cell: app.get_grid_cell(),
         // Written as the switch is flipped; the caller keeps the file's.
         grid_wheel: true,
@@ -3331,6 +3354,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         strip_photo: crate::panel::sizes::strip(app),
         // Written as a choice is made; the caller keeps the file's.
         strip_look: Default::default(),
+        mask_rows: crate::panel::sizes::mask_rows(app),
         // Kept apart, both: culling's switch as it is flipped, and the
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.
@@ -3339,6 +3363,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as the Loupe's mode and Cull's switch change.
         loupe_cull: false,
         cull_developed: false,
+        // Persisted when the drawn menu bar is toggled.
+        menu_bar_shown: false,
         lenses_declined: false,
         models_asked: false,
         // Written as the RawTherapee offer is answered.

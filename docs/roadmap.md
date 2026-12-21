@@ -82,8 +82,6 @@ and Diffusion, and a Lens blur by the picture's depth.
       "Auto black and white points", "Use this base for the roll",
       "Raw scans and 16-bit TIFFs only.", "Film base", "Black and
       white points", and the dropper's hint
-- [ ] The Negative section moved into the Film tab, with its guide
-      page (§937)
 - [ ] The Look switch's history words signed off (§938): "Look on",
       "Look off"
 - [ ] The side panels' words signed off (§939): "LIBRARY", "DEVELOP",
@@ -702,9 +700,6 @@ What we mean to build, in no order within a theme.
       file's levels and starts early (weight 0.62 against 1.0 five
       stops under grey at 1.55 stops); decide where the highlight
       fade sits with it (§741)
-- [ ] Dehaze on a merge with headroom: the guide's epsilon is off by
-      the headroom squared (69 times on a 3 stop HDR merge), so the
-      transmission is softer and halos wider (§741)
 - [ ] A luminance range mask on a merge with headroom: lightness
       reads under the reference frame's, 0.49 of it at 3 stops (§741)
 - [ ] A bracket finder: a burst whose EXIF exposures step marked as a
@@ -731,7 +726,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §995)
+      §1011)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -955,9 +950,19 @@ What we mean to build, in no order within a theme.
 - [ ] SignPath's padded version check changed for a version that is
       not six characters long (1.0.0), in `packaging/signpath` and in
       SignPath's copies (§732)
+- [ ] A workflow that refreshes the translation catalogs on master
+      after a merge that changes the window's strings, its tools
+      pinned; after 0.15.0, and only if the batches leave translators
+      behind (master's template may run behind meanwhile; a release
+      branch or a tag fails on one)
 
 ### The interface
 
+- [ ] A setting changed by a held key and the wheel, a two-finger
+      scroll, a drag, or the arrows, a key a slider, each bound on the
+      Keys page, the whole hold one step in the history; its name not
+      settled (issues 375 and 804, discussion 303, PR 821; aimed at
+      0.16.0)
 - [ ] A crop that cannot stay about its own center under Angle or the
       tilts jumps to the frame's middle; step it toward the center
       instead (PR 336, discussion 149)
@@ -1021,14 +1026,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§1011, issue 647): register Help and Window menus with
+- [ ] Menu bar (§1027, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§1011): add Back/Forward (with navigation history),
+- [ ] Menu bar (§1027): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§1011): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§1027): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§1011)
+- [ ] In-window command palette on all platforms (§1027)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1068,9 +1073,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§978)
+      through its tile sessions) (§994)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§978)
+      and Edit in carrying a position set by hand (§994)
 
 ## Waiting
 

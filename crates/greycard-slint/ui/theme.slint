@@ -239,18 +239,18 @@ export global Theme {
     // where `hover` itself (opaque) would hide it. Grid cells only.
     out property <color> hover-veil: now.hover-veil;
     out property <color> pressed: now.pressed;
-    // A section's header (§984): a band two steps above the panel, a
+    // A section's header (§1000): a band two steps above the panel, a
     // step lighter again under the pointer, and the fills of the
     // buttons on it, which must show on the lit band too.
     out property <color> head: now.head;
     out property <color> head-hover: now.head-hover;
     out property <color> head-control: now.head-control;
     out property <color> head-control-pressed: now.head-control-pressed;
-    /// An open section's body (§984): half a step over the panel, under
+    /// An open section's body (§1000): half a step over the panel, under
     /// its header's band, so the open section reads as one raised
     /// region with no box drawn round it.
     out property <color> section-body: now.section-body;
-    /// The line under every section, open or folded (§984): darker than
+    /// The line under every section, open or folded (§1000): darker than
     /// the panel, a groove between the bands, not another edge.
     out property <color> section-divider: now.section-divider;
     out property <color> border: now.border;
@@ -366,10 +366,10 @@ export global Theme {
     // How far a labeled cell's plate, the grid's and the strip's, tints
     // toward its color label: 15% of the way, so five labels are
     // tellable apart without the grid becoming a quilt or the frame
-    // round a picture shifting how its colors read. The selection's and the
-    // hover's ground go over the tint, not through a stronger mix of
-    // it, so a chosen or hovered labeled tile still carries the same
-    // cue an unlabeled one does.
+    // round a picture shifting how its colors read. The hover's ground
+    // goes over the tint, not through a stronger mix of it, so a
+    // hovered labeled cell still carries the same cue an unlabeled one
+    // does.
     out property <float> plate-tint-mix: 0.15;
 
     /// The color label's color (1 to 5), or transparent for none.
@@ -411,9 +411,9 @@ export global Theme {
     /// The room between two of a panel's sections, open or folded:
     /// each section carries it under itself (`Section.gap`), and what
     /// stands over a stack of them leaves the same. None: the sections
-    /// meet, a divider between them (§984).
+    /// meet, a divider between them (§1000).
     out property <length> section-gap: 0px;
-    /// A section's header band (§984).
+    /// A section's header band (§1000).
     out property <length> section-head: 28px;
     /// The thin strips along the window's left, right and bottom edges
     /// that fold the sidebars and the strip (§756), as Lightroom's.
@@ -427,10 +427,10 @@ export global Theme {
     /// bar's height, its controls with less room over and under them.
     out property <length> library-bar: 40px;
     /// A button on the strips and the top bar, and its icon: the one
-    /// size for every icon around the window's edge (§1000).
+    /// size for every icon around the window's edge (§1016).
     out property <length> strip-button: 36px;
     out property <length> strip-icon: 20px;
-    /// The side panes' widths (§1000), the one place they are set: a
+    /// The side panes' widths (§1016), the one place they are set: a
     /// drag on a pane's edge holds it to its least, and the window
     /// starts at, and a double-click on the edge goes back to, its
     /// default. Every module and view reads these; none has its own.
@@ -444,7 +444,7 @@ export global Theme {
     out property <length> edge-handle: 14px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
-    /// The edit panel's foot (§980): a button's row, padded, a rule
+    /// The edit panel's foot (§996): a button's row, padded, a rule
     /// over it.
     out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 

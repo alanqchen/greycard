@@ -8,6 +8,7 @@ use greycard_edit::Sidecar;
 use greycard_edit::meta::{self, Meta};
 #[cfg(test)]
 use greycard_edit_io::on_disk::load_sidecar_said;
+use greycard_library::EditMarks;
 use slint::{ComponentHandle, Model, ModelRc};
 
 pub(crate) use greycard_edit_io::on_disk::file_name;
@@ -577,28 +578,20 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
     }
 }
 
-/// Whether cell `c`'s edit crops the photo or turns it off level (a
-/// crop that keeps less than the whole frame, or an angle), and
-/// whether it runs the learned denoiser: the crop's and the denoise's
-/// marks. Read from the sidecar the window holds; neither while its
-/// row stands in.
-pub(crate) fn frame_edit_marks(st: &State, c: usize) -> (bool, bool) {
+/// Return crop and learned-denoise flags for cell `c`, using the loaded sidecar
+/// when available and falling back to the index row.
+pub(crate) fn frame_edit_marks(st: &State, c: usize) -> EditMarks {
     let Some(cell) = st.cell(c) else {
-        return (false, false);
+        return EditMarks::default();
     };
-    if st.from_row.get(cell.file).is_some_and(|r| !r.read) {
-        return (false, false);
+    let version = cell.version.as_deref();
+    match (st.from_row.get(cell.file), st.sidecars.get(cell.file)) {
+        (Some(r), _) if !r.read => r.edit_marks(version),
+        (_, Some(s)) => s
+            .line(version)
+            .map_or_else(EditMarks::default, |line| EditMarks::of(line.current())),
+        _ => EditMarks::default(),
     }
-    let Some(line) = (st.sidecars.get(cell.file)).and_then(|s| s.line(cell.version.as_deref()))
-    else {
-        return (false, false);
-    };
-    let edit = line.current();
-    let g = &edit.geometry;
-    let crops = g
-        .crop
-        .is_some_and(|c| c.x > 1e-3 || c.y > 1e-3 || c.w < 0.999 || c.h < 0.999);
-    (crops || g.angle.abs() > 1e-3, edit.noise.tier().is_some())
 }
 
 /// The hover tooltip for strip row `row`: the file's name, and its
@@ -693,7 +686,7 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
         return;
     };
     let marks = frame_marks(st, c);
-    let (cropped, denoised) = frame_edit_marks(st, c);
+    let edit_marks = frame_edit_marks(st, c);
     let located = crate::panel::map::located(st, c);
     let model = app.get_thumbs();
     if let Some(mut t) = model.row_data(row) {
@@ -706,8 +699,8 @@ pub(crate) fn show_badges(st: &State, app: &App, c: usize) {
         t.label = meta.label.code();
         t.edited = marks.0;
         t.exported = marks.1;
-        t.cropped = cropped;
-        t.denoised = denoised;
+        t.cropped = edit_marks.cropped;
+        t.denoised = edit_marks.denoised;
         // Only a row that changed is written, so a cell not touched
         // is not drawn again.
         if was
@@ -1149,7 +1142,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§989).
+    // The map's pin of it, which a hidden frame may have too (§1005).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1188,7 +1181,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §994): made from the
+/// row's cell to carry it (the map's card, §1010): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -1842,7 +1835,7 @@ pub(crate) fn grid_layout(app: &App) {
             };
         };
         // The row's room, not the picture's own: every cell of a row
-        // is as tall as its tallest picture, a shorter one centred.
+        // is as tall as its tallest picture, a shorter one centered.
         GridPlace {
             col: p.col,
             line: p.line,
@@ -1968,9 +1961,16 @@ pub(crate) fn strip_layout(app: &App) {
         StripSpan { first, last }
     });
     let weak = app.as_weak();
-    app.on_strip_reveal_to(move |offset, view, row, _| {
+    app.on_strip_reveal_to(move |offset, view, row, clicked, centered, _| {
         weak.upgrade().map_or(offset, |app| {
-            cells::strip_layout(&app).reveal(offset, view, row)
+            let layout = cells::strip_layout(&app);
+            if centered {
+                layout.reveal_centered(offset, view, row)
+            } else if clicked {
+                layout.reveal(offset, view, row)
+            } else {
+                layout.reveal_ahead(offset, view, row)
+            }
         })
     });
 }
@@ -2325,6 +2325,7 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
             let offline = dimmed && crate::rows::is_offline(st, c);
             let stack = stacked.get(&st.cells[c]);
             let (behind, unmade, shows) = picture_marks(st, c);
+            let edit_marks = frame_edit_marks(st, c);
             Thumb {
                 behind,
                 unmade,
@@ -2351,8 +2352,8 @@ pub(crate) fn rebuild_browser(st: &mut State, app: &App) -> Option<usize> {
                     )
                     .into(),
                 version: st.version_name(c).unwrap_or_default().into(),
-                cropped: frame_edit_marks(st, c).0,
-                denoised: frame_edit_marks(st, c).1,
+                cropped: edit_marks.cropped,
+                denoised: edit_marks.denoised,
                 ..thumb_for(&st.files[file], &st.sidecars[file].meta, frame_marks(st, c))
             }
         })
@@ -3106,6 +3107,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 image_size: _,
                 centered_in: _,
                 zoom: _,
+                fill: _,
+                crop_mode: _,
                 zoom_glide: _,
                 mat: _,
                 center: _,
@@ -3127,6 +3130,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 scope: _,
                 hover: _,
                 hover_shown: _,
+                readouts: _,
+                readouts_luma_only: _,
                 curve_drag: _,
                 para_drag: _,
                 active_preset: _,
@@ -3899,6 +3904,19 @@ pub(crate) fn meta_on_keys(
     paths: Vec<crate::versions::Key>,
     change: meta::Change,
 ) -> bool {
+    meta_on_frames(state, app, worker, paths, change, true)
+}
+
+/// Like [`meta_on_keys`], with explicit control over auto-advance.
+/// Cell star/flag clicks pass `may_move_on = false` so clicking a cell never advances the selection.
+pub(crate) fn meta_on_frames(
+    state: &Rc<Shared>,
+    app: &App,
+    worker: &Rc<Worker>,
+    paths: Vec<crate::versions::Key>,
+    change: meta::Change,
+    may_move_on: bool,
+) -> bool {
     if paths.is_empty() {
         return false;
     }
@@ -3919,7 +3937,8 @@ pub(crate) fn meta_on_keys(
     let move_on = {
         let st = state.borrow();
         let grid = app.get_grid_open() && !app.get_lightbox();
-        !grid
+        may_move_on
+            && !grid
             && crate::panel::cull::cull_mode(&st)
             && st.culling.cull_move_on
             && paths.len() == 1
@@ -4011,7 +4030,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§987).
+    // names can follow it (§1003).
     let placing = matches!(
         change,
         meta::Change::Position(_) | meta::Change::CameraPosition
@@ -4414,6 +4433,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     strip_layout(app);
     app.on_grid_tiles_top(grid::tiles_top);
     app.on_grid_common_pitch(grid::common_pitch);
+    app.on_elide_name(|name, avail_px, full_px| {
+        middle_elide_name(name.as_str(), avail_px, full_px).into()
+    });
     app.on_bar_length(grid::bar_length);
     app.on_bar_offset(grid::bar_offset);
     app.on_bar_drag(grid::bar_drag);
@@ -4638,11 +4660,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
 }
 
-/// Middle-elides a thumbnail filename (or version name) to fit within
-/// `avail_px`, keeping leading characters and the file extension (plus
-/// trailing stem characters when room allows) separated by `'…'`.
+/// Middle-elide `name` to fit `avail_px` given its unclipped width `full_px`,
+/// preserving the prefix, trailing counter characters, and any file extension.
 pub(crate) fn middle_elide_name(name: &str, avail_px: f32, full_px: f32) -> String {
-    if avail_px <= 0.0 || full_px <= 0.0 || full_px <= avail_px {
+    if !(avail_px > 0.0 && full_px > 0.0 && full_px > avail_px) {
         return name.to_string();
     }
     let chars: Vec<char> = name.chars().collect();

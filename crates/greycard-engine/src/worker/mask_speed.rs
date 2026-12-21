@@ -210,7 +210,7 @@ fn a_masks_detail_under_a_cover_timed() {
                 .map(|_| {
                     let started = Instant::now();
                     let p = greycard_render::detail::DetailPlanes::make_covered(
-                        &patched, None, 1.0, wants, None, &never, cover,
+                        &patched, None, 1.0, 1.0, wants, None, &never, cover,
                     );
                     let t = started.elapsed().as_secs_f64();
                     drop(p);

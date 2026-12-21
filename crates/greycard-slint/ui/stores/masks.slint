@@ -1,29 +1,44 @@
-// The chosen mask's parts, for the masks list and the picture: what
-// the list's rows and the pins over the picture read, and what their
-// menus and drags ask, kept here so the list's three hosts do not each
-// pass them down.
+// State for on-canvas mask pins, viewport pointer hover visibility, and the
+// masks list's part menus and clipboard.
 
-/// A part's pin over the picture: where, in the view's logical pixels,
-/// its kind (`Shape::name`), and whether it is the chosen part.
+/// Which icon a shape's pin shows. Rust picks it from the shape, so the
+/// shape kinds are matched in one place.
+export enum PinIcon {
+    linear,
+    radial,
+    brush,
+    subject,
+    background,
+    sky,
+    landscape,
+    object,
+    luminance,
+    color,
+    people,
+}
+
+/// Position (in logical view pixels), icon, spoken label, and selection
+/// state for one shape pin over the viewport. `index` is the shape's row
+/// in its mask, which a click on the pin chooses.
 export struct MaskPin {
+    index: int,
     x: float,
     y: float,
-    kind: string,
+    icon: PinIcon,
+    label: string,
     chosen: bool,
 }
 
 export global MasksState {
+    /// Pins for the currently selected mask's shapes. Empty while a
+    /// non-brush tool is active.
+    in property <[MaskPin]> pins;
+    /// Whether the pointer is over the viewport (driven by winit window
+    /// events, defaulting to true on headless backends).
+    in property <bool> pointer-in: true;
     /// How each part of the chosen mask joins: "Add", "Subtract" or
     /// "Intersect", by row.
     in property <[string]> modes;
-    /// The chosen mask's parts over the picture, by row; none while a
-    /// tool is in hand.
-    in property <[MaskPin]> pins;
-    /// Whether the pointer is over the picture's view, on the picture
-    /// or the canvas round it or anything drawn over them: the pins and
-    /// the chosen shape's lines and handles show only then. Set from
-    /// the window's own pointer events; true where there are none.
-    in property <bool> pointer-in: true;
     /// What the clipboard holds: 0 nothing, 1 a mask, 2 a part.
     in property <int> clip;
     /// A part's menu, by name ("choose", "convert", "invert",
@@ -35,4 +50,20 @@ export global MasksState {
     /// The clipboard's mask pasted onto a picture with no mask to ask
     /// it of.
     callback paste-mask();
+}
+
+/// The order of a mask shape's handles, as `greycard_edit::mask::handle`
+/// numbers them. A test checks the two agree.
+export global MaskHandles {
+    /// A linear gradient's handles: its middle, `from`, `to`, and the
+    /// turn handle past `to`.
+    out property <int> linear-count: 4;
+    out property <int> linear-turn: 3;
+    /// A radial gradient's handles: its center, four axis ends, four
+    /// feather handles from `radial-feathers`, and four turn handles
+    /// from `radial-turns`.
+    out property <int> radial-count: 13;
+    out property <int> radial-ends: 1;
+    out property <int> radial-feathers: 5;
+    out property <int> radial-turns: 9;
 }

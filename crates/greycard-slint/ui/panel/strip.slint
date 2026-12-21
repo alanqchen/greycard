@@ -89,7 +89,7 @@ export component Filmstrip inherits Rectangle {
     pure callback cell-info(int, bool) -> string;
     /// The row's height, a picture's unless it is wider than its tile;
     /// a frame narrower than its cell sits at the place's inset. What
-    /// is round the picture is the look's (§1007, `StripLook`).
+    /// is round the picture is the look's (§1023, `StripLook`).
     in property <length> strip-photo;
     in property <length> strip-pad;
     /// A cell's height: the picture, its ring and its lines.
@@ -279,15 +279,10 @@ export component Filmstrip inherits Rectangle {
                 y: root.strip-pad;
                 width: self.p.width;
                 height: root.cell-h;
-                // The current frame, and the set it is one of:
-                // every frame in the set wears the selection's
-                // ground and a full ring, the set's the accent at
-                // 60%, the current one's the accent itself (Light's
-                // darker blue on Light) and a pixel wider, over the
-                // picture's edge. The ground alone is the
-                // ring's 2 px under a picture that fills the cell,
-                // too little to find a set by, as the grid's plate
-                // round its smaller pictures is not.
+                // The current frame, and the set it is one of: every
+                // frame in the set wears a full ring round its picture,
+                // the set's the accent at 60%, the current one's the
+                // accent itself (Light's darker blue on Light).
                 property <bool> on: i == root.selected;
                 property <bool> in-set: on || t.chosen;
                 property <length> ring: StripLook.ring;

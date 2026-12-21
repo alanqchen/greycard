@@ -3,10 +3,10 @@
 // to the crop, the masks' shapes, the repairs and the status plate.
 
 import { Theme, Motion, PhotoControls } from "../theme.slint";
+import { MaskHandles, MasksState, PinIcon } from "../stores/masks.slint";
 import { SliderKeys, BrushFeather } from "../controls.slint";
-import { Pt, MaskBox, MaskPick, PersonBox, CompareTile } from "../structs.slint";
+import { Pt, MaskBox, MaskPick, PersonBox, CompareTile, RgbReadout } from "../structs.slint";
 import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
-import { MasksState } from "../stores/masks.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
 // edges the stroke where the stroke runs over the white canvas, and
@@ -105,6 +105,44 @@ component AlignGrid inherits Rectangle {
     }
 }
 
+component ReadoutTouch inherits TouchArea {
+    in property <int> readout-id;
+    in property <bool> luma-only;
+    in property <float> point-x;
+    in property <float> point-y;
+    in property <length> view-x;
+    in property <length> view-y;
+    in property <bool> ctrl-click-menu;
+    callback move-point(int, length, length);
+    callback menu(int, bool, length, length);
+    property <length> grab-x;
+    property <length> grab-y;
+    property <bool> dragging;
+    mouse-cursor: self.dragging ? MouseCursor.grabbing : MouseCursor.grab;
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down
+            && (e.button == PointerEventButton.right
+                || (root.ctrl-click-menu && e.button == PointerEventButton.left && e.modifiers.meta))) {
+            root.menu(root.readout-id, root.luma-only, self.absolute-position.x + self.mouse-x,
+                self.absolute-position.y + self.mouse-y);
+        } else if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+            self.grab-x = self.absolute-position.x + self.mouse-x - root.view-x - root.point-x * 1px;
+            self.grab-y = self.absolute-position.y + self.mouse-y - root.view-y - root.point-y * 1px;
+            self.dragging = true;
+        } else if (e.kind == PointerEventKind.cancel
+            || (e.kind == PointerEventKind.up && e.button == PointerEventButton.left)) {
+            self.dragging = false;
+        }
+    }
+    moved => {
+        if (self.dragging && self.pressed) {
+            root.move-point(root.readout-id,
+                self.absolute-position.x + self.mouse-x - root.view-x - self.grab-x,
+                self.absolute-position.y + self.mouse-y - root.view-y - self.grab-y);
+        }
+    }
+}
+
 // A line by its commands, in view pixels, with the same dark copy
 // under it when `halo`: a curved linear's.
 component Curve inherits Rectangle {
@@ -125,6 +163,9 @@ component Curve inherits Rectangle {
 }
 
 export component Viewport inherits Rectangle {
+    in property <[RgbReadout]> rgb-readouts;
+    callback readout-move(int, length, length);
+    callback readout-menu(int, bool, length, length);
     /// A name is being typed in a panel's text box: the pointer
     /// crossing the picture leaves the keys where they are.
     in property <bool> typing: false;
@@ -188,7 +229,7 @@ export component Viewport inherits Rectangle {
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade. Leaving the
     // photo is as resting on it. Which picture and how many frames are
-    // the VIEW section's (§1001), in the right panel.
+    // the VIEW section's (§1017), in the right panel.
     property <bool> controls-awake: true;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake ? 1 : 0;
@@ -300,12 +341,14 @@ export component Viewport inherits Rectangle {
     // Shift at the handle's press: the shape held as it is placed.
     callback mask-grabbed(int, bool);
     // Alt as the handle's own pointer event reported it on this move
-    // (`CropHandle.alt`), so a linear gradient's end can choose pivot
-    // (plain) or free-end (Alt) rotation; and Shift likewise
+    // (`CropHandle.alt`), so a linear gradient's end can hold its far
+    // end (plain) or spread about its middle (Alt). Shift likewise
     // (`CropHandle.shift`), so a hold taken or let go mid-drag acts on
     // the next move.
     callback mask-dragged(int, length, length, bool, bool);
     callback mask-dropped();
+    /// A shape of the chosen mask chosen by its pin over the picture.
+    callback shape-chosen(int);
     /// Whether a point of the view lies on the chosen shape's body,
     /// where a drag moves the whole shape as its center handle does.
     /// The third argument is `mask-shape-key`, passed only so the
@@ -1159,6 +1202,66 @@ export component Viewport inherits Rectangle {
             stars: root.meta-stars;
         }
     }
+    // The pinned readouts: a cross at each point, and its card beside
+    // it, both taking a drag or a right-click. Declared under the
+    // tools' overlays, so a crop's or a shape's handle over a pin takes
+    // the press, and none on the split's Original half, whose values
+    // they do not read.
+    property <length> original-edge: root.beside-shows ? root.width * root.beside-at : 0px;
+    for readout in root.rgb-readouts: Rectangle {
+        if readout.x * 1px >= root.original-edge: readout-cross := Rectangle {
+            x: readout.x * 1px - 5px;
+            y: readout.y * 1px - 5px;
+            width: 11px;
+            height: 11px;
+            Rectangle { x: 0; y: 4px; width: 11px; height: 3px; background: #222222; }
+            Rectangle { x: 4px; y: 0; width: 3px; height: 11px; background: #222222; }
+            Rectangle { x: 1px; y: 5px; width: 9px; height: 1px; background: #ffffff; }
+            Rectangle { x: 5px; y: 1px; width: 1px; height: 9px; background: #ffffff; }
+            ReadoutTouch {
+                readout-id: readout.id;
+                luma-only: readout.luma-only;
+                point-x: readout.x;
+                point-y: readout.y;
+                view-x: root.absolute-position.x;
+                view-y: root.absolute-position.y;
+                ctrl-click-menu: root.ctrl-click-menu;
+                move-point(id, x, y) => { root.readout-move(id, x, y); }
+                menu(id, luma-only, x, y) => { root.readout-menu(id, luma-only, x, y); }
+            }
+        }
+    }
+    for readout in root.rgb-readouts: Rectangle {
+        if readout.x * 1px >= root.original-edge: readout-card := Rectangle {
+            x: clamp(readout.x * 1px + 8px, 0px, max(0px, root.width - self.width));
+            y: clamp(readout.y * 1px + 8px, 0px, max(0px, root.height - self.height));
+            width: readout-content.preferred-width;
+            height: readout-content.preferred-height;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: #aaaaaa;
+            background: #222222e8;
+            readout-content := VerticalLayout {
+                padding: 3px;
+                spacing: 0px;
+                if !readout.luma-only: Text { text: "R " + readout.red; color: #ff6666; font-size: Theme.font-xs; }
+                if !readout.luma-only: Text { text: "G " + readout.green; color: #77ee77; font-size: Theme.font-xs; }
+                if !readout.luma-only: Text { text: "B " + readout.blue; color: #8497ff; font-size: Theme.font-xs; }
+                Text { text: "L " + readout.luma; color: #eeeeee; font-size: Theme.font-xs; }
+            }
+            ReadoutTouch {
+                readout-id: readout.id;
+                luma-only: readout.luma-only;
+                point-x: readout.x;
+                point-y: readout.y;
+                view-x: root.absolute-position.x;
+                view-y: root.absolute-position.y;
+                ctrl-click-menu: root.ctrl-click-menu;
+                move-point(id, x, y) => { root.readout-move(id, x, y); }
+                menu(id, luma-only, x, y) => { root.readout-menu(id, luma-only, x, y); }
+            }
+        }
+    }
     // The color pick's square about the point, what its mean is
     // taken over: a dark edge outside a light one, to read on any
     // picture.
@@ -1670,7 +1773,7 @@ export component Viewport inherits Rectangle {
     // A linear's three lines through its middle and its two ends, and
     // its axis across them from the one end to the turn handle past the
     // other, which says what the turn handle turns.
-    if root.mask-kind == "Linear" && root.mask-handles.length == 4 && !root.bare && !root.handles-down: Rectangle {
+    if root.mask-kind == "Linear" && root.mask-handles.length == MaskHandles.linear-count && !root.bare && !root.handles-down: Rectangle {
         opacity: MasksState.pointer-in ? 1 : 0;
         animate opacity { duration: Motion.fade; easing: Motion.glide; }
         Rule {
@@ -1678,8 +1781,8 @@ export component Viewport inherits Rectangle {
             halo: true;
             x0: root.mask-handles[1].x;
             y0: root.mask-handles[1].y;
-            x1: root.mask-handles[3].x;
-            y1: root.mask-handles[3].y;
+            x1: root.mask-handles[MaskHandles.linear-turn].x;
+            y1: root.mask-handles[MaskHandles.linear-turn].y;
         }
         for line[i] in root.mask-line-curves: Curve {
             stroke: i == 0 ? #ffffff60 : #ffffffcc;
@@ -1699,7 +1802,7 @@ export component Viewport inherits Rectangle {
             }
         }
     }
-    if root.mask-kind == "Radial" && root.mask-handles.length == 13 && !root.bare && !root.handles-down: Rectangle {
+    if root.mask-kind == "Radial" && root.mask-handles.length == MaskHandles.radial-count && !root.bare && !root.handles-down: Rectangle {
         opacity: MasksState.pointer-in ? 1 : 0;
         animate opacity { duration: Motion.fade; easing: Motion.glide; }
         for s[k] in [1.0, root.mask-feather-scale]: Ring {
@@ -1712,17 +1815,14 @@ export component Viewport inherits Rectangle {
             angle: root.mask-angle;
         }
     }
-    // The chosen mask's shapes, a pin each, to choose one by: under the
-    // chosen shape's own handles, which a linear's or a radial's pin
-    // would only cover.
-    // Shown, as the chosen shape's lines and handles are, only with
-    // the pointer over the picture's view (`MasksState.pointer-in`),
-    // and faded in and out.
+    // On-canvas shape pins for the selected mask, drawn behind the active
+    // shape's handles and faded when the pointer leaves the viewport.
     if !root.bare: Rectangle {
         opacity: MasksState.pointer-in ? 1 : 0;
         animate opacity { duration: Motion.fade; easing: Motion.glide; }
-        for p[i] in MasksState.pins: mask-pin := Rectangle {
-            visible: !(p.chosen && !root.handles-down && (p.kind == "Linear" || p.kind == "Radial"));
+        for p in MasksState.pins: mask-pin := Rectangle {
+            // The chosen linear or radial shows its handles in its pin's place.
+            visible: !(p.chosen && !root.handles-down && (p.icon == PinIcon.linear || p.icon == PinIcon.radial));
             x: p.x * 1px - self.width / 2;
             y: p.y * 1px - self.height / 2;
             width: 22px;
@@ -1732,28 +1832,30 @@ export component Viewport inherits Rectangle {
             border-width: 1.5px;
             border-color: #ffffffe0;
             accessible-role: button;
-            accessible-label: p.kind;
-            accessible-action-default => { MasksState.part-action("choose", i); }
+            accessible-label: p.label;
+            accessible-action-default => { root.shape-chosen(p.index); }
             Image {
                 width: 12px;
                 height: 12px;
                 colorize: #ffffff;
-                source: p.kind == "Subject" ? @image-url("../icons/user-round.svg")
-                    : p.kind == "Background" ? @image-url("../icons/image.svg")
-                    : p.kind == "Sky" ? @image-url("../icons/cloud.svg")
-                    : p.kind == "Object" ? @image-url("../icons/mouse-pointer-click.svg")
-                    : p.kind == "Brush" ? @image-url("../icons/brush.svg")
-                    : p.kind == "Linear" ? @image-url("../icons/contrast.svg")
-                    : p.kind == "Radial" ? @image-url("../icons/circle-dashed.svg")
-                    : p.kind == "Luminance" ? @image-url("../icons/sun.svg")
-                    : p.kind == "Color" ? @image-url("../icons/palette.svg")
-                    : p.kind == "Water" || p.kind == "Foliage" || p.kind == "Mountain"
-                        || p.kind == "Building" || p.kind == "Landscape" ? @image-url("../icons/mountain.svg")
+                source: p.icon == PinIcon.subject ? @image-url("../icons/user-round.svg")
+                    : p.icon == PinIcon.background ? @image-url("../icons/image.svg")
+                    : p.icon == PinIcon.sky ? @image-url("../icons/cloud.svg")
+                    : p.icon == PinIcon.object ? @image-url("../icons/mouse-pointer-click.svg")
+                    : p.icon == PinIcon.brush ? @image-url("../icons/brush.svg")
+                    : p.icon == PinIcon.linear ? @image-url("../icons/mask-linear.svg")
+                    : p.icon == PinIcon.radial ? @image-url("../icons/circle-dashed.svg")
+                    : p.icon == PinIcon.luminance ? @image-url("../icons/sun.svg")
+                    : p.icon == PinIcon.color ? @image-url("../icons/palette.svg")
+                    : p.icon == PinIcon.landscape ? @image-url("../icons/mountain.svg")
                     : @image-url("../icons/users-round.svg");
             }
             pin-ta := TouchArea {
+                // The chosen brush paints over its own pin: a press there
+                // starts a stroke rather than choosing the brush again.
+                enabled: !(p.chosen && p.icon == PinIcon.brush);
                 mouse-cursor: MouseCursor.pointer;
-                clicked => { MasksState.part-action("choose", i); }
+                clicked => { root.shape-chosen(p.index); }
             }
         }
     }
@@ -1823,59 +1925,79 @@ export component Viewport inherits Rectangle {
     if root.mask-kind != "" && !root.bare && !root.handles-down: Rectangle {
         opacity: MasksState.pointer-in ? 1 : 0;
         animate opacity { duration: Motion.fade; easing: Motion.glide; }
-        // A radial's feather handles (5 to 8), dots on the fade's inner
-        // ring, and its turn handles (9 to 12), rings past the axis
-        // ends (§757): under the others, so an end its feather handle
-        // sits on (no fade) is still the end's.
-        for h[i] in root.mask-handles: feather-or-turn := CropHandle {
-            id: i;
-            visible: i >= 5;
-            x: h.x * 1px - 9px;
-            y: h.y * 1px - 9px;
-            width: 18px;
-            height: 18px;
-            // A turn's grab, a feather's resize along its own axis
-            // (§757): the hit box says what a drag will do.
-            cursor: i >= 9 ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab)
-                : root.resize-cursor(root.mask-angle + (i >= 7 ? 90 : 0));
+        // One grip per handle, feather and turn handles first so the end
+        // handles drawn after them win a press where they overlap. An
+        // index past the shape's handles is not drawn.
+        for n in [5, 6, 7, 8, 9, 10, 11, 12, 0, 1, 2, 3, 4]: grip := CropHandle {
+            property <bool> center: n == 0;
+            property <bool> feather: root.mask-kind == "Radial"
+                && n >= MaskHandles.radial-feathers && n < MaskHandles.radial-turns;
+            property <bool> turn: (root.mask-kind == "Radial" && n >= MaskHandles.radial-turns)
+                || (root.mask-kind == "Linear" && n == MaskHandles.linear-turn);
+            // A feather or a radial turn handle sits in a smaller box.
+            property <length> box: n >= MaskHandles.radial-feathers ? 18px : 20px;
+            property <length> mark: self.center || self.turn ? 12px : self.feather ? 8px : 10px;
             property <length> grow: self.has-hover || self.pressed ? 2px : 0px;
-            Rectangle {
-                x: (i >= 9 ? 3px : 5px) - parent.grow; y: (i >= 9 ? 3px : 5px) - parent.grow;
-                width: (i >= 9 ? 12px : 8px) + 2 * parent.grow; height: (i >= 9 ? 12px : 8px) + 2 * parent.grow;
-                background: i >= 9 ? transparent : #ffffffd0;
-                border-radius: self.width / 2;
-                border-width: i >= 9 ? 2px : 1px;
-                border-color: i >= 9 ? #ffffffcc : #00000080;
-            }
-            grabbed(k) => { root.mask-grabbed(k, self.press-modifiers.shift); }
-            dragged(k, dx, dy) => { root.mask-dragged(k, dx, dy, self.alt, self.shift); }
-            dropped => { root.mask-dropped(); }
-            middle(e, x, y) => { root.middle-at(e, x, y); }
-        }
-        for h[i] in root.mask-handles: end-handle := CropHandle {
-            id: i;
-            visible: i < 5;
-            x: h.x * 1px - 10px;
-            y: h.y * 1px - 10px;
-            width: 20px;
-            height: 20px;
-            // The center moves the shape; an end resizes it along its
-            // axis: a radial's 1 and 2 along its angle, 3 and 4 across;
-            // a linear's two ends across its lines, and its 3 turns it,
-            // a ring as a radial's turn handles are.
-            property <bool> turn: root.mask-kind == "Linear" && i == 3;
-            cursor: self.turn ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab)
-                : i == 0 ? MouseCursor.move
+            id: n;
+            visible: n < root.mask-handles.length;
+            x: root.mask-handles[n].x * 1px - self.box / 2;
+            y: root.mask-handles[n].y * 1px - self.box / 2;
+            width: self.box;
+            height: self.box;
+            // The hit box says what a drag will do: a turn's grab, the
+            // center's move, or a resize along the handle's own axis (a
+            // radial's 1 and 2 along its angle, 3 and 4 across, a
+            // linear's ends across its lines).
+            // A turn handle hides the system cursor, which has no
+            // rotate shape, and draws the curved arrow below instead.
+            cursor: self.turn ? MouseCursor.none
+                : self.center ? MouseCursor.move
+                : self.feather ? root.resize-cursor(root.mask-angle + (n >= MaskHandles.radial-feathers + 2 ? 90 : 0))
                 : root.mask-kind == "Linear" ? root.resize-cursor(root.mask-angle - 90)
-                : root.resize-cursor(root.mask-angle + (i >= 3 ? 90 : 0));
-            property <length> grow: self.has-hover || self.pressed ? 2px : 0px;
+                : root.resize-cursor(root.mask-angle + (n >= MaskHandles.radial-ends + 2 ? 90 : 0));
             Rectangle {
-                x: (i == 0 || end-handle.turn ? 4px : 5px) - parent.grow; y: (i == 0 || end-handle.turn ? 4px : 5px) - parent.grow;
-                width: (i == 0 || end-handle.turn ? 12px : 10px) + 2 * parent.grow; height: (i == 0 || end-handle.turn ? 12px : 10px) + 2 * parent.grow;
-                background: end-handle.turn ? transparent : i == 0 ? Theme.overlay : #ffffff;
-                border-radius: i == 0 || end-handle.turn ? self.width / 2 : 2px;
-                border-width: end-handle.turn ? 2px : 1px;
-                border-color: end-handle.turn ? #ffffffcc : #00000080;
+                x: (grip.box - grip.mark) / 2 - grip.grow;
+                y: (grip.box - grip.mark) / 2 - grip.grow;
+                width: grip.mark + 2 * grip.grow;
+                height: grip.mark + 2 * grip.grow;
+                background: grip.turn ? transparent
+                    : grip.center ? Theme.overlay
+                    : grip.feather ? #ffffffd0 : #ffffff;
+                border-radius: grip.center || grip.turn || grip.feather ? self.width / 2 : 2px;
+                border-width: grip.turn ? 2px : 1px;
+                border-color: grip.turn ? #ffffffcc : #00000080;
+            }
+            // The rotate cursor, at the pointer and aimed round the
+            // shape's middle, with a dark halo so it reads on light
+            // and dark alike. It follows the pointer through a drag.
+            if grip.turn && (grip.has-hover || grip.pressed): turn-cursor := Rectangle {
+                property <length> size: 22px;
+                property <angle> dir: atan2(
+                    (grip.y + grip.mouse-y - root.mask-handles[0].y * 1px) / 1px,
+                    (grip.x + grip.mouse-x - root.mask-handles[0].x * 1px) / 1px);
+                x: grip.mouse-x - self.size / 2;
+                y: grip.mouse-y - self.size / 2;
+                width: self.size;
+                height: self.size;
+                for o in [
+                    { dx: -1.0, dy: 0.0 }, { dx: 1.0, dy: 0.0 },
+                    { dx: 0.0, dy: -1.0 }, { dx: 0.0, dy: 1.0 },
+                ]: Image {
+                    source: @image-url("../icons/crop-rotate-cursor.svg");
+                    colorize: #000000cc;
+                    x: o.dx * 1px;
+                    y: o.dy * 1px;
+                    width: parent.width;
+                    height: parent.height;
+                    transform-rotation: turn-cursor.dir;
+                }
+                Image {
+                    source: @image-url("../icons/crop-rotate-cursor.svg");
+                    colorize: #ffffff;
+                    width: 100%;
+                    height: 100%;
+                    transform-rotation: turn-cursor.dir;
+                }
             }
             grabbed(k) => { root.mask-grabbed(k, self.press-modifiers.shift); }
             dragged(k, dx, dy) => { root.mask-dragged(k, dx, dy, self.alt, self.shift); }
@@ -1893,7 +2015,7 @@ export component Viewport inherits Rectangle {
             // straight gradient.
             property <float> curve-acc;
             scroll-event(e) => {
-                if (i != 0 || root.mask-kind != "Linear" || e.modifiers.control) { return reject; }
+                if (n != 0 || root.mask-kind != "Linear" || e.modifiers.control) { return reject; }
                 let d = e.delta-y != 0 || !e.modifiers.shift ? e.delta-y : e.delta-x;
                 let dy = (SliderKeys.natural ? -d : d) / 1px;
                 if (self.curve-acc * dy < 0 || abs(dy) >= 40) { self.curve-acc = 0; }

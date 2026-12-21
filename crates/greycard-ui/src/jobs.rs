@@ -72,7 +72,7 @@ pub(crate) enum Of {
         set: Arc<queue::Set>,
         failed: Vec<usize>,
         /// A set of the export queue's run: its failed photos stay in
-        /// the queue (§995), so it offers the queue.
+        /// the queue (§1011), so it offers the queue.
         queued: bool,
     },
     Work(Kind),

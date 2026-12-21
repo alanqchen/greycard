@@ -1,5 +1,5 @@
-//! The words over a frame's picture in the strip and the grid, after a
-//! rest: its name, and what the library index knows of its taking,
+//! The words over a frame's picture in the grid, after a rest: its
+//! name, and what the library index knows of its taking,
 //! the capture time, the body and the lens, and the exposure. They are
 //! read as the tip goes up, never for a cell that is only drawn, so a
 //! sheet of a thousand frames asks the index nothing until a rest. A
@@ -105,9 +105,9 @@ mod tests {
         rest(app, (2.0, 2.0));
     }
 
-    /// A frame the index holds says, over its picture in the strip and
-    /// in the grid, its name and its taking; the index read only on
-    /// the rest.
+    /// A frame the index holds says, over its picture in the grid, its
+    /// name and its taking, and the index is read only on the rest. In
+    /// the strip the cell says the name and the time.
     #[test]
     fn a_picture_says_its_capture_data_after_a_rest() {
         let dir = crate::testing::scratch_dir("picture-tip");

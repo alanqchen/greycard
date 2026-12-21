@@ -127,18 +127,49 @@ fn curves_of(
         .into()
 }
 
+/// The least distance, in view pixels, between a feather dot and the
+/// center or the axis end it sits between: enough to clear their boxes.
+const DOT_GAP: f32 = 20.0;
+
+/// Keeps a radial's feather dots, in view pixels, off its center and its
+/// axis ends, where they could not be grabbed. Each stays on its own
+/// axis, halfway along when the axis is too short for both gaps. Only
+/// the drawing moves: a drag starts from the shape's own handle, so the
+/// feather does not jump at the press.
+fn space_feather_dots(handles: &mut [Pt]) {
+    use greycard_edit::mask::handles::{RADIAL_CENTER, RADIAL_COUNT, RADIAL_ENDS, RADIAL_FEATHERS};
+    if handles.len() != RADIAL_COUNT {
+        return;
+    }
+    let center = handles[RADIAL_CENTER].clone();
+    for (end, dot) in RADIAL_ENDS.zip(RADIAL_FEATHERS) {
+        let (ax, ay) = (handles[end].x - center.x, handles[end].y - center.y);
+        let length = ax.hypot(ay);
+        if length <= f32::EPSILON {
+            continue;
+        }
+        let at = (handles[dot].x - center.x).hypot(handles[dot].y - center.y);
+        let gap = DOT_GAP.min(length / 2.0);
+        let t = at.clamp(gap, length - gap) / length;
+        handles[dot] = Pt {
+            x: center.x + ax * t,
+            y: center.y + ay * t,
+        };
+    }
+}
+
 /// The chosen shape's handles and outline on the view, at every frame.
 ///
 /// None until the open frame's size is known ([`source_known`]).
 pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
-    parts::show_pins(st, app, edit);
+    pins::show_pins(st, app, edit);
     let known = source_known(st);
     let Some(component) = chosen_shape(st, app, edit).filter(|_| known) else {
         app.set_mask_kind("".into());
         return;
     };
     let map = ViewMap::of(st, app);
-    let handles: Vec<Pt> = component
+    let mut handles: Vec<Pt> = component
         .shape
         .handles()
         .into_iter()
@@ -169,7 +200,7 @@ pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
                 .shape
                 .handles()
                 .into_iter()
-                .take(3)
+                .take(greycard_edit::mask::handles::LINEAR_TURN)
                 .map(|at| {
                     if n == (0.0, 0.0) {
                         return 90.0;
@@ -223,6 +254,7 @@ pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
             app.set_mask_rx(rx);
             app.set_mask_ry(ry);
             app.set_mask_feather_scale(1.0 - feather.clamp(0.0, 1.0));
+            space_feather_dots(&mut handles);
         }
         _ => {}
     }
@@ -1904,8 +1936,17 @@ pub(crate) fn placing_hint(kind: &str) -> String {
         "Brush" => String::new(),
         "Object" => tr!("Click to add, right-click to exclude, or drag a box (Esc to finish)"),
         "Sky" => tr!("Click to add sky, right-click to remove (Esc to finish)"),
+        // Some Linux desktops take Alt and a drag to move the window,
+        // and leave Ctrl+Alt alone. The handles take either.
+        "Linear" if cfg!(target_os = "linux") => {
+            tr!(
+                "drag to place, then drag an end line to move it (Alt or Ctrl+Alt for both) or the ring to rotate"
+            )
+        }
         "Linear" => {
-            tr!("drag to place; drag an end line to rotate and stretch, Alt to move just that end")
+            tr!(
+                "drag to place, then drag an end line to move that end (Alt for both) or the ring to rotate"
+            )
         }
         _ => tr!("Drag to place"),
     }
@@ -1955,53 +1996,6 @@ pub(crate) fn shown_mask(app: &App, target: Option<usize>) -> Option<usize> {
         .filter(|_| app.get_panel_tab() == "Masks");
     let on = |i: &usize| app.get_adjustment_on().row_data(*i).unwrap_or(true);
     lit.or(target.filter(|i| app.get_show_mask() && on(i)))
-}
-
-/// The brush follows the chosen shape: in hand, for more strokes into
-/// it, while a brush is the chosen shape of the chosen mask, and down
-/// once another shape or mask is. No other tool is taken out of hand
-/// for it, and none is put in hand off the Masks tab.
-fn brush_follows_choice(state: &Shared, app: &App) {
-    let mut st = state.borrow_mut();
-    let chosen = app.get_component().max(0) as usize;
-    let on_brush = app.get_panel_tab() == "Masks"
-        && st
-            .develop
-            .target
-            .and_then(|i| st.develop.edit.adjustments.get(i))
-            .and_then(|a| a.mask.components.get(chosen))
-            .is_some_and(|c| c.shape.is_brush());
-    let held = st
-        .develop
-        .placing
-        .as_ref()
-        .map(|p| (p.kind.is_brush(), p.component));
-    match (on_brush, held) {
-        (true, Some((true, Some(c)))) if c == chosen => {}
-        (true, None | Some((true, _))) if st.develop.choosing.is_none() => {
-            settle_brush_row(&mut st, app);
-            put_tool_down(&mut st, app);
-            drop(st);
-            app.invoke_add_shape("Brush".into(), Mode::Add.name().into());
-        }
-        (false, Some((true, _))) => {
-            settle_brush_row(&mut st, app);
-            put_tool_down(&mut st, app);
-        }
-        _ => {}
-    }
-}
-
-/// A brush, an object, a sky or a person in hand put down, with its hint,
-/// and any pick waiting on a model let go. A tool keeps the index of the
-/// mask it was armed for, so this comes before anything that changes or
-/// moves the masks.
-fn put_tool_down(st: &mut State, app: &App) {
-    if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
-        app.set_placing("".into());
-        crate::panel::deliver::drop_hint(app, st);
-    }
-    crate::panel::parts::stopped(st);
 }
 
 /// Mask `i` copied just below itself and chosen, the panel's state
@@ -2132,8 +2126,53 @@ pub(crate) fn lit_shape(
     Some(locals.len() - 1)
 }
 
+/// Keep the brush tool armed while a brush component is selected on the Masks
+/// tab, and disarm it when switching away to another shape or mask.
+fn brush_follows_choice(state: &Shared, app: &App) {
+    let mut st = state.borrow_mut();
+    let chosen = usize::try_from(app.get_component()).ok();
+    let on_brush = app.get_panel_tab() == "Masks"
+        && st
+            .develop
+            .target
+            .and_then(|i| st.develop.edit.adjustments.get(i))
+            .zip(chosen)
+            .and_then(|(a, c)| a.mask.components.get(c))
+            .is_some_and(|c| c.shape.is_brush());
+    let held = st
+        .develop
+        .placing
+        .as_ref()
+        .map(|p| (p.kind.is_brush(), p.component));
+    match (on_brush, held) {
+        (true, Some((true, Some(c)))) if Some(c) == chosen => {}
+        (true, None | Some((true, _))) if st.develop.choosing.is_none() => {
+            settle_brush_row(&mut st, app);
+            put_tool_down(&mut st, app);
+            drop(st);
+            app.invoke_add_shape("Brush".into(), Mode::Add.name().into());
+        }
+        (false, Some((true, _))) => {
+            settle_brush_row(&mut st, app);
+            put_tool_down(&mut st, app);
+        }
+        _ => {}
+    }
+}
+
+/// Disarm any active mask placement tool, clear its status hint, and stop
+/// any pending AI mask pick. Call before mutating mask/component indices.
+fn put_tool_down(st: &mut State, app: &App) {
+    if st.develop.placing.take().is_some() || st.develop.choosing.is_some() {
+        app.set_placing("".into());
+        crate::panel::deliver::drop_hint(app, st);
+    }
+    crate::panel::parts::stopped(st);
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     parts::install(app, state);
+    pins::install(app);
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
     {
@@ -2507,8 +2546,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(i) = st.develop.target else {
                 return;
             };
-            // A brush in hand keeps the index of the component it paints:
-            // put down before the components move under it.
+            // A brush, an object or a sky in hand has its
+            // `placing.component` shifted by the remove below: put it
+            // down first, as deleting a mask does, rather than let a
+            // later stroke land in the shape that slid into its place.
             put_tool_down(&mut st, &app);
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
@@ -3240,9 +3281,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            // The panel first: a radial's Feather slider moved since
-            // the last save is only on the panel, and the drag below
-            // shows the press-time shape's feather there again.
+            // Sync panel sliders before snapshotting the shape so an unsaved
+            // Feather change is not reverted by a handle drag.
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let Some(shape) = st
@@ -3290,10 +3330,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let p = view_to_source(&st, &app, at.0 + dx, at.1 + dy);
             // A linear gradient's end moves alone, its far end held,
-            // so one edge stays pinned while the fade lengthens; Alt
+            // so one edge stays pinned while the fade lengthens. Alt
             // spreads it about its center instead. Read from the
             // press-time shape either way, so nothing drifts or
-            // accumulates from one move to the next — toggling Alt
+            // accumulates from one move to the next. Toggling Alt
             // mid-drag keeps the dragged end under the pointer, though
             // the far end jumps between its press-time and mirrored
             // spots.
@@ -3312,8 +3352,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .and_then(|i| st.develop.edit.adjustments.get_mut(i))
                 .and_then(|a| a.mask.components.get_mut(which))
             {
-                // Keep the panel's Feather slider synced with the dragged
-                // handle because `read_edit` reads radial feather from it.
+                // Keep the Feather slider synced with feather handle drags so
+                // `read_edit` on the next frame does not revert the drag.
                 if let Shape::Radial { feather, .. } = &moved {
                     app.set_mask_feather(*feather);
                 }
@@ -3366,6 +3406,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 }
 
 pub(crate) mod parts;
+pub(crate) mod pins;
 
 #[cfg(test)]
 mod tests;

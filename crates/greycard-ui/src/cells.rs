@@ -108,8 +108,8 @@ struct Key {
     shape: i32,
 }
 
-/// The `shape` a question passes for every frame a square: the
-/// lightbox's, whose tiles fill their cells.
+/// The `shape` a question passes for every frame a square: the grid's
+/// rows, and the lightbox's, whose tiles fill their cells.
 pub(crate) const SQUARE: i32 = -1;
 
 /// Every row of the browser's list: the window's `thumbs`.

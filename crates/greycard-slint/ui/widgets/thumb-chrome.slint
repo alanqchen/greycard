@@ -24,7 +24,7 @@ export component ThumbBadges inherits Rectangle {
     in property <length> glyph: 9px;
     /// The rating as a number before one star, "4" and a star, where
     /// the picture may be too narrow for the stars themselves (the
-    /// strip's, §1007).
+    /// strip's, §1023).
     in property <bool> counted: false;
     /// Over a light surround rather than a picture: a denser scrim.
     in property <bool> light-ground: false;
@@ -302,10 +302,10 @@ export component ThumbStack inherits Rectangle {
     accessible-enabled: !root.quiet;
     accessible-label: root.open
         // Spoken by a screen reader: a thumbnail's stack badge
-        ? @tr("Photo {} of a stack of {}, open", root.place, root.count)
+        ? @tr("Frame {} of a stack of {}, open", root.place, root.count)
         // Spoken by a screen reader: a thumbnail's stack badge
         : @tr("Stack of {}", root.count);
-    accessible-action-default => { root.clicked(); }
+    accessible-action-default => { if (!root.quiet) { root.clicked(); } }
     row := HorizontalLayout {
         padding-left: root.flat ? 4px : root.glyph / 3;
         padding-right: root.flat ? 4px : root.glyph / 3;
@@ -401,7 +401,7 @@ export component CellStars inherits Rectangle {
     callback rated(int);
     property <int> shown: root.live ? root.stars : min(root.rating, root.stars);
     property <length> pitch: root.glyph + CellFit.gap;
-    property <int> under: area.has-hover ? min(root.stars, floor(area.mouse-x / root.pitch) + 1) : 0;
+    property <int> under: area.has-hover ? clamp(floor(area.mouse-x / root.pitch) + 1, 1, root.stars) : 0;
     width: CellFit.stars-width(root.shown, root.glyph);
     height: root.glyph + 4px;
     accessible-role: slider;

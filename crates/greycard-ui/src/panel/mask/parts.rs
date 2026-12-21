@@ -1,24 +1,18 @@
-//! A mask's parts in the list and over the picture: each part's menu
-//! (its join, a copy, its place in the order), the clipboard a mask or
-//! a part is copied to, and the pins that mark the chosen mask's parts
-//! on the picture, one to click for each.
+//! A mask's parts in the list: each part's menu (its join, a copy, its
+//! place in the order) and the clipboard a mask or a part is copied
+//! to. The pins over the picture are `pins`'.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
 
-use greycard_edit::brush::Raster;
-use greycard_edit::mask::{Component, Mask, Mode, Shape};
-use greycard_edit::{Adjustment, Edit};
+use greycard_edit::Adjustment;
+use greycard_edit::mask::{Component, Mask, Mode};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use super::{put_tool_down, shown_as_one_step, taken_in};
-use crate::ai::Key;
 use crate::finish::MAX_LOCALS;
 use crate::panel::edit::read_edit;
-use crate::panel::viewport::{ViewMap, source_known};
-use crate::{App, MaskPin, MasksState, Shared, State, tr};
+use crate::{App, MasksState, Shared, State, tr};
 
 /// What Copy took: a whole mask, its parts and its look, or one part.
 #[derive(Debug, Clone, PartialEq)]
@@ -27,18 +21,10 @@ pub(crate) enum Clip {
     Part(Component),
 }
 
-/// A raster, by its address, and the middle of what it covers.
-type Middle = (usize, Option<(f32, f32)>);
-
 thread_local! {
     /// The masks' clipboard: the window's, not a frame's, so a mask
     /// copied on one photo pastes on the next.
     static CLIP: RefCell<Option<Clip>> = const { RefCell::new(None) };
-    /// The pins' rows, kept so a frame that moves none sets none.
-    static PINS: Rc<VecModel<MaskPin>> = Rc::new(VecModel::default());
-    /// The middle of each learned part's raster, by the raster it was
-    /// measured on: measured once, not at every frame.
-    static MIDDLES: RefCell<HashMap<Key, Middle>> = RefCell::new(HashMap::new());
 }
 
 /// What the clipboard holds, as the list's menus ask.
@@ -58,123 +44,6 @@ pub(crate) fn show(mask: Option<&Mask>, app: &App) {
         .unwrap_or_default();
     app.global::<MasksState>()
         .set_modes(ModelRc::new(VecModel::from(modes)));
-}
-
-/// The middle of what a raster covers, weighted by how much, in the
-/// masks' units; none for an empty one.
-fn middle_of(raster: &Raster) -> Option<(f32, f32)> {
-    let (w, h) = (raster.width, raster.height);
-    if w == 0 || h == 0 {
-        return None;
-    }
-    let (mut sx, mut sy, mut n) = (0.0f64, 0.0f64, 0.0f64);
-    for (y, row) in raster.data().chunks_exact(w).enumerate() {
-        for (x, &v) in row.iter().enumerate() {
-            if v > 0 {
-                let v = f64::from(v);
-                sx += v * (x as f64 + 0.5);
-                sy += v * (y as f64 + 0.5);
-                n += v;
-            }
-        }
-    }
-    (n > 0.0).then(|| {
-        (
-            (sx / n / w as f64) as f32,
-            (sy / n / h as f64) as f32 * raster.aspect,
-        )
-    })
-}
-
-/// Where part `c` of mask `id` is pinned, in the masks' units: a
-/// linear's middle, a radial's center, a brush's first touch, a
-/// learned part's middle; none for a part with no place of its own (a
-/// range, a part not found yet), which `pins` sets along the top.
-fn place_of(st: &State, id: u64, c: usize, shape: &Shape) -> Option<(f32, f32)> {
-    match shape {
-        Shape::Linear { from, to, .. } => Some(((from[0] + to[0]) / 2.0, (from[1] + to[1]) / 2.0)),
-        Shape::Radial { center, .. } => Some((center[0], center[1])),
-        Shape::Brush { strokes } => strokes
-            .iter()
-            .find_map(|s| s.points.first())
-            .map(|p| (p[0], p[1])),
-        Shape::Luminance { .. } | Shape::Color { .. } | Shape::Depth { .. } | Shape::Unknown => {
-            None
-        }
-        Shape::Subject {}
-        | Shape::Background {}
-        | Shape::Sky { .. }
-        | Shape::Landscape { .. }
-        | Shape::Object { .. }
-        | Shape::Part { .. } => {
-            let (_, raster) = st.develop.learned.get(&(id, c))?;
-            let stamp = Arc::as_ptr(raster) as usize;
-            MIDDLES.with(|m| {
-                let mut m = m.borrow_mut();
-                match m.get(&(id, c)) {
-                    Some((s, at)) if *s == stamp => *at,
-                    _ => {
-                        let at = middle_of(raster);
-                        m.insert((id, c), (stamp, at));
-                        at
-                    }
-                }
-            })
-        }
-    }
-}
-
-/// The chosen mask's pins on the view, at every frame: one a part,
-/// where the part is ([`place_of`]); a part with no place along the
-/// top of the picture, in row order. None until the frame's size is
-/// known, in the crop, or with a tool in hand.
-pub(crate) fn show_pins(st: &State, app: &App, edit: &Edit) {
-    let model = PINS.with(Rc::clone);
-    let mask = st
-        .develop
-        .target
-        .filter(|_| {
-            source_known(st)
-                && !app.get_crop_mode()
-                // A brush taking more strokes is in hand for as long
-                // as it is chosen: its pins stay, to choose another by.
-                && st
-                    .develop
-                    .placing
-                    .as_ref()
-                    .is_none_or(|p| p.kind.is_brush() && p.component.is_some())
-                && app.get_panel_tab() == "Masks"
-        })
-        .and_then(|i| edit.adjustments.get(i));
-    let Some(a) = mask else {
-        crate::panel::startup::sync_rows(&model, Vec::new());
-        return;
-    };
-    let map = ViewMap::of(st, app);
-    let chosen = app.get_component().max(0) as usize;
-    let aspect = st.develop.source_size.1 as f32 / st.develop.source_size.0.max(1) as f32;
-    let mut loose = 0;
-    let pins: Vec<MaskPin> = a
-        .mask
-        .components
-        .iter()
-        .enumerate()
-        .map(|(c, part)| {
-            let (u, v) = place_of(st, a.id, c, &part.shape).unwrap_or_else(|| {
-                loose += 1;
-                (0.06 * loose as f32, 0.06 * aspect.max(0.1))
-            });
-            let (x, y) = map.to_view(u, v);
-            MaskPin {
-                x,
-                y,
-                kind: part.shape.name().into(),
-                chosen: c == chosen,
-            }
-        })
-        .filter(|p| p.x.is_finite() && p.y.is_finite())
-        .collect();
-    crate::panel::startup::sync_rows(&model, pins);
 }
 
 /// The learned rasters of mask `id` carried to where its parts went:
@@ -394,7 +263,6 @@ pub(crate) fn mask_clip(st: &mut State, app: &App, action: &str, i: usize) -> bo
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     show_clip(app);
     let masks = app.global::<MasksState>();
-    masks.set_pins(ModelRc::from(PINS.with(Rc::clone)));
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         masks.on_part_action(move |action, c| {

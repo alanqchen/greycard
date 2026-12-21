@@ -408,7 +408,10 @@ fn dehaze(ctx: &Context, path: &Path) {
             continue;
         }
         let model = reduced
-            .model(&DehazeOptions { amount })
+            .model(&DehazeOptions {
+                amount,
+                ..Default::default()
+            })
             .expect("a model for a non-zero amount");
         let [before, after] = in_turn(ctx, &name, || {
             ctx.dehaze(&uploaded, &model).expect("the dehaze")

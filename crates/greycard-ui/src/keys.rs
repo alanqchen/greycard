@@ -317,6 +317,11 @@ pub(crate) const TABLE: &[Group] = &[
             ),
             // Not on a Mac (`NOT_MAC`).
             line(&["F11"], marked::tr!("Toggle full screen")),
+            // Linux only (`LINUX_ONLY`).
+            line(
+                &["Ctrl+M"],
+                marked::tr!("Hide the menu bar, and bring it back"),
+            ),
             act(
                 "zoom-1to1",
                 &["Space"],
@@ -485,11 +490,21 @@ pub(crate) const TABLE: &[Group] = &[
                 &["W"],
                 marked::tr!("White balance eyedropper"),
             ),
-            act("linear-mask", &["M"], marked::tr!("Toggle Masks panel")),
+            act(
+                "masks-panel",
+                &["M"],
+                marked::tr!("Show or hide the Masks tab"),
+            ),
             act(
                 "radial-mask",
                 &["Shift+M"],
                 marked::tr!("New radial gradient mask"),
+            ),
+            line(
+                &["Delete", "Backspace"],
+                marked::tr!(
+                    "On the Masks tab, remove the selected shape, or a mask with no shapes"
+                ),
             ),
             // The brush in hand's, as its sliders: the brackets size
             // Lightroom's brush, and Shift and one feather it. The
@@ -622,8 +637,15 @@ const MAC_ONLY: &[&str] = &["Backspace"];
 /// these alone is not on a Mac's sheet.
 const NOT_MAC: &[&str] = &["F11", "Ctrl+Q"];
 
+/// Chords bound only where Slint draws the menu bar in the window (Linux).
+/// On macOS and Windows the OS owns the menu bar, and Cmd+M minimizes on macOS.
+const LINUX_ONLY: &[&str] = &["Ctrl+M"];
+
 /// Whether a chord is bound on this platform.
 fn here(chord: &str, mac: bool) -> bool {
+    if LINUX_ONLY.contains(&chord) && (mac || !crate::window_fit::menu_bar::DRAWN) {
+        return false;
+    }
     if mac {
         !NOT_MAC.contains(&chord)
     } else {
@@ -882,6 +904,7 @@ impl Keymap {
     pub(crate) fn from_saved(saved: &BTreeMap<String, String>) -> Self {
         let mut map = Self::default();
         for (id, text) in saved {
+            let id = renamed(id);
             let taken = if text.trim().is_empty() {
                 map.clear(id)
             } else {
@@ -1491,6 +1514,18 @@ fn log_conflicts(map: &Keymap) {
     }
 }
 
+/// Legacy action ids from older settings files mapped to their current ids.
+/// If both exist in settings, the current id takes precedence.
+const RENAMED: &[(&str, &str)] = &[("linear-mask", "masks-panel")];
+
+/// Resolve a potentially legacy action id to its current id in `TABLE`.
+fn renamed(id: &str) -> &str {
+    RENAMED
+        .iter()
+        .find(|(old, _)| *old == id)
+        .map_or(id, |(_, new)| *new)
+}
+
 /// The bindings settings.json keeps, put in force and on both sheets.
 pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
     let map = Keymap::from_saved(saved);
@@ -1657,6 +1692,7 @@ pub(crate) fn install_sheet(app: &App, state: &Rc<Shared>) {
 /// defaults; [`load`] puts settings.json's in.
 pub(crate) fn install(app: &App) {
     KEYMAP.with(|m| m.borrow_mut().reset());
+    app.on_menu_chord_repeat(|chord| menu_repeat::ran(&chord));
     {
         // The Loupe's keys whenever the grid (the lightbox's too) is
         // not up; the brush's as the handler's tools have it, in
@@ -1731,6 +1767,8 @@ pub(crate) fn install(app: &App) {
         });
     }
 }
+
+pub(crate) mod menu_repeat;
 
 #[cfg(test)]
 mod tests;
