@@ -130,8 +130,9 @@ camera's, and a rating you give stands over both.
 
 Ratings, flags and labels are saved in the frame's `.gcd`. With
 **Write XMP sidecars** on in Settings, ratings and labels go into the
-XMP too, for Lightroom or darktable; picks and rejects stay in the
-`.gcd`.
+XMP too, for Lightroom or darktable. A reject with no stars is written
+as a rating of -1, as Bridge and darktable spell it; a pick is written
+in a field of greycard's own that other apps do not read.
 
 ## Keywords, a title, and a place
 
@@ -284,7 +285,9 @@ Develop. In Compare, they are the chosen frame's. They fill in once
 greycard has indexed the folder.
 
 - **← →** move between frames. A mouse's back and forward side
-  buttons do the same, wherever the pointer is.
+  buttons do the same, wherever the pointer is, when
+  [Mouse side buttons](settings.md#mouse-side-buttons) is set to
+  **Previous or next frame**.
 - **Space** zooms to 1:1 to check focus, and back. On a CR3, CR2,
   NEF, ARW, RAF, RW2, ORF, or ORI raw it
   zooms where the camera focused, when the file says where; **Z**
@@ -615,6 +618,20 @@ the sheet says "No trash here: this is permanent."
 
 ## Back and forward
 
-In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
-side buttons, go to the folders visited, as a browser's do; ← and →
-step the frames.
+**Alt+←** and **Alt+→**, the two arrows at the left of the top
+bar, or **Back** and **Forward** in the **View** menu go back and
+forward through the screens you have seen, like a
+browser's back and forward buttons. Each change of view (grid,
+Loupe, Compare, or lightbox) or module (Library or Develop) is a
+step, and so is opening another folder. Moving between frames is not
+a step, and going back leaves you on the frame you are on. Only a
+step that opens another folder returns to the frame you left that
+folder on.
+
+Going back to a Compare of a file's versions, or of a stack, compares
+the same frames again.
+
+A mouse's back and forward side buttons do the same, in every module
+and view. To have them move between frames in the Loupe and Compare
+instead, set [Mouse side buttons](settings.md#mouse-side-buttons) to
+**Previous or next frame**.

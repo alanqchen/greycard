@@ -749,7 +749,7 @@ fn a_preset_is_removed_only_when_confirmed_and_restored_on_asking() {
     assert!(first.path.exists());
     assert_eq!(count(), 3);
     assert_eq!(app.get_presets_missing(), 0);
-    assert_eq!(app.get_status(), "restored Muted Slide");
+    assert_eq!(crate::testing::toast(&app), "restored Muted Slide");
 
     // A preset of the user's own promises nothing when it goes;
     // nor does a shipped name while another preset still has it.
@@ -772,9 +772,9 @@ fn a_preset_is_removed_only_when_confirmed_and_restored_on_asking() {
             .unwrap() as i32
     };
     app.invoke_preset_deleted(at("Mine"));
-    assert_eq!(app.get_status(), "Removed Mine");
+    assert_eq!(crate::testing::toast(&app), "Removed Mine");
     app.invoke_preset_deleted(at("warm negative"));
-    assert_eq!(app.get_status(), "Removed warm negative");
+    assert_eq!(crate::testing::toast(&app), "Removed warm negative");
     crate::testing::remove_dir_retry(&d);
 }
 
@@ -3285,7 +3285,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§996), under the sections.
+    // (§1004), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {

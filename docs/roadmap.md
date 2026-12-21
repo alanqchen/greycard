@@ -491,12 +491,6 @@ What we mean to build, in no order within a theme.
       (the owner, 2026-11-29)
 - [ ] White balance presets from the camera's own, where a maker
       note carries them (Canon, Nikon), under the fixed six (§636)
-- [ ] Compress history beside Clear history (a step for each setting
-      touched landed as §967), a step kept for
-      each setting by its last change, never past a preset, a sync, a
-      paste, an export, or a mask added. Compress makes states where
-      Clear only removes them, so the sidecars' join is settled first
-      (issue 436)
 - [ ] The `.gcp` preset format written down in the guide: it is
       plain JSON, and nothing says so (issue 420)
 
@@ -726,7 +720,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §1011)
+      §1019)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -958,6 +952,10 @@ What we mean to build, in no order within a theme.
 
 ### The interface
 
+- [ ] Alt with the wheel, and Alt with the mouse's side buttons, step
+      the frames in the Loupe and Compare, Shift adding to the
+      selection; the side buttons alone go back and forward
+      everywhere (agreed 2026-12-21; after PR 825 is merged)
 - [ ] A setting changed by a held key and the wheel, a two-finger
       scroll, a drag, or the arrows, a key a slider, each bound on the
       Keys page, the whole hold one step in the history; its name not
@@ -1026,14 +1024,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§1027, issue 647): register Help and Window menus with
+- [ ] Menu bar (§1035, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§1027): add Back/Forward (with navigation history),
+- [ ] Menu bar (§1035): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§1027): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§1035): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§1027)
+- [ ] In-window command palette on all platforms (§1035)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1073,9 +1071,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§994)
+      through its tile sessions) (§1002)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§994)
+      and Edit in carrying a position set by hand (§1002)
 
 ## Waiting
 

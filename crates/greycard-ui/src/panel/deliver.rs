@@ -1336,7 +1336,10 @@ fn take(app: &App, outcome: Outcome) {
                 });
                 // Said once when a refused turn left the same words.
                 let said = said.filter(|s| Some(s.text()) != read_only.as_deref());
-                let fades = matches!(said, Some(crate::panel::plate::Said::Done(_)));
+                let done = match &said {
+                    Some(crate::panel::plate::Said::Done(word)) => Some(word.clone()),
+                    _ => None,
+                };
                 // The line with the action's words and without: a
                 // finished action's go down on their own (`plate`),
                 // and the line without them stands.
@@ -1358,7 +1361,7 @@ fn take(app: &App, outcome: Outcome) {
                 };
                 let status = line(said.as_ref().map(|s| s.text()));
                 let under = line(None);
-                crate::panel::plate::landed(&mut st, app, status, under, fades, settles);
+                crate::panel::plate::landed(&mut st, app, status, under, done);
             } else {
                 show_hint(app, &mut st, &picking_hint(picking.as_str()));
                 crate::panel::plate::unstand(&mut st);
@@ -1505,7 +1508,7 @@ fn take(app: &App, outcome: Outcome) {
                     None => tr!("failed: {message}", message = message),
                 };
                 app.set_status(text.as_str().into());
-                crate::toast::push(&mut st, app, Some("error"), crate::toast::Kind::Error, text);
+                st.window.toasts.push(app, crate::toast::Kind::Error, text);
                 crate::panel::plate::unstand(&mut st);
                 app.set_busy(false);
                 // No Original comes over a develop that failed.
@@ -1625,7 +1628,7 @@ fn take(app: &App, outcome: Outcome) {
                         name = shape.name().to_lowercase()
                     )
                 });
-                crate::toast::said(&mut st, app, crate::toast::Kind::Info, said);
+                crate::toast::said(&st, app, crate::toast::Kind::Info, said);
                 drop(st);
                 app.invoke_view_changed();
                 return;
@@ -1692,7 +1695,7 @@ fn take(app: &App, outcome: Outcome) {
                 if app.get_placing() == crate::panel::parts::PICKING {
                     app.set_status(note.into());
                 } else if asked {
-                    crate::toast::said(&mut st, app, crate::toast::Kind::Info, note);
+                    crate::toast::said(&st, app, crate::toast::Kind::Info, note);
                 } else {
                     app.set_status(note.into());
                 }
@@ -1764,7 +1767,7 @@ fn take(app: &App, outcome: Outcome) {
         // CPU, which takes a while, and the line says so as a part's
         // run there does.
         Outcome::MaskOnCpu { key, file, status } => {
-            let mut st = state.borrow_mut();
+            let st = state.borrow_mut();
             // Of a frame opened before this one: not this one's to say.
             if !masks_file(&st, file.as_deref()) {
                 return;
@@ -1773,7 +1776,7 @@ fn take(app: &App, outcome: Outcome) {
                 st.develop.asked.contains_key(&key) && !st.develop.quiet.contains(&key)
             });
             if asked {
-                crate::toast::said(&mut st, app, crate::toast::Kind::Info, status);
+                crate::toast::said(&st, app, crate::toast::Kind::Info, status);
             }
         }
         Outcome::Depth {
@@ -1867,7 +1870,12 @@ fn take(app: &App, outcome: Outcome) {
             {
                 st.develop.mask_tries.remove(&key);
                 let text = tr!("mask: {message}", message = message);
-                crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Error, text);
+                st.window.toasts.push_in(
+                    app,
+                    Some(crate::toast::Slot::Ai),
+                    crate::toast::Kind::Error,
+                    text,
+                );
                 drop(st);
                 app.invoke_view_changed();
                 return;
@@ -1897,7 +1905,12 @@ fn take(app: &App, outcome: Outcome) {
                 let file = st.develop.learned_of.clone();
                 st.develop.masks_failed.insert(key, (shape, file));
                 if let Some(text) = toast_text {
-                    crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Error, text);
+                    st.window.toasts.push_in(
+                        app,
+                        Some(crate::toast::Slot::Ai),
+                        crate::toast::Kind::Error,
+                        text,
+                    );
                 }
                 // A capture waiting on this shape is waiting no more.
                 app.window().request_redraw();
@@ -1931,9 +1944,7 @@ fn take(app: &App, outcome: Outcome) {
             st.sheets.fetch_failed.retain(|id| *id != model.id);
             crate::panel::mask::show_missing(&st, app);
             let short = model.name.split(',').next().unwrap_or(model.name);
-            let ready = tr!("{name} is ready", name = short);
-            app.set_status(ready.as_str().into());
-            crate::toast::push(&mut st, app, Some("ai"), crate::toast::Kind::Info, ready);
+            crate::panel::plate::say_done(&mut st, app, tr!("{name} is ready", name = short));
             if model.id == greycard_ai::SAM3.id {
                 crate::panel::parts::model_answered(&mut st, app, true);
             }
@@ -2077,7 +2088,7 @@ fn take(app: &App, outcome: Outcome) {
         Outcome::LensesFetched => {
             let mut st = state.borrow_mut();
             st.sheets.fetching = false;
-            app.set_status(tr!("the lens profiles are ready").into());
+            crate::panel::plate::say_done(&mut st, app, tr!("the lens profiles are ready"));
             // A fetch of every model held behind it goes on.
             crate::panel::models::pump(&mut st, app);
             // The develop keys in the index were made with the old
@@ -2349,7 +2360,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§1011). It only reports; the export keeps
+/// that lists them with why (§1019). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {

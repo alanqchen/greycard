@@ -1,15 +1,14 @@
-// Bottom-center toast notification stack (`ToastHost`).
-// Positioned over the active module's content window (above the filmstrip,
-// between the left and right sidebars). The outer container has no TouchArea
-// so clicks outside toast pills pass directly through to the viewport or grid.
-
 import { Theme } from "../theme.slint";
-import { ToastState } from "../stores/toast.slint";
+import { ToastKind, ToastState } from "../stores/toast.slint";
 
+// The toasts, stacked at the bottom center of the view they are laid
+// over, the newest lowest. A warning and a failure have a mark and a
+// border in their color. Only a toast takes the pointer, so a click
+// beside one reaches the picture or the grid under it.
 export component ToastHost inherits Rectangle {
     background: transparent;
 
-    if ToastState.items.length > 0: stack := VerticalLayout {
+    if ToastState.items.length > 0: VerticalLayout {
         x: 0px;
         y: max(Theme.space-3, parent.height - self.preferred-height - Theme.space-4);
         width: parent.width;
@@ -19,24 +18,25 @@ export component ToastHost inherits Rectangle {
 
         for item in ToastState.items: HorizontalLayout {
             alignment: center;
-            height: pill.preferred-height;
 
             pill := Rectangle {
-                property <bool> is-error: item.kind == "error";
-                property <bool> is-warning: item.kind == "warning";
-                width: min(max(120px, row.preferred-width), max(120px, root.width - 2 * Theme.space-4), 420px);
+                property <bool> failed: item.kind == ToastKind.error;
+                property <bool> warns: item.kind == ToastKind.warning;
+                width: min(row.preferred-width, max(0px, root.width - 2 * Theme.space-4), 420px);
                 height: max(30px, row.preferred-height);
                 border-radius: Theme.radius-md;
                 background: Theme.surface;
                 border-width: 1px;
-                border-color: self.is-error ? Theme.warn-red
-                    : self.is-warning ? Theme.accent-muted
-                    : Theme.border;
+                border-color: self.failed ? Theme.warn-red : self.warns ? Theme.warn-yellow : Theme.border;
                 drop-shadow-blur: 14px;
                 drop-shadow-offset-y: 3px;
                 drop-shadow-color: Theme.shadow-md;
                 accessible-role: text;
                 accessible-label: item.text;
+
+                // Takes a press on the toast, so it does not reach
+                // the view under it.
+                TouchArea { }
 
                 row := HorizontalLayout {
                     padding-left: Theme.space-3;
@@ -45,9 +45,9 @@ export component ToastHost inherits Rectangle {
                     padding-bottom: Theme.space-1;
                     spacing: Theme.space-2;
 
-                    if pill.is-error || pill.is-warning: Image {
+                    if pill.failed || pill.warns: Image {
                         source: @image-url("../icons/triangle-alert.svg");
-                        colorize: pill.is-error ? Theme.warn-red : Theme.accent-text;
+                        colorize: pill.failed ? Theme.warn-red : Theme.warn-yellow;
                         width: 14px;
                         height: 14px;
                         y: (parent.height - self.height) / 2;
@@ -57,33 +57,33 @@ export component ToastHost inherits Rectangle {
                     Text {
                         text: item.text;
                         color: Theme.text;
-                        font-size: Theme.font-sm;
+                        font-size: Theme.font-md;
                         font-weight: Theme.weight-medium;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
-                        overflow: elide;
+                        wrap: word-wrap;
                         accessible-role: none;
                     }
 
-                    close-btn := Rectangle {
+                    Rectangle {
                         width: 20px;
                         height: 20px;
                         y: (parent.height - self.height) / 2;
                         border-radius: Theme.radius-sm;
-                        background: close-ta.has-hover ? Theme.hover : transparent;
+                        background: close.has-hover ? Theme.hover : transparent;
                         accessible-role: button;
-                        // Toast notification dismiss button
+                        // A toast's close button
                         accessible-label: @tr("Dismiss");
                         accessible-action-default => { ToastState.dismissed(item.id); }
 
-                        close-ta := TouchArea {
+                        close := TouchArea {
                             mouse-cursor: MouseCursor.pointer;
                             clicked => { ToastState.dismissed(item.id); }
                         }
 
                         Image {
                             source: @image-url("../icons/x.svg");
-                            colorize: close-ta.has-hover ? Theme.text : Theme.text-muted;
+                            colorize: close.has-hover ? Theme.text : Theme.text-muted;
                             width: 10px;
                             height: 10px;
                             x: (parent.width - self.width) / 2;

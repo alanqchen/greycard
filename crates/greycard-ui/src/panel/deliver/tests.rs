@@ -698,10 +698,10 @@ fn the_fills_words_leave_on_every_end_of_the_round() {
     crate::STATE.with(|s| *s.borrow_mut() = None);
 }
 
-/// An action's own words left for the develop come first, and what
-/// the edit went without after them.
+/// An action's own words left for the develop go up as a toast, and
+/// what the edit went without is on the status line.
 #[test]
-fn an_actions_words_and_a_warning_are_joined() {
+fn an_actions_words_are_a_toast_over_a_warning() {
     use crate::testing::{folder, land_develop, state_for, window};
     let app = window(1);
     let (state, _worker) = state_for(&app, folder(1));
@@ -718,10 +718,8 @@ fn an_actions_words_and_a_warning_are_joined() {
         LearnedReport::Unavailable("no version for it"),
         crate::worker::FillReport::default(),
     );
-    assert_eq!(
-        status,
-        "Portra 400 onto 2 photos; no denoise: no version for it"
-    );
+    assert_eq!(status, "no denoise: no version for it");
+    assert_eq!(crate::testing::toast(&app), "Portra 400 onto 2 photos");
 }
 
 /// In Develop the making stays off the picture's empty line, and
@@ -1855,7 +1853,7 @@ fn overwrite_names_every_file_there_and_waits_for_an_answer() {
     // No: nothing goes, and Export is free again.
     app.global::<crate::OverwriteState>().invoke_answered(0);
     assert!(!app.global::<crate::OverwriteState>().get_open());
-    assert_eq!(app.get_status(), "export canceled");
+    assert_eq!(crate::testing::toast(&app), "export canceled");
     assert!(state.borrow().work.exporting.is_none() && !state.borrow().work.export_choosing);
 
     // Use unique names: the set, under Increment.
@@ -4038,12 +4036,16 @@ fn a_first_round_is_not_the_picture_at_rest_until_its_settle_lands() {
     land(&state);
     assert!(!whole(&state), "a first round is not put back");
     assert!(crate::panel::viewport::settling(&state.borrow()));
-    assert_eq!(app.get_status().as_str(), said, "the words stay");
+    assert_eq!(crate::testing::toast(&app).as_str(), said, "the words stay");
     deliver(&app, developed(generation, (60, 40)));
     land(&state);
     assert!(whole(&state), "the settle's is");
     assert!(!crate::panel::viewport::settling(&state.borrow()));
-    assert_eq!(app.get_status().as_str(), said, "and the words with it");
+    assert_eq!(
+        crate::testing::toast(&app).as_str(),
+        said,
+        "and the words with it"
+    );
     assert!(state.borrow().develop.status_after_develop.is_none());
 }
 
@@ -4825,7 +4827,7 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 /// An export is a job on the jobs list (§756): its row and the title
 /// row's button come with it, its frames move it on, and a frame that
 /// did not go ends it failed and red, with no Retry. At its end a
-/// dialog lists what did not go, with why (§1011); OK closes it and the
+/// dialog lists what did not go, with why (§1019); OK closes it and the
 /// job stays.
 #[test]
 fn an_export_is_a_job_and_a_failed_one_is_listed() {

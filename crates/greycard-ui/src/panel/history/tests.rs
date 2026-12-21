@@ -59,7 +59,7 @@ fn undo_in_develop_takes_back_a_mark_and_brings_the_frame_back() {
     assert_eq!(state.borrow().sidecars[0].meta.flag, Flag::None);
     assert_eq!(state.borrow().views.shown, vec![0, 1, 2]);
     assert_eq!(state.borrow().current, Some(0), "back on the photo");
-    assert_eq!(app.get_status(), "Undo: Unflagged");
+    assert_eq!(crate::testing::toast(&app), "Undo: Unflagged");
     for i in 0..3 {
         assert_eq!(state.borrow().sidecars[i].states(), 1, "no edit moved");
     }
@@ -68,7 +68,7 @@ fn undo_in_develop_takes_back_a_mark_and_brings_the_frame_back() {
     assert_eq!(state.borrow().sidecars[0].meta.flag, Flag::Reject);
     assert_eq!(state.borrow().views.shown, vec![1, 2]);
     assert_eq!(state.borrow().current, Some(1));
-    assert_eq!(app.get_status(), "Redo: Rejected");
+    assert_eq!(crate::testing::toast(&app), "Redo: Rejected");
 }
 
 /// Last done first: an edit and then a mark undo the mark and
@@ -1808,11 +1808,11 @@ fn a_click_away_from_a_new_snapshot_s_name_ends_the_naming() {
     );
     past_double_click();
     assert!(
-        app.get_status()
+        crate::testing::toast(&app)
             .as_str()
             .contains("Keep is the current state"),
         "{}",
-        app.get_status()
+        crate::testing::toast(&app)
     );
 }
 
@@ -1914,18 +1914,7 @@ fn a_snapshot_s_icons_restore_and_rename_and_a_double_click_only_renames() {
     assert_eq!(app.get_tip_text(), "", "the press took the hover text down");
     assert_eq!(exposure(&state), 0.0, "restored");
     assert_eq!(app.get_snapshot_editing(), -1, "and not renamed");
-    // The hover's words stand over the status while the pointer
-    // stays on the row; away from it, the restore's are there.
-    app.window()
-        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-            position: slint::LogicalPosition::new(750.0, 450.0),
-        });
-    slint::platform::update_timers_and_animations();
-    assert!(
-        app.get_status().as_str().contains("Base restored"),
-        "{}",
-        app.get_status()
-    );
+    assert_eq!(testing::toast(&app), "Base restored");
 }
 
 /// The part `part` (its row, its restore or rename icon) of the
@@ -2927,4 +2916,79 @@ fn the_settings_moved_check_is_summed_up_in_the_log_at_each_rest() {
     );
     let mask = format!("over 1 change; mask #{id}, 3 strokes");
     assert!(summed.iter().any(|l| l.ends_with(&mask)), "{said}");
+}
+
+/// Compress history chosen from the frame menu over the open frame `i`,
+/// by a click on its entry; the menu closed after, whatever it did.
+fn choose_compress(app: &App, i: usize) {
+    open_frame_menu(app, i);
+    let title = crate::i18n::text("Compress history");
+    let found: Vec<_> = crate::testing::menu_entries(app)
+        .into_iter()
+        .filter(|e| e.accessible_label().as_deref() == Some(title.as_str()))
+        .collect();
+    assert_eq!(found.len(), 1, "one Compress history in the frame menu");
+    found[0].mock_single_click(slint::platform::PointerEventButton::Left);
+    for _ in 0..5 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(5));
+        slint::platform::update_timers_and_animations();
+    }
+    if app.get_menu_up() {
+        crate::testing::press(app, slint::platform::Key::Escape);
+    }
+    assert!(!app.get_menu_up());
+}
+
+/// Compress history in the frame menu: greyed out on a fresh frame;
+/// chosen over Exposure, Shadows, Exposure, Shadows, Exposure, it
+/// leaves one step a setting, Shadows then Exposure, the edit
+/// unchanged and the sidecar written; Undo puts the steps back, and
+/// Redo compresses again.
+#[test]
+fn the_frame_menu_compresses_the_open_frames_history_and_undo_puts_it_back() {
+    let app = crate::testing::window(2);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    app.invoke_select(0);
+    open_frame_menu(&app, 0);
+    assert!(!app.get_menu_can_compress_history());
+    crate::testing::press(&app, slint::platform::Key::Escape);
+
+    for (ev, shadows) in [(0.3, 0.0), (0.3, 0.2), (0.6, 0.2), (0.6, 0.4), (0.9, 0.4)] {
+        app.set_exposure(ev);
+        app.set_shadows(shadows);
+        save(&app, &state);
+    }
+    let looks = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        let s = &st.sidecars[0];
+        s.history
+            .iter()
+            .map(|s| s.edit())
+            .chain([s.current()])
+            .map(|e| (e.light.exposure, e.light.tone.shadows))
+            .collect::<Vec<_>>()
+    };
+    let before = looks(&state);
+    assert_eq!(before.len(), 6);
+    let current = state.borrow().sidecars[0].current().clone();
+    open_frame_menu(&app, 0);
+    assert!(app.get_menu_can_compress_history());
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    choose_compress(&app, 0);
+    assert_eq!(looks(&state), [(0.0, 0.0), (0.0, 0.4), (0.9, 0.4)]);
+    assert_eq!(state.borrow().sidecars[0].current(), &current);
+    assert_eq!(app.get_history_rows().row_count(), 3);
+    assert!(app.get_can_undo());
+    app.invoke_undo();
+    assert_eq!(looks(&state), before);
+    assert_eq!(state.borrow().sidecars[0].current(), &current);
+    assert!(app.get_can_redo());
+    app.invoke_redo();
+    assert_eq!(looks(&state), [(0.0, 0.0), (0.0, 0.4), (0.9, 0.4)]);
+    open_frame_menu(&app, 0);
+    assert!(
+        !app.get_menu_can_compress_history(),
+        "nothing left to compress"
+    );
+    crate::testing::press(&app, slint::platform::Key::Escape);
 }

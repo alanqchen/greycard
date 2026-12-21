@@ -492,10 +492,6 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
     cull.cache
         .retain(|f, p| f == c || !p.camera_only || !crate::edited::held_edited(st, f));
     st.culling.hold = Some(cull);
-    // The word for the last key goes with the mode, or coming back
-    // within its second would show it over another frame.
-    st.culling.notice_timer.stop();
-    app.set_notice_on(false);
     // The panel takes the frame's edit here, so it is no stand-in's
     // any more, and the load is not an open of its own.
     st.views.panel_stand_in = None;
@@ -729,15 +725,12 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
     app.set_cull_developed(false);
     app.set_panel_tab(tab);
     set_loupe_cull(st, false);
-    // The word for the last key goes with the mode.
-    st.culling.notice_timer.stop();
-    app.set_notice_on(false);
     tracing::info!("culling: off, developed");
     true
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§1017), the
+/// the picture and the count went to the VIEW section (§1025), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -4411,7 +4404,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§1019) as the File type chips
+/// The Attribute section's Type menu (§1027) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

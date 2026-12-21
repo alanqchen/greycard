@@ -872,7 +872,7 @@ impl State {
                 settings_file: None,
                 batch: false,
                 app: app.as_weak(),
-                toasts: toast::ToastQueue::default(),
+                toasts: Default::default(),
             },
             sheets: owners::Sheets {
                 delete_asked: None,
@@ -952,7 +952,6 @@ impl State {
                 loupe_cull: false,
                 show_developed: false,
                 developed: None,
-                notice_timer: slint::Timer::default(),
                 badge_timer: slint::Timer::default(),
                 tags: tags::History::default(),
                 hold: None,
@@ -1296,7 +1295,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::map::install(app, &state, &worker);
     panel::color::install(app, &state, &worker);
     panel::viewport::install(app, &state, &worker);
-    toast::install(app, &state);
+    toast::install(app, &state.borrow().window.toasts);
     panel::deliver::install(app, &state, &worker);
     panel::export_profiles::install(app, &state);
     panel::export_menu::install(app, &state, &worker);
@@ -1321,6 +1320,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::strip_look::install(app, &state);
     panel::pop_menu::install(app);
     picture_tip::install(app, &state);
+    toast::install(app, &state.borrow().window.toasts);
     panel::edit_in::install(app, &state, &worker);
     panel::versions::install(app, &state, &worker);
     panel::import::install(app, &state, &worker);

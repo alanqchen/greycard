@@ -229,7 +229,7 @@ export component Viewport inherits Rectangle {
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade. Leaving the
     // photo is as resting on it. Which picture and how many frames are
-    // the VIEW section's (§1017), in the right panel.
+    // the VIEW section's (§1025), in the right panel.
     property <bool> controls-awake: true;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake ? 1 : 0;
@@ -247,20 +247,14 @@ export component Viewport inherits Rectangle {
         }
     }
     changed library-view => { root.controls-wake(); }
-    // A rating, flag or label key: the word for it comes up, and the
-    // marks with it. An arrow says no word, and wakes nothing.
-    changed notice => {
-        if (root.notice-on) { root.controls-wake(); }
-    }
-    changed notice-on => {
-        if (root.notice-on) { root.controls-wake(); }
-    }
+    // A rating, flag or label key: its word goes up as a toast, and
+    // the marks wake with it. An arrow says no word, and wakes nothing.
+    in property <int> marks-said;
+    changed marks-said => { root.controls-wake(); }
     in property <int> frame-rating;
     in property <int> frame-flag;
     in property <int> frame-label;
     in property <int> meta-stars: 5;
-    in property <string> notice;
-    in property <bool> notice-on;
     in-out property <bool> crop-mode;
     in-out property <bool> level-mode;
     in-out property <string> guide-mode;

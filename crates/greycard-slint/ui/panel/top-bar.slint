@@ -1,9 +1,10 @@
 // The top bar: a row over the window's body, as tall as the side
-// strips are wide. Its left is kept clear for moving back and forward
-// through what was shown. At its right, in this order: the jobs
+// strips are wide. At its left, back and forward through the
+// screens shown (`panel::visited`), back over the module strip, each
+// dimmed when there is nowhere to go. At its right, in this order: the jobs
 // running (the ring of how far they have got, with what they are
 // doing in words beside it), the export queue with the sets waiting
-// on it (§1016), Export with its menu, a rule, then a newer release
+// on it (§1024), Export with its menu, a rule, then a newer release
 // while there is one, and help, with a lost GPU said in a banner in
 // its middle. Each one's list or menu opens under the bar on a click;
 // the queue's opens the Export module.
@@ -147,7 +148,7 @@ export component TopBar inherits Rectangle {
     /// The Export module asked for, from a job's line or the queue's
     /// button.
     callback queue-view();
-    /// The export queue's button (§770, §1016): the sets waiting on it,
+    /// The export queue's button (§770, §1024): the sets waiting on it,
     /// in a badge, and whether its module is on screen, which lights it.
     in property <int> queue-sets;
     in property <bool> queue-on;
@@ -190,6 +191,13 @@ export component TopBar inherits Rectangle {
             root.export-show();
         }
     }
+    /// Navigate back (true) or forward through screen history, and whether
+    /// each direction is available.
+    callback visit(bool);
+    in property <bool> back-on;
+    in property <bool> forward-on;
+    in property <string> back-key: "Alt+Left";
+    in property <string> forward-key: "Alt+Right";
     /// Set to show the list, as Window › Jobs does.
     in-out property <bool> jobs-shown;
     changed jobs-shown => {
@@ -234,10 +242,48 @@ export component TopBar inherits Rectangle {
         height: 1px;
         background: Theme.border;
     }
+    HorizontalLayout {
+        alignment: start;
+        // The first button sits above the module strip's column, as the
+        // last one at the right sits above the tool strip's.
+        padding-left: (Theme.sidebar-strip - Theme.strip-button) / 2;
+        spacing: Theme.space-1;
+        back-button := StripIcon {
+            y: (parent.height - self.height) / 2;
+            entry: {
+                id: "visit-back",
+                // Top bar button that goes back to the previous screen
+                name: @tr("Back"),
+                key: root.back-key,
+                icon: @image-url("../icons/arrow-left.svg"),
+            };
+            checkable: false;
+            card-below: true;
+            card-start: true;
+            enabled: root.back-on;
+            chosen => { root.visit(true); }
+        }
+        forward-button := StripIcon {
+            y: (parent.height - self.height) / 2;
+            entry: {
+                id: "visit-forward",
+                // Top bar button that goes forward again after going
+                // back
+                name: @tr("Forward"),
+                key: root.forward-key,
+                icon: @image-url("../icons/arrow-right.svg"),
+            };
+            checkable: false;
+            card-below: true;
+            card-start: true;
+            enabled: root.forward-on;
+            chosen => { root.visit(false); }
+        }
+    }
     right-row := HorizontalLayout {
         alignment: end;
         // The last button over the right strip's column, its icons'
-        // size and centre (§1016).
+        // size and centre (§1024).
         padding-right: (Theme.sidebar-strip - Theme.strip-button) / 2;
         spacing: Theme.space-1;
         if root.jobs-any: jobs-button := JobsButton {
@@ -250,7 +296,7 @@ export component TopBar inherits Rectangle {
             lit: jobs-list.is-open;
             clicked => { jobs-list.show(); }
         }
-        // The export queue, a click opening the Export module (§1011).
+        // The export queue, a click opening the Export module (§1019).
         Rectangle {
             y: (parent.height - self.height) / 2;
             width: queue-button.width;

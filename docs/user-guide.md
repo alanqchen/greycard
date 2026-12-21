@@ -133,6 +133,14 @@ To check a download, put the release's `SHA256SUMS` beside it and run
 `sha256sum -c SHA256SUMS --ignore-missing` there (`shasum -a 256 -c
 SHA256SUMS` on a Mac).
 
+Releases after 0.14.1 also carry a signed record that greycard's own
+release workflow made each file. To check it, use a current
+[GitHub CLI](https://cli.github.com), signed in:
+
+```
+gh attestation verify <file> --repo jessolmstead/greycard --signer-workflow jessolmstead/greycard/.github/workflows/release.yml
+```
+
 ## The basics
 
 1. **Open a folder** with **Ctrl+O** or **Open folder...**. The
@@ -247,15 +255,22 @@ shows your own.
 | ↓ | In Compare, swap the pinned photo with the one beside it |
 | ↑ | In Compare, pin the photo on the right in place of the left one, and bring in the next |
 | Home, End | The first or the last frame (with Shift, added) |
-| Alt+← → | In the grid, back or forward through the folders visited |
+| Alt+← → | Back or forward through the screens shown |
 | Ctrl+A | Select every frame shown |
 | Ctrl+click | Add a frame to the selection, or take it out |
 | Shift+click | Select every frame from the open one to this one (with Ctrl, added) |
 
-In the grid, **Alt+←** and **Alt+→**, or a mouse's back and forward
-buttons, go to the folders visited, as a browser's do: back returns
-to the folder a subfolder was opened from, and forward goes there
-again. In Library's loupe, the mouse's buttons step the frames instead.
+**Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
+**Back** and **Forward** in the **View** menu, or a mouse's back and
+forward buttons go back and forward through the screens you have
+seen, like a browser's. A screen is a
+folder or collection, a module, and the module's view. For example,
+back from Develop returns to the grid you opened it from, and back
+again returns to the folder before. Changing a tool, a frame, or a
+filter does not count as a new screen. To have the mouse's buttons
+move between frames in the Loupe and Compare instead, set **Mouse side
+buttons in Loupe and Compare views** in Settings to **Previous or next
+frame**.
 
 ### Views
 

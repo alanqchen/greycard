@@ -207,7 +207,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§1023). Written as
+    /// The strip's layout and what its cells carry (§1031). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -459,6 +459,10 @@ pub(crate) struct Settings {
     /// [`LIBRARY_RETURN`], as leniently.
     #[serde(deserialize_with = "library_return_leniently")]
     pub(crate) library_return: String,
+    /// What a mouse's back and forward side buttons do in the Loupe
+    /// and Compare, one of [`SIDE_BUTTONS`], read leniently.
+    #[serde(deserialize_with = "side_buttons_leniently")]
+    pub(crate) side_buttons: String,
     /// How thick the scroll bars are, one of [`SCROLL_BAR_SIZES`], as
     /// leniently.
     #[serde(deserialize_with = "scroll_bar_size_leniently")]
@@ -529,6 +533,13 @@ pub(crate) const DOUBLE_CLICK: [&str; 2] = ["Loupe", "Develop"];
 /// Which view Library comes back to, as the sheet names it; the first,
 /// the view it was left in, is the default.
 pub(crate) const LIBRARY_RETURN: [&str; 2] = ["Last view", "Grid"];
+
+/// What a mouse's back and forward side buttons do in the Loupe and
+/// Compare, as the Settings sheet names it: go back and forward through
+/// the screens shown, or step to the frame before or after
+/// (`panel::side_buttons`). In every other view they go back and
+/// forward. The first, back and forward, is the default.
+pub(crate) const SIDE_BUTTONS: [&str; 2] = ["Back and forward", "Frame"];
 
 /// The one of `names` that `name` is, or the first for a name that is
 /// none.
@@ -602,6 +613,14 @@ where
     D: serde::Deserializer<'de>,
 {
     one_of(d, &LIBRARY_RETURN, "library_return")
+}
+
+/// The `side_buttons` of a hand-edited file, read leniently.
+fn side_buttons_leniently<'de, D>(d: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    one_of(d, &SIDE_BUTTONS, "side_buttons")
 }
 
 /// The `scroll_bars` of a file edited by hand, as leniently.
@@ -739,7 +758,7 @@ where
     }
 }
 
-/// The filmstrip's look (§1023): its layout, tiles of one width, tiles
+/// The filmstrip's look (§1031): its layout, tiles of one width, tiles
 /// as wide as their pictures, or pictures fitted side by side; a
 /// tile's line for the name and its line for the rating, which fitted
 /// pictures have neither of and leave as chosen, and where a rating
@@ -1229,6 +1248,7 @@ impl Default for Settings {
             photo_controls: SCROLL_BARS[0].into(),
             double_click: DOUBLE_CLICK[0].into(),
             library_return: LIBRARY_RETURN[0].into(),
+            side_buttons: SIDE_BUTTONS[0].into(),
             scroll_bar_size: SCROLL_BAR_SIZES[0].into(),
             language: String::new(),
             windows: Default::default(),
@@ -2012,6 +2032,7 @@ mod tests {
             photo_controls: "Stay".into(),
             double_click: "Develop".into(),
             library_return: "Grid".into(),
+            side_buttons: "Frame".into(),
             scroll_bar_size: "Wide".into(),
             language: "fr".into(),
             windows: [(

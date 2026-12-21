@@ -126,7 +126,7 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
 }
 
 /// Where a set goes, as its heading in the Export module says it
-/// (§1011): the last folder's name, and whether it is a folder's (with
+/// (§1019): the last folder's name, and whether it is a folder's (with
 /// none, the files go next to each original).
 pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
     let leaf = |p: &std::path::Path| {
@@ -299,7 +299,7 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// Another workspace asked for from the Export module (§1011): out of
+/// Another workspace asked for from the Export module (§1019): out of
 /// it, to the view and the frame open before it was entered, in the
 /// workspace asked (`to`), the panel's tools as they were. A queue
 /// entered with nothing open, or a view that cannot be opened again (a
@@ -788,7 +788,7 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
     // not an edit: it is laid on the panel as the frame opens, and on
     // the export as it is made, and never written to the sidecar. A
     // frame queued seeded and read back unseeded, or the other way, is
-    // the same picture (§1014).
+    // the same picture (§1022).
     let mut queued = q.edit.clone();
     if seed {
         edit.noise.learned_strength = queued.noise.learned_strength;
@@ -1288,7 +1288,7 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// The Export module (§1011): the strip foot's queue icon opens it
+    /// The Export module (§1019): the strip foot's queue icon opens it
     /// from Develop, its badge counting the sets, the icon lit while it
     /// is on screen. Its bar is the queue's, with no way back and no
     /// filter's tabs; the strip's Develop leaves it, to the frame open
@@ -1384,7 +1384,7 @@ mod tests {
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each set (§1011): its name (its format, and quality, with no
+    /// for each set (§1019): its name (its format, and quality, with no
     /// preset), its last folder, its count. A frame queued twice is two
     /// tiles, and the strip, which reads the same rows, has them flat in
     /// that order. Sets that say the same are still a heading each.
@@ -2883,6 +2883,75 @@ mod tests {
             assert!((st.develop.edit.light.exposure - 1.0).abs() < 1e-6);
         }
         assert_eq!(sidecars_on_disk(&s.dir), before, "no sidecar written");
+        teardown(s);
+    }
+
+    /// The export queue's list is neither a place nor a screen of its
+    /// own. Opening it from a folder's grid makes no stop, and back
+    /// from it leaves it for the previous screen, Develop on the
+    /// folder. Forward from there goes to the folder's grid, not the
+    /// list.
+    #[test]
+    fn back_from_the_queue_s_list_leaves_it_for_the_folder() {
+        use crate::panel::visited::{Module, Screen, screens};
+        let s = setup("visited", 3);
+        queue(&s, vec![entry(&s, &[0, 1], None, "JPEG")]);
+        let land = |s: &Setup| {
+            crate::roots::land_sent(&s.state, &s.app, &s.worker);
+            crate::testing::settle(&s.app);
+        };
+        crate::panel::browser::open_folder(&s.state, &s.app, &s.worker, &s.dir);
+        land(&s);
+        let grid = Screen::default();
+        let develop = Screen {
+            module: Module::Develop,
+            view: None,
+        };
+        s.app.invoke_select(1);
+        s.app.invoke_workspace_asked("develop".into());
+        crate::testing::settle(&s.app);
+        s.app.invoke_workspace_asked("library".into());
+        crate::testing::settle(&s.app);
+        s.app.invoke_queue_view_picked();
+        land(&s);
+        assert_eq!(s.state.borrow().views.view, View::Queue);
+        // This fork's queue is the Export module (§1019), which is
+        // no screen of its own.
+        assert_eq!(s.app.get_screen(), "export/");
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid, develop], vec![], grid)
+        );
+        s.app.invoke_visit(true);
+        land(&s);
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert_eq!(s.app.get_screen(), "develop/");
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid], vec![grid], develop)
+        );
+        s.app.invoke_visit(false);
+        land(&s);
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert_eq!(s.app.get_screen(), "library/grid");
+        assert_eq!(
+            screens(&s.state.borrow()),
+            (vec![grid, develop], vec![], grid)
+        );
+        // Back to a Library view leaves the list too: this shows the
+        // folder's lightbox, not the list's.
+        s.app.invoke_library_view_to("lightbox".into());
+        crate::testing::settle(&s.app);
+        assert_eq!(s.app.get_screen(), "library/lightbox");
+        s.app.invoke_library_view_to("grid".into());
+        crate::testing::settle(&s.app);
+        s.app.invoke_queue_view_picked();
+        land(&s);
+        assert_eq!(s.state.borrow().views.view, View::Queue);
+        s.app.invoke_visit(true);
+        land(&s);
+        assert_ne!(s.state.borrow().views.view, View::Queue);
+        assert_eq!(s.app.get_screen(), "library/lightbox");
         teardown(s);
     }
 }

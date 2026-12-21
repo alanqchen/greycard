@@ -461,6 +461,12 @@ msgstr "Réinitialiser"
 msgid "Clear history"
 msgstr "Effacer l'historique"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Clear history"
+msgid "Compress history"
+msgstr "Effacer l'historique"
+
 #. Menu bar: Frame, toggle black and white
 #: crates/greycard-slint/ui/app.slint
 msgid "Black and white"
@@ -546,6 +552,16 @@ msgstr "Fusionner en empilement de mises au point"
 #: crates/greycard-slint/ui/app.slint
 msgctxt "menu"
 msgid "View"
+msgstr ""
+
+#. Lightroom import sheet: the buttons
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr "Retour"
+
+#. back
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
 msgstr ""
 
 #. Settings: the category names on the sheet's left
@@ -907,7 +923,7 @@ msgstr ""
 msgid "{} value"
 msgstr "Valeur de {}"
 
-#. Toast notification dismiss button
+#. A toast's close button
 #: crates/greycard-slint/ui/kit/toast.slint
 msgid "Dismiss"
 msgstr ""
@@ -3064,11 +3080,6 @@ msgstr[1] "les {n} photos avaient déjà ces réglages"
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr "Retour"
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Check"
 msgstr "Vérifier"
 
@@ -4947,6 +4958,30 @@ msgid ""
 "from this computer."
 msgstr ""
 
+#. Keys: a mouse's side buttons in the Loupe and Compare
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Mouse side buttons in Loupe and Compare views"
+msgstr ""
+
+#. Keys: what a mouse's side buttons do
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Go back or forward"
+msgstr ""
+
+#. Keys: what a mouse's side buttons do
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Previous or next frame"
+msgstr "Photo précédente ou suivante"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Goes back or forward as {0} and {1} do, as in the other views"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Steps the frames as the arrow keys do, adding to the selection with Shift"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset to defaults"
 msgstr "Rétablir les valeurs par défaut"
@@ -6236,10 +6271,8 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-#, fuzzy
-msgid "Navigate back or forward through recent folders"
-msgstr ""
-"Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
+msgid "Select every frame shown"
+msgstr "Sélectionner toutes les photos affichées"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -8160,10 +8193,6 @@ msgstr ""
 #: crates/greycard-ui/src/roots/landing.rs
 msgid "nothing to open"
 msgstr "rien à ouvrir"
-
-#: crates/greycard-ui/src/panel/browser.rs
-msgid "{word}; hidden by the filter"
-msgstr "{word} ; masqué par le filtre"
 
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "choosing a folder to open..."
@@ -11973,34 +12002,19 @@ msgid_plural "looking for this person: {looked} of {n} frames looked at"
 msgstr[0] "recherche de cette personne : {looked} photo examinée sur {n}"
 msgstr[1] "recherche de cette personne : {looked} photos examinées sur {n}"
 
-#. Status line, after the frame menu's Copy position
+#. After the frame menu's Copy position
 #: crates/greycard-ui/src/panel/position.rs
 #, fuzzy
 #| msgid "copied the settings of {name}"
 msgid "copied the position of {name}"
 msgstr "paramètres de {name} copiés"
 
-#. Cull: the word over the picture after Copy position
-#: crates/greycard-ui/src/panel/position.rs
-#, fuzzy
-#| msgid "Position"
-msgid "Position copied"
-msgstr "Position"
-
-#. Status line: Copy position on a frame that has none
+#. Copy position on a frame that has none
 #: crates/greycard-ui/src/panel/position.rs
 msgid "nothing copied: {name} has no position"
 msgstr ""
 
-#. Cull: the word over the picture after Copy position on a
-#. frame that has none
-#: crates/greycard-ui/src/panel/position.rs
-#, fuzzy
-#| msgid "Nothing to copy."
-msgid "No position to copy"
-msgstr "Rien à copier."
-
-#. Status line, after the frame menu's Paste position
+#. After the frame menu's Paste position
 #: crates/greycard-ui/src/panel/position.rs
 #, fuzzy
 #| msgid "used this person on {used} of {n} picture"
@@ -13025,6 +13039,18 @@ msgid ""
 msgstr ""
 "cette couleur est presque grise (chrominance {chroma}, sous le seuil "
 "{floor}) : baissez Chrominance pour l'inclure"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+#| msgid "nothing to sync onto"
+msgid "nothing to go back to"
+msgstr "aucune photo de destination pour la synchronisation"
+
+#: crates/greycard-ui/src/panel/visited.rs
+#, fuzzy
+#| msgid "nothing to read there"
+msgid "nothing to go forward to"
+msgstr "rien à mesurer ici"
 
 #: crates/greycard-ui/src/panel/words.rs
 #, fuzzy
@@ -14615,9 +14641,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "Moving around"
 #~ msgstr "Navigation"
 
-#~ msgid "Previous or next frame"
-#~ msgstr "Photo précédente ou suivante"
-
 #~ msgid "Previous or next frame, added to the selection"
 #~ msgstr "Photo précédente ou suivante, ajoutée à la sélection"
 
@@ -14626,13 +14649,6 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "The first or the last frame (with Shift, added)"
 #~ msgstr "Première ou dernière photo (avec Maj, ajouter)"
-
-#~ msgid "In the grid, back or forward through the folders visited"
-#~ msgstr ""
-#~ "Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
-
-#~ msgid "Select every frame shown"
-#~ msgstr "Sélectionner toutes les photos affichées"
 
 #~ msgid "Library (the grid), and back to the Loupe as it was left"
 #~ msgstr "Bibliothèque (grille), puis retour à la Loupe dans son dernier état"
@@ -15961,46 +15977,27 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
-#~ msgid "Collapse stack"
-#~ msgstr "Réduire la pile"
-
-#~ msgid "Expand stack"
-#~ msgstr "Développer la pile"
-
 #, fuzzy
-#~ msgid "Move rejected photos..."
-#~ msgstr "Déplacer les photos rejetées ?"
-
-#, fuzzy
-#~ msgid "Advance to next photo after rating, flag, or label"
-#~ msgstr "Passer à la suivante après une note, un marqueur ou une étiquette"
-
-#~ msgid "Reset to Original"
-#~ msgstr "Réinitialiser"
-
-#~ msgid "Merge to Panorama"
-#~ msgstr "Fusionner en panorama"
-
-#~ msgid "Merge to Focus stack"
-#~ msgstr "Fusionner en empilement de mises au point"
-
-#, fuzzy
-#~ msgid "View"
-#~ msgstr "Vues"
-
-#~ msgid "Photo {} of a stack of {}, open"
-#~ msgstr "Photo {} d'une pile de {}, ouverte"
-
-#, fuzzy
-#~| msgid ""
-#~| "drag to place; drag an end line to turn and stretch, Alt to move just "
-#~| "that end"
-#~ msgid ""
-#~ "drag to place; drag an end line to rotate and stretch, Alt to move just "
-#~ "that end"
+#~ msgid "Navigate back or forward through recent folders"
 #~ msgstr ""
-#~ "faites glisser pour placer ; faites glisser une ligne d'extrémité pour "
-#~ "pivoter et étirer, Alt pour ne déplacer que cette extrémité"
+#~ "Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
+
+#~ msgid "In the grid, back or forward through the folders visited"
+#~ msgstr ""
+#~ "Dans la grille, revenir en arrière ou avancer parmi les dossiers visités"
+
+#~ msgid "{word}; hidden by the filter"
+#~ msgstr "{word} ; masqué par le filtre"
+
+#, fuzzy
+#~| msgid "Position"
+#~ msgid "Position copied"
+#~ msgstr "Position"
+
+#, fuzzy
+#~| msgid "Nothing to copy."
+#~ msgid "No position to copy"
+#~ msgstr "Rien à copier."
 
 #~ msgid "New mask with a Linear, placed by the next drag"
 #~ msgstr "Nouveau masque linéaire, placé au prochain glissement"
@@ -16418,6 +16415,47 @@ msgstr "la page de la version s'est ouverte dans le navigateur : {url}"
 
 #~ msgid "Exported"
 #~ msgstr "Exportée"
+
+#~ msgid "Collapse stack"
+#~ msgstr "Réduire la pile"
+
+#~ msgid "Expand stack"
+#~ msgstr "Développer la pile"
+
+#, fuzzy
+#~ msgid "Move rejected photos..."
+#~ msgstr "Déplacer les photos rejetées ?"
+
+#, fuzzy
+#~ msgid "Advance to next photo after rating, flag, or label"
+#~ msgstr "Passer à la suivante après une note, un marqueur ou une étiquette"
+
+#~ msgid "Reset to Original"
+#~ msgstr "Réinitialiser"
+
+#~ msgid "Merge to Panorama"
+#~ msgstr "Fusionner en panorama"
+
+#~ msgid "Merge to Focus stack"
+#~ msgstr "Fusionner en empilement de mises au point"
+
+#, fuzzy
+#~ msgid "View"
+#~ msgstr "Vues"
+
+#~ msgid "Photo {} of a stack of {}, open"
+#~ msgstr "Photo {} d'une pile de {}, ouverte"
+
+#, fuzzy
+#~| msgid ""
+#~| "drag to place; drag an end line to turn and stretch, Alt to move just "
+#~| "that end"
+#~ msgid ""
+#~ "drag to place; drag an end line to rotate and stretch, Alt to move just "
+#~ "that end"
+#~ msgstr ""
+#~ "faites glisser pour placer ; faites glisser une ligne d'extrémité pour "
+#~ "pivoter et étirer, Alt pour ne déplacer que cette extrémité"
 
 #, fuzzy
 #~ msgid "Select All"

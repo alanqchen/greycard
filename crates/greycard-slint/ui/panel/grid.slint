@@ -130,12 +130,15 @@ export component GridSheet inherits Rectangle {
     /// Middle-elides a long filename (preserving prefix + extension) to
     /// fit `avail` given its full unelided width.
     pure callback elide-name(string, length, length) -> string;
-    /// A mouse's back or forward button (true for back): the folder
-    /// visited before, or the one gone back from, as a browser has
-    /// them. The arrows step the frames.
+    /// Whether a back/forward press is allowed right now (no sheet, menu,
+    /// text field, focused slider, or active drag).
+    pure callback can-visit() -> bool;
+    /// A mouse's back or forward button (true for back): back or
+    /// forward through the screens shown, as in a browser. The arrow
+    /// keys step the frames.
     callback side-visit(bool);
     /// Whether `e` is a press of a mouse's back or forward button,
-    /// going back or forward if no menu is up. Every press is the
+    /// going back or forward if allowed. Every press is the
     /// topmost TouchArea's, so a cell, a tile, the bar and the sheet
     /// between them each ask this first, and the button works wherever
     /// the pointer is over the frames.
@@ -144,7 +147,7 @@ export component GridSheet inherits Rectangle {
             || (e.button != PointerEventButton.back && e.button != PointerEventButton.forward)) {
             return false;
         }
-        if (!root.menu-shown()) { root.side-visit(e.button == PointerEventButton.back); }
+        if (root.can-visit()) { root.side-visit(e.button == PointerEventButton.back); }
         return true;
     }
     in property <bool> ctrl-click-menu;
@@ -217,7 +220,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§1017); the Export
+        // Library's lightbox has its toolbar (§1025); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -322,7 +325,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§1011): each photo's tile as its
+    /// The Export module's lightbox (§1019): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -562,7 +565,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§1011).
+                // hairline between the sets (§1019).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;

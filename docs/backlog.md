@@ -306,15 +306,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       of it and the edges' middles a tenth. Decide whether the corner
       should always get the full Amount; that changes existing edits
       (discussion 170)
-- [ ] Sample points kept on the picture: a click pins a point, one or
-      several, and its values follow every edit, in a unit the user
-      picks (percent, 8-bit sRGB, lightness, Lab), with the sample
-      size settable, the pointer's readout too, as RawTherapee's
-      lockable color picker has them. The histogram's readout follows
-      the pointer only today. Asked for to set a grey wall to a known
-      value when photographing artwork (issue 277); and to read skin
-      and the brightest parts against one another, several points at
-      once (issue 353)
+- [ ] The pinned RGB readouts (§994) in a unit the user picks (percent,
+      8-bit sRGB, Lab), with the sample size settable, the pointer's
+      readout too, as RawTherapee's lockable color picker has them
+      (issues 277, 353)
 - [ ] A scale beside the perspective sliders to bring back what was
       pushed out, as darktable has, and the empty corners of a crop
       past the edge kept transparent for a pixel editor (§844;
@@ -681,6 +676,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A raw's camera JPEG parted into a frame of its own for that pair
       alone, from its +JPEG mark, as unstacking does; and the RAW+JPEG
       switch from the Library, for a folder or all (issue 807)
+- [ ] A pick read from and written to `xmpDM:pick` (and `xmpDM:good`) in
+      an XMP sidecar, beside `greycard:Flag`, so Lap and others see it
+      (issue 824)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -811,6 +809,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Several export presets checked at once in the Export menu, in
       groups that check together, each written as its own set on the
       selection (discussion 774)
+- [ ] The Apple Photos library as a source on a Mac, as Photomator
+      offers Files or Photos (issue 834)
 
 ### Speed and memory
 
@@ -832,6 +832,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The develop's base kept on disk, so a frame left and opened
       again on a small card is quick without its neighbors' bases
       held in memory (discussion 59, 2026-11-04)
+- [ ] Developing from a local reduced copy, as Lightroom's Smart
+      Previews, so a frame on a slow share is read in full only to
+      export (issue 725)
 
 ### Platforms, packaging, and code health
 
@@ -1140,6 +1143,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       does (issue 770)
 - [ ] Text crisp at a Scale other than 100% on a 1x display, as a
       Mac on a 1440p monitor runs (issue 809)
+- [ ] One held key stepping through a chosen, ordered list of sliders
+      (A and D to move, the slider's name shown over the picture),
+      beside a key a slider (issue 375)
 
 ## Leftovers
 
@@ -1523,16 +1529,16 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§1013)
+      1:1, would make the pill true of every tile (§1021)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§1005)
+      was looked up for the old spot, as a move replaces them? (§1013)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§1005)
+      the view kept from the last run, at the same zoom (§1013)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§1005)
+      folders have no index, so `has!=gps` passes every file there (§1013)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§1008)
+      the list's order: wants the capture time as a pin property (§1016)
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over
@@ -1656,7 +1662,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§1017): take the parameter
+- [ ] Compare's `top` room, now always 0 (§1025): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 - [ ] The undo's develop test on a raw under a film is untested (the
       outcome hangs on the film pack's state), and the neighbors'
@@ -1806,7 +1812,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       eight threads (§378, §386); with a GPU it runs there (§591, §606)
 - [ ] An AVX2-and-FMA path for the wavelet chain's taps behind a
       feature check: about as much again on a desktop, nothing on the
-      Mac; the first x86 assumption, declined twice (§128, §164)
+      Mac; declined twice (§128, §164), and the non-local means has
+      an AVX2 path since §999
 - [ ] `stack.rs`'s warp: rows written the way the lens correction's and
       `register.rs`'s (§963) were, with captured models re-read per
       pixel
@@ -1975,17 +1982,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 - [ ] Settings' other choices of three or more (Theme, scroll bar
       width, the profiles, where presets apply, crop aspect, the heal
-      method, export format and color space) as a `ChoiceRow` (§1023),
+      method, export format and color space) as a `ChoiceRow` (§1031),
       once the Filmstrip page has been lived with
-- [ ] The filmstrip's look (§1023): the bar's menu shuts after each
+- [ ] The filmstrip's look (§1031): the bar's menu shuts after each
       choice, so hiding both lines is two right-clicks
-- [ ] The filmstrip's look (§1023): a right-click on the bar's source,
+- [ ] The filmstrip's look (§1031): a right-click on the bar's source,
       count's marks or filter does not open the menu, only the bar's
       bare room does
-- [ ] The filmstrip's look (§1023): with no bottom line a rating's
+- [ ] The filmstrip's look (§1031): with no bottom line a rating's
       pill gives way to a stack's control on a picture too narrow for
       both, and every member of an open stack carries the control
-- [ ] The filmstrip's look (§1023): a fitted strip's reveal brings a
+- [ ] The filmstrip's look (§1031): a fitted strip's reveal brings a
       frame flush with the strip's edge, with nothing of its neighbor
       showing
 - [ ] One section open at a time, turned on (issue 669): after a tab
@@ -2013,14 +2020,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       checks only that the menus shut, not the flag
 - [ ] In-window menus (§907): the wheel does not scroll a parent menu
       while a submenu is open
-- [ ] In-window menus (§1025): a row that is off under a submenu neither
+- [ ] In-window menus (§1033): a row that is off under a submenu neither
       lights nor shuts the submenu, however long the pointer rests
-- [ ] In-window menus (§1025): the times (200 ms to open, 300 ms for a
+- [ ] In-window menus (§1033): the times (200 ms to open, 300 ms for a
       stop on the way and for a submenu to stay) are untried on a
       trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
-- [ ] In-window menus (§1026): a menu opened while a popover it is not
+- [ ] In-window menus (§1034): a menu opened while a popover it is not
       in stands topmost would be placed from that popover's corner; none
       does today
 - [ ] In-window menus (§907): Esc closes every level where the system's
@@ -2083,7 +2090,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§1013)
+      that the Loupe's FILTER section is gone; remove it (§1021)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)
 - [ ] Focus peaking measured once on the full-size picture, against

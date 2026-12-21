@@ -500,7 +500,7 @@ mod tests {
             "{}",
             toast.text
         );
-        assert_eq!(toast.kind, "info");
+        assert_eq!(toast.kind, crate::ToastKind::Info);
         // Waiting on a download: the plate is quiet.
         let mut st = state.borrow_mut();
         st.develop.store = None;

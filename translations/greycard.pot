@@ -421,6 +421,10 @@ msgstr ""
 msgid "Clear history"
 msgstr ""
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Compress history"
+msgstr ""
+
 #. Menu bar: Frame, toggle black and white
 #: crates/greycard-slint/ui/app.slint
 msgid "Black and white"
@@ -501,6 +505,16 @@ msgstr ""
 #: crates/greycard-slint/ui/app.slint
 msgctxt "menu"
 msgid "View"
+msgstr ""
+
+#. Lightroom import sheet: the buttons
+#: crates/greycard-slint/ui/app.slint
+msgid "Back"
+msgstr ""
+
+#. back
+#: crates/greycard-slint/ui/app.slint
+msgid "Forward"
 msgstr ""
 
 #. Settings: the category names on the sheet's left
@@ -846,7 +860,7 @@ msgstr ""
 msgid "{} value"
 msgstr ""
 
-#. Toast notification dismiss button
+#. A toast's close button
 #: crates/greycard-slint/ui/kit/toast.slint
 msgid "Dismiss"
 msgstr ""
@@ -2894,11 +2908,6 @@ msgstr[1] ""
 
 #. Lightroom import sheet: the buttons
 #: crates/greycard-slint/ui/panel/lightroom-sheet.slint
-msgid "Back"
-msgstr ""
-
-#. Lightroom import sheet: the buttons
-#: crates/greycard-slint/ui/panel/lightroom-sheet.slint
 msgid "Check"
 msgstr ""
 
@@ -4644,6 +4653,30 @@ msgid ""
 "from this computer."
 msgstr ""
 
+#. Keys: a mouse's side buttons in the Loupe and Compare
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Mouse side buttons in Loupe and Compare views"
+msgstr ""
+
+#. Keys: what a mouse's side buttons do
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Go back or forward"
+msgstr ""
+
+#. Keys: what a mouse's side buttons do
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Previous or next frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Goes back or forward as {0} and {1} do, as in the other views"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid ""
+"Steps the frames as the arrow keys do, adding to the selection with Shift"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Reset to defaults"
 msgstr ""
@@ -5833,7 +5866,7 @@ msgid "Jump to first or last photo (hold Shift to extend selection)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Navigate back or forward through recent folders"
+msgid "Select every frame shown"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -7474,10 +7507,6 @@ msgstr ""
 #: crates/greycard-ui/src/panel/browser.rs
 #: crates/greycard-ui/src/roots/landing.rs
 msgid "nothing to open"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/browser.rs
-msgid "{word}; hidden by the filter"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/browser.rs
@@ -10826,28 +10855,17 @@ msgid_plural "looking for this person: {looked} of {n} frames looked at"
 msgstr[0] ""
 msgstr[1] ""
 
-#. Status line, after the frame menu's Copy position
+#. After the frame menu's Copy position
 #: crates/greycard-ui/src/panel/position.rs
 msgid "copied the position of {name}"
 msgstr ""
 
-#. Cull: the word over the picture after Copy position
-#: crates/greycard-ui/src/panel/position.rs
-msgid "Position copied"
-msgstr ""
-
-#. Status line: Copy position on a frame that has none
+#. Copy position on a frame that has none
 #: crates/greycard-ui/src/panel/position.rs
 msgid "nothing copied: {name} has no position"
 msgstr ""
 
-#. Cull: the word over the picture after Copy position on a
-#. frame that has none
-#: crates/greycard-ui/src/panel/position.rs
-msgid "No position to copy"
-msgstr ""
-
-#. Status line, after the frame menu's Paste position
+#. After the frame menu's Paste position
 #: crates/greycard-ui/src/panel/position.rs
 msgid "pasted the position of {name} onto {n} frame"
 msgid_plural "pasted the position of {name} onto {n} frames"
@@ -11770,6 +11788,14 @@ msgstr ""
 msgid ""
 "That color is too close to grey (chroma {chroma}, minimum {floor}). Lower "
 "Chroma to include it."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/visited.rs
+msgid "nothing to go back to"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/visited.rs
+msgid "nothing to go forward to"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/words.rs

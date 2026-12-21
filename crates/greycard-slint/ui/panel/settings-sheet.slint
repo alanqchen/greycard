@@ -115,6 +115,12 @@ export component SettingsSheet inherits Rectangle {
     /// Which view Library comes back to: "Last view" or "Grid".
     in-out property <string> library-return;
     callback library-return-changed();
+    /// What a mouse's side buttons do in the Loupe and Compare:
+    /// "Back and forward" or "Frame".
+    in-out property <string> side-buttons;
+    callback side-buttons-changed();
+    in property <string> visit-back-key: "Alt+Left";
+    in property <string> visit-forward-key: "Alt+Right";
     in-out property <string> scroll-bar-size;
     callback scroll-bar-size-changed();
     /// The Language row: "System" and each language a catalog holds,
@@ -135,7 +141,7 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's Display toggles (§1023), sharing one label column.
+    // The filmstrip's Display toggles (§1031), sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-layout-row.label-preferred,
         strip-dividers-toggle.label-preferred, strip-names-toggle.label-preferred,
         strip-ratings-row.label-preferred, strip-marks-toggle.label-preferred);
@@ -2054,7 +2060,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§1020): only once MapTiler's API key works
+                            // Settings › Map › Usage (§1028): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2462,6 +2468,38 @@ export component SettingsSheet inherits Rectangle {
                                     color: Theme.warn-red;
                                     wrap: word-wrap;
                                 }
+                                // Below the back and forward keys under
+                                // Moving around: what a mouse's side
+                                // buttons do in the Loupe and Compare.
+                                // Everywhere else they go back and
+                                // forward. It is not a key chord to
+                                // listen for, but it belongs with the
+                                // keys for the same actions.
+                                if row.id == "visit-back": HorizontalLayout {
+                                    padding-top: root.row-gap - 2px;
+                                    spacing: Theme.space-2;
+                                    // Keys: a mouse's side buttons in the Loupe and Compare
+                                    side-buttons-words := Text { accessible-role: none; text: @tr("Mouse side buttons in Loupe and Compare views"); color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                                    side-buttons-row := Segmented {
+                                        height: Theme.input-height;
+                                        // At least as wide as the two chips of
+                                        // the row above, while expanding for
+                                        // longer translated labels.
+                                        min-width: 2 * 112px + Theme.space-1;
+                                        name: side-buttons-words.text;
+                                        options: ["Back and forward", "Frame"];
+                                        // Keys: what a mouse's side buttons do
+                                        labels: [@tr("Go back or forward"), @tr("Previous or next frame")];
+                                        tips: [
+                                            root.visit-back-key != "" && root.visit-forward-key != ""
+                                                ? @tr("Goes back or forward as {0} and {1} do, as in the other views", root.visit-back-key, root.visit-forward-key)
+                                                : "",
+                                            @tr("Steps the frames as the arrow keys do, adding to the selection with Shift"),
+                                        ];
+                                        current <=> root.side-buttons;
+                                        selected => { root.side-buttons-changed(); }
+                                    }
+                                }
                             }
                             HorizontalLayout {
                                 alignment: end;
@@ -2654,7 +2692,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§1020), under its bar, or over it
+    // MapTiler usage's detail card (§1028), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2696,7 +2734,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§1020) goes down on a click anywhere off
+    // A pinned usage card (§1028) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

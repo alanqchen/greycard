@@ -355,6 +355,15 @@ fn compare_set(st: &State, id: &str) -> Option<(Vec<usize>, usize)> {
     Some((all.into_iter().take(COMPARE_MOST).collect(), left))
 }
 
+/// Returns a cell in stack `id` (preferring the stack top), used to
+/// reopen Compare stack when navigating back (`panel::visited`).
+pub(crate) fn first_of(st: &State, id: &str) -> Option<usize> {
+    let l = listed(st).into_iter().find(|l| l.id == id)?;
+    l.members
+        .iter()
+        .find_map(|m| st.cell_of(m.file, m.version.as_deref()))
+}
+
 /// Compare stack: culling with the stack's members side by side, its
 /// top first, two, three or four up by how many there are; a closed
 /// stack is opened for it. The view stays the stack's as the list
@@ -403,6 +412,8 @@ pub(crate) fn compare(st: &mut State, app: &App, worker: &Worker, from_menu: boo
     };
     tracing::info!("{said}");
     app.set_status(said.into());
+    // The history records what Compare shows along with its screen.
+    crate::panel::visited::heard(app);
 }
 
 /// The culling view fitted to stack `id`'s members as the cells are
@@ -935,7 +946,7 @@ mod tests {
         );
         choose(&s, 1, &[3, 4]);
         with_modifier(app, Key::Control, || press(app, "g"));
-        assert_eq!(app.get_status(), "3 photos stacked under x1.tif");
+        assert_eq!(crate::testing::toast(app), "3 photos stacked under x1.tif");
         assert_eq!(rows(app), ["x0.tif", "x1.tif [3]", "x2.tif"]);
         assert!(app.get_rows_held(), "the strip holds under a stack");
         assert_eq!(on_disk(&s), [["x1.tif", "x3.tif", "x4.tif"]]);
@@ -1016,7 +1027,7 @@ mod tests {
         with_modifier(app, Key::Control, || {
             with_modifier(app, Key::Shift, || press(app, "G"))
         });
-        assert_eq!(app.get_status(), "x2.tif's stack of 2 unstacked");
+        assert_eq!(crate::testing::toast(app), "x2.tif's stack of 2 unstacked");
         assert_eq!(
             rows(app),
             ["x0.tif", "x1.tif", "x2.tif", "x3.tif", "x4.tif"]
@@ -1472,7 +1483,7 @@ mod tests {
         assert!(app.get_menu_can_stack());
         assert_eq!(app.get_menu_stack_holds(), 3);
         app.invoke_stack_make();
-        assert_eq!(app.get_status(), "3 photos stacked under x0.tif");
+        assert_eq!(crate::testing::toast(app), "3 photos stacked under x0.tif");
         // Both gave their frames up and, left with one or none, went.
         assert_eq!(on_disk(&s), [["x0.tif", "x2.tif", "x4.tif"]]);
         assert_eq!(rows(app), ["x0.tif [3]", "x1.tif", "x3.tif"]);
