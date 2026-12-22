@@ -486,7 +486,8 @@ export component Section inherits VerticalLayout {
                 accessible-label: root.action;
                 accessible-action-default => { root.action-clicked(); }
                 HorizontalLayout {
-                    padding-right: 2 * Theme.space-1;
+                    padding-left: Theme.space-1;
+                    padding-right: Theme.space-1;
                     spacing: 3px;
                     action-text := Text {
                         // Said by its button, which it names.
