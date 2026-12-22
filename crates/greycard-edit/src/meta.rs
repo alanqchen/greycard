@@ -1923,7 +1923,6 @@ mod tests {
                 ..Default::default()
             },
             credit: credit.into(),
-            ..Found::default()
         };
         let mut first = Meta::default();
         first.set_position(point(60.0));
