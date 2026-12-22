@@ -434,6 +434,10 @@ pub(crate) struct Develop {
     pub(crate) focus_shown: Option<((u64, u32, u32), greycard_render::finish::RasterRef)>,
     /// The shapes asked of the worker and not yet answered.
     pub(crate) asked: HashMap<Key, Shape>,
+    /// The learned shapes a button or a menu just added, not yet
+    /// answered: one the model finds none of is taken out again
+    /// (`mask::retract`).
+    pub(crate) tried: HashSet<Key>,
     /// The shapes the worker answered by failing (no runtime here, a
     /// provider that would not run it), with the file they were asked
     /// of. They stay in `asked`, so the same shape is not asked again

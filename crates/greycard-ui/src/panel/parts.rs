@@ -267,6 +267,7 @@ fn add(st: &mut State, app: &App, pending: &Pending, person: Option<Person>) -> 
     });
     name_first_shape(a, pending.part.label);
     let which = a.mask.components.len() - 1;
+    st.develop.tried.insert((a.id, which));
     // Asked for from the menu: the Subject model its edge runs may be
     // offered beside it (`mask::ask_for`).
     st.sheets.edge_offer_due = crate::ai::takes_subject_edge(&a.mask.components[which].shape);
@@ -398,6 +399,7 @@ pub(crate) fn another_picture(st: &mut State) {
     stopped(st);
     st.develop.part_asks.clear();
     st.develop.part_dismissed.clear();
+    st.develop.tried.clear();
 }
 
 /// A placed part asked which person it is of on this picture: kept,
@@ -1312,18 +1314,22 @@ pub(crate) mod tests {
         assert_eq!(finding(""), "finding the part...");
     }
 
-    /// The menu in `mask.slint` and the table are the same labels, so
-    /// no entry asks for a part the table does not have; the whole
-    /// person first, on its own above the groups.
+    /// The People menus and the table are the same labels, so no
+    /// entry asks for a part the table does not have, the whole person
+    /// first, on its own above the groups. Both menus, the People
+    /// button's and the shape menu's submenu, are the table.
     #[test]
     fn the_menu_is_the_tables_labels() {
-        let slint = greycard_slint::MASK_SLINT;
-        let mut menu: Vec<&str> = slint
-            .split("root.add-part(\"")
+        let slint = greycard_slint::MASK_MENUS_SLINT;
+        let all: Vec<&str> = slint
+            .split("root.part-picked(\"")
             .skip(1)
             .map(|s| s.split('"').next().unwrap())
             .collect();
         let table: Vec<&str> = PARTS.iter().map(|p| p.label).collect();
+        assert_eq!(all.len(), 2 * table.len(), "two menus");
+        assert_eq!(all[table.len()..], table[..], "the submenu's order");
+        let mut menu = all[..table.len()].to_vec();
         assert_eq!(menu, table, "in the menu's order");
         menu.dedup();
         assert_eq!(menu.len(), PARTS.len());
@@ -1333,13 +1339,16 @@ pub(crate) mod tests {
         assert_eq!(menu[0], "Whole person");
         // The button says People, under a two-person icon Subject's
         // one-person icon is told from.
-        let button = slint.split("parts-button := PanelButton {").nth(1).unwrap();
+        let button = greycard_slint::MASK_SLINT
+            .split("parts-button := PanelButton {")
+            .nth(1)
+            .unwrap();
         assert!(button.contains("text: @tr(\"People\");"));
         assert!(button.contains("users-round.svg"));
-        let first = button.split("PopMenu {").nth(1).unwrap();
+        let first = slint.split("PopMenu {").nth(1).unwrap();
         let (top, rest) = first.split_once("PopLine").unwrap();
         assert_eq!(top.matches("PopItem").count(), 1, "{top}");
-        assert!(top.contains("add-part(\"Whole person\""));
+        assert!(top.contains("part-picked(\"Whole person\""));
         let group = rest.split("PopItem").nth(1).unwrap();
         assert!(
             group.contains("text: @tr(\"Face\"); enabled: false"),

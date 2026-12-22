@@ -1599,6 +1599,8 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // A Part asking which person it is of here: the picking,
             // with the people outlined; settled, it asks no more. An
             // ask made on a picture no longer open is that picture's.
+            // A person still to be picked is no answer yet: the pick is.
+            let picking = matches!(part, Some(crate::ai::Unresolved::Ask(_)));
             match part {
                 Some(crate::ai::Unresolved::Ask(ask))
                     if file
@@ -1611,6 +1613,20 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 _ => {
                     st.develop.part_asks.remove(&key);
                 }
+            }
+            // Just added and none of it found: the shape comes out again,
+            // and its note says why.
+            if !picking && note.is_some() && !raster.data().iter().any(|&v| v > 0) {
+                if crate::panel::mask::retract(&mut st, app, key, &shape) {
+                    if let Some(note) = note {
+                        app.set_status(note.into());
+                    }
+                    drop(st);
+                    app.invoke_view_changed();
+                    return;
+                }
+            } else if !picking {
+                st.develop.tried.remove(&key);
             }
             let name = shape.name().to_lowercase();
             // The find's red is up already where its mask has no edit

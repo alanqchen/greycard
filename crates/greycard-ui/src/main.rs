@@ -1166,6 +1166,7 @@ impl State {
                 lens_depth_pending: false,
                 focus_shown: None,
                 asked: HashMap::new(),
+                tried: std::collections::HashSet::new(),
                 masks_failed: HashMap::new(),
                 mask_tries: HashMap::new(),
                 retries: HashMap::new(),

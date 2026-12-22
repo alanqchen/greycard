@@ -1180,6 +1180,7 @@ pub(crate) fn learned_for(st: &mut State, file: &Path) {
         st.develop.lens_depth_pending = false;
         st.develop.focus_shown = None;
         st.develop.asked.clear();
+        st.develop.tried.clear();
         st.develop.masks_failed.clear();
         tries_afresh(st);
         st.develop.fill_engines.clear();
@@ -1477,17 +1478,69 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
     }
 }
 
+/// A learned shape just added (`tried`) that the model found none of,
+/// taken out of its mask again, and the mask with it when it was the
+/// mask's only shape (a mask made for it), and whether it was. Nothing for
+/// a shape that has been there longer, or that is no longer where it
+/// was added. The caller draws the view again.
+pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> bool {
+    if !st.develop.tried.remove(&key) {
+        return false;
+    }
+    put_tool_down(st, app);
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    st.develop.edit = edit;
+    let Some(i) = st
+        .develop
+        .edit
+        .adjustments
+        .iter()
+        .position(|a| a.id == key.0)
+    else {
+        return false;
+    };
+    let a = &mut st.develop.edit.adjustments[i];
+    if a.mask.components.get(key.1).map(|c| &c.shape) != Some(shape) {
+        return false;
+    }
+    a.mask.components.remove(key.1);
+    let empty = a.mask.components.is_empty();
+    shape_removed(st, key.0, key.1);
+    if empty {
+        st.develop.edit.adjustments.remove(i);
+        st.develop.target = match st.develop.target {
+            Some(t) if t == i => None,
+            Some(t) if t > i => Some(t - 1),
+            t => t,
+        };
+    } else if st.develop.target == Some(i) {
+        app.set_component(key.1.saturating_sub(1) as i32);
+    }
+    shown_as_one_step(st, app);
+    true
+}
+
 /// Shape `removed` of the mask `id` went: what is kept by its row (a
 /// [`Key`]) follows the shapes after it down a row, and its own goes, so
 /// a raster, an ask, or a failure is never another shape's.
 pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
+    shapes_renumbered(st, id, |i| match i.cmp(&removed) {
+        std::cmp::Ordering::Less => Some(i),
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(i - 1),
+    });
+}
+
+/// The shapes of mask `id` moved to new rows: what is kept by a row (a
+/// [`Key`]) goes to the row `to` gives for it, or goes with none, so a
+/// raster, an ask, or a failure follows its own shape after a remove, a
+/// move or an insert.
+pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> Option<usize>) {
     let row = |(a, i): Key| {
-        if a != id || i < removed {
-            Some((a, i))
-        } else if i == removed {
-            None
+        if a == id {
+            to(i).map(|i| (a, i))
         } else {
-            Some((a, i - 1))
+            Some((a, i))
         }
     };
     fn shift<V>(map: &mut HashMap<Key, V>, row: impl Fn(Key) -> Option<Key>) {
@@ -1506,6 +1559,7 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
     shift(&mut d.part_asks, row);
     shift(&mut d.opened_shapes, row);
     d.quiet = d.quiet.drain().filter_map(row).collect();
+    d.tried = d.tried.drain().filter_map(row).collect();
     d.sought = d.sought.drain().filter_map(row).collect();
     d.reasks = d.reasks.drain().filter_map(row).collect();
 }
@@ -2076,8 +2130,119 @@ fn put_tool_down(st: &mut State, app: &App) {
     crate::panel::parts::stopped(st);
 }
 
+/// The panel's state taken into the edit and recorded first, so the
+/// change that follows is a step of its own.
+pub(crate) fn taken_in(st: &mut State, app: &App) {
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    st.develop.edit = edit.clone();
+    crate::panel::edit::save_edit(st, edit);
+}
+
+/// The panel shown with the edit as it now is, and that edit recorded
+/// as one step of the history.
+pub(crate) fn shown_as_one_step(st: &mut State, app: &App) {
+    show_edit(st, &st.develop.edit, app, st.develop.target);
+    let edit = st.develop.edit.clone();
+    crate::panel::edit::save_edit(st, edit);
+    crate::panel::history::show_history(st, app);
+}
+
+/// Mask `i` copied just below itself and chosen, its learned rasters
+/// with it, so a model is not run again for what it has, and where the
+/// copy is, or none at the most masks.
+fn duplicate_at(st: &mut State, app: &App, i: usize) -> Option<usize> {
+    if st.develop.edit.adjustments.len() >= MAX_LOCALS {
+        app.set_status(
+            tr!("at most {n} adjustment" | "at most {n} adjustments" % MAX_LOCALS).into(),
+        );
+        return None;
+    }
+    // As a delete: a tool in hand keeps the index it was armed for,
+    // which the insert below shifts.
+    put_tool_down(st, app);
+    taken_in(st, app);
+    let at = st.develop.edit.duplicate_mask(i)?;
+    let (from, to) = (
+        st.develop.edit.adjustments[at - 1].id,
+        st.develop.edit.adjustments[at].id,
+    );
+    let carried: Vec<_> = st
+        .develop
+        .learned
+        .iter()
+        .filter(|((id, _), _)| *id == from)
+        .map(|(&(_, c), v)| ((to, c), v.clone()))
+        .collect();
+    st.develop.learned.extend(carried);
+    st.develop.fresh_mask = None;
+    st.develop.target = Some(at);
+    app.set_component(0);
+    Some(at)
+}
+
+/// A mask's menu in the masks list, by its action's name, on mask
+/// `i`, and whether the edit changed.
+fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
+    match action {
+        // Its words brought up to date as it opens.
+        "menu" => {
+            let edit = read_edit(app, &st.develop.edit, st.develop.target);
+            let empty = edit
+                .adjustments
+                .iter()
+                .filter(|a| a.mask.components.is_empty());
+            app.set_empty_masks(empty.count() as i32);
+            false
+        }
+        "invert" => {
+            taken_in(st, app);
+            let Some(a) = st.develop.edit.adjustments.get_mut(i) else {
+                return false;
+            };
+            a.mask.invert = !a.mask.invert;
+            shown_as_one_step(st, app);
+            true
+        }
+        "duplicate-invert" => {
+            let Some(at) = duplicate_at(st, app, i) else {
+                return false;
+            };
+            let a = &mut st.develop.edit.adjustments[at];
+            a.mask.invert = !a.mask.invert;
+            shown_as_one_step(st, app);
+            true
+        }
+        "paste-shape" => shapes::paste_into(st, app, i),
+        "delete" | "delete-empty" | "delete-all" => {
+            // As the bin's: a tool in hand keeps the index it was armed
+            // for, which a remove shifts.
+            put_tool_down(st, app);
+            taken_in(st, app);
+            let masks = &mut st.develop.edit.adjustments;
+            let before = masks.len();
+            match action {
+                "delete" if i < masks.len() => {
+                    masks.remove(i);
+                }
+                "delete-empty" => masks.retain(|a| !a.mask.components.is_empty()),
+                "delete-all" => masks.clear(),
+                _ => return false,
+            }
+            if masks.len() == before {
+                return false;
+            }
+            // The Masks tab chooses the mask that comes next.
+            st.develop.target = None;
+            shown_as_one_step(st, app);
+            true
+        }
+        _ => false,
+    }
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     pins::install(app);
+    shapes::install(app, state);
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
     {
@@ -2316,6 +2481,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 });
                 name_first_shape(a, kind.as_str());
                 let which = a.mask.components.len() - 1;
+                if shape.is_learned() {
+                    st.develop.tried.insert((id, which));
+                }
                 // Its model still to be downloaded: declined, the shape
                 // goes again (`drop_fresh`).
                 st.develop.fresh_learned = (shape.is_learned()
@@ -2596,7 +2764,18 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             };
             let st = state.borrow();
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
-            show_names(&edit, &app);
+            // In place: a new model would build the list's rows again,
+            // and with them the name's field being typed in.
+            let names = app.get_adjustment_names();
+            if names.row_count() == edit.adjustments.len() + 1 {
+                for (i, a) in edit.adjustments.iter().enumerate() {
+                    if names.row_data(i + 1).is_some_and(|n| n != a.name.as_str()) {
+                        names.set_row_data(i + 1, a.name.as_str().into());
+                    }
+                }
+            } else {
+                show_names(&edit, &app);
+            }
             if let Some((i, a)) = st
                 .develop
                 .target
@@ -2637,8 +2816,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // The mask list's menu. Duplicate mask: the mask copied just below
     // itself and chosen, one step of the history on its own, the
-    // panel's state before it recorded first. Its learned rasters go
-    // with it, so a model is not run again for what it has.
+    // panel's state before it recorded first.
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
         app.on_mask_duplicated(move |i| {
@@ -2646,42 +2824,25 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let mut st = state.borrow_mut();
-            if st.develop.edit.adjustments.len() >= MAX_LOCALS {
-                app.set_status(
-                    tr!("at most {n} adjustment" | "at most {n} adjustments" % MAX_LOCALS).into(),
-                );
+            if duplicate_at(&mut st, &app, i.max(0) as usize).is_none() {
                 return;
             }
-            // As a delete: a tool in hand keeps the index it was armed
-            // for, which the insert below shifts.
-            put_tool_down(&mut st, &app);
-            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
-            st.develop.edit = edit.clone();
-            crate::panel::edit::save_edit(&mut st, edit);
-            let Some(at) = st.develop.edit.duplicate_mask(i.max(0) as usize) else {
-                return;
-            };
-            let (from, to) = (
-                st.develop.edit.adjustments[at - 1].id,
-                st.develop.edit.adjustments[at].id,
-            );
-            let carried: Vec<_> = st
-                .develop
-                .learned
-                .iter()
-                .filter(|((id, _), _)| *id == from)
-                .map(|(&(_, c), v)| ((to, c), v.clone()))
-                .collect();
-            st.develop.learned.extend(carried);
-            st.develop.fresh_mask = None;
-            st.develop.target = Some(at);
-            app.set_component(0);
-            show_edit(&st, &st.develop.edit, &app, st.develop.target);
-            let edit = st.develop.edit.clone();
-            crate::panel::edit::save_edit(&mut st, edit);
-            crate::panel::history::show_history(&st, &app);
+            shown_as_one_step(&mut st, &app);
             drop(st);
             app.invoke_view_changed();
+        });
+    }
+    // The rest of a mask's menu, by its action's name.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_mask_action(move |action, i| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let changed = mask_action(&mut state.borrow_mut(), &app, &action, i.max(0) as usize);
+            if changed {
+                app.invoke_view_changed();
+            }
         });
     }
     // Copy mask: that mask alone onto the mask clipboard, as the panel
@@ -3251,6 +3412,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 }
 
 pub(crate) mod pins;
+pub(crate) mod shapes;
 
 #[cfg(test)]
 mod tests;

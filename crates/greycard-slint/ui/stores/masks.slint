@@ -1,4 +1,6 @@
-// State for on-canvas mask pins and viewport pointer hover visibility.
+// The chosen mask's shapes, for the masks list and the picture: the pins
+// over the picture, how each shape joins, and what the list's menus and
+// drags ask.
 
 /// Which icon a shape's pin shows. Rust picks it from the shape, so the
 /// shape kinds are matched in one place.
@@ -35,6 +37,18 @@ export global MasksState {
     /// Whether the pointer is over the viewport (driven by winit window
     /// events, defaulting to true on headless backends).
     in property <bool> pointer-in: true;
+    /// How each shape of the chosen mask joins the ones above it: "Add",
+    /// "Subtract" or "Intersect", by row.
+    in property <[string]> modes;
+    /// Whether the shape clipboard holds a shape, which a shape's menu
+    /// and a mask's then offer to paste.
+    in property <bool> shape-held;
+    /// A shape's menu, by name ("convert", "invert", "duplicate",
+    /// "hide", "delete", "copy", "paste", "up", "down"), on the shape at
+    /// that row of the chosen mask.
+    callback part-action(string, int);
+    /// A shape dragged from one row of the chosen mask to another.
+    callback part-moved(int, int);
 }
 
 /// The order of a mask shape's handles, as `greycard_edit::mask::handle`

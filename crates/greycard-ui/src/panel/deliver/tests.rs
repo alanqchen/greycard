@@ -4542,7 +4542,7 @@ fn a_mask_failed_on_every_try_is_flagged_in_its_row_and_asked_again_from_it() {
         let shown = app.get_shape_failed().iter().collect::<Vec<_>>();
         assert_eq!(shown, vec![on], "the row as the state");
         assert_eq!(
-            crate::testing::count_id(&app, "AdjustmentsSection::retry-button"),
+            crate::testing::count_id(&app, "AdjustmentsList::retry-button"),
             usize::from(on),
             "the warning drawn as the row says"
         );
@@ -4565,7 +4565,7 @@ fn a_mask_failed_on_every_try_is_flagged_in_its_row_and_asked_again_from_it() {
     assert!(flagged(&state), "still, past the tries");
     // Pressed: asked again by the next draw, once, its tries still
     // spent.
-    crate::testing::click_id(&app, "AdjustmentsSection::retry-button");
+    crate::testing::click_id(&app, "AdjustmentsList::retry-button");
     {
         let st = state.borrow();
         assert!(!st.develop.asked.contains_key(&key), "to be asked again");
@@ -4692,7 +4692,7 @@ fn a_mask_asked_again_from_its_row_that_fails_is_flagged_at_once() {
         app.get_shape_failed().iter().collect::<Vec<_>>()
     };
     assert_eq!(rows(&state), vec![false, true], "only the failed row");
-    crate::testing::click_id(&app, "AdjustmentsSection::retry-button");
+    crate::testing::click_id(&app, "AdjustmentsList::retry-button");
     assert_eq!(rows(&state), vec![false, false], "the warning gone");
     {
         let mut st = state.borrow_mut();

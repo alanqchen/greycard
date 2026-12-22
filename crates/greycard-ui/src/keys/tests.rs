@@ -2166,7 +2166,8 @@ fn a_text_box_keeps_the_keys_over_the_picture() {
     shifted(&app, "M");
     press(&app, Key::Escape);
     assert_eq!(app.get_placing(), "");
-    click_on(&app, "AdjustmentsSection::name-field");
+    crate::testing::mask_menu_pick(&app, "Rename");
+    click_on(&app, "AdjustmentsList::name-field");
     over_the_picture(&app);
     type_text(&app, "5");
     assert!(app.get_adjustment_name().ends_with('5'));

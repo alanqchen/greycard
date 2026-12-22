@@ -3034,6 +3034,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 depth: _,
                 depth_in_store: _,
                 asked: _,
+                tried: _,
                 mask_tries: _,
                 retries: _,
                 learned_version: _,
