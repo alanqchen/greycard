@@ -179,18 +179,13 @@ export component MaskEmptyPicker inherits VerticalLayout {
     }
 }
 
-// The list: each mask with its eye, the chosen one with its bin and
-// its menu, and its shapes under it, each with its menu and its eye,
-// then Add and Subtract for another shape. Show overlay is under the list.
-// Global is not a row: the Masks tab always has a mask chosen while
-// there is one. The list never scrolls with the sections under it.
-// Left to the window, it holds at most six masks' rows, and fewer in a
-// short window, before it scrolls inside itself, so a long list or a
-// short window leaves the sections their room. A drag on its foot sets
-// how many rows it shows, kept between runs, and a double-click there gives
-// the count back to the window. Folded, its header names the chosen
-// mask. A mask's ⋯, or a right-click on it, has its menu, and a shape's
-// its own. A shape's row dragged up or down the list moves it.
+// Masks list: shows each mask with its row controls (remove, More menu, and
+// visibility eye shown when selected or hovered; eye always shown when hidden)
+// and expands the selected mask's shapes underneath with Add and Subtract
+// buttons. Show overlay sits below the list. Global is omitted so a mask stays
+// selected whenever one exists. The list scrolls independently of the sections
+// below it, auto-sizing up to six mask rows (fewer in short windows) unless
+// resized by dragging its bottom handle (double-click resets to auto).
 export component AdjustmentsList inherits Section {
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
@@ -741,6 +736,10 @@ export component AdjustmentsList inherits Section {
                             property <bool> skip;
                             mouse-cursor: MouseCursor.pointer;
                             changed has-hover => {
+                                // When the eye button is destroyed on hover-exit, its
+                                // own `hovered(false)` callback may not fire; reset
+                                // `on-switch` here so it cannot get stuck.
+                                if (!self.has-hover) { on-switch = false; }
                                 if (self.has-hover && !on-switch) {
                                     root.mask-lit = i - 1;
                                 } else if (root.mask-lit == i - 1) {
@@ -838,48 +837,41 @@ export component AdjustmentsList inherits Section {
                                     overflow: elide;
                                 }
                                 if finding: Finding { }
-                                if on: mask-bin := IconButton {
+                                if on || row.has-hover: mask-bin := IconButton {
                                     width: Theme.control-height - 4px;
                                     height: parent.height;
                                     icon: @image-url("../icons/trash-2.svg");
                                     icon-size: Theme.icon;
                                     label: @tr("Remove {}", name);
                                     tip: @tr("Remove");
-                                    clicked => { root.delete-adjustment(); }
+                                    clicked => {
+                                        root.mask-lit = -1;
+                                        root.lit-changed();
+                                        root.mask-action("delete", i - 1);
+                                    }
                                 }
-                                if on: mask-more := Rectangle {
+                                if on || row.has-hover: mask-more := IconButton {
                                     width: Theme.control-height - 4px;
-                                    accessible-role: button;
-                                    // Masks list: the chosen mask's menu
-                                    accessible-label: @tr("More for {}", name);
-                                    accessible-action-default => {
+                                    height: parent.height;
+                                    icon: @image-url("../icons/ellipsis.svg");
+                                    icon-size: Theme.icon;
+                                    // Masks list: mask row context menu button
+                                    label: @tr("More for {}", name);
+                                    // Masks list: More button tooltip
+                                    tip: @tr("More");
+                                    clicked => {
                                         root.open-menu(i, self.absolute-position.x, self.absolute-position.y + self.height);
                                     }
-                                    Text {
-                                        accessible-role: none;
-                                        text: "⋯";
-                                        color: more-ta.has-hover ? Theme.text : Theme.text-secondary;
-                                        font-size: Theme.font-sm;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                    more-ta := TipArea {
-                                        // Masks list: the ⋯ button's word
-                                        words: @tr("More");
-                                        mouse-cursor: MouseCursor.pointer;
-                                        clicked => {
-                                            root.open-menu(i, parent.absolute-position.x, parent.absolute-position.y + parent.height);
-                                        }
-                                    }
                                 }
-                                // The mask's eye, last on the row.
-                                mask-eye := Eye {
+                                // Keep the eye visible when the mask is hidden so its
+                                // disabled state remains obvious even without hover.
+                                if on || row.has-hover || !lit: mask-eye := Eye {
                                     width: Theme.control-height - 4px;
                                     checked: lit;
                                     label: name;
                                     hovered(h) => {
                                         on-switch = h;
-                                        root.mask-lit = h ? -1 : i - 1;
+                                        root.mask-lit = h || !row.has-hover ? -1 : i - 1;
                                         root.lit-changed();
                                     }
                                     toggled => { root.adjustment-toggled(i - 1); }
@@ -1023,28 +1015,16 @@ export component AdjustmentsList inherits Section {
                                             clicked => { root.retry-shape(si); }
                                         }
                                     }
-                                    shape-more := Rectangle {
+                                    shape-more := IconButton {
                                         width: 20px;
-                                        accessible-role: button;
-                                        // Masks list: a shape's menu
-                                        accessible-label: @tr("More for {}", sname);
-                                        accessible-action-default => {
+                                        height: parent.height;
+                                        icon: @image-url("../icons/ellipsis.svg");
+                                        icon-size: 11px;
+                                        // Masks list: shape row context menu button
+                                        label: @tr("More for {}", sname);
+                                        tip: @tr("More");
+                                        clicked => {
                                             root.open-shape-menu(si, self.absolute-position.x, self.absolute-position.y + self.height);
-                                        }
-                                        Text {
-                                            accessible-role: none;
-                                            text: "⋯";
-                                            color: shape-more-ta.has-hover ? Theme.text : Theme.text-secondary;
-                                            font-size: Theme.font-sm;
-                                            horizontal-alignment: center;
-                                            vertical-alignment: center;
-                                        }
-                                        shape-more-ta := TipArea {
-                                            words: @tr("More");
-                                            mouse-cursor: MouseCursor.pointer;
-                                            clicked => {
-                                                root.open-shape-menu(si, parent.absolute-position.x, parent.absolute-position.y + parent.height);
-                                            }
                                         }
                                     }
                                     shape-eye := Eye {

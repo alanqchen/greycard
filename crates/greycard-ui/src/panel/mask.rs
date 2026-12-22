@@ -262,11 +262,16 @@ pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
     app.set_mask_kind(component.shape.name().into());
 }
 
-/// The shape the panel has chosen, while no crop or placing hides it.
+/// Returns the currently selected shape component unless hidden by crop mode
+/// or an active placement tool. While a Linear or Radial shape is being
+/// dragged out, it remains visible so its outline and handles track the pointer.
 pub(crate) fn chosen_shape(st: &State, app: &App, edit: &Edit) -> Option<Component> {
+    let placing_hides = st.develop.placing.as_ref().is_some_and(|p| {
+        p.component.is_none() || !matches!(p.kind, Shape::Linear { .. } | Shape::Radial { .. })
+    });
     st.develop
         .target
-        .filter(|_| !app.get_crop_mode() && st.develop.placing.is_none())
+        .filter(|_| !app.get_crop_mode() && !placing_hides)
         .and_then(|i| edit.adjustments.get(i))
         .and_then(|a| a.mask.components.get(app.get_component().max(0) as usize))
         .cloned()
@@ -1478,16 +1483,13 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
     }
 }
 
-/// A learned shape just added (`tried`) that the model found none of,
-/// taken out of its mask again, and the mask with it when it was the
-/// mask's only shape (a mask made for it), and whether it was. Nothing for
-/// a shape that has been there longer, or that is no longer where it
-/// was added. The caller draws the view again.
+/// Remove a newly added learned shape (`tried`) when the model returns an
+/// empty matte, along with its parent mask if it was the only shape.
+/// Returns `true` if the edit changed; caller must trigger a redraw.
 pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> bool {
     if !st.develop.tried.remove(&key) {
         return false;
     }
-    put_tool_down(st, app);
     let edit = read_edit(app, &st.develop.edit, st.develop.target);
     st.develop.edit = edit;
     let Some(i) = st
@@ -1499,10 +1501,17 @@ pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> boo
     else {
         return false;
     };
-    let a = &mut st.develop.edit.adjustments[i];
-    if a.mask.components.get(key.1).map(|c| &c.shape) != Some(shape) {
+    if st.develop.edit.adjustments[i]
+        .mask
+        .components
+        .get(key.1)
+        .map(|c| &c.shape)
+        != Some(shape)
+    {
         return false;
     }
+    put_tool_down(st, app);
+    let a = &mut st.develop.edit.adjustments[i];
     a.mask.components.remove(key.1);
     let empty = a.mask.components.is_empty();
     shape_removed(st, key.0, key.1);
@@ -2214,10 +2223,15 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
         }
         "paste-shape" => shapes::paste_into(st, app, i),
         "delete" | "delete-empty" | "delete-all" => {
-            // As the bin's: a tool in hand keeps the index it was armed
-            // for, which a remove shifts.
+            // Disarm any active tool before removing masks, since `placing.index`
+            // would otherwise shift onto a different mask.
             put_tool_down(st, app);
             taken_in(st, app);
+            let kept_id = st
+                .develop
+                .target
+                .and_then(|t| st.develop.edit.adjustments.get(t))
+                .map(|a| a.id);
             let masks = &mut st.develop.edit.adjustments;
             let before = masks.len();
             match action {
@@ -2231,8 +2245,10 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
             if masks.len() == before {
                 return false;
             }
-            // The Masks tab chooses the mask that comes next.
-            st.develop.target = None;
+            // Keep the previously selected mask selected if it survived;
+            // otherwise clear target so the Masks tab selects a neighbor.
+            st.develop.target =
+                kept_id.and_then(|id| st.develop.edit.adjustments.iter().position(|a| a.id == id));
             shown_as_one_step(st, app);
             true
         }

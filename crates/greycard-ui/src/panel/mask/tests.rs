@@ -7281,7 +7281,7 @@ fn an_off_masks_name_is_dimmed() {
     crate::testing::drawing_backend();
     let app = window(1);
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     app.global::<crate::Theme>().set_name("Charcoal".into());
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
     app.invoke_select(0);
@@ -7880,7 +7880,7 @@ fn the_masks_tab_always_has_a_mask_chosen() {
 fn a_masks_eye_turns_it_off_and_its_more_opens_its_menu() {
     let app = window(1);
     app.window()
-        .set_size(slint::LogicalSize::new(1500.0, 900.0));
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
@@ -8123,4 +8123,134 @@ fn a_learned_shape_that_finds_nothing_is_taken_out_again() {
     state.borrow_mut().develop.tried.clear();
     assert!(!retract(&mut state.borrow_mut(), &app, (id, 3), &subject));
     assert_eq!(joins(&state).len(), 4);
+}
+
+/// Linear and Radial shapes expose their handles and outline from mouse-down
+/// through drag (before release). Armed tools without an active press and
+/// Brush strokes do not show shape handles.
+#[test]
+fn a_linear_or_radial_shows_while_it_is_dragged_out() {
+    for kind in ["Linear", "Radial", "Brush"] {
+        let app = window(1);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        state.borrow_mut().develop.source_size = (1000, 1000);
+        app.set_panel_tab("Masks".into());
+        app.invoke_new_mask();
+        app.invoke_add_shape(kind.into(), "Add".into());
+        {
+            let st = state.borrow();
+            assert!(
+                chosen_shape(&st, &app, &st.develop.edit).is_none(),
+                "{kind} armed"
+            );
+            show_shape(&st, &app, &st.develop.edit);
+            assert_eq!(app.get_mask_kind().as_str(), "", "{kind} armed");
+        }
+        app.invoke_place_pressed(300.0, 200.0, false);
+        app.invoke_place_dragged(600.0, 500.0);
+        let st = state.borrow();
+        let shown = chosen_shape(&st, &app, &st.develop.edit).map(|c| c.shape.name());
+        show_shape(&st, &app, &st.develop.edit);
+        if kind == "Brush" {
+            assert_eq!(shown, None, "a brush stroke has no handles");
+            assert_eq!(app.get_mask_kind().as_str(), "");
+        } else {
+            assert_eq!(shown, Some(kind), "{kind} mid-drag");
+            assert_eq!(app.get_mask_kind().as_str(), kind, "{kind} handles shown");
+            let handles = &st.develop.mask_handles;
+            assert!(handles.row_count() > 0, "{kind} has handles");
+            for i in 0..handles.row_count() {
+                let p = handles.row_data(i).unwrap();
+                assert!(p.x.is_finite() && p.y.is_finite(), "{kind} handle {i}");
+            }
+        }
+    }
+}
+
+/// Mask row buttons (remove, More, eye) appear when a row is selected or
+/// hovered; a hidden mask's eye always stays visible. Clicking remove on a
+/// hovered, unselected row deletes that row and keeps the selected mask active.
+#[test]
+fn hovered_unselected_mask_row_shows_buttons_and_removes_that_mask() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 1200.0));
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_panel_tab("Masks".into());
+    for _ in 0..3 {
+        app.invoke_new_mask();
+    }
+    let ids: Vec<u64> = state
+        .borrow()
+        .develop
+        .edit
+        .adjustments
+        .iter()
+        .map(|a| a.id)
+        .collect();
+    // Select the middle mask (row 2) and hide the third mask (row 3).
+    app.invoke_target_changed(2);
+    app.invoke_adjustment_toggled(2);
+    crate::testing::settle(&app);
+
+    // Query without calling `testing::keyed`/`count_id`, which warp the
+    // pointer to (0, 0) and would clear hover state.
+    let row = |row_key: usize| {
+        let key = row_key.to_string();
+        i_slint_backend_testing::ElementHandle::find_by_element_id(&app, MASK_ROW)
+            .find(|e| crate::testing::key_of(e).as_deref() == Some(key.as_str()))
+    };
+    let has = |row_key: usize, id: &str| {
+        row(row_key)
+            .and_then(|r| r.query_descendants().match_id(id).find_first())
+            .is_some()
+    };
+
+    // Unselected, unhovered, enabled row: no buttons.
+    assert!(!has(1, "AdjustmentsList::mask-bin"));
+    assert!(!has(1, "AdjustmentsList::mask-more"));
+    assert!(!has(1, "AdjustmentsList::mask-eye"));
+
+    // Selected row: all three buttons.
+    assert!(has(2, "AdjustmentsList::mask-bin"));
+    assert!(has(2, "AdjustmentsList::mask-more"));
+    assert!(has(2, "AdjustmentsList::mask-eye"));
+
+    // Unselected, unhovered, hidden row: only the eye.
+    assert!(!has(3, "AdjustmentsList::mask-bin"));
+    assert!(!has(3, "AdjustmentsList::mask-more"));
+    assert!(has(3, "AdjustmentsList::mask-eye"));
+
+    // Hover row 1: all three buttons appear.
+    let (pos, sz) = crate::testing::by_key(&app, MASK_ROW, 1);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(pos.x + sz.width / 2.0, pos.y + sz.height / 2.0),
+        });
+    assert_eq!(app.get_mask_lit(), 0, "row 1 hovered");
+    assert!(has(1, "AdjustmentsList::mask-bin"));
+    assert!(has(1, "AdjustmentsList::mask-more"));
+    assert!(has(1, "AdjustmentsList::mask-eye"));
+
+    // Clicking remove on hovered row 1 deletes mask 0, not the selected mask 1.
+    let bin = row(1)
+        .and_then(|r| {
+            r.query_descendants()
+                .match_id("AdjustmentsList::mask-bin")
+                .find_first()
+        })
+        .expect("row 1 remove button");
+    let (bpos, bsz) = (bin.absolute_position(), bin.size());
+    click(&app, bpos.x + bsz.width / 2.0, bpos.y + bsz.height / 2.0);
+    crate::testing::settle(&app);
+
+    let st = state.borrow();
+    let remaining: Vec<u64> = st.develop.edit.adjustments.iter().map(|a| a.id).collect();
+    assert_eq!(remaining, vec![ids[1], ids[2]], "deleted the hovered mask");
+    assert_eq!(
+        st.develop.target,
+        Some(0),
+        "previously selected mask stays selected at its shifted index"
+    );
+    assert_eq!(app.get_mask_lit(), -1, "hover highlight cleared on delete");
 }

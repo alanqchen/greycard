@@ -1,6 +1,6 @@
-//! A mask's shapes in the masks list: each shape's menu (its join, a
-//! copy, its place in the order), the shape clipboard, and a shape
-//! dragged to another row.
+//! Shape-level operations in the masks list: context-menu actions
+//! (mode conversion, duplicate, copy/paste, reorder), the window-wide
+//! shape clipboard, and drag-to-reorder.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,18 +13,18 @@ use crate::panel::edit::read_edit;
 use crate::{App, MasksState, Shared, State};
 
 thread_local! {
-    /// The shape clipboard: the window's, not a frame's, so a shape
-    /// copied on one photo pastes on the next.
+    /// Window-wide shape clipboard, shared across frames so a shape copied
+    /// on one photo can be pasted into a mask on another.
     static CLIP: RefCell<Option<Component>> = const { RefCell::new(None) };
 }
 
-/// Whether the clipboard holds a shape, as the list's menus ask.
+/// Sync `MasksState.shape_held` with whether the shape clipboard is non-empty.
 fn show_clip(app: &App) {
     let held = CLIP.with(|c| c.borrow().is_some());
     app.global::<MasksState>().set_shape_held(held);
 }
 
-/// How the chosen mask's shapes join, by row, none with no mask.
+/// Sync `MasksState.modes` with the join mode name of each shape in `mask`.
 pub(crate) fn show_modes(mask: Option<&Mask>, app: &App) {
     let modes: Vec<slint::SharedString> = mask
         .map(|m| m.components.iter().map(|c| c.mode.name().into()).collect())
@@ -33,8 +33,8 @@ pub(crate) fn show_modes(mask: Option<&Mask>, app: &App) {
         .set_modes(ModelRc::new(VecModel::from(modes)));
 }
 
-/// Shape `from` of the chosen mask moved to row `to`, the rest closing
-/// up, chosen, as one step, and whether anything moved.
+/// Move shape `from` to index `to` in the selected mask as a single history
+/// step, updating cached learned-shape indices. Returns `true` if moved.
 pub(crate) fn move_shape(st: &mut State, app: &App, from: usize, to: usize) -> bool {
     let Some(i) = st.develop.target else {
         return false;
@@ -72,9 +72,9 @@ pub(crate) fn move_shape(st: &mut State, app: &App, from: usize, to: usize) -> b
     true
 }
 
-/// `shape` put into mask `i` after row `after` (at its end with none),
-/// chosen, as one step, and where it went, none for no such mask. A mask's
-/// first shape adds, whatever it joined by where it came from.
+/// Insert `shape` into mask `i` after index `after` (or at the end if `None`)
+/// as a single history step, selecting it. Forces `Mode::Add` when inserting
+/// into an empty mask. Returns the inserted index.
 fn insert_shape(
     st: &mut State,
     app: &App,
@@ -100,8 +100,7 @@ fn insert_shape(
     Some(at)
 }
 
-/// The clipboard's shape put at the end of mask `i`, as a mask's menu's
-/// Paste shape, and whether it went in.
+/// Append the clipboard shape to mask `i`. Returns `true` if pasted.
 pub(crate) fn paste_into(st: &mut State, app: &App, i: usize) -> bool {
     let Some(shape) = CLIP.with(|c| c.borrow().clone()) else {
         return false;
@@ -109,8 +108,8 @@ pub(crate) fn paste_into(st: &mut State, app: &App, i: usize) -> bool {
     insert_shape(st, app, i, None, shape).is_some()
 }
 
-/// A shape's menu on shape `c` of the chosen mask, and whether the edit
-/// changed and the view is to follow.
+/// Handle a shape context-menu action on component `c` of the selected mask.
+/// Returns `true` if the edit changed and the view needs a redraw.
 fn shape_action(st: &mut State, app: &App, action: &str, c: usize) -> bool {
     let Some(i) = st.develop.target else {
         return false;
@@ -220,13 +219,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
     }
 }
 
-/// The shape clipboard, for a test.
+/// Return a clone of the shape clipboard (test helper).
 #[cfg(test)]
 pub(crate) fn clip() -> Option<Component> {
     CLIP.with(|c| c.borrow().clone())
 }
 
-/// The shape clipboard emptied, as a new window has it, for a test.
+/// Clear the shape clipboard and sync UI state (test helper).
 #[cfg(test)]
 pub(crate) fn forget_clip(app: &App) {
     CLIP.with(|c| *c.borrow_mut() = None);
