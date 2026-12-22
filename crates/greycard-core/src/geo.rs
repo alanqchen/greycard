@@ -28,6 +28,40 @@ impl Gps {
         })
     }
 
+    /// The largest difference, in degrees, at which two points are the
+    /// same stored point: a ten-millionth, the precision an XMP packet
+    /// and a sidecar keep.
+    pub const SAME: f64 = 1e-7;
+
+    /// The largest difference, in degrees, at which a point another
+    /// tool gives still counts as this one. This is about a metre.
+    /// Other tools rewrite a point in their own notation and may round
+    /// it.
+    pub const NEAR: f64 = 1e-5;
+
+    /// Whether `other` is within `by` degrees of this point both ways,
+    /// the longitude the short way round. The altitude is not compared.
+    pub fn is_within(self, other: Gps, by: f64) -> bool {
+        (self.lat - other.lat).abs() <= by && lon_apart(self.lon, other.lon) <= by
+    }
+
+    /// Whether `other` is this point within [`Gps::NEAR`]. The altitude
+    /// is not compared, since other tools may leave it out.
+    pub fn is_near(self, other: Gps) -> bool {
+        self.is_within(other, Gps::NEAR)
+    }
+
+    /// Whether `other` is the same stored point: within [`Gps::SAME`],
+    /// and the altitudes both absent or within a millimetre.
+    pub fn is_same(self, other: Gps) -> bool {
+        self.is_within(other, Gps::SAME)
+            && match (self.alt, other.alt) {
+                (None, None) => true,
+                (Some(a), Some(b)) => (a - b).abs() <= 1e-3,
+                _ => false,
+            }
+    }
+
     /// The position a file's GPS directory gives, or `None` when it
     /// gives none worth keeping.
     ///
@@ -96,6 +130,13 @@ impl Gps {
             ..ExifGPS::default()
         }
     }
+}
+
+/// The difference between two longitudes in degrees, the short way
+/// round, so 179.9 and -179.9 are 0.2 apart.
+pub fn lon_apart(a: f64, b: f64) -> f64 {
+    let d = (a - b).abs();
+    d.min(360.0 - d)
 }
 
 /// Degrees, minutes and seconds as EXIF writes them, three rationals,

@@ -1,0 +1,157 @@
+//! Whether a point another tool gives a photo is the camera's own or a
+//! position set by hand (§946, §947).
+//!
+//! Lightroom and other tools copy the camera's GPS into the XMP they
+//! write and into their catalogs. Read as a hand-set position, that
+//! copy would drop the place names looked up for the camera's position
+//! and turn the tool's own names into typed ones. The XMP reader and
+//! the Lightroom catalog import both decide it here.
+
+use greycard_core::geo::Gps;
+
+use super::{Meta, Position};
+
+/// The camera's EXIF GPS, as far as the caller knows it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CameraPoint {
+    /// The camera recorded this point.
+    At(Gps),
+    /// The camera recorded no GPS.
+    Nowhere,
+    /// Unknown, because the file was not read or could not be read.
+    Unread,
+}
+
+impl From<Option<Gps>> for CameraPoint {
+    /// The GPS a read of the file gave.
+    fn from(gps: Option<Gps>) -> CameraPoint {
+        gps.map_or(CameraPoint::Nowhere, CameraPoint::At)
+    }
+}
+
+impl Meta {
+    /// The position this photo has once another tool says it is at
+    /// `at`: its own when `at` is the point it already has or the
+    /// camera's point, and `at` set by hand otherwise.
+    ///
+    /// `camera` is asked only when the photo has no position set by
+    /// hand, so a caller can read the file there. A position removed
+    /// here stays removed when `at` is only the camera's point. When
+    /// the camera's GPS is unknown, `at` is taken as set by hand,
+    /// unless names are already looked up for the camera's position.
+    /// Those names mean the camera has a GPS, so `at` is most likely a
+    /// copy of it.
+    pub fn position_from(&self, at: Gps, camera: impl FnOnce() -> CameraPoint) -> Position {
+        let moves = match self.position {
+            Position::Camera | Position::Removed => match camera() {
+                CameraPoint::At(own) => !own.is_near(at),
+                CameraPoint::Nowhere => true,
+                CameraPoint::Unread => self.found().is_none(),
+            },
+            Position::Set(own) => !own.is_same(at),
+        };
+        if moves {
+            Position::Set(at)
+        } else {
+            self.position
+        }
+    }
+
+    /// [`Meta::position_from`] for a source that takes the photo's
+    /// position over, with the camera's GPS already in hand: a
+    /// Lightroom catalog.
+    ///
+    /// A position set by hand here becomes the camera's again when
+    /// `at` is the camera's point, since the source then says the photo
+    /// is where the camera put it. A source that keeps no altitude
+    /// gives `at` without one, and the photo's own point then stays
+    /// when `at` is that point.
+    pub fn position_taken_from(&self, at: Gps, camera: CameraPoint) -> Position {
+        match (self.position, camera) {
+            (Position::Set(_), CameraPoint::At(own)) if own.is_near(at) => Position::Camera,
+            (Position::Set(own), _) if at.alt.is_none() && own.is_within(at, Gps::SAME) => {
+                self.position
+            }
+            _ => self.position_from(at, || camera),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Found;
+    use super::*;
+
+    fn at(lat: f64, lon: f64, alt: Option<f64>) -> Gps {
+        Gps::new(lat, lon, alt).unwrap()
+    }
+
+    fn named(position: Position) -> Meta {
+        let mut m = Meta::default();
+        m.set_position(position);
+        assert!(m.set_found(Found {
+            of: position,
+            city: "Bergen".into(),
+            ..Found::default()
+        }));
+        m
+    }
+
+    #[test]
+    fn a_tools_point_is_the_cameras_or_set_by_hand() {
+        let point = at(60.39, 5.32, None);
+        let near = at(60.390001, 5.320001, Some(12.0));
+        let far = at(61.0, 5.32, None);
+        let fresh = Meta::default();
+        let from = |m: &Meta, camera| m.position_from(point, || camera);
+        assert_eq!(from(&fresh, CameraPoint::At(near)), Position::Camera);
+        assert_eq!(from(&fresh, CameraPoint::At(far)), Position::Set(point));
+        assert_eq!(from(&fresh, CameraPoint::Nowhere), Position::Set(point));
+        // Unknown: set by hand, unless names say the camera has a GPS.
+        assert_eq!(from(&fresh, CameraPoint::Unread), Position::Set(point));
+        let looked_up = named(Position::Camera);
+        assert_eq!(from(&looked_up, CameraPoint::Unread), Position::Camera);
+        // Removed stays removed for the camera's point alone.
+        let mut removed = Meta::default();
+        removed.set_position(Position::Removed);
+        assert_eq!(from(&removed, CameraPoint::At(near)), Position::Removed);
+        assert_eq!(from(&removed, CameraPoint::Nowhere), Position::Set(point));
+        // A position set by hand: the camera is not asked.
+        let mut held = Meta::default();
+        held.set_position(Position::Set(point));
+        let unasked = || -> CameraPoint { panic!("the camera was asked") };
+        assert_eq!(held.position_from(point, unasked), Position::Set(point));
+        assert_eq!(held.position_from(far, unasked), Position::Set(far));
+    }
+
+    #[test]
+    fn a_source_that_takes_the_position_over_returns_it_to_the_camera() {
+        let point = at(60.39, 5.32, None);
+        let near = at(60.390001, 5.320001, None);
+        let mut moved = Meta::default();
+        moved.set_position(Position::Set(at(61.0, 5.32, None)));
+        assert_eq!(
+            moved.position_taken_from(point, CameraPoint::At(near)),
+            Position::Camera
+        );
+        assert_eq!(
+            moved.position_taken_from(point, CameraPoint::Nowhere),
+            Position::Set(point)
+        );
+        // The photo's own point keeps its altitude, across the date
+        // line too.
+        for lon in [5.32, 180.0] {
+            let high = Position::Set(at(60.39, lon, Some(40.0)));
+            let mut held = Meta::default();
+            held.set_position(high);
+            let bare = at(60.39, if lon == 180.0 { -180.0 } else { lon }, None);
+            assert_eq!(held.position_taken_from(bare, CameraPoint::Nowhere), high);
+        }
+        // With no position set by hand it is `position_from`.
+        let fresh = Meta::default();
+        assert_eq!(
+            fresh.position_taken_from(point, CameraPoint::At(near)),
+            Position::Camera
+        );
+    }
+}

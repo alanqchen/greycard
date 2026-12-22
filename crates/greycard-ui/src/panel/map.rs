@@ -833,32 +833,50 @@ pub(crate) fn located(st: &State, c: usize) -> bool {
 }
 
 /// Where cell `c`'s frame was taken, as far as is known without reading
-/// a file: put on it by hand, else the camera's from the index or a
-/// read the map already made.
+/// a file ([`file_position`] with [`Reach::Known`]).
 pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
-    file_position(st, st.cells.get(c)?.file)
+    file_position(st, st.cells.get(c)?.file, Reach::Known)
 }
 
-/// [`known_position`] by file.
-fn file_position(st: &State, file: usize) -> Option<Gps> {
-    match st
+/// How far [`file_position`] goes for the camera's position.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Reach {
+    /// What is in memory: the index's positions as last read
+    /// ([`refresh_positions`]) and the files the map has read. For
+    /// every pin and row, at each draw.
+    Known,
+    /// Also the index asked now and then the file itself, when memory
+    /// has neither. This reads the disk on the calling thread, so it is
+    /// for one file the user asked about.
+    Read,
+}
+
+/// Where `file` was taken: the position put on it by hand, else the
+/// camera's as far as `reach` goes. The one answer to where a frame is,
+/// for the pins, the rows' marks, METADATA's GPS row and the LOCATION
+/// tool.
+pub(crate) fn file_position(st: &State, file: usize, reach: Reach) -> Option<Gps> {
+    let hand = st
         .sidecars
         .get(file)
-        .map_or(Position::Camera, |s| s.meta.position)
-    {
-        Position::Set(at) => Some(at),
-        Position::Removed => None,
-        Position::Camera => LIVE.with(|l| {
+        .map_or(Position::Camera, |s| s.meta.position);
+    hand.over_with(|| {
+        let id = st.views.index_ids.get(file).copied().flatten();
+        let known = LIVE.with(|l| {
             let l = l.borrow();
-            st.views
-                .index_ids
-                .get(file)
-                .copied()
-                .flatten()
-                .and_then(|id| l.indexed.get(&id).copied())
+            id.and_then(|id| l.indexed.get(&id).copied())
                 .or_else(|| l.read.get(st.files.get(file)?).copied().flatten())
-        }),
-    }
+        });
+        if known.is_some() || reach == Reach::Known {
+            return known;
+        }
+        st.views
+            .index_reader
+            .as_ref()
+            .zip(id)
+            .and_then(|(lib, id)| lib.gps_of(&[id]).ok()?.get(&id).copied())
+            .or_else(|| greycard_library::gps_of_path(st.files.get(file)?))
+    })
 }
 
 /// Every row's pin mark put out again, where it moved.
@@ -961,7 +979,7 @@ fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
         Some(Pin {
             id: FADED + file as i64,
             key: file as i64,
-            at: file_position(st, file)?,
+            at: file_position(st, file, Reach::Known)?,
             selected: false,
             current: false,
             faded: true,
@@ -1007,12 +1025,6 @@ pub(crate) fn refresh_faded(st: &State) {
         Vec::new()
     };
     LIVE.with(|l| l.borrow_mut().faded = faded);
-}
-
-/// The position read from the file at `path` for the map, when the
-/// map has read it: for a file the index has no row for yet.
-pub(crate) fn read_position(path: &std::path::Path) -> Option<Gps> {
-    LIVE.with(|l| l.borrow().read.get(path).copied().flatten())
 }
 
 /// Reads `paths`' positions on a thread of its own, then shows the pins

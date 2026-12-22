@@ -62,11 +62,10 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use greycard_core::geo::Gps;
-use greycard_edit::meta::{Blank, Flag, Label, Meta, Position, STARS, Text};
+use greycard_edit::meta::{Blank, CameraPoint, Flag, Label, Meta, Position, STARS, Text};
 use greycard_edit::{Edit, Placement, Sidecar};
 use greycard_edit_io::lightroom::{self, PROCESS_2012, Value};
 use greycard_edit_io::on_disk::starting_of;
-use greycard_edit_io::xmp::{self, CameraPoint};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 use greycard_edit_io::lightroom::crop::Crop;
@@ -334,10 +333,8 @@ const LIGHTROOM_CREDIT: &str = "Adobe Lightroom";
 /// the position or of the names, `ours` stays, as a capture time's
 /// shift does.
 ///
-/// A point that is the camera's own makes the position the camera's,
-/// also when `ours` was set by hand, since the catalog then says the
-/// photo is where the camera put it. Any other point goes through
-/// [`greycard_edit_io::xmp::point_over`].
+/// The position is [`Meta::position_taken_from`]'s: a point that is
+/// the camera's own makes the position the camera's.
 /// Names Lightroom looked up are stored as looked-up names for that
 /// position, and typed ones as typed.
 fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Meta {
@@ -352,25 +349,7 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
         ..theirs
     };
     if let Some(at) = place.at {
-        // The catalog's table holds no altitude. Ours stays where the
-        // point is the one we already hold.
-        let at = match ours.position {
-            Position::Set(own)
-                if at.alt.is_none()
-                    && (own.lat - at.lat).abs() <= 1e-7
-                    && xmp::lon_apart(own.lon, at.lon) <= 1e-7 =>
-            {
-                own
-            }
-            _ => at,
-        };
-        let to = match (ours.position, camera) {
-            (Position::Set(_), CameraPoint::At(own)) if xmp::near_camera(own, at) => {
-                Position::Camera
-            }
-            _ => xmp::point_over(&out, at, || camera),
-        };
-        out.set_position(to);
+        out.set_position(ours.position_taken_from(at, camera));
     }
     if !place.named() {
         return out;
@@ -1611,7 +1590,7 @@ impl FrameRead {
             let read = FrameRead {
                 starting: Edit::for_picture(),
                 camera: None,
-                point: camera_point(probe.as_ref().map(|p| p.gps)),
+                point: probe.as_ref().map_or(CameraPoint::Unread, |p| p.gps.into()),
                 taken: probe.and_then(|p| p.taken),
                 stance,
                 bytes: 0,
@@ -1652,22 +1631,13 @@ impl FrameRead {
         let read = FrameRead {
             starting,
             camera,
-            point: camera_point(probe.as_ref().map(|p| p.gps)),
+            point: probe.as_ref().map_or(CameraPoint::Unread, |p| p.gps.into()),
             taken: probe.and_then(|p| p.taken),
             stance,
             bytes,
             hash,
         };
         (read, missing)
-    }
-}
-
-/// The camera's GPS from a probe's: unread when the file gave no probe.
-fn camera_point(gps: Option<Option<Gps>>) -> CameraPoint {
-    match gps {
-        Some(Some(at)) => CameraPoint::At(at),
-        Some(None) => CameraPoint::Nowhere,
-        None => CameraPoint::Unread,
     }
 }
 
@@ -3525,13 +3495,14 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
         if lat == 0.0 && lon == 0.0 {
             continue;
         }
+        let Some(at) = Gps::new(lat, lon, None) else {
+            continue;
+        };
         let alt = points
             .get(&image)
-            .filter(|p| (p.lat - lat).abs() <= 1e-5 && xmp::lon_apart(p.lon, lon) <= 1e-5)
+            .filter(|p| p.is_near(at))
             .and_then(|p| p.alt);
-        if let Some(at) = Gps::new(lat, lon, alt) {
-            places.entry(image).or_default().at = Some(at);
-        }
+        places.entry(image).or_default().at = Some(Gps { alt, ..at });
     }
     // The place names, and whether Lightroom looked them up itself.
     let named = optional(

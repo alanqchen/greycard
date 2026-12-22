@@ -12,6 +12,7 @@ use std::path::Path;
 
 pub use greycard_edit::baseline::FrameStart;
 use greycard_edit::mask::Shape;
+use greycard_edit::meta::CameraPoint;
 use greycard_edit::{Edit, Line, Placement, Sidecar};
 
 use crate::xmp;
@@ -58,12 +59,11 @@ pub fn camera_gps(frame: &Path) -> std::result::Result<Option<greycard_core::geo
     }
 }
 
-/// Wraps [`camera_gps`] as an [`xmp::CameraPoint`], and logs a read
-/// failure when `say` is true.
-pub fn camera_point(frame: &Path, say: bool) -> xmp::CameraPoint {
+/// Wraps [`camera_gps`] as a [`CameraPoint`], and logs a read failure
+/// when `say` is true.
+pub fn camera_point(frame: &Path, say: bool) -> CameraPoint {
     match camera_gps(frame) {
-        Ok(Some(at)) => xmp::CameraPoint::At(at),
-        Ok(None) => xmp::CameraPoint::Nowhere,
+        Ok(gps) => gps.into(),
         Err(e) => {
             said(
                 say,
@@ -71,7 +71,7 @@ pub fn camera_point(frame: &Path, say: bool) -> xmp::CameraPoint {
                 log::Level::Warn,
                 format!("{}: its GPS: {e}", file_name(frame)),
             );
-            xmp::CameraPoint::Unread
+            CameraPoint::Unread
         }
     }
 }
@@ -638,7 +638,7 @@ fn load(
             if opens {
                 camera_point(f, say)
             } else {
-                xmp::CameraPoint::Unread
+                CameraPoint::Unread
             }
         },
         |turn| shape(f, turn),

@@ -34,6 +34,9 @@
 use greycard_core::geo::Gps;
 use serde::{Deserialize, Deserializer, Serialize};
 
+mod point;
+pub use point::CameraPoint;
+
 /// The most stars a frame can carry.
 pub const STARS: u8 = 5;
 
@@ -396,8 +399,14 @@ impl Position {
 
     /// The position the frame has: this one's, else the camera's.
     pub fn over(self, camera: Option<Gps>) -> Option<Gps> {
+        self.over_with(|| camera)
+    }
+
+    /// [`Position::over`], with the camera's asked for only when this
+    /// one is the camera's: for a caller that reads a file to say it.
+    pub fn over_with(self, camera: impl FnOnce() -> Option<Gps>) -> Option<Gps> {
         match self {
-            Position::Camera => camera,
+            Position::Camera => camera(),
             Position::Set(at) => Some(at),
             Position::Removed => None,
         }

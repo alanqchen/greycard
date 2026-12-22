@@ -81,34 +81,12 @@ struct Word {
 /// one position, Mixed when they differ (some with none among them),
 /// and nothing when none has one or the index could not be asked.
 fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
-    use greycard_edit::meta::Position;
-    let ids: Vec<Option<i64>> = files
-        .iter()
-        .map(|&f| st.views.index_ids.get(f).copied().flatten())
-        .collect();
-    let known: Vec<i64> = ids.iter().flatten().copied().collect();
-    let found = st
-        .views
-        .index_reader
-        .as_ref()
-        .filter(|_| !known.is_empty())
-        .and_then(|r| r.gps_of(&known).ok())
-        .unwrap_or_default();
+    use crate::panel::map::{Reach, file_position};
     let mut said: Option<String> = None;
-    for (&file, id) in files.iter().zip(&ids) {
+    for &file in files {
         // The sidecar in hand first (§759): a position set or removed
         // there is the frame's, whatever the index has caught up with.
-        let hand = st
-            .sidecars
-            .get(file)
-            .map_or(Position::Camera, |s| s.meta.position);
-        let at = match hand {
-            Position::Set(g) => Some(g),
-            Position::Removed => None,
-            Position::Camera => id
-                .and_then(|id| found.get(&id).copied())
-                .or_else(|| crate::panel::map::read_position(st.files.get(file)?)),
-        };
+        let at = file_position(st, file, Reach::Known);
         let words = at.map(gps_words).unwrap_or_default();
         match &said {
             None => said = Some(words),

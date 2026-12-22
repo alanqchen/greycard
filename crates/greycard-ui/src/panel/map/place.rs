@@ -96,7 +96,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     app.on_position_camera(on(|_| Some(Position::Camera)));
     app.on_position_copied(on(|st| {
         let file = st.cells.get(st.current?)?.file;
-        position_of(st, file).map(Position::Set)
+        super::file_position(st, file, super::Reach::Read).map(Position::Set)
     }));
     app.on_map_lock_toggled({
         let app_weak = app.as_weak();
@@ -399,29 +399,6 @@ fn placed_keys(st: &State) -> Vec<Key> {
         .filter(|&c| super::located(st, c))
         .filter_map(|c| st.key_of(c))
         .collect()
-}
-
-/// Where `file` was taken, as the frame has it now: a position put on
-/// it by hand, else the camera's, from the index or the file itself.
-pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
-    let hand = st
-        .sidecars
-        .get(file)
-        .map_or(Position::Camera, |s| s.meta.position);
-    let camera = || {
-        let indexed = st
-            .views
-            .index_reader
-            .as_ref()
-            .zip(st.views.index_ids.get(file).copied().flatten())
-            .and_then(|(lib, id)| lib.gps_of(&[id]).ok()?.get(&id).copied());
-        indexed.or_else(|| greycard_library::gps_of_path(st.files.get(file)?))
-    };
-    match hand {
-        Position::Set(at) => Some(at),
-        Position::Removed => None,
-        Position::Camera => camera(),
-    }
 }
 
 /// Whether any of `files` has a position put on it by hand, set or

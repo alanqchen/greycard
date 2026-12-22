@@ -102,7 +102,7 @@ use greycard_core::exif::Position as ReadPosition;
 use greycard_core::raw::Orientation;
 
 use greycard_core::geo::Gps;
-use greycard_edit::meta::{CopyrightStatus, Flag, Label, Meta, Position, STARS};
+use greycard_edit::meta::{CameraPoint, CopyrightStatus, Flag, Label, Meta, Position, STARS};
 pub use greycard_edit::xmp::{Adopted, Culled};
 use greycard_edit::{Error, Result};
 
@@ -405,73 +405,6 @@ fn is_hierarchical(ns: Option<&str>, name: &str) -> bool {
     ns == Some(LR) && name == HIERARCHICAL
 }
 
-/// The camera's EXIF GPS, used to tell a camera point copied into an
-/// XMP apart from a position set by hand (§946).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum CameraPoint {
-    /// The camera recorded this point.
-    At(Gps),
-    /// The camera recorded no GPS.
-    Nowhere,
-    /// Unknown, because the file was not read or could not be read.
-    Unread,
-}
-
-/// The largest difference, in degrees, at which an XMP point still
-/// counts as the camera's. This is about a metre. Other tools rewrite
-/// the camera's point in their own notation, may round it, and may
-/// leave out the altitude, so altitude is not compared.
-const CAMERA_NEAR: f64 = 1e-5;
-
-/// The difference between two longitudes in degrees, the short way
-/// round, so 179.9 and -179.9 are 0.2 apart.
-pub fn lon_apart(a: f64, b: f64) -> f64 {
-    let d = (a - b).abs();
-    d.min(360.0 - d)
-}
-
-/// Whether `at` is the camera's point `own`, within [`CAMERA_NEAR`].
-pub fn near_camera(own: Gps, at: Gps) -> bool {
-    (own.lat - at.lat).abs() <= CAMERA_NEAR && lon_apart(own.lon, at.lon) <= CAMERA_NEAR
-}
-
-/// The position `base` has once another tool says the photo is at
-/// `at` (§946): `base`'s own when `at` is the point it already has or
-/// the camera's point, and `at` set by hand otherwise. `camera` is
-/// asked only when `base` has no position set by hand. A Lightroom
-/// catalog's point goes through this too (§947).
-pub fn point_over(base: &Meta, at: Gps, camera: impl FnOnce() -> CameraPoint) -> Position {
-    let moves = match base.position {
-        Position::Camera | Position::Removed => match camera() {
-            CameraPoint::At(own) => !near_camera(own, at),
-            CameraPoint::Nowhere => true,
-            CameraPoint::Unread => base.found().is_none(),
-        },
-        from => !same_point(from, Position::Set(at)),
-    };
-    if moves {
-        Position::Set(at)
-    } else {
-        base.position
-    }
-}
-
-/// Whether two positions are the same point to a packet's precision:
-/// both set, within a ten-millionth of a degree and a millimetre.
-fn same_point(a: Position, b: Position) -> bool {
-    let (Position::Set(a), Position::Set(b)) = (a, b) else {
-        return false;
-    };
-    let near = |x: f64, y: f64, by: f64| (x - y).abs() <= by;
-    near(a.lat, b.lat, 1e-7)
-        && lon_apart(a.lon, b.lon) <= 1e-7
-        && match (a.alt, b.alt) {
-            (None, None) => true,
-            (Some(x), Some(y)) => near(x, y, 1e-3),
-            _ => false,
-        }
-}
-
 /// The scalar a property should be written as, or None when the meta
 /// says nothing under it. `when` is the capture time to write to the
 /// three dates, in EXIF's form, when they are to be written at all
@@ -748,7 +681,7 @@ impl Packet {
         // copy of it.
         if self.has(Prop::GpsLatitude) && self.has(Prop::GpsLongitude) {
             let to = match self.meta.position {
-                Position::Set(at) => point_over(&out, at, camera),
+                Position::Set(at) => out.position_from(at, camera),
                 silent => silent,
             };
             out.set_position(to);
@@ -4593,9 +4526,9 @@ mod tests {
         // Either side of the date line is still the same point.
         let east = Gps::new(10.0, 179.999_999, None).unwrap();
         let west = Gps::new(10.0, -179.999_999, None).unwrap();
-        assert!(near_camera(east, west));
-        assert!(!same_point(Position::Set(east), Position::Set(west)));
-        assert!(lon_apart(179.999_999, -179.999_999) < 3e-6);
+        assert!(east.is_near(west));
+        assert!(!east.is_same(west));
+        assert!(greycard_core::geo::lon_apart(179.999_999, -179.999_999) < 3e-6);
 
         // A camera with no GPS, or with a different point, makes the
         // XMP point a hand-set position.
