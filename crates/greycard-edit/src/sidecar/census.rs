@@ -335,6 +335,11 @@ fn census() -> Vec<(&'static str, &'static str)> {
             keywords,
             title,
             caption,
+            position,
+            sublocation,
+            city,
+            state,
+            country,
         }
     ));
     all.extend(fields!(
@@ -554,6 +559,13 @@ const LATER: &[(&str, &str, Since)] = &[
     ("Found", "state", Since::Fork(crate::levels::PLACE)),
     ("Found", "country", Since::Fork(crate::levels::PLACE)),
     ("Found", "credit", Since::Fork(crate::levels::PLACE)),
+    // This fork: the location a Lightroom import laid (§947). Dropped,
+    // the position and the names stay as they are and count as ours.
+    ("Laid", "position", Since::Dropped(LAID)),
+    ("Laid", "sublocation", Since::Dropped(LAID)),
+    ("Laid", "city", Since::Dropped(LAID)),
+    ("Laid", "state", Since::Dropped(LAID)),
+    ("Laid", "country", Since::Dropped(LAID)),
     // When each was set. `fork_floor` reads the meta, not its times, so
     // a credit or position cleared is written at the floor its other
     // fields give, and an older build drops the time.
@@ -562,6 +574,9 @@ const LATER: &[(&str, &str, Since)] = &[
 ];
 
 /// What a meta time this fork adds costs when an older build drops it.
+const LAID: &str = "the next Lightroom import keeps the frame's position and place names where it \
+                    would have replaced them with the catalog's";
+
 const CLEARED: &str = "a join with a copy that still holds the value brings it back: the clear is \
                        undone, nothing typed is lost";
 
@@ -688,7 +703,9 @@ fn full() -> Value {
         "xmp_shared": {"rating": 2, "label": "Red"},
         "turn_owed": 1,
         "lightroom": {"rating": 3, "flag": "pick", "label": "red", "keywords": ["k"],
-                      "title": "T", "caption": "C"},
+                      "title": "T", "caption": "C",
+                      "position": {"lat": 60.39, "lon": 5.32},
+                      "sublocation": "S", "city": "Ci", "state": "St", "country": "Co"},
         "saved": 4,
         "revisions": ["0123456789abcdef0123456789abcdef 1 host"],
         "absorbed": ["00112233445566778899aabbccddeeff"],

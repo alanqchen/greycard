@@ -1159,6 +1159,20 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       folders have no index, so `has!=gps` passes every file there (§926)
 - [ ] A map cluster topped by its newest photo rather than the last in
       the list's order: wants the capture time as a pin property (§929)
+- [ ] A double-click on a map pin opening its photo in Develop, as one
+      in the grid does. The second click of a slow pair still pins the
+      stack's card (§930)
+- [ ] A right-click on a map pin showing the photo menu the grid and
+      the strip show, with Remove location in it, in place of the menu
+      of that one item (§942)
+- [ ] A position of exactly 0,0 read from another tool's `.xmp` taken
+      as no position, as the camera's own is. One typed in LOCATION
+      stays (§915)
+- [ ] A Lightroom catalog's location, the rest (§947): a GPS deleted
+      in Lightroom carried as a removed position, the value
+      `locationDataOrigination` takes for names typed there (wants a
+      catalog that has one), and a credit set here kept by a forced
+      import
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over

@@ -425,14 +425,35 @@ const CAMERA_NEAR: f64 = 1e-5;
 
 /// The difference between two longitudes in degrees, the short way
 /// round, so 179.9 and -179.9 are 0.2 apart.
-fn lon_apart(a: f64, b: f64) -> f64 {
+pub fn lon_apart(a: f64, b: f64) -> f64 {
     let d = (a - b).abs();
     d.min(360.0 - d)
 }
 
 /// Whether `at` is the camera's point `own`, within [`CAMERA_NEAR`].
-fn near_camera(own: Gps, at: Gps) -> bool {
+pub fn near_camera(own: Gps, at: Gps) -> bool {
     (own.lat - at.lat).abs() <= CAMERA_NEAR && lon_apart(own.lon, at.lon) <= CAMERA_NEAR
+}
+
+/// The position `base` has once another tool says the photo is at
+/// `at` (§946): `base`'s own when `at` is the point it already has or
+/// the camera's point, and `at` set by hand otherwise. `camera` is
+/// asked only when `base` has no position set by hand. A Lightroom
+/// catalog's point goes through this too (§947).
+pub fn point_over(base: &Meta, at: Gps, camera: impl FnOnce() -> CameraPoint) -> Position {
+    let moves = match base.position {
+        Position::Camera | Position::Removed => match camera() {
+            CameraPoint::At(own) => !near_camera(own, at),
+            CameraPoint::Nowhere => true,
+            CameraPoint::Unread => base.found().is_none(),
+        },
+        from => !same_point(from, Position::Set(at)),
+    };
+    if moves {
+        Position::Set(at)
+    } else {
+        base.position
+    }
 }
 
 /// Whether two positions are the same point to a packet's precision:
@@ -726,17 +747,11 @@ impl Packet {
         // names mean the camera has a GPS, so the point is most likely a
         // copy of it.
         if self.has(Prop::GpsLatitude) && self.has(Prop::GpsLongitude) {
-            let moves = match (out.position, self.meta.position) {
-                (Position::Camera | Position::Removed, Position::Set(at)) => match camera() {
-                    CameraPoint::At(own) => !near_camera(own, at),
-                    CameraPoint::Nowhere => true,
-                    CameraPoint::Unread => out.found().is_none(),
-                },
-                (from, to) => !same_point(from, to),
+            let to = match self.meta.position {
+                Position::Set(at) => point_over(&out, at, camera),
+                silent => silent,
             };
-            if moves {
-                out.set_position(self.meta.position);
-            }
+            out.set_position(to);
         }
         // The looked-up name we wrote, read back, stays automatic
         // (`Meta::put_text`).

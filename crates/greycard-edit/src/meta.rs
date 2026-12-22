@@ -675,6 +675,24 @@ pub struct Laid {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
     pub caption: Option<String>,
+    /// The position and the typed place names a catalog gave (§947).
+    /// A position laid as the camera's is not recorded, since a frame
+    /// still on the camera's position is open to the next import anyway.
+    #[serde(skip_serializing_if = "laid_nowhere", deserialize_with = "loose")]
+    pub position: Option<Position>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub sublocation: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub city: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub state: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub country: Option<String>,
+}
+
+/// A laid position that is not worth writing: none, or the camera's.
+fn laid_nowhere(at: &Option<Position>) -> bool {
+    at.is_none_or(|p| p.is_camera())
 }
 
 impl Laid {
@@ -696,6 +714,11 @@ impl Laid {
             keywords: moved(&before.keywords, &after.keywords),
             title: moved(&before.title, &after.title),
             caption: moved(&before.caption, &after.caption),
+            position: moved(&before.position, &after.position).filter(|p| !p.is_camera()),
+            sublocation: moved(&before.sublocation, &after.sublocation),
+            city: moved(&before.city, &after.city),
+            state: moved(&before.state, &after.state),
+            country: moved(&before.country, &after.country),
         }
     }
 
@@ -708,14 +731,25 @@ impl Laid {
             keywords: self.keywords.or_else(|| earlier.keywords.clone()),
             title: self.title.or_else(|| earlier.title.clone()),
             caption: self.caption.or_else(|| earlier.caption.clone()),
+            position: self.position.or(earlier.position),
+            sublocation: self.sublocation.or_else(|| earlier.sublocation.clone()),
+            city: self.city.or_else(|| earlier.city.clone()),
+            state: self.state.or_else(|| earlier.state.clone()),
+            country: self.country.or_else(|| earlier.country.clone()),
         }
     }
 
     /// `theirs` laid over `ours` where the field is Lightroom's (laid,
     /// and still at the value laid) or empty in `ours`, and `ours` kept
     /// everywhere else; and what that laid, to record in its place.
-    /// The capture time's shift and the location are `ours`, always: an
-    /// import lays neither.
+    /// The capture time's shift is `ours`, always: the import lays it
+    /// itself, after this.
+    ///
+    /// The location follows the same rule (§947). The position and each
+    /// typed place name are Lightroom's or ours as any other field is,
+    /// and a place field cleared here stays cleared. Looked-up names in
+    /// `theirs` are stored when they belong to the position that results
+    /// and no other provider's names are stored for it.
     pub fn over(&self, ours: &Meta, theirs: &Meta) -> (Meta, Laid) {
         fn pick<T: PartialEq + Clone + Default>(
             laid: &Option<T>,
@@ -737,17 +771,49 @@ impl Laid {
         let (keywords, k) = pick(&self.keywords, &ours.keywords, &theirs.keywords);
         let (title, t) = pick(&self.title, &ours.title, &theirs.title);
         let (caption, c) = pick(&self.caption, &ours.caption, &theirs.caption);
+        let (position, p) = pick(&self.position, &ours.position, &theirs.position);
+        let place = |field: Text, laid: &Option<String>| {
+            if ours.place_blank.has(field) {
+                (String::new(), None)
+            } else {
+                pick(
+                    laid,
+                    &ours.text(field).to_string(),
+                    &theirs.text(field).to_string(),
+                )
+            }
+        };
+        let (sublocation, ps) = place(Text::Sublocation, &self.sublocation);
+        let (city, pc) = place(Text::City, &self.city);
+        let (state, pt) = place(Text::State, &self.state);
+        let (country, pk) = place(Text::Country, &self.country);
+        let mut meta = Meta {
+            rating,
+            flag,
+            label,
+            keywords,
+            title,
+            caption,
+            time_shift: ours.time_shift,
+            ..ours.clone()
+        };
+        // Drops our looked-up names when the position moves.
+        meta.set_position(position);
+        meta.sublocation = sublocation;
+        meta.city = city;
+        meta.state = state;
+        meta.country = country;
+        if let Some(found) = &theirs.place_found
+            && found.of == meta.position
+            && meta
+                .place_found
+                .as_ref()
+                .is_none_or(|own| own.credit == found.credit)
+        {
+            meta.place_found = Some(found.clone());
+        }
         (
-            Meta {
-                rating,
-                flag,
-                label,
-                keywords,
-                title,
-                caption,
-                time_shift: ours.time_shift,
-                ..ours.clone()
-            },
+            meta,
             Laid {
                 rating: r,
                 flag: f,
@@ -755,6 +821,11 @@ impl Laid {
                 keywords: k,
                 title: t,
                 caption: c,
+                position: p.filter(|p| !p.is_camera()),
+                sublocation: ps,
+                city: pc,
+                state: pt,
+                country: pk,
             },
         )
     }
@@ -1798,6 +1869,84 @@ pub fn fold(word: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A Lightroom import's location is laid as its other fields are
+    /// (§947): over what an earlier import laid or a frame that says
+    /// nothing, and never over what was set here since.
+    #[test]
+    fn an_imports_location_goes_over_lightrooms_and_not_over_ours() {
+        let point = |lat| Position::Set(Gps::new(lat, 5.0, None).unwrap());
+        let names = |of, city: &str, credit: &str| Found {
+            of,
+            city: city.into(),
+            credit: credit.into(),
+            ..Found::default()
+        };
+        let mut first = Meta::default();
+        first.set_position(point(60.0));
+        first.set_text(Text::City, "Bergen");
+        // Over a frame that says nothing: laid, and recorded.
+        let (laid_on, laid) = Laid::default().over(&Meta::default(), &first);
+        assert_eq!(
+            (laid_on.position, laid_on.city.as_str()),
+            (point(60.0), "Bergen")
+        );
+        assert_eq!(laid.position, Some(point(60.0)));
+        assert_eq!(laid.city.as_deref(), Some("Bergen"));
+        let back: Laid = serde_json::from_value(serde_json::to_value(&laid).unwrap()).unwrap();
+        assert_eq!(back, laid, "the record reads back");
+
+        // The catalog moved since: Lightroom's still, so it follows.
+        let mut second = Meta::default();
+        second.set_position(point(61.0));
+        second.set_text(Text::City, "Voss");
+        let (moved, relaid) = laid.over(&laid_on, &second);
+        assert_eq!((moved.position, moved.city.as_str()), (point(61.0), "Voss"));
+        assert_eq!(relaid.position, Some(point(61.0)));
+
+        // Moved and renamed here since: ours, kept, and no longer laid.
+        let mut ours = laid_on.clone();
+        ours.set_position(point(10.0));
+        ours.set_text(Text::City, "Mine");
+        let (kept, record) = laid.over(&ours, &second);
+        assert_eq!((kept.position, kept.city.as_str()), (point(10.0), "Mine"));
+        assert_eq!((record.position, record.city), (None, None));
+
+        // A field cleared here stays cleared.
+        let mut cleared = Meta::default();
+        cleared.set_position(point(60.0));
+        assert!(cleared.set_found(names(point(60.0), "Bergen", "© A")));
+        cleared.set_text(Text::City, "");
+        assert!(cleared.place_blank.city);
+        let mut typed = Meta::default();
+        typed.set_position(point(60.0));
+        typed.set_text(Text::City, "Voss");
+        let (still, _) = Laid::default().over(&cleared, &typed);
+        assert_eq!(
+            (still.shown(Text::City), still.place_blank.city),
+            ("", true)
+        );
+
+        // Looked-up names come with their position, replace an earlier
+        // import's, and leave another provider's alone.
+        let mut theirs = Meta::default();
+        theirs.set_position(point(60.0));
+        assert!(theirs.set_found(names(point(60.0), "Bergen", "Lightroom")));
+        let (found, _) = Laid::default().over(&Meta::default(), &theirs);
+        assert_eq!(found.shown(Text::City), "Bergen");
+        let mut newer = theirs.clone();
+        newer.place_found = Some(names(point(60.0), "Bjørgvin", "Lightroom"));
+        let (renamed, _) = Laid::default().over(&found, &newer);
+        assert_eq!(renamed.shown(Text::City), "Bjørgvin");
+        let mut own = Meta::default();
+        own.set_position(point(60.0));
+        assert!(own.set_found(names(point(60.0), "Ours", "© A")));
+        let (kept, _) = Laid::default().over(&own, &theirs);
+        assert_eq!(kept.shown(Text::City), "Ours");
+        // Names for a position the frame did not take are not stored.
+        let (apart, _) = Laid::default().over(&ours, &theirs);
+        assert_eq!((apart.position, &apart.place_found), (point(10.0), &None));
+    }
 
     #[test]
     fn a_position_is_the_cameras_set_or_removed() {

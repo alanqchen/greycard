@@ -17,7 +17,10 @@
 //! **Where each piece lands.** The rating, the pick flag, the color
 //! label, the keywords (a keyword under others as the slash path the
 //! meta keeps, `Places/Scotland/Skye`), the title and the caption go
-//! to the sidecar's meta as the catalog has them. The develop settings
+//! to the sidecar's meta as the catalog has them. The position and the
+//! place names go there too (§947): a point that is the camera's own
+//! leaves the position the camera's, and names Lightroom looked up are
+//! stored as looked-up names. The develop settings
 //! are the catalog's Lua table of Camera Raw keys, mapped by
 //! [`greycard_edit_io::lightroom::read_table`] and recorded as one named
 //! state over the frame's starting edit, for the user to see and
@@ -58,10 +61,12 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use greycard_edit::meta::{Flag, Label, Meta, STARS};
+use greycard_core::geo::Gps;
+use greycard_edit::meta::{Blank, Flag, Label, Meta, Position, STARS, Text};
 use greycard_edit::{Edit, Placement, Sidecar};
 use greycard_edit_io::lightroom::{self, PROCESS_2012, Value};
 use greycard_edit_io::on_disk::starting_of;
+use greycard_edit_io::xmp::{self, CameraPoint};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 use greycard_edit_io::lightroom::crop::Crop;
@@ -284,6 +289,121 @@ pub(crate) struct Image {
     /// image, local with no zone (`2022-11-02T09:05:33`), which differs
     /// from the file's own when the time was corrected there.
     pub(crate) captured: Option<String>,
+    pub(crate) place: Place,
+}
+
+/// Where the catalog says an image was taken (§947). Kept apart from
+/// the image's meta, since the position it becomes depends on the
+/// file's own GPS, which only the write reads.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub(crate) struct Place {
+    /// `AgHarvestedExifMetadata`'s point, with the altitude the image's
+    /// packet gives for the same point. The catalog does not say whether
+    /// it is the camera's or one set on Lightroom's map.
+    pub(crate) at: Option<Gps>,
+    pub(crate) sublocation: String,
+    pub(crate) city: String,
+    pub(crate) state: String,
+    pub(crate) country: String,
+    /// Lightroom looked the names up from the point
+    /// (`locationDataOrigination` is `gps`), and nobody typed them.
+    pub(crate) looked_up: bool,
+}
+
+impl Place {
+    fn names(&self) -> [(Text, &str); 4] {
+        [
+            (Text::Sublocation, &self.sublocation),
+            (Text::City, &self.city),
+            (Text::State, &self.state),
+            (Text::Country, &self.country),
+        ]
+    }
+
+    fn named(&self) -> bool {
+        self.names().iter().any(|(_, name)| !name.is_empty())
+    }
+}
+
+/// The credit stored with names Lightroom looked up (§947). Names under
+/// any other credit are our own lookups, which an import leaves alone.
+const LIGHTROOM_CREDIT: &str = "Adobe Lightroom";
+
+/// The catalog's meta `theirs` for a frame whose sidecar holds `ours`,
+/// with the location laid in (§947). Where the catalog says nothing of
+/// the position or of the names, `ours` stays, as a capture time's
+/// shift does.
+///
+/// A point that is the camera's own makes the position the camera's,
+/// also when `ours` was set by hand, since the catalog then says the
+/// photo is where the camera put it. Any other point goes through
+/// [`greycard_edit_io::xmp::point_over`].
+/// Names Lightroom looked up are stored as looked-up names for that
+/// position, and typed ones as typed.
+fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Meta {
+    let mut out = Meta {
+        position: ours.position,
+        place_blank: ours.place_blank,
+        place_found: ours.place_found.clone(),
+        sublocation: ours.sublocation.clone(),
+        city: ours.city.clone(),
+        state: ours.state.clone(),
+        country: ours.country.clone(),
+        ..theirs
+    };
+    if let Some(at) = place.at {
+        // The catalog's table holds no altitude. Ours stays where the
+        // point is the one we already hold.
+        let at = match ours.position {
+            Position::Set(own)
+                if at.alt.is_none()
+                    && (own.lat - at.lat).abs() <= 1e-7
+                    && xmp::lon_apart(own.lon, at.lon) <= 1e-7 =>
+            {
+                own
+            }
+            _ => at,
+        };
+        let to = match (ours.position, camera) {
+            (Position::Set(_), CameraPoint::At(own)) if xmp::near_camera(own, at) => {
+                Position::Camera
+            }
+            _ => xmp::point_over(&out, at, || camera),
+        };
+        out.set_position(to);
+    }
+    if !place.named() {
+        return out;
+    }
+    // Emptied directly. `Meta::set_text` would mark a field cleared
+    // when names are already looked up for the position.
+    let lay = |out: &mut Meta| {
+        out.place_blank = Blank::default();
+        out.sublocation.clear();
+        out.city.clear();
+        out.state.clear();
+        out.country.clear();
+    };
+    if !place.looked_up {
+        lay(&mut out);
+        // A field Lightroom left empty stays automatic.
+        for (field, name) in place.names() {
+            if !name.is_empty() {
+                out.set_text(field, name);
+            }
+        }
+    } else if place.at.is_some() && out.position != Position::Removed {
+        lay(&mut out);
+        out.place_found = Some(greycard_edit::meta::Found {
+            of: out.position,
+            sublocation: place.sublocation.clone(),
+            city: place.city.clone(),
+            state: place.state.clone(),
+            country: place.country.clone(),
+            credit: LIGHTROOM_CREDIT.to_string(),
+        });
+    }
+    out
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -569,6 +689,9 @@ pub struct Report {
     pub copies_apart: usize,
     pub keywords: usize,
     pub keyworded: usize,
+    /// Files with a position, and with place names (§947).
+    pub positions: usize,
+    pub places: usize,
     /// The developed images with a crop, and those whose file was found:
     /// each carried where the file says its size.
     pub crops: usize,
@@ -1082,6 +1205,8 @@ fn import_looked(
                 if !image.meta.keywords.is_empty() {
                     report.keyworded += 1;
                 }
+                report.positions += usize::from(image.place.at.is_some());
+                report.places += usize::from(image.place.named());
                 keywords.extend(image.meta.keywords.iter().map(|k| k.to_lowercase()));
             }
         }
@@ -1457,6 +1582,8 @@ struct FrameRead {
     camera: Option<String>,
     taken: Option<String>,
     stance: Option<greycard_core::decode::Stance>,
+    /// The camera's GPS as the same read gave it (§947).
+    point: CameraPoint,
     /// Bytes of a raw read for it; none counted for a picture.
     bytes: u64,
     /// The file's content hash ([`crate::hash_file`]) from the bytes the
@@ -1484,6 +1611,7 @@ impl FrameRead {
             let read = FrameRead {
                 starting: Edit::for_picture(),
                 camera: None,
+                point: camera_point(probe.as_ref().map(|p| p.gps)),
                 taken: probe.and_then(|p| p.taken),
                 stance,
                 bytes: 0,
@@ -1524,12 +1652,22 @@ impl FrameRead {
         let read = FrameRead {
             starting,
             camera,
+            point: camera_point(probe.as_ref().map(|p| p.gps)),
             taken: probe.and_then(|p| p.taken),
             stance,
             bytes,
             hash,
         };
         (read, missing)
+    }
+}
+
+/// The camera's GPS from a probe's: unread when the file gave no probe.
+fn camera_point(gps: Option<Option<Gps>>) -> CameraPoint {
+    match gps {
+        Some(Some(at)) => CameraPoint::At(at),
+        Some(None) => CameraPoint::Nowhere,
+        None => CameraPoint::Unread,
     }
 }
 
@@ -2025,6 +2163,7 @@ fn write_frame(
             camera,
             taken,
             stance,
+            point,
             bytes,
             hash,
         },
@@ -2108,14 +2247,21 @@ fn write_frame(
         _ => None,
     };
     written.time_shifted += usize::from(from_catalog.is_some());
-    let catalog_meta = Meta {
-        time_shift: sidecar.meta.time_shift,
-        ..image.meta.clone()
-    };
+    let catalog_meta = located(
+        Meta {
+            time_shift: sidecar.meta.time_shift,
+            ..image.meta.clone()
+        },
+        &sidecar.meta,
+        &image.place,
+        point,
+    );
     // Lightroom's alone: the catalog's meta only where the frame's is
     // Lightroom's (laid by an import and not changed since) or says
     // nothing; every other field is ours and kept. Otherwise the
     // catalog's whole, and what it laid recorded for the next import.
+    // The location is in both (§947), and where the catalog has none
+    // ours stays either way ([`located`]).
     let (mut meta, laid) = if lightroom {
         sidecar.lightroom.over(&sidecar.meta, &catalog_meta)
     } else {
@@ -3254,6 +3400,7 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
     // tilt goes by ([`lightroom::transform::focal_for`]): as a raw's and
     // as a picture's, the file's name saying which only further down.
     let mut titles: HashMap<i64, String> = HashMap::new();
+    let mut points: HashMap<i64, Gps> = HashMap::new();
     let mut focals: HashMap<i64, (Option<f64>, Option<f64>)> = HashMap::new();
     let mut packets = db.prepare("SELECT image, xmp FROM Adobe_AdditionalMetadata")?;
     let rows = packets.query_map([], |r| {
@@ -3269,8 +3416,12 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
         let Some(packet) = blob.as_deref().and_then(xmp_packet) else {
             continue;
         };
-        if let Some(title) = xmp_title(&packet) {
+        let (title, point) = xmp_said(&packet);
+        if let Some(title) = title {
             titles.insert(image, title);
+        }
+        if let Some(at) = point {
+            points.insert(image, at);
         }
         let focal = |raw| lightroom::transform::focal_for(&packet, raw);
         focals.insert(image, (focal(true), focal(false)));
@@ -3352,6 +3503,76 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
     .into_iter()
     .filter(|(_, t)| !t.trim().is_empty())
     .collect();
+    // Where each image was taken (§947). The point is the one Lightroom
+    // harvested, with the altitude its packet gives for the same point,
+    // since the table keeps none. A point of exactly 0,0 is a receiver
+    // with no fix, as in a file's own EXIF.
+    let mut places: HashMap<i64, Place> = HashMap::new();
+    let harvested = optional(
+        db.prepare(
+            "SELECT image, gpsLatitude, gpsLongitude FROM AgHarvestedExifMetadata \
+             WHERE hasGPS = 1 AND image IS NOT NULL",
+        )
+        .and_then(|mut st| {
+            st.query_map([], |r| Ok((r.get::<_, i64>(0)?, real(r, 1)?, real(r, 2)?)))?
+                .collect::<Result<Vec<_>, _>>()
+        }),
+    )?;
+    for (image, lat, lon) in harvested {
+        let (Some(lat), Some(lon)) = (lat, lon) else {
+            continue;
+        };
+        if lat == 0.0 && lon == 0.0 {
+            continue;
+        }
+        let alt = points
+            .get(&image)
+            .filter(|p| (p.lat - lat).abs() <= 1e-5 && xmp::lon_apart(p.lon, lon) <= 1e-5)
+            .and_then(|p| p.alt);
+        if let Some(at) = Gps::new(lat, lon, alt) {
+            places.entry(image).or_default().at = Some(at);
+        }
+    }
+    // The place names, and whether Lightroom looked them up itself.
+    let named = optional(
+        db.prepare(
+            "SELECT h.image, l.value, c.value, s.value, k.value, h.locationDataOrigination \
+             FROM AgHarvestedIptcMetadata h \
+             LEFT JOIN AgInternedIptcLocation l ON l.id_local = h.locationRef \
+             LEFT JOIN AgInternedIptcCity c ON c.id_local = h.cityRef \
+             LEFT JOIN AgInternedIptcState s ON s.id_local = h.stateRef \
+             LEFT JOIN AgInternedIptcCountry k ON k.id_local = h.countryRef \
+             WHERE h.image IS NOT NULL",
+        )
+        .and_then(|mut st| {
+            st.query_map([], |r| {
+                let name = |i| text(r, i).map(|t| t.trim().to_string());
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    [name(1)?, name(2)?, name(3)?, name(4)?],
+                    text(r, 5)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()
+        }),
+    )?;
+    for (image, [sublocation, city, state, country], origin) in named {
+        let place = Place {
+            sublocation,
+            city,
+            state,
+            country,
+            ..Place::default()
+        };
+        if place.named() {
+            let into = places.entry(image).or_default();
+            *into = Place {
+                at: into.at,
+                looked_up: origin.trim().eq_ignore_ascii_case("gps"),
+                ..place
+            };
+        }
+    }
     let mut images = Vec::new();
     let mut stmt = db.prepare(
         "SELECT i.id_local, i.rootFile, i.masterImage, i.copyName, i.rating, i.pick, \
@@ -3427,6 +3648,7 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
             shape,
             size: sizes.get(&r.get::<_, i64>(1)?).copied(),
             captured: captured.get(&id).cloned(),
+            place: places.remove(&id).unwrap_or_default(),
         });
     }
     drop(rows);
@@ -3706,10 +3928,32 @@ fn xmp_packet(blob: &[u8]) -> Option<String> {
     }
 }
 
-/// The title a packet gives, none when it gives none.
-fn xmp_title(packet: &str) -> Option<String> {
-    let title = greycard_edit_io::xmp::read(packet).ok()?.meta.title;
-    (!title.is_empty()).then_some(title)
+/// Reads the title and the GPS point from an XMP packet in one parse.
+/// Each is `None` when the packet has none.
+fn xmp_said(packet: &str) -> (Option<String>, Option<Gps>) {
+    let Ok(read) = greycard_edit_io::xmp::read(packet) else {
+        return (None, None);
+    };
+    let point = match read.meta.position {
+        Position::Set(at) => Some(at),
+        _ => None,
+    };
+    let title = read.meta.title;
+    ((!title.is_empty()).then_some(title), point)
+}
+
+/// A column that holds a number as a number or as text, none when it
+/// holds neither.
+fn real(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<f64>> {
+    use rusqlite::types::ValueRef;
+    Ok(match r.get_ref(i)? {
+        ValueRef::Real(f) => Some(f),
+        ValueRef::Integer(n) => Some(n as f64),
+        ValueRef::Text(t) => std::str::from_utf8(t)
+            .ok()
+            .and_then(|t| t.trim().parse().ok()),
+        _ => None,
+    })
 }
 
 /// Text the catalog keeps deflated: four bytes of its length, then the
@@ -4157,6 +4401,15 @@ impl Report {
             "keywords",
             &format!("{} keywords on {} files", self.keywords, self.keyworded),
         );
+        if self.positions + self.places > 0 {
+            out.line(
+                "location",
+                &format!(
+                    "{} files with a position, {} with place names",
+                    self.positions, self.places
+                ),
+            );
+        }
         let apart = if self.copies_apart > 0 {
             format!(
                 "; {} whose rating, flag, label, keywords, title or caption differs from \
@@ -5158,6 +5411,267 @@ pub(crate) mod tests {
         greycard_core::testing::remove_dir_retry(&s.dir);
     }
 
+    /// Four pictures and what the catalog says of where each was taken
+    /// (§947):
+    /// 1. the camera's own GPS, the catalog's point a copy of it, and
+    ///    names Lightroom looked up;
+    /// 2. no GPS in the file, a point set on Lightroom's map, names
+    ///    typed there;
+    /// 3. nothing in the file and nothing in the catalog;
+    /// 4. a point of 0,0 in the catalog.
+    fn placed_shoot(what: &str) -> Setup {
+        use rawler::exif::ExifGPS;
+        use rawler::formats::tiff::Rational;
+        let dir = scratch(&format!("lrcat-{what}"));
+        let catalog = dir.join("Places.lrcat");
+        let here = dir.join("photos");
+        std::fs::create_dir_all(&here).unwrap();
+        let db = empty_catalog(&catalog, "1504001");
+        db.execute_batch(
+            "INSERT INTO AgLibraryRootFolder VALUES (1, 'r', 'D:/Places/', 'Places', NULL);
+             INSERT INTO AgLibraryFolder VALUES (2, 'f', NULL, '', 1);
+             CREATE TABLE AgHarvestedExifMetadata (id_local INTEGER PRIMARY KEY, image,
+                 cameraModelRef, lensRef, gpsLatitude, gpsLongitude, hasGPS);
+             CREATE TABLE AgHarvestedIptcMetadata (id_local INTEGER PRIMARY KEY, image,
+                 cityRef, countryRef, locationRef, stateRef,
+                 locationDataOrigination NOT NULL DEFAULT 'unset');
+             CREATE TABLE AgInternedIptcCity (id_local INTEGER PRIMARY KEY, value);
+             CREATE TABLE AgInternedIptcState (id_local INTEGER PRIMARY KEY, value);
+             CREATE TABLE AgInternedIptcCountry (id_local INTEGER PRIMARY KEY, value);
+             CREATE TABLE AgInternedIptcLocation (id_local INTEGER PRIMARY KEY, value);
+             INSERT INTO AgInternedIptcCity VALUES (1, 'Sydney'), (2, 'Bergen');
+             INSERT INTO AgInternedIptcState VALUES (1, 'New South Wales');
+             INSERT INTO AgInternedIptcCountry VALUES (1, 'Australia'), (2, 'Norway');
+             INSERT INTO AgInternedIptcLocation VALUES (1, 'The Rocks'), (2, ' Bryggen ');
+             INSERT INTO AgHarvestedExifMetadata VALUES (1, 100, NULL, NULL, -33.85, 151.2, 1);
+             INSERT INTO AgHarvestedExifMetadata VALUES (2, 200, NULL, NULL, 60.39, 5.32, 1);
+             INSERT INTO AgHarvestedExifMetadata VALUES (3, 300, NULL, NULL, NULL, NULL, 0);
+             INSERT INTO AgHarvestedExifMetadata VALUES (4, 400, NULL, NULL, 0.0, 0.0, 1);
+             INSERT INTO AgHarvestedIptcMetadata VALUES (1, 100, 1, 1, 1, 1, 'gps');
+             INSERT INTO AgHarvestedIptcMetadata VALUES (2, 200, 2, 2, 2, NULL, 'user');
+             INSERT INTO AgHarvestedIptcMetadata VALUES (3, 300, NULL, NULL, NULL, NULL, 'unset');",
+        )
+        .unwrap();
+        let r = Rational::new;
+        let gps = ExifGPS {
+            gps_latitude_ref: Some("S".into()),
+            gps_latitude: Some([r(33, 1), r(51, 1), r(0, 1)]),
+            gps_longitude_ref: Some("E".into()),
+            gps_longitude: Some([r(151, 1), r(12, 1), r(0, 1)]),
+            ..ExifGPS::default()
+        };
+        let data = vec![0u16; 4 * 3 * 3];
+        for id in 1..=4i64 {
+            let gps = (id == 1).then(|| gps.clone());
+            let file = here.join(format!("f{id}.tif"));
+            crate::fixture::write_frame_gps(&file, &crate::fixture::R5, 4, 3, &data, gps);
+            db.execute(
+                "INSERT INTO AgLibraryFile VALUES (?1, 'a', ?2, 'tif', 2)",
+                rusqlite::params![id * 10, format!("f{id}")],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO Adobe_images (id_local, id_global, rootFile, rating, pick) \
+                 VALUES (?1, 'i', ?2, 1.0, 0.0)",
+                rusqlite::params![id * 100, id * 10],
+            )
+            .unwrap();
+        }
+        drop(db);
+        let options = Options {
+            roots: vec![("D:/Places".into(), here.clone())],
+            library: dir.join("library").join("library.sqlite"),
+            ..Options::default()
+        };
+        Setup {
+            dir,
+            catalog,
+            here,
+            options,
+        }
+    }
+
+    fn meta_of(s: &Setup, n: u32) -> Meta {
+        Sidecar::load_as_file(&s.here.join(format!("f{n}.tif")))
+            .unwrap()
+            .unwrap()
+            .meta
+    }
+
+    fn set_at(lat: f64, lon: f64) -> Position {
+        Position::Set(Gps::new(lat, lon, None).unwrap())
+    }
+
+    /// The catalog's position and place names come across (§947): the
+    /// camera's own point stays the camera's, with the names Lightroom
+    /// looked up stored as looked-up names, and a point set on
+    /// Lightroom's map is set here, with the names typed there typed.
+    #[test]
+    fn a_catalogs_position_and_place_names_come_across() {
+        let s = placed_shoot("places");
+        let report = import(&s.catalog, &writing(&s)).unwrap();
+        assert_eq!((report.positions, report.places), (2, 2));
+
+        let own = meta_of(&s, 1);
+        assert_eq!(
+            own.position,
+            Position::Camera,
+            "a copy of the camera's point"
+        );
+        assert_eq!(own.city, "", "looked up, not typed");
+        assert_eq!(own.shown(Text::City), "Sydney");
+        assert_eq!(own.shown(Text::Sublocation), "The Rocks");
+        assert_eq!(own.shown(Text::State), "New South Wales");
+        assert_eq!(own.shown(Text::Country), "Australia");
+        let found = own.found().expect("names for the camera's position");
+        assert_eq!(found.credit, LIGHTROOM_CREDIT);
+
+        let set = meta_of(&s, 2);
+        assert_eq!(set.position, set_at(60.39, 5.32));
+        assert_eq!(
+            (
+                set.sublocation.as_str(),
+                set.city.as_str(),
+                set.country.as_str()
+            ),
+            ("Bryggen", "Bergen", "Norway"),
+            "typed in Lightroom, typed here"
+        );
+        assert_eq!(set.place_found, None);
+
+        for n in [3, 4] {
+            let none = meta_of(&s, n);
+            assert_eq!(none.position, Position::Camera, "f{n}");
+            assert_eq!(none.place_found, None, "f{n}");
+        }
+        let said = report.lines();
+        assert!(
+            said.iter()
+                .any(|(_, t)| t == "2 files with a position, 2 with place names"),
+            "{said:?}"
+        );
+        greycard_core::testing::remove_dir_retry(&s.dir);
+    }
+
+    /// A forced import takes the catalog's location where the catalog
+    /// has one, and leaves a position and names set here where it has
+    /// none (§947).
+    #[test]
+    fn a_forced_import_keeps_a_location_the_catalog_is_silent_on() {
+        let s = placed_shoot("places-force");
+        for n in [2, 3] {
+            let mut mine = Sidecar::default();
+            mine.meta.rating = 2;
+            mine.meta.set_position(set_at(10.0, 20.0));
+            mine.meta.set_text(Text::City, "Mine");
+            mine.save(&s.here.join(format!("f{n}.tif"))).unwrap();
+        }
+        let forced = Options {
+            force: true,
+            ..writing(&s)
+        };
+        import(&s.catalog, &forced).unwrap();
+        let theirs = meta_of(&s, 2);
+        assert_eq!(theirs.rating, 1);
+        assert_eq!(theirs.position, set_at(60.39, 5.32), "the catalog's");
+        assert_eq!(theirs.city, "Bergen");
+        let ours = meta_of(&s, 3);
+        assert_eq!(ours.rating, 1);
+        assert_eq!(ours.position, set_at(10.0, 20.0), "nothing there: ours");
+        assert_eq!(ours.city, "Mine");
+        greycard_core::testing::remove_dir_retry(&s.dir);
+    }
+
+    /// The location one frame at a time ([`located`]), where the file's
+    /// own GPS decides what the catalog's point is.
+    #[test]
+    fn a_catalogs_point_is_the_cameras_or_set_by_the_files_own_gps() {
+        let at = Gps::new(60.39, 5.32, None).unwrap();
+        let place = Place {
+            at: Some(at),
+            city: "Bergen".into(),
+            looked_up: true,
+            ..Place::default()
+        };
+        let lay = |ours: &Meta, camera| located(Meta::default(), ours, &place, camera);
+        let fresh = Meta::default();
+        // The camera's own, within a metre.
+        let near = Gps::new(60.390001, 5.320001, Some(12.0)).unwrap();
+        let m = lay(&fresh, CameraPoint::At(near));
+        assert_eq!(m.position, Position::Camera);
+        assert_eq!(m.shown(Text::City), "Bergen");
+        // Somewhere else, or a camera with no GPS: set, names with it.
+        let far = Gps::new(61.0, 5.32, None).unwrap();
+        for camera in [
+            CameraPoint::At(far),
+            CameraPoint::Nowhere,
+            CameraPoint::Unread,
+        ] {
+            let m = lay(&fresh, camera);
+            assert_eq!(m.position, Position::Set(at), "{camera:?}");
+            assert_eq!(m.found().map(|f| f.city.as_str()), Some("Bergen"));
+            assert_eq!(m.city, "");
+        }
+        // A position removed here stays removed when the point is only
+        // the camera's, and takes no names.
+        let mut removed = Meta::default();
+        removed.set_position(Position::Removed);
+        let m = lay(&removed, CameraPoint::At(near));
+        assert_eq!(m.position, Position::Removed);
+        assert_eq!((m.shown(Text::City), &m.place_found), ("", &None));
+        // The point we already hold keeps its altitude.
+        let high = Position::Set(Gps::new(60.39, 5.32, Some(40.0)).unwrap());
+        let mut held = Meta::default();
+        held.set_position(high);
+        assert_eq!(lay(&held, CameraPoint::Nowhere).position, high);
+        // A position set by hand here becomes the camera's when the
+        // catalog's point is the camera's own.
+        let mut moved = Meta::default();
+        moved.set_position(Position::Set(far));
+        let m = lay(&moved, CameraPoint::At(near));
+        assert_eq!(m.position, Position::Camera);
+        assert_eq!(m.shown(Text::City), "Bergen");
+        // Names already looked up for the position are replaced, not
+        // hidden as cleared fields.
+        let mut named = Meta::default();
+        assert!(named.set_found(greycard_edit::meta::Found {
+            city: "Ours".into(),
+            state: "Vestland".into(),
+            credit: "© A".into(),
+            ..Default::default()
+        }));
+        let m = lay(&named, CameraPoint::At(near));
+        assert!(m.place_blank.is_none(), "{:?}", m.place_blank);
+        assert_eq!((m.shown(Text::City), m.shown(Text::State)), ("Bergen", ""));
+        let typed = Place {
+            looked_up: false,
+            ..place.clone()
+        };
+        let m = located(Meta::default(), &named, &typed, CameraPoint::At(near));
+        assert!(m.place_blank.is_none(), "{:?}", m.place_blank);
+        assert_eq!(
+            (m.city.as_str(), m.shown(Text::State)),
+            ("Bergen", "Vestland")
+        );
+        // The altitude is kept across the date line too.
+        let edge = Position::Set(Gps::new(10.0, 180.0, Some(5.0)).unwrap());
+        let mut east = Meta::default();
+        east.set_position(edge);
+        let west = Place {
+            at: Gps::new(10.0, -180.0, None),
+            ..Place::default()
+        };
+        let m = located(Meta::default(), &east, &west, CameraPoint::Nowhere);
+        assert_eq!(m.position, edge);
+        // Looked-up names with no point are not laid as typed ones.
+        let adrift = Place {
+            at: None,
+            ..place.clone()
+        };
+        let m = located(Meta::default(), &fresh, &adrift, CameraPoint::Nowhere);
+        assert_eq!((m.shown(Text::City), &m.place_found), ("", &None));
+    }
+
     #[test]
     fn an_unknown_schema_is_refused_naming_the_known_ones() {
         let dir = scratch("lrcat-schema");
@@ -5410,7 +5924,7 @@ pub(crate) mod tests {
         assert_eq!(label_of("red"), (Label::Red, None));
         assert_eq!(label_of(""), (Label::None, None));
         assert_eq!(label_of("Approved"), (Label::None, Some("Approved".into())));
-        let title = |blob: &[u8]| xmp_packet(blob).and_then(|p| xmp_title(&p));
+        let title = |blob: &[u8]| xmp_packet(blob).and_then(|p| xmp_said(&p).0);
         assert_eq!(title(&xmp_blob("Boats")).as_deref(), Some("Boats"));
         assert_eq!(title(b"junk"), None);
         let dir = scratch("lrcat-keywords");

@@ -356,6 +356,10 @@ shares, and a dozen changes from contributors.
   **Reset** button beside it brings the looked-up name back. An export with **Remove location**
   leaves the looked-up names out
   ([§946](https://github.com/jessolmstead/greycard/blob/master/docs/notes/946-looked-up-place-names-stored-apart.md)).
+- A Lightroom catalog import brings each photo's position and place names. A photo placed on
+  Lightroom's map is placed here, and the names Lightroom looked up show dimmed, as greycard's
+  own do
+  ([§947](https://github.com/jessolmstead/greycard/blob/master/docs/notes/947-a-lightroom-catalogs-position-and-place-names.md)).
 - A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor map. The
   view switcher offers only the views your provider has
   ([§925](https://github.com/jessolmstead/greycard/blob/master/docs/notes/925-terrain-and-the-place-shown-once.md)).

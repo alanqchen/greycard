@@ -958,3 +958,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§944. The filmstrip in tiles or fitted](notes/944-the-filmstrip-in-tiles-or-fitted.md) (2026-12-14)
 - [§945. mln-rs 0.0.26, and the map on a thread of its own](notes/945-mln-rs-0-0-26-and-the-map-on-a-thread-of-its-own.md) (2026-12-14)
 - [§946. Looked-up place names stored apart from typed ones](notes/946-looked-up-place-names-stored-apart.md) (2026-12-15)
+- [§947. A Lightroom catalog's position and place names](notes/947-a-lightroom-catalogs-position-and-place-names.md) (2026-12-21)

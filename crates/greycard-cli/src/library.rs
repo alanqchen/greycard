@@ -64,7 +64,8 @@ pub(crate) enum LibraryAction {
         sort: String,
     },
     /// Bring a Lightroom Classic catalog across: the ratings, flags,
-    /// labels, keywords, titles and captions exactly, the develop
+    /// labels, keywords, titles, captions, positions and place names
+    /// exactly, the develop
     /// settings as an approximation in one named state with the crop,
     /// virtual copies as versions, the collections and the smart
     /// collections that translate, the stacks, the root folders as
