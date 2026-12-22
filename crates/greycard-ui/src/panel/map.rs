@@ -33,13 +33,13 @@ use crate::{App, Shared, State, tr};
 use greycard_gpu::wgpu;
 
 mod consent;
+mod lookup;
 mod mini;
 mod pins;
 mod place;
-mod places;
 mod positions;
 mod select;
-pub(crate) use places::names_follow;
+pub(crate) use lookup::names_follow;
 mod seek;
 mod settings;
 mod stack;
@@ -357,7 +357,7 @@ const FIT_MOST: f64 = 15.0;
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
     seek::install(app, state);
-    places::install(app, state);
+    lookup::install(app, state);
     let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();

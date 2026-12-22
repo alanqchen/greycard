@@ -3471,7 +3471,7 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
         let (Some(lat), Some(lon)) = (lat, lon) else {
             continue;
         };
-        if lat == 0.0 && lon == 0.0 {
+        if Gps::is_no_fix(lat, lon) {
             continue;
         }
         let Some(at) = Gps::new(lat, lon, None) else {

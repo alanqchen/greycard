@@ -62,6 +62,16 @@ impl Gps {
             }
     }
 
+    /// Whether a latitude and a longitude are a receiver's way of
+    /// saying it has no fix: exactly 0 both ways. Bodies with GPS
+    /// switched off fill the directory with zeros, other tools copy
+    /// them, and nobody's photos are from the middle of the Gulf of
+    /// Guinea. For a point a file or another tool gives, never one a
+    /// person typed.
+    pub fn is_no_fix(lat: f64, lon: f64) -> bool {
+        lat == 0.0 && lon == 0.0
+    }
+
     /// The position a file's GPS directory gives, or `None` when it
     /// gives none worth keeping.
     ///
@@ -77,7 +87,7 @@ impl Gps {
         }
         let lat = degrees(gps.gps_latitude.as_ref()?)?;
         let lon = degrees(gps.gps_longitude.as_ref()?)?;
-        if lat == 0.0 && lon == 0.0 {
+        if Gps::is_no_fix(lat, lon) {
             return None;
         }
         let lat = if is_ref(&gps.gps_latitude_ref, 'S') {
