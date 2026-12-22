@@ -46,6 +46,10 @@ When a newly added learned shape (Subject, Background, or a person's part) produ
 
 The list allocates space for mask rows plus the selected mask's shape block (minimum room for three shapes and **Add**), capping automatic mask-row count so the slider sections below keep at least 214 px. Height is updated imperatively when available room, user drag height, shape count, or fold state changes, avoiding a reactive layout cycle with the parent container.
 
+## Radial handles
+
+A radial's square axis ends now only resize. §29 had an axis end set its radius and turn the ellipse toward the pointer, which made a resize easy to spoil with a small turn once the round turn handles existed. An axis end now takes the pointer's reach along its own axis as the radius, and only the turn handles change the angle.
+
 ## Deferred
 
 The eye icon is a standard toggle; press-and-hold solo/bypass preview is left for later.
