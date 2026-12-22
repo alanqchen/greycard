@@ -3676,7 +3676,7 @@ fn shift_on_a_placed_shapes_handle_holds_it() {
     let held = run(linear.clone(), 3, (17.0, -6.0), true);
     assert_ne!(held, linear, "it turned");
     assert!(off_step(degrees(&held)) < 1e-3, "{held:?}");
-    let free = run(linear.clone(), 3, (17.0, -2.0), false);
+    let free = run(linear.clone(), 3, (17.0, -5.0), false);
     assert!(off_step(degrees(&free)) > 1.0, "{free:?}");
     // An end, held or not, spreads and never turns.
     let end = run(linear.clone(), 2, (17.0, -6.0), true);
@@ -8253,4 +8253,37 @@ fn hovered_unselected_mask_row_shows_buttons_and_removes_that_mask() {
         "previously selected mask stays selected at its shifted index"
     );
     assert_eq!(app.get_mask_lit(), -1, "hover highlight cleared on delete");
+}
+
+/// The turn handles stand the same few pixels past their axis ends
+/// whatever the shape's size, a radial's and a linear's alike.
+#[test]
+fn turn_handles_stand_a_fixed_distance_past_their_ends() {
+    use greycard_edit::mask::handles::{LINEAR_TO, LINEAR_TURN, RADIAL_ENDS, RADIAL_TURNS};
+    let gap = |shape: Shape, pairs: Vec<(usize, usize)>| -> Vec<f32> {
+        let (app, state, _worker, _base) = body_setup(shape);
+        let st = state.borrow();
+        show_shape(&st, &app, &st.develop.edit);
+        let h: Vec<Pt> = st.develop.mask_handles.iter().collect();
+        pairs
+            .into_iter()
+            .map(|(t, e)| (h[t].x - h[e].x).hypot(h[t].y - h[e].y))
+            .collect()
+    };
+    let radial = || RADIAL_TURNS.zip(RADIAL_ENDS).collect::<Vec<_>>();
+    for d in gap(a_radial(0.05, 0.03), radial())
+        .into_iter()
+        .chain(gap(a_radial(0.4, 0.3), radial()))
+    {
+        assert!((d - 24.0).abs() < 0.5, "radial turn handle {d} px out");
+    }
+    for to in [[0.55, 0.5], [0.95, 0.5]] {
+        let line = Shape::Linear {
+            from: [0.5, 0.5],
+            to,
+            curvature: 0.0,
+        };
+        let d = gap(line, vec![(LINEAR_TURN, LINEAR_TO)])[0];
+        assert!((d - 24.0).abs() < 0.5, "linear turn handle {d} px out");
+    }
 }

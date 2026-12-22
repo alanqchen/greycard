@@ -123,6 +123,8 @@ impl Turned {
 pub const MIN_RADIUS: f32 = 0.005;
 
 /// Radial turn handle offset past the axis ends, as a multiple of each radius.
+/// Only the direction counts in a drag, so a window may draw them at a
+/// fixed distance on screen instead.
 pub const TURN_REACH: f32 = 1.2;
 
 /// Minimum and maximum offset (in normalized image width) for a linear

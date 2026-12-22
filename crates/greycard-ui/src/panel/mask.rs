@@ -127,6 +127,39 @@ fn curves_of(
         .into()
 }
 
+/// How far a turn handle sits past its axis end, in view pixels, so
+/// it stays in reach at any size and zoom.
+const TURN_GAP: f32 = 24.0;
+
+/// The shape's handles in the masks' units, with each turn handle moved
+/// along its own ray to [`TURN_GAP`] view pixels past its axis end. A
+/// turn reads only its direction from the center, so the drag is the
+/// same from here, and a press here starts it where it is drawn.
+pub(crate) fn placed_handles(map: &ViewMap, shape: &Shape) -> Vec<(f32, f32)> {
+    use greycard_edit::mask::handles::{LINEAR_TO, LINEAR_TURN, RADIAL_ENDS, RADIAL_TURNS};
+    let mut handles = shape.handles();
+    let pairs: Vec<(usize, usize)> = match shape {
+        Shape::Linear { .. } => vec![(LINEAR_TURN, LINEAR_TO)],
+        Shape::Radial { .. } => RADIAL_TURNS.zip(RADIAL_ENDS).collect(),
+        _ => Vec::new(),
+    };
+    for (turn, end) in pairs {
+        let (Some(&t), Some(&e)) = (handles.get(turn), handles.get(end)) else {
+            continue;
+        };
+        let k = (t.0 - e.0, t.1 - e.1);
+        let ev = map.to_view(e.0, e.1);
+        let tv = map.to_view(t.0, t.1);
+        let d = (tv.0 - ev.0).hypot(tv.1 - ev.1);
+        if !(d.is_finite() && d > f32::EPSILON) {
+            continue;
+        }
+        let f = TURN_GAP / d;
+        handles[turn] = (e.0 + k.0 * f, e.1 + k.1 * f);
+    }
+    handles
+}
+
 /// The least distance, in view pixels, between a feather dot and the
 /// center or the axis end it sits between: enough to clear their boxes.
 const DOT_GAP: f32 = 20.0;
@@ -169,9 +202,7 @@ pub(crate) fn show_shape(st: &State, app: &App, edit: &Edit) {
         return;
     };
     let map = ViewMap::of(st, app);
-    let mut handles: Vec<Pt> = component
-        .shape
-        .handles()
+    let mut handles: Vec<Pt> = placed_handles(&map, &component.shape)
         .into_iter()
         .map(|(u, v)| {
             let (x, y) = map.to_view(u, v);
@@ -3317,7 +3348,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             let handle = handle.max(0) as usize;
-            let Some(&(u, v)) = shape.handles().get(handle) else {
+            let map = ViewMap::of(&st, &app);
+            let Some(&(u, v)) = placed_handles(&map, &shape).get(handle) else {
                 return;
             };
             let at = source_to_view(&st, &app, u, v);
