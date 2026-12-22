@@ -31,7 +31,9 @@ use serde_json::Value;
 use super::*;
 use crate::levels::{FILE_LEVELS, KNOWN};
 use crate::line::{HeadAt, LineOut, Snapshot, SnapshotOut, Step, StepOut};
-use crate::meta::{Blank, CopyrightStatus, Credit, Flag, Found, Label, Laid, Set, Times};
+use crate::meta::{
+    Blank, CopyrightStatus, Credit, Flag, Found, Label, Laid, PlaceNames, Set, Times,
+};
 use crate::sync::Revision;
 use crate::xmp::{Adopted, Culled};
 use greycard_core::geo::Gps;
@@ -278,11 +280,19 @@ fn census() -> Vec<(&'static str, &'static str)> {
         "Found",
         Found {
             of as "at",
+            credit,
+        } never {
+            // Its names' keys, flattened: `PlaceNames` below.
+            names,
+        }
+    ));
+    all.extend(fields!(
+        "Found",
+        PlaceNames {
             sublocation,
             city,
             state,
             country,
-            credit,
         }
     ));
     all.extend(fields!(

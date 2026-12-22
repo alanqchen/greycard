@@ -1705,15 +1705,20 @@ pub struct Origin {
 /// The author and the copyright are the settings'.
 pub fn said_of(meta: &greycard_edit::Meta) -> Rights {
     use greycard_edit::meta::Text;
-    const PLACE: [Text; 4] = [Text::Sublocation, Text::City, Text::State, Text::Country];
     let label = match meta.label {
         greycard_edit::meta::Label::None => "",
         l => l.name(),
     };
     Rights::default()
-        .with_frame(&meta.title, &meta.caption, PLACE.map(|t| meta.shown(t)))
+        .with_frame(
+            &meta.title,
+            &meta.caption,
+            Text::PLACE.map(|t| meta.shown(t)),
+        )
         // Which place names were looked up rather than typed (§946).
-        .with_place_looked_up(PLACE.map(|t| meta.is_automatic(t) && !meta.shown(t).is_empty()))
+        .with_place_looked_up(
+            Text::PLACE.map(|t| meta.is_automatic(t) && !meta.shown(t).is_empty()),
+        )
         .with_keywords(meta.keywords.iter().map(String::as_str))
         .with_marks(meta.rating, label)
 }
@@ -1997,10 +2002,12 @@ mod tests {
         use greycard_edit::meta::{Found, Text};
         let mut meta = greycard_edit::Meta::default();
         assert!(meta.set_found(Found {
-            sublocation: "Bryggen".into(),
-            city: "Bergen".into(),
-            state: "Vestland".into(),
-            country: "Norway".into(),
+            names: greycard_edit::meta::PlaceNames {
+                sublocation: "Bryggen".into(),
+                city: "Bergen".into(),
+                state: "Vestland".into(),
+                country: "Norway".into()
+            },
             ..Found::default()
         }));
         meta.set_text(Text::Country, "Norge");

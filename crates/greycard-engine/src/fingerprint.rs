@@ -357,7 +357,10 @@ mod tests {
         };
         let mut looked_up = meta.clone();
         looked_up.set_found(greycard_edit::meta::Found {
-            city: "Bergen".into(),
+            names: greycard_edit::meta::PlaceNames {
+                city: "Bergen".into(),
+                ..Default::default()
+            },
             ..Default::default()
         });
         assert_eq!(said_of(&looked_up).city, said_of(&typed).city);

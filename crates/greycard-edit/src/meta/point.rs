@@ -91,7 +91,10 @@ mod tests {
         m.set_position(position);
         assert!(m.set_found(Found {
             of: position,
-            city: "Bergen".into(),
+            names: crate::meta::PlaceNames {
+                city: "Bergen".into(),
+                ..Default::default()
+            },
             ..Found::default()
         }));
         m

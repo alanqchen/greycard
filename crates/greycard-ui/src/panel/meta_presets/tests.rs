@@ -244,8 +244,11 @@ fn a_place_row_shows_the_name_looked_up_and_gives_itself_back() {
     app.invoke_select(0);
     assert!(state.borrow_mut().sidecars[0].meta.set_found(Found {
         of: Position::Camera,
-        city: "Lisbon".into(),
-        country: "Portugal".into(),
+        names: greycard_edit::meta::PlaceNames {
+            city: "Lisbon".into(),
+            country: "Portugal".into(),
+            ..Default::default()
+        },
         ..Found::default()
     }));
     let row = |key: &str| {

@@ -4440,9 +4440,12 @@ mod tests {
         };
         assert!(meta.set_found(Found {
             of: at,
-            sublocation: "Alfama".into(),
-            city: "Lisbon".into(),
-            country: "Portugal".into(),
+            names: greycard_edit::meta::PlaceNames {
+                sublocation: "Alfama".into(),
+                city: "Lisbon".into(),
+                country: "Portugal".into(),
+                ..Default::default()
+            },
             ..Found::default()
         }));
         meta.set_text(Text::Sublocation, "");
@@ -4497,8 +4500,11 @@ mod tests {
         let mut meta = Meta::default();
         assert!(meta.set_found(Found {
             of: Position::Camera,
-            city: "Lisbon".into(),
-            country: "Portugal".into(),
+            names: greycard_edit::meta::PlaceNames {
+                city: "Lisbon".into(),
+                country: "Portugal".into(),
+                ..Default::default()
+            },
             ..Found::default()
         }));
 

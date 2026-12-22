@@ -319,6 +319,27 @@ pub struct Found {
         skip_serializing_if = "Position::is_camera"
     )]
     pub of: Position,
+    /// Written as the record's own keys, `sublocation` to `country`.
+    #[serde(flatten)]
+    pub names: PlaceNames,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub credit: String,
+}
+
+impl Found {
+    /// The name for a place field. Empty for the title and caption.
+    pub fn name(&self, field: Text) -> &str {
+        self.names.get(field)
+    }
+}
+
+/// The four names of a place, each empty where there is none: the
+/// place within the city, the city, the state or province, and the
+/// country, as IPTC's location has them. What a lookup answers, what a
+/// Lightroom catalog holds, and what [`Found`] stores.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlaceNames {
     #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
     pub sublocation: String,
     #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
@@ -327,13 +348,11 @@ pub struct Found {
     pub state: String,
     #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
     pub country: String,
-    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
-    pub credit: String,
 }
 
-impl Found {
+impl PlaceNames {
     /// The name for a place field. Empty for the title and caption.
-    pub fn name(&self, field: Text) -> &str {
+    pub fn get(&self, field: Text) -> &str {
         match field {
             Text::Sublocation => &self.sublocation,
             Text::City => &self.city,
@@ -341,6 +360,18 @@ impl Found {
             Text::Country => &self.country,
             Text::Title | Text::Caption => "",
         }
+    }
+
+    /// Whether there is no name at all.
+    pub fn is_empty(&self) -> bool {
+        self.iter().all(|(_, name)| name.is_empty())
+    }
+
+    /// Each place field with its name, in [`Text::PLACE`]'s order.
+    pub fn iter(&self) -> impl Iterator<Item = (Text, &str)> {
+        Text::PLACE
+            .into_iter()
+            .map(|field| (field, self.get(field)))
     }
 }
 
@@ -926,12 +957,12 @@ impl Text {
         Text::ALL.get(index).copied()
     }
 
+    /// The location's four, from the place within the city outward.
+    pub const PLACE: [Text; 4] = [Text::Sublocation, Text::City, Text::State, Text::Country];
+
     /// Whether the field is one of the location's four.
     pub fn is_place(self) -> bool {
-        matches!(
-            self,
-            Text::Sublocation | Text::City | Text::State | Text::Country
-        )
+        Text::PLACE.contains(&self)
     }
 }
 
@@ -1887,7 +1918,10 @@ mod tests {
         let point = |lat| Position::Set(Gps::new(lat, 5.0, None).unwrap());
         let names = |of, city: &str, credit: &str| Found {
             of,
-            city: city.into(),
+            names: PlaceNames {
+                city: city.into(),
+                ..Default::default()
+            },
             credit: credit.into(),
             ..Found::default()
         };
@@ -2002,10 +2036,12 @@ mod tests {
     fn found_at(of: Position) -> Found {
         Found {
             of,
-            sublocation: "Bryggen".into(),
-            city: "Bergen".into(),
-            state: "Vestland".into(),
-            country: "Norway".into(),
+            names: PlaceNames {
+                sublocation: "Bryggen".into(),
+                city: "Bergen".into(),
+                state: "Vestland".into(),
+                country: "Norway".into(),
+            },
             credit: "© A".into(),
         }
     }
@@ -2215,10 +2251,9 @@ mod tests {
 
         let mut b = Facts::default();
         b.meta.position = away;
-        b.meta.set_found(Found {
-            city: "Oslo".into(),
-            ..found_at(away)
-        });
+        let mut oslo = found_at(away);
+        oslo.names.city = "Oslo".into();
+        b.meta.set_found(oslo);
         b.meta.set_text(Text::Sublocation, "");
         let mut tb = Times::default();
         tb.stamp(&Facts::default(), &b, 20, "bb");

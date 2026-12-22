@@ -62,7 +62,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use greycard_core::geo::Gps;
-use greycard_edit::meta::{Blank, CameraPoint, Flag, Label, Meta, Position, STARS, Text};
+use greycard_edit::meta::{Blank, CameraPoint, Flag, Label, Meta, PlaceNames, Position, STARS};
 use greycard_edit::{Edit, Placement, Sidecar};
 use greycard_edit_io::lightroom::{self, PROCESS_2012, Value};
 use greycard_edit_io::on_disk::starting_of;
@@ -300,28 +300,10 @@ pub(crate) struct Place {
     /// packet gives for the same point. The catalog does not say whether
     /// it is the camera's or one set on Lightroom's map.
     pub(crate) at: Option<Gps>,
-    pub(crate) sublocation: String,
-    pub(crate) city: String,
-    pub(crate) state: String,
-    pub(crate) country: String,
+    pub(crate) names: PlaceNames,
     /// Lightroom looked the names up from the point
     /// (`locationDataOrigination` is `gps`), and nobody typed them.
     pub(crate) looked_up: bool,
-}
-
-impl Place {
-    fn names(&self) -> [(Text, &str); 4] {
-        [
-            (Text::Sublocation, &self.sublocation),
-            (Text::City, &self.city),
-            (Text::State, &self.state),
-            (Text::Country, &self.country),
-        ]
-    }
-
-    fn named(&self) -> bool {
-        self.names().iter().any(|(_, name)| !name.is_empty())
-    }
 }
 
 /// The credit stored with names Lightroom looked up (§947). Names under
@@ -351,7 +333,7 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
     if let Some(at) = place.at {
         out.set_position(ours.position_taken_from(at, camera));
     }
-    if !place.named() {
+    if place.names.is_empty() {
         return out;
     }
     // Emptied directly. `Meta::set_text` would mark a field cleared
@@ -366,7 +348,7 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
     if !place.looked_up {
         lay(&mut out);
         // A field Lightroom left empty stays automatic.
-        for (field, name) in place.names() {
+        for (field, name) in place.names.iter() {
             if !name.is_empty() {
                 out.set_text(field, name);
             }
@@ -375,10 +357,7 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
         lay(&mut out);
         out.place_found = Some(greycard_edit::meta::Found {
             of: out.position,
-            sublocation: place.sublocation.clone(),
-            city: place.city.clone(),
-            state: place.state.clone(),
-            country: place.country.clone(),
+            names: place.names.clone(),
             credit: LIGHTROOM_CREDIT.to_string(),
         });
     }
@@ -1185,7 +1164,7 @@ fn import_looked(
                     report.keyworded += 1;
                 }
                 report.positions += usize::from(image.place.at.is_some());
-                report.places += usize::from(image.place.named());
+                report.places += usize::from(!image.place.names.is_empty());
                 keywords.extend(image.meta.keywords.iter().map(|k| k.to_lowercase()));
             }
         }
@@ -3528,20 +3507,16 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
         }),
     )?;
     for (image, [sublocation, city, state, country], origin) in named {
-        let place = Place {
+        let names = PlaceNames {
             sublocation,
             city,
             state,
             country,
-            ..Place::default()
         };
-        if place.named() {
+        if !names.is_empty() {
             let into = places.entry(image).or_default();
-            *into = Place {
-                at: into.at,
-                looked_up: origin.trim().eq_ignore_ascii_case("gps"),
-                ..place
-            };
+            into.names = names;
+            into.looked_up = origin.trim().eq_ignore_ascii_case("gps");
         }
     }
     let mut images = Vec::new();
@@ -4603,6 +4578,7 @@ impl Report {
 pub(crate) mod tests {
     use super::*;
     use crate::index::tests::scratch;
+    use greycard_edit::meta::Text;
     use std::io::Write;
 
     /// A catalog's develop table as Lightroom writes one, cut down.
@@ -5560,9 +5536,11 @@ pub(crate) mod tests {
         let at = Gps::new(60.39, 5.32, None).unwrap();
         let place = Place {
             at: Some(at),
-            city: "Bergen".into(),
+            names: PlaceNames {
+                city: "Bergen".into(),
+                ..PlaceNames::default()
+            },
             looked_up: true,
-            ..Place::default()
         };
         let lay = |ours: &Meta, camera| located(Meta::default(), ours, &place, camera);
         let fresh = Meta::default();
@@ -5580,7 +5558,7 @@ pub(crate) mod tests {
         ] {
             let m = lay(&fresh, camera);
             assert_eq!(m.position, Position::Set(at), "{camera:?}");
-            assert_eq!(m.found().map(|f| f.city.as_str()), Some("Bergen"));
+            assert_eq!(m.found().map(|f| f.names.city.as_str()), Some("Bergen"));
             assert_eq!(m.city, "");
         }
         // A position removed here stays removed when the point is only
@@ -5606,8 +5584,11 @@ pub(crate) mod tests {
         // hidden as cleared fields.
         let mut named = Meta::default();
         assert!(named.set_found(greycard_edit::meta::Found {
-            city: "Ours".into(),
-            state: "Vestland".into(),
+            names: PlaceNames {
+                city: "Ours".into(),
+                state: "Vestland".into(),
+                ..PlaceNames::default()
+            },
             credit: "© A".into(),
             ..Default::default()
         }));

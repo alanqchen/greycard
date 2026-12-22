@@ -24,7 +24,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use greycard_edit::meta::{Change, Found, Position, Text};
+use greycard_edit::meta::{Change, Found, PlaceNames, Position, Text};
 use greycard_map::{Gps, Lookup, Place, Provider, Secret};
 use serde::{Deserialize, Serialize};
 use slint::ComponentHandle;
@@ -38,29 +38,16 @@ use crate::{App, Shared, State, tr};
 struct Kept {
     /// Whose answers these are, as the provider's terms ask.
     attribution: String,
-    places: BTreeMap<String, Names>,
+    places: BTreeMap<String, PlaceNames>,
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
-struct Names {
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    sublocation: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    city: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    state: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    country: String,
-}
-
-impl From<Place> for Names {
-    fn from(p: Place) -> Self {
-        Names {
-            sublocation: p.sublocation,
-            city: p.city,
-            state: p.state,
-            country: p.country,
-        }
+/// A provider's answer as the names a photo stores.
+fn names_of(p: Place) -> PlaceNames {
+    PlaceNames {
+        sublocation: p.sublocation,
+        city: p.city,
+        state: p.state,
+        country: p.country,
     }
 }
 
@@ -175,7 +162,7 @@ fn wanted_of(st: &State, cells: &[usize], asked: bool) -> Vec<Wanted> {
         .iter()
         .filter_map(|&c| {
             let meta = &st.sidecars.get(st.cells.get(c)?.file)?.meta;
-            let shows = asked || PLACE.iter().any(|&f| meta.is_automatic(f));
+            let shows = asked || Text::PLACE.iter().any(|&f| meta.is_automatic(f));
             if meta.found().is_some() || !shows {
                 return None;
             }
@@ -188,26 +175,12 @@ fn wanted_of(st: &State, cells: &[usize], asked: bool) -> Vec<Wanted> {
         .collect()
 }
 
-/// The four place fields, in the order [`Names`] holds them.
-const PLACE: [Text; 4] = [Text::Sublocation, Text::City, Text::State, Text::Country];
-
 /// `names` as stored for the position `of`, or none when the provider
 /// had no name at all for the place.
-fn found(of: Position, names: &Names) -> Option<Found> {
-    let any = [
-        &names.sublocation,
-        &names.city,
-        &names.state,
-        &names.country,
-    ]
-    .iter()
-    .any(|n| !n.is_empty());
-    any.then(|| Found {
+fn found(of: Position, names: &PlaceNames) -> Option<Found> {
+    (!names.is_empty()).then(|| Found {
         of,
-        sublocation: names.sublocation.clone(),
-        city: names.city.clone(),
-        state: names.state.clone(),
-        country: names.country.clone(),
+        names: names.clone(),
         credit: CREDIT.to_string(),
     })
 }
@@ -292,7 +265,7 @@ fn look_up(app: &App, wanted: Vec<Wanted>, joining: Option<Option<u64>>) {
     busy(app, 1);
     let asked_in = language.clone();
     let app_weak = app.as_weak();
-    let done = move |found: Vec<(String, Names)>, stopped: Option<Lookup>| {
+    let done = move |found: Vec<(String, PlaceNames)>, stopped: Option<Lookup>| {
         let _ = app_weak.upgrade_in_event_loop(move |app| {
             if loud {
                 OUT.with(|o| o.set(false));
@@ -316,7 +289,7 @@ fn look_up(app: &App, wanted: Vec<Wanted>, joining: Option<Option<u64>>) {
         let mut stopped = None;
         for (k, at) in ask {
             match greycard_map::place_at(&provider, &key, at, &asked_in) {
-                Lookup::Found(p) => found.push((k, Names::from(p))),
+                Lookup::Found(p) => found.push((k, names_of(p))),
                 other => {
                     stopped = Some(other);
                     break;
@@ -365,7 +338,7 @@ fn apply(
         let Some(found) = names.and_then(|n| found(w.of, &n)) else {
             continue;
         };
-        if PLACE
+        if Text::PLACE
             .iter()
             .any(|&f| meta.is_automatic(f) && !found.name(f).is_empty())
         {
@@ -443,8 +416,8 @@ mod tests {
         alt: None,
     };
 
-    fn paris() -> Names {
-        Names {
+    fn paris() -> PlaceNames {
+        PlaceNames {
             sublocation: "Gros-Caillou".into(),
             city: "Paris".into(),
             state: "Île-de-France".into(),
@@ -452,8 +425,8 @@ mod tests {
         }
     }
 
-    fn sydney() -> Names {
-        Names {
+    fn sydney() -> PlaceNames {
+        PlaceNames {
             sublocation: String::new(),
             city: "Sydney".into(),
             state: "New South Wales".into(),
@@ -507,7 +480,7 @@ mod tests {
         {
             let mut st = state.borrow_mut();
             let m = &mut st.sidecars[2].meta;
-            for f in PLACE {
+            for f in Text::PLACE {
                 m.set_text(f, "Mine");
             }
             assert!(wanted_of(&st, &[2], false).is_empty());
@@ -578,7 +551,10 @@ mod tests {
         assert_eq!(undone.len(), 1);
         let back = &undone[0].before;
         assert_eq!(back.position, Position::Set(HERE));
-        assert_eq!(back.found.as_ref().map(|f| f.city.as_str()), Some("Paris"));
+        assert_eq!(
+            back.found.as_ref().map(|f| f.names.city.as_str()),
+            Some("Paris")
+        );
         assert_eq!(back.texts[2..].to_vec(), ["", "", "My own words", ""]);
     }
 
@@ -644,9 +620,9 @@ mod tests {
     /// An answer with no names stores nothing.
     #[test]
     fn an_answer_with_no_name_is_not_kept() {
-        assert_eq!(found(Position::Camera, &Names::default()), None);
+        assert_eq!(found(Position::Camera, &PlaceNames::default()), None);
         let f = found(Position::Camera, &sydney()).unwrap();
-        assert_eq!((f.of, f.city.as_str()), (Position::Camera, "Sydney"));
+        assert_eq!((f.of, f.names.city.as_str()), (Position::Camera, "Sydney"));
     }
 
     #[test]
