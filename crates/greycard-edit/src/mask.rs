@@ -122,9 +122,9 @@ impl Turned {
 /// drag that short is a click and a radius that short is that much.
 pub const MIN_RADIUS: f32 = 0.005;
 
-/// Radial turn handle offset past the axis ends, as a multiple of each radius.
-/// Only the direction counts in a drag, so a window may draw them at a
-/// fixed distance on screen instead.
+/// Default radial turn-handle reach past the axis ends, as a multiple of each
+/// radius. Because rotation only uses direction from the center, viewports may
+/// reposition these handles at a fixed screen-pixel offset instead.
 pub const TURN_REACH: f32 = 1.2;
 
 /// Minimum and maximum offset (in normalized image width) for a linear
@@ -1258,17 +1258,19 @@ impl Shape {
                     };
                 }
                 let (dx, dy) = (p.0 - center[0], p.1 - center[1]);
+                let (s, c) = angle.to_radians().sin_cos();
+                let axis_reach = |slot: usize| match slot {
+                    0 => dx * c + dy * s,
+                    1 => -dx * c - dy * s,
+                    2 => dy * c - dx * s,
+                    _ => dx * s - dy * c,
+                };
                 // Feather handles (5..=8): adjust feather from pointer distance along that axis.
                 if handles::RADIAL_FEATHERS.contains(&handle) {
-                    let (s, c) = angle.to_radians().sin_cos();
-                    // Signed toward the handle's own end, so a drag past
-                    // the center holds at full feather.
-                    let (along, r) = match handle - handles::RADIAL_FEATHERS.start() {
-                        0 => (dx * c + dy * s, radius[0]),
-                        1 => (-dx * c - dy * s, radius[0]),
-                        2 => (dy * c - dx * s, radius[1]),
-                        _ => (dx * s - dy * c, radius[1]),
-                    };
+                    let slot = handle - handles::RADIAL_FEATHERS.start();
+                    // Signed toward the handle's own end so dragging past center clamps to full feather.
+                    let along = axis_reach(slot);
+                    let r = radius[usize::from(slot >= 2)];
                     let inner = if r > f32::EPSILON { along / r } else { 1.0 };
                     return Shape::Radial {
                         center,
@@ -1279,8 +1281,7 @@ impl Shape {
                 }
                 // Turn handles (9..=12): rotate the ellipse while keeping its radii fixed.
                 if handles::RADIAL_TURNS.contains(&handle) {
-                    // On the center the pointer gives no direction, so
-                    // the ellipse keeps its angle rather than snapping to 0.
+                    // Pointer at center has no direction; preserve the current angle.
                     if dx * dx + dy * dy <= f32::EPSILON * f32::EPSILON {
                         return self.clone();
                     }
@@ -1298,18 +1299,13 @@ impl Shape {
                         feather,
                     };
                 }
-                // An axis end sets that radius from the pointer's reach
-                // along its own axis. It never turns the ellipse: the
-                // turn handles do that.
-                let (s, c) = angle.to_radians().sin_cos();
-                let along = match handle - handles::RADIAL_ENDS.start() {
-                    0 => dx * c + dy * s,
-                    1 => -dx * c - dy * s,
-                    2 => dy * c - dx * s,
-                    _ => dx * s - dy * c,
-                };
-                let reach = along.max(MIN_RADIUS);
-                let radius = if handle - handles::RADIAL_ENDS.start() < 2 {
+                // Axis end handles (1..=4): resize along that axis without rotating.
+                if !handles::RADIAL_ENDS.contains(&handle) {
+                    return self.clone();
+                }
+                let slot = handle - handles::RADIAL_ENDS.start();
+                let reach = axis_reach(slot).max(MIN_RADIUS);
+                let radius = if slot < 2 {
                     [reach, radius[1]]
                 } else {
                     [radius[0], reach]

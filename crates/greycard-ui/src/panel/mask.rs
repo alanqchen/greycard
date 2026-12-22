@@ -27,7 +27,7 @@ use crate::panel::cull::leave_cull;
 use crate::panel::edit::{develop_soon, read_edit, show_edit, show_names};
 use crate::panel::retouch::show_patches;
 use crate::panel::viewport::{
-    ViewMap, source_aspect, source_known, source_to_view, view_on_picture, view_to_source,
+    ViewMap, source_aspect, source_known, view_on_picture, view_to_source,
 };
 use crate::worker::{Job, Worker};
 use crate::{App, Pt, Shared, State, WORKER};
@@ -127,35 +127,45 @@ fn curves_of(
         .into()
 }
 
-/// How far a turn handle sits past its axis end, in view pixels, so
-/// it stays in reach at any size and zoom.
+/// Screen-space offset (in logical view pixels) for rotation handles past their
+/// corresponding axis end handles, keeping them at a consistent distance
+/// regardless of shape size or zoom.
 const TURN_GAP: f32 = 24.0;
 
-/// The shape's handles in the masks' units, with each turn handle moved
-/// along its own ray to [`TURN_GAP`] view pixels past its axis end. A
-/// turn reads only its direction from the center, so the drag is the
-/// same from here, and a press here starts it where it is drawn.
+/// Returns `shape.handles()` in mask coordinates with each rotation handle
+/// repositioned along its ray to [`TURN_GAP`] logical pixels past its axis end.
+/// Uses a small local probe at the end handle so strong keystone warps cannot
+/// push an unscaled turn handle past the perspective horizon.
 pub(crate) fn placed_handles(map: &ViewMap, shape: &Shape) -> Vec<(f32, f32)> {
-    use greycard_edit::mask::handles::{LINEAR_TO, LINEAR_TURN, RADIAL_ENDS, RADIAL_TURNS};
+    use greycard_edit::mask::handles::{LINEAR_TO, LINEAR_TURN};
+    const LINEAR_PAIRS: &[(usize, usize)] = &[(LINEAR_TURN, LINEAR_TO)];
+    const RADIAL_PAIRS: &[(usize, usize)] = &[(9, 1), (10, 2), (11, 3), (12, 4)];
+    const PROBE_EPS: f32 = 1e-4;
+
     let mut handles = shape.handles();
-    let pairs: Vec<(usize, usize)> = match shape {
-        Shape::Linear { .. } => vec![(LINEAR_TURN, LINEAR_TO)],
-        Shape::Radial { .. } => RADIAL_TURNS.zip(RADIAL_ENDS).collect(),
-        _ => Vec::new(),
+    let pairs: &[(usize, usize)] = match shape {
+        Shape::Linear { .. } => LINEAR_PAIRS,
+        Shape::Radial { .. } => RADIAL_PAIRS,
+        _ => &[],
     };
-    for (turn, end) in pairs {
+    for &(turn, end) in pairs {
         let (Some(&t), Some(&e)) = (handles.get(turn), handles.get(end)) else {
             continue;
         };
-        let k = (t.0 - e.0, t.1 - e.1);
-        let ev = map.to_view(e.0, e.1);
-        let tv = map.to_view(t.0, t.1);
-        let d = (tv.0 - ev.0).hypot(tv.1 - ev.1);
-        if !(d.is_finite() && d > f32::EPSILON) {
+        let (kx, ky) = (t.0 - e.0, t.1 - e.1);
+        let k_len = kx.hypot(ky);
+        if !(k_len.is_finite() && k_len > f32::EPSILON) {
             continue;
         }
-        let f = TURN_GAP / d;
-        handles[turn] = (e.0 + k.0 * f, e.1 + k.1 * f);
+        let (ux, uy) = (kx / k_len, ky / k_len);
+        let ev = map.to_view(e.0, e.1);
+        let pv = map.to_view(e.0 + ux * PROBE_EPS, e.1 + uy * PROBE_EPS);
+        let px_per_unit = (pv.0 - ev.0).hypot(pv.1 - ev.1) / PROBE_EPS;
+        if !(px_per_unit.is_finite() && px_per_unit > f32::EPSILON) {
+            continue;
+        }
+        let step = TURN_GAP / px_per_unit;
+        handles[turn] = (e.0 + ux * step, e.1 + uy * step);
     }
     handles
 }
@@ -3352,7 +3362,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(&(u, v)) = placed_handles(&map, &shape).get(handle) else {
                 return;
             };
-            let at = source_to_view(&st, &app, u, v);
+            let at = map.to_view(u, v);
             st.develop.mask_drag = Some(MaskDrag {
                 shape,
                 handle,

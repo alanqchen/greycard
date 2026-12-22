@@ -1,6 +1,7 @@
 use super::*;
 
 use crate::Pt;
+use crate::panel::viewport::source_to_view;
 use crate::testing::{click, window};
 
 /// A row of the Adjustments list, keyed by its place: each mask in
@@ -8255,8 +8256,8 @@ fn hovered_unselected_mask_row_shows_buttons_and_removes_that_mask() {
     assert_eq!(app.get_mask_lit(), -1, "hover highlight cleared on delete");
 }
 
-/// The turn handles stand the same few pixels past their axis ends
-/// whatever the shape's size, a radial's and a linear's alike.
+/// Rotation handles stay 24 logical pixels past their axis ends regardless of
+/// shape size, for both radial and linear gradients.
 #[test]
 fn turn_handles_stand_a_fixed_distance_past_their_ends() {
     use greycard_edit::mask::handles::{LINEAR_TO, LINEAR_TURN, RADIAL_ENDS, RADIAL_TURNS};

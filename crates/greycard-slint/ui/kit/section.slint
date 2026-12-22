@@ -478,14 +478,14 @@ export component Section inherits VerticalLayout {
                 }
             }
             if root.action != "" && !root.action-button: Rectangle {
-                width: action-text.preferred-width + 2 * Theme.space-1 + (root.action-menu ? 12px : 0px);
+                width: action-row.preferred-width;
                 border-radius: Theme.radius-sm;
                 background: action-area.pressed ? Theme.head-control-pressed : action-area.has-hover ? Theme.head-control : transparent;
                 animate background { duration: Theme.quick; }
                 accessible-role: button;
                 accessible-label: root.action;
                 accessible-action-default => { root.action-clicked(); }
-                HorizontalLayout {
+                action-row := HorizontalLayout {
                     padding-left: Theme.space-1;
                     padding-right: Theme.space-1;
                     spacing: 3px;

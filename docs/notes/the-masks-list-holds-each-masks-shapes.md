@@ -46,11 +46,11 @@ When a newly added learned shape (Subject, Background, or a person's part) produ
 
 The list allocates space for mask rows plus the selected mask's shape block (minimum room for three shapes and **Add**), capping automatic mask-row count so the slider sections below keep at least 214 px. Height is updated imperatively when available room, user drag height, shape count, or fold state changes, avoiding a reactive layout cycle with the parent container.
 
-## Radial handles
+## Gradient handles
 
-A radial's square axis ends now only resize. §29 had an axis end set its radius and turn the ellipse toward the pointer, which made a resize easy to spoil with a small turn once the round turn handles existed. An axis end now takes the pointer's reach along its own axis as the radius, and only the turn handles change the angle.
+Radial square axis-end handles now resize only. Note §29 originally had axis ends both resize and rotate toward the pointer, which made resizing easy to accidentally tilt once dedicated round rotation handles existed. Axis ends now project the pointer onto their own axis to set the radius, and only the round turn handles rotate the ellipse.
 
-The turn handles, a radial's four and a linear's one, are drawn 24 view pixels past their axis ends whatever the shape's size or the zoom. They used to sit a share of the radius or the length past them, so a large shape put them far out and a small one crowded them in. A turn reads only its direction from the center, so the drag starts from where the handle is drawn and the turn is the same.
+All rotation handles (four on a radial mask, one on a linear mask) are positioned 24 logical view pixels past their corresponding axis end regardless of shape size or zoom level. Previously they scaled in image units with the radius or gradient length, pushing them far away on large shapes or zoomed-in views. Because rotation only depends on direction from the center, drags start from the displayed handle position without changing rotation behavior.
 
 ## Deferred
 
