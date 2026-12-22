@@ -6,7 +6,7 @@ import { Theme, Motion, PhotoControls } from "../theme.slint";
 import { MaskHandles, MasksState, PinIcon } from "../stores/masks.slint";
 import { SliderKeys, BrushFeather } from "../controls.slint";
 import { Pt, MaskBox, MaskPick, PersonBox, CompareTile, RgbReadout } from "../structs.slint";
-import { CropHandle, ThumbBadges, PanelButton, TipArea } from "../controls.slint";
+import { CropHandle, ThumbBadges, PanelButton, TipArea, Meter } from "../controls.slint";
 
 // The dark copy under a light stroke over the viewport: wider, so it
 // edges the stroke where the stroke runs over the white canvas, and
@@ -178,6 +178,14 @@ export component Viewport inherits Rectangle {
     /// at its edges, and still where it fits the view.
     callback wheel-pan(length, length);
     callback toggle-zoom(length, length);
+    /// Whether Alt and the wheel step the frames here: the Loupe and
+    /// Compare (`frame-steps-here`).
+    in property <bool> alt-steps: false;
+    // A part of a click left from another view steps nothing here.
+    changed alt-steps => { ta.step-acc = 0; }
+    /// Alt and a wheel's click over the picture: the previous frame
+    /// (true) or the next, with Shift added to the selection.
+    callback alt-step(bool, bool);
     /// A middle click on the picture: 200% there, or back to the zoom
     /// it came from.
     callback toggle-zoom-200(length, length);
@@ -229,7 +237,7 @@ export component Viewport inherits Rectangle {
     // for a moment after the pointer last moved over the photo, or a
     // key changed what one of them says, and then fade. Leaving the
     // photo is as resting on it. Which picture and how many frames are
-    // the VIEW section's (§1025), in the right panel.
+    // the VIEW section's (§1035), in the right panel.
     property <bool> controls-awake: true;
     property <float> controls-alpha: root.library-view == "" || PhotoControls.stay
         || root.controls-awake ? 1 : 0;
@@ -611,6 +619,10 @@ export component Viewport inherits Rectangle {
         property <float> size-acc: 0;
         // The same toward the next step of the brush's feather.
         property <float> feather-acc: 0;
+        // The same toward Alt's next frame, and when the last of
+        // its deltas came; started over as the view changes.
+        property <float> step-acc: 0;
+        property <duration> step-at: -1s;
         // Where the press was, and whether it has become a drag.
         property <length> down-x;
         property <length> down-y;
@@ -998,6 +1010,38 @@ export component Viewport inherits Rectangle {
                         root.patch-size = clamp(root.patch-size * pow(1.1, steps), 0.002, 0.3);
                         root.patch-edited();
                     }
+                }
+                return accept;
+            }
+            // In the Loupe and Compare, Alt and the wheel step the
+            // frames, a frame a click: up the previous, down the next,
+            // as a list scrolls, so natural scrolling is not turned
+            // back as a value's is. A touchpad's small deltas add up to a
+            // click, and a turn starts over. One event steps one frame
+            // at most, so Shift adds each frame it passes, and the
+            // clicks past the first are dropped. A Mac sends
+            // Shift and the wheel sideways, so with Shift the larger
+            // delta counts. Ctrl and a tool in hand keep the wheel.
+            // What is left of a click is forgotten after a pause, so a
+            // nudge long after a touchpad's swipe does not step. While
+            // the picture is dragged, with either button, the wheel
+            // steps nothing.
+            if (e.modifiers.alt && root.alt-steps) {
+                if (self.pressed || root.mid-down) {
+                    self.step-acc = 0;
+                    return accept;
+                }
+                let d = e.modifiers.shift && abs(e.delta-x) > abs(e.delta-y) ? e.delta-x : e.delta-y;
+                let dy = d / 1px;
+                if (self.step-acc * dy < 0 || animation-tick() - self.step-at > 300ms) {
+                    self.step-acc = 0;
+                }
+                self.step-at = animation-tick();
+                self.step-acc += dy;
+                if (abs(self.step-acc) >= 60) {
+                    let back = self.step-acc > 0;
+                    self.step-acc -= (back ? 60 : -60) * floor(abs(self.step-acc) / 60);
+                    root.alt-step(back, e.modifiers.shift);
                 }
                 return accept;
             }
@@ -2218,44 +2262,24 @@ export component Viewport inherits Rectangle {
         height: 24px;
         border-radius: Theme.radius-md;
         background: root.plate-ground;
-        property <float> phase: 0;
-        Timer {
-            interval: 16ms;
-            running: root.running;
-            triggered => { plate.phase = mod(plate.phase + 0.015, 1); }
-        }
-        if root.running: busy-bar := Rectangle {
+        if root.running: busy-bar := Meter {
             x: Theme.space-3;
             y: (parent.height - self.height) / 2;
             width: 60px;
             height: 3px;
-            border-radius: 1.5px;
-            background: Theme.over-track;
-            clip: true;
-            Rectangle {
-                x: (parent.width + 24px) * plate.phase - 24px;
-                width: 24px;
-                height: 100%;
-                border-radius: 1.5px;
-                background: Theme.accent;
-            }
+            ground: Theme.over-track;
+            sliding: true;
+            slide-share: 0.4;
         }
         // The fill's bar, the camera match's: filled to the steps made.
-        if root.filling: Rectangle {
+        if root.filling: Meter {
             x: Theme.space-3;
             y: (parent.height - self.height) / 2;
             width: 60px;
             height: 3px;
-            border-radius: 1.5px;
-            background: Theme.over-track;
-            clip: true;
-            Rectangle {
-                x: 0;
-                width: parent.width * clamp(root.fill-fraction, 0, 1);
-                height: 100%;
-                border-radius: 1.5px;
-                background: Theme.accent;
-            }
+            ground: Theme.over-track;
+            fill: clamp(root.fill-fraction, 0, 1);
+            dot: false;
         }
         status-text := Text {
             text: root.working;

@@ -3,13 +3,13 @@
 A mask limits an adjustment to part of the picture: a brighter face,
 a darker sky, a warmer lamp. You build masks on the **Masks** tab.
 Each mask has its own shapes and its own sliders, and the global edit
-on the **Develop** tab stays under all of them.
+on the **Edit** tab stays under all of them.
 
 ## The Masks tab
 
 - **M** opens the Masks tab, and pressing **M** again hides the right
-  panel. **Shift+M** creates a new mask with a **Radial** tool ready to
-  drag on the photo.
+  panel. **Shift+M** creates a new mask with a **Radial** ready to
+  drag on the picture.
 
 The **MASKS** list at the top of the Masks tab holds **Global**
 and then your masks. Click a row to choose it; the sections below edit
@@ -453,7 +453,7 @@ capture sharpen. Exposure moves them.
 
 Under the mask, **LIGHT**, **COLOR**, **CURVES**, **COLOR MIXER**,
 **COLOR GRADING**, **TINT**, **DETAIL**, and **GRAIN** work as they
-do on the Develop tab, but only where the mask reaches. **BLACK & WHITE** and
+do on the Edit tab, but only where the mask reaches. **BLACK & WHITE** and
 the **Display curve** switch are global only. A mask's tone sliders
 act even when the global **LIGHT** section is switched off. Each of
 the mask's sections has its own switch, **TINT** included, so you can
@@ -466,15 +466,15 @@ as the global one does.
 ### Detail in a mask
 
 The mask's **DETAIL** has **Texture**, **Clarity**, **Structure**,
-**Dehaze**, and **Sharpen**, the first four as the Develop tab's: smooth
+**Dehaze**, and **Sharpen**, the first four as the Edit tab's: smooth
 the skin of a face and leave the rest sharp, or clear the haze from a
 distant ridge and leave the foreground. It shows in the viewport, the
 export, and the thumbnails alike, and its steps land in the history like
 any other.
 
-**Sharpen** is a share of the capture sharpen, by the Develop tab's
-radius, iterations, and threshold: -100 takes the Develop tab's Sharpen
-off under the mask, +100 puts it on once more; with the Develop tab's
+**Sharpen** is a share of the capture sharpen, by the Edit tab's
+radius, iterations, and threshold: -100 takes the Edit tab's Sharpen
+off under the mask, +100 puts it on once more; with the Edit tab's
 Sharpen off, a positive amount sharpens inside the mask alone.
 
 **Output sharpen** is the mask's own, with its own **Radius** and
@@ -541,7 +541,7 @@ can tint them if you pull exposure well down.
 ## Models download on first use
 
 Subject, Background, Sky, Landscape, Object, People, and Depth use learned models that greycard
-downloads the first time you need one. A sheet names the model, its
+downloads the first time you need one. greycard names the model, its
 size, where it comes from and its license before anything downloads;
 choose **Download** or **Not now**.
 To get them all at once, use **Download all** in Settings, Models. The
@@ -572,7 +572,7 @@ The models run on ONNX Runtime, and the copy that comes with greycard
 needs a processor with AVX2 (most Intel Core processors from 2013 on, and
 AMD's from 2015 on). On an older one, on Linux or Windows, greycard
 still starts and edits as usual, but the first time you ask for a
-learned mask, the eraser or the learned denoiser, the same sheet
+learned mask, the eraser or the learned denoiser, greycard
 offers Microsoft's own ONNX Runtime instead: a 139 MB download from
 nuget.org, of which about 24 MB on Linux and 16 MB on Windows is kept
 beside the models, under the MIT license. It
@@ -587,7 +587,7 @@ picture without the learned masks and exits 2, naming it.
 
 No copy of ONNX Runtime comes with greycard on Windows on ARM, so
 there it is the same on every processor: the first time you ask for
-a learned mask, the eraser, or the learned denoiser, the sheet offers
+a learned mask, the eraser, or the learned denoiser, greycard offers
 Microsoft's ARM64 build, 139 MB from nuget.org and 16 MB kept, under
 the MIT license. The models run on the CPU alone, and the status line
 says so. **Not now** and `greycard models --fetch onnxruntime` work

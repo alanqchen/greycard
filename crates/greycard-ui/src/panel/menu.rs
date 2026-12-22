@@ -264,7 +264,7 @@ fn show_facts(st: &mut State, app: &App, file: usize) {
 }
 
 /// Populate selection-dependent properties shared by the menu bar and frame menu
-/// (§1035): history, versions, stacks, Go to folder, archives, and Edit in apps.
+/// (§1045): history, versions, stacks, Go to folder, archives, and Edit in apps.
 fn show_bar_facts(st: &mut State, app: &App, file: usize) {
     app.set_menu_can_clear_history(crate::panel::history::can_clear_history(st, file));
     app.set_menu_can_compress_history(crate::panel::history::can_compress_history(st, file));

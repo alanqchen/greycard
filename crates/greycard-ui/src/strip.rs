@@ -1,5 +1,5 @@
 //! The filmstrip's arithmetic: the cells side by side along the row
-//! in one of three layouts (§1031), where a cell is, what a scroll shows,
+//! in one of three layouts (§1041), where a cell is, what a scroll shows,
 //! the scroll that shows a frame, and the scroll that keeps the view
 //! still when shapes come in after the layout.
 //!
@@ -50,7 +50,7 @@ pub const WIDEST: f32 = 3.0;
 /// one, 141 px at the default, only on a row dragged shorter.
 pub const FLOOR: f32 = 124.0;
 
-/// How the strip lays its cells out (§1031).
+/// How the strip lays its cells out (§1041).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tiling {
@@ -83,7 +83,7 @@ impl Tiling {
     }
 }
 
-/// Where a frame's rating and flag show (§1031): on a tile's line
+/// Where a frame's rating and flag show (§1041): on a tile's line
 /// below its picture, on the picture's corner, or nowhere. An
 /// edge-to-edge picture has no line, so there `Below` reads as `Photo`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
@@ -114,7 +114,7 @@ impl Ratings {
 }
 
 /// How the strip's cells are laid out and which lines they carry
-/// (§1031). The lines are a tile's: a fitted look has neither, so two
+/// (§1041). The lines are a tile's: a fitted look has neither, so two
 /// looks that draw alike are equal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Look {

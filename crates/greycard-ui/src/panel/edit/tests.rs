@@ -1782,7 +1782,7 @@ fn the_lightbox_in_and_out_keeps_the_panels_scroll() {
             let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
             // Library's right sidebar out, so the develop panel is
             // built under the grid as in a first run (§756).
-            app.set_library_right_away(false);
+            crate::panes::set_library_right_away(&app, false);
             app.set_grid_open(true);
             for (_, _, set) in FOLDS {
                 set(&app, false);

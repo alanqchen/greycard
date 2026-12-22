@@ -606,6 +606,21 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
+#. Menu bar: View, checked while Tab has hidden them all
+#: crates/greycard-slint/ui/app.slint
+msgid "Hide panels and bars"
+msgstr ""
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint
+msgid "Top bar"
+msgstr ""
+
+#. View menu: the filmstrip
+#: crates/greycard-slint/ui/app.slint
+msgid "Filmstrip"
+msgstr ""
+
 #. View menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Left panel"
@@ -615,9 +630,9 @@ msgstr ""
 msgid "Right panel"
 msgstr ""
 
-#. View menu: the filmstrip
+#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-msgid "Filmstrip"
+msgid "Side strips"
 msgstr ""
 
 #. Menu bar: View
@@ -747,13 +762,56 @@ msgstr ""
 msgid "Keys (?)"
 msgstr ""
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
+#: crates/greycard-slint/ui/app.slint
+msgid "Show modules"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
 #: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr ""
 
-#. The module strip, to a screen reader
+#. Edge handle: right edge when only the tool strip is hidden
 #: crates/greycard-slint/ui/app.slint
-msgid "Modules"
+msgid "Show tools"
+msgstr ""
+
+#. Edge handle: top edge when the top bar is hidden
+#: crates/greycard-slint/ui/app.slint
+msgid "Show top bar"
+msgstr ""
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/app.slint
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Notification banner: an error on the GPU turned acceleration off
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
+msgstr ""
+
+#. Notification banner: the GPU failed again after a retry
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Notification banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/app.slint
+msgid "Attempt to re-enable GPU"
+msgstr ""
+
+#. Notification banner: what Attempt to re-enable GPU does
+#: crates/greycard-slint/ui/app.slint
+msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
@@ -812,6 +870,11 @@ msgid_plural "Move {n} photos"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Notification banner: hides the banner for this run
+#: crates/greycard-slint/ui/kit/banner.slint
+msgid "Dismiss"
+msgstr ""
+
 #: crates/greycard-slint/ui/kit/button.slint
 msgid "Its model is downloaded first"
 msgstr ""
@@ -858,11 +921,6 @@ msgstr ""
 #. Spoken by a screen reader: the typed value of the slider named {}
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
-msgstr ""
-
-#. A toast's close button
-#: crates/greycard-slint/ui/kit/toast.slint
-msgid "Dismiss"
 msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
@@ -4802,23 +4860,11 @@ msgstr ""
 msgid "Clear shift"
 msgstr ""
 
-#. Jobs: the top bar's jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Jobs: {n} running"
-msgid_plural "Jobs: {n} running"
-msgstr[0] ""
-msgstr[1] ""
-
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Export {n} frame"
 msgid_plural "Export {n} frames"
 msgstr[0] ""
 msgstr[1] ""
-
-#. The top bar, to a screen reader
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Top bar"
-msgstr ""
 
 #. The top bar's export queue button, and how many sets wait
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -4840,26 +4886,6 @@ msgstr ""
 #. The top bar's help button: the Help menu
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
-msgstr ""
-
-#. Top bar banner: an error on the GPU turned acceleration off
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU: Disabling GPU acceleration"
-msgstr ""
-
-#. Top bar banner: the GPU failed again after a retry
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU again: GPU acceleration stays off"
-msgstr ""
-
-#. Top bar banner: turns GPU acceleration back on
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Attempt to re-enable GPU"
-msgstr ""
-
-#. Top bar banner: what Attempt to Re-Enable GPU does
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #. The update popover: its title
@@ -5834,6 +5860,10 @@ msgstr ""
 msgid "Select range from active photo (hold Ctrl to add)"
 msgstr ""
 
+#: crates/greycard-ui/src/keys.rs
+msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+msgstr ""
+
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
 msgid "Navigation"
@@ -5944,11 +5974,21 @@ msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Toggle panels and filmstrip"
+msgid ""
+"Hide the panels, the filmstrip, the top bar, and the side strips, and bring "
+"them back (in the lightbox, the left panel)"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle top bar"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "The filmstrip, the left panel, or the develop panel alone"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle side strips"
 msgstr ""
 
 #. Not on a Mac (`NOT_MAC`).
@@ -6214,6 +6254,16 @@ msgstr ""
 #. The pointer's word, after its chord: "Ctrl+click".
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
+msgstr ""
+
+#. The mouse wheel's word, after its chord: "Alt+wheel".
+#: crates/greycard-ui/src/keys.rs
+msgid "wheel"
+msgstr ""
+
+#. A mouse's back and forward buttons, after a chord.
+#: crates/greycard-ui/src/keys.rs
+msgid "side buttons"
 msgstr ""
 
 #. What the sheets write for an action bound to no key.
@@ -7219,6 +7269,30 @@ msgstr ""
 msgid ""
 "Official Microsoft build. Choose Not now to keep AI features disabled for "
 "this session."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "Download OpenVINO for the NPU?"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid ""
+"The learned denoiser can run on this machine's NPU, and does where it is "
+"quicker than the GPU.\n"
+"\n"
+"{name} runs it there: {download} MB from {host}, {kept} MB kept.\n"
+"License: {license} ({url}).\n"
+"Kept in {kept_in}."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid ""
+"Intel's own build, as published. Not now keeps the denoiser on the GPU this "
+"session."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "without OpenVINO the learned denoiser stays on the GPU"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -8724,7 +8798,9 @@ msgstr ""
 msgid "downloading {pct}%"
 msgstr ""
 
+#. Models list: a model's state
 #: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
 msgid "in the store"
 msgstr ""
 

@@ -329,6 +329,7 @@ fn local(ctx: &Context, path: &Path) {
                 texture: 0.5,
                 clarity: 0.0,
                 structure: 0.0,
+                headroom: 0.0,
             },
         ),
         (
@@ -337,6 +338,7 @@ fn local(ctx: &Context, path: &Path) {
                 texture: 0.0,
                 clarity: 0.5,
                 structure: 0.0,
+                headroom: 0.0,
             },
         ),
         (
@@ -345,6 +347,7 @@ fn local(ctx: &Context, path: &Path) {
                 texture: 0.3,
                 clarity: 0.3,
                 structure: 0.0,
+                headroom: 0.0,
             },
         ),
         (
@@ -353,6 +356,7 @@ fn local(ctx: &Context, path: &Path) {
                 texture: 0.3,
                 clarity: 0.3,
                 structure: 0.3,
+                headroom: 0.0,
             },
         ),
     ];

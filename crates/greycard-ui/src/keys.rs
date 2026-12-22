@@ -151,7 +151,8 @@ const fn shown(
 
 /// The pointer's own, which the sheet lists among the keys since a
 /// Lightroom hand looks for them there: not chords, and bound by the
-/// strip's and the grid's cells rather than the key handler.
+/// strip's and the grid's cells, the viewport's wheel, and the
+/// window's own events rather than the key handler.
 const POINTER: &[Binding] = &[
     shown(
         &[],
@@ -162,6 +163,19 @@ const POINTER: &[Binding] = &[
         &[],
         "Shift+click",
         marked::tr!("Select range from active photo (hold Ctrl to add)"),
+    ),
+    // Alt with the wheel over the picture, and Alt with the side
+    // buttons anywhere (`panel::side_buttons`), step as the arrows do.
+    shown(
+        &[],
+        "Alt+wheel",
+        // Keys sheet: Alt and the wheel, or Alt and the side buttons
+        marked::tr!("In the Loupe and Compare, previous or next frame (with Shift, added)"),
+    ),
+    shown(
+        &[],
+        "Alt+side buttons",
+        marked::tr!("In the Loupe and Compare, previous or next frame (with Shift, added)"),
     ),
 ];
 
@@ -315,12 +329,19 @@ pub(crate) const TABLE: &[Group] = &[
                 "+ −",
                 marked::tr!("Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"),
             ),
-            line(&["Tab"], marked::tr!("Toggle panels and filmstrip")),
+            line(
+                &["Tab"],
+                marked::tr!(
+                    "Hide the panels, the filmstrip, the top bar, and the side strips, and bring them back (in the lightbox, the left panel)"
+                ),
+            ),
+            act("top-bar", &["F5"], marked::tr!("Toggle top bar")),
             shown(
                 &["F6", "F7", "F8"],
                 "F6, F7, F8",
                 marked::tr!("The filmstrip, the left panel, or the develop panel alone"),
             ),
+            act("side-strips", &["F9"], marked::tr!("Toggle side strips")),
             // Not on a Mac (`NOT_MAC`).
             line(&["F11"], marked::tr!("Toggle full screen")),
             // Linux only (`LINUX_ONLY`).
@@ -775,7 +796,8 @@ const LOUPE: View = View {
 
 /// A line's own keys in the window's words: two chords either of
 /// which does it joined by "or", the chords as they are; a click's
-/// chord with the word after it; the rest translated as one.
+/// chord, the wheel's, or the side buttons' with the word after it;
+/// the rest translated as one.
 fn shown_words(s: &str) -> String {
     if let Some((a, b)) = s.split_once(" or ") {
         // Keys sheet: two keys that do the same
@@ -784,6 +806,10 @@ fn shown_words(s: &str) -> String {
     match s.rsplit_once('+') {
         // The pointer's word, after its chord: "Ctrl+click".
         Some((mods, "click")) => format!("{mods}+{}", tr!("click")),
+        // The mouse wheel's word, after its chord: "Alt+wheel".
+        Some((mods, "wheel")) => format!("{mods}+{}", tr!("wheel")),
+        // A mouse's back and forward buttons, after a chord.
+        Some((mods, "side buttons")) => format!("{mods}+{}", tr!("side buttons")),
         _ => text(s),
     }
 }
@@ -1365,7 +1391,7 @@ pub(crate) fn rows(query: &str, mac: bool) -> Vec<KeyRow> {
 /// The sheet's rows for a search: each group's heading over its
 /// lines, a line kept when its keys or its words hold `query` (case
 /// aside), a group kept when a line of it is or its title holds it.
-/// The pointer's two go under the first group. An empty query keeps
+/// The pointer's lines go under the first group. An empty query keeps
 /// everything.
 fn rows_in(map: &Keymap, query: &str, mac: bool) -> Vec<KeyRow> {
     let q = query.trim().to_lowercase();
@@ -1554,14 +1580,24 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
 
 /// The menu bar's shortcut for the key whose default chord is
 /// `default` (§756): the chord that key is bound to now, as Slint's
-/// keys, when it holds Ctrl (Cmd on a Mac), Alt or Meta. None for a
-/// single key, which stays the window's alone, for an action bound to
+/// keys, when it holds Ctrl (Cmd on a Mac), Alt or Meta, or is Tab or a
+/// function key. None for any other single key, which stays the window's alone, for an action bound to
 /// no key, while `live` is false, so the menu never takes a chord
 /// from a field or from the Settings sheet recording one, and for a
 /// chord another action was moved onto, which the keys give that action
 /// first (`Keymap::resolve`): the menu catches its chord before the
 /// keys do, and would run this item in its place.
 pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
+    menu_keys_on(default, live, cfg!(target_os = "macos"))
+}
+
+/// [`menu_keys`] on a Mac or not: a chord bound everywhere but a Mac
+/// (F11) gives none there, so the menu never shows a key that does
+/// nothing. Nor does a bare key (Tab, F7): the Mac's menu takes it
+/// ahead of the window, which then never hears that it is held, so
+/// each repeat would run the item again. The window's key handler
+/// does it there, once.
+fn menu_keys_on(default: &str, live: bool, mac: bool) -> slint::Keys {
     if !live {
         return slint::Keys::default();
     }
@@ -1576,7 +1612,19 @@ pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
                 .any(|b| b.id != a.id && m.moved.contains_key(b.id) && m.holds(b, &chord));
         (!taken).then_some(chord)
     });
-    now.and_then(|c| menu_chord_keys(&c)).unwrap_or_default()
+    now.filter(|c| !(mac && (NOT_MAC.contains(&c.as_str()) || is_menu_bare_key(c))))
+        .and_then(|c| menu_chord_keys(&c))
+        .unwrap_or_default()
+}
+
+/// Whether `key` is safe as a menu shortcut without a `Ctrl`/`Alt`/`Meta`
+/// modifier: `Tab` and function keys (`F1`–`F24`).
+fn is_menu_bare_key(key: &str) -> bool {
+    key == "Tab"
+        || key
+            .strip_prefix('F')
+            .and_then(|n| n.parse::<u8>().ok())
+            .is_some_and(|n| (1..=24).contains(&n))
 }
 
 /// The chord the action whose default is `default` is bound to now:
@@ -1608,32 +1656,42 @@ pub(crate) fn bound_by_id(action_id: &str) -> String {
     })
 }
 
-/// A chord's name ("Ctrl+Shift+E") as Slint's keys, if it holds a
-/// modifier the menu may take. Slint's Control is the Command key on a
-/// Mac, as the chord's Ctrl is.
+/// A chord's name ("Ctrl+Shift+E", "F5", "Tab") as Slint's keys, if
+/// it holds a modifier the menu may take or is a bare key it may.
+/// Slint's Control is the Command key on a Mac, as the chord's Ctrl
+/// is.
 fn menu_chord_keys(chord: &str) -> Option<slint::Keys> {
-    // The key is what follows the last `+`, itself a `+` for "Ctrl++".
+    if chord.is_empty() {
+        return None;
+    }
+    // The key is what follows the last `+`, itself a `+` for "Ctrl++",
+    // or the whole chord when there is no modifier.
     let (mods, key) = match chord.strip_suffix("++") {
-        Some(mods) => (mods, "+"),
-        None => chord.rsplit_once('+')?,
+        Some(mods) => (Some(mods), "+"),
+        None => match chord.rsplit_once('+') {
+            Some((mods, key)) => (Some(mods), key),
+            None => (None, chord),
+        },
     };
     if key.is_empty() {
         return None;
     }
     let mut parts = Vec::new();
-    for m in mods.split('+') {
-        parts.push(match m {
-            "Ctrl" => "Control",
-            "Shift" => "Shift",
-            "Alt" => "Alt",
-            "Meta" => "Meta",
-            _ => return None,
-        });
+    if let Some(mods) = mods {
+        for m in mods.split('+') {
+            parts.push(match m {
+                "Ctrl" => "Control",
+                "Shift" => "Shift",
+                "Alt" => "Alt",
+                "Meta" => "Meta",
+                _ => return None,
+            });
+        }
     }
-    if !parts
+    let has_menu_mod = parts
         .iter()
-        .any(|p| matches!(*p, "Control" | "Alt" | "Meta"))
-    {
+        .any(|p| matches!(*p, "Control" | "Alt" | "Meta"));
+    if !has_menu_mod && !is_menu_bare_key(key) {
         return None;
     }
     // Map chord names that differ from Slint's `Key` variant names.

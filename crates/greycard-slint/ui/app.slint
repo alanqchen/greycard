@@ -12,10 +12,10 @@ import { Theme, ScrollBars, PhotoControls, LabelColumn, MenuFit, Motion } from "
 // the Rust side's tests.
 export { SectionDrag, FrameDrag } from "kit/globals.slint";
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
-import { Tips, TipArea, EdgeStrip, PanelButton, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
+import { Tips, TipArea, EdgeStrip, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, WorkspaceLayout, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
@@ -138,7 +138,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§1003).
+    /// pixels: the pointer over it shows the bar's centre group (§1013).
     /// None while the strip is put away, under the lightbox, or under a
     /// sheet.
     out property <length> strip-area-left: strip.absolute-position.x;
@@ -505,7 +505,7 @@ export component App inherits Window {
     property <length> strip-top-pad: StripLook.fitted ? 0px : 4px;
     property <length> strip-foot: max(Theme.space-3, ScrollBars.band - 2px);
     /// A cell's height: the picture and what the strip's look puts
-    /// round it (§1031), its ring and its lines.
+    /// round it (§1041), its ring and its lines.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
     property <length> strip-cell-rest: StripLook.rest;
     /// From the strip's top to its pictures'.
@@ -836,7 +836,7 @@ export component App inherits Window {
     in-out property <bool> lightbox-right-was;
     in-out property <bool> lightbox-strip-was;
     /// What Tab had kept before the lightbox, put back with the panes.
-    property <Panes> lightbox-tab-was;
+    in-out property <Panes> lightbox-tab-was;
     /// The sheet's scroll when the loupe was taken, -1px for none.
     property <length> lightbox-scroll: -1px;
     /// A tile's side for `lightbox-across` tiles across a sheet this
@@ -1178,7 +1178,7 @@ export component App inherits Window {
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
     /// The workspace on screen, the module lit (§756): "export" over
-    /// the export queue's frames (§1019), in its grid or its loupe,
+    /// the export queue's frames (§1029), in its grid or its loupe,
     /// "library" over the grid and over its Loupe and Compare, which
     /// are culling (`cull-mode`), else "develop". Read from the views'
     /// own flags, which stay the truth until each guard reads this; the
@@ -1221,7 +1221,7 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
-    /// The provider chosen names places (§1011): LOCATION's Fill in from
+    /// The provider chosen names places (§1021): LOCATION's Fill in from
     /// position is offered.
     in property <bool> map-places-on;
     /// A Fill in from position is out.
@@ -1304,7 +1304,7 @@ export component App inherits Window {
     in property <[bool]> map-unplaced;
     in property <int> map-unplaced-count;
     /// The map's Place button: the filter to the frames with no
-    /// position; while it asks for them, placing, and Done (§1013).
+    /// position; while it asks for them, placing, and Done (§1023).
     callback map-unplaced-asked();
     in property <bool> map-placing;
     callback map-placing-done();
@@ -1320,7 +1320,7 @@ export component App inherits Window {
     in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
-    /// The map's right-click menus (§1029): what is at a point, the
+    /// The map's right-click menus (§1039): what is at a point, the
     /// pin's photos chosen first (`MapSheet.menu-asked`), and the
     /// chosen photos placed where the bare map's menu was opened.
     callback map-menu-asked(length, length) -> int;
@@ -1330,7 +1330,7 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
-    /// A stack's card on the map (§1017): how many photos (0 for no
+    /// A stack's card on the map (§1027): how many photos (0 for no
     /// card), the place in it of the photo it shows and its row, the
     /// stack's spot in the map's pixels, whether a click pinned it up or
     /// a hover put it up, the pointer still on the stack, and the
@@ -1420,11 +1420,12 @@ export component App inherits Window {
     /// keeps its own left and right sidebars and Tab memory
     /// (`panes::folds`), handed over as the workspace changes.
     in-out property <string> folds-for: "develop";
-    in-out property <bool> library-left-away;
     // Library's right panel starts closed beside the grid, so the grid
     // keeps its width, and open in the Loupe and Compare, whichever
     // comes first (`library-right-default`).
-    in-out property <bool> library-right-away: true;
+    in-out property <WorkspaceLayout> library-layout: {
+        hidden: { right: true },
+    };
     /// Whether Library's right panel has been opened or closed, by its
     /// first-time default or by hand; from then on its state is one for
     /// the grid, the Loupe and Compare, and is saved.
@@ -1439,14 +1440,8 @@ export component App inherits Window {
         root.right-hidden = false;
         root.library-right-set = true;
     }
-    in-out property <bool> develop-left-away;
-    in-out property <bool> develop-right-away;
-    in-out property <bool> export-left-away;
-    in-out property <bool> export-right-away;
-    // Tab's memory, each workspace's own as its sidebars are.
-    property <Panes> library-tab-kept;
-    property <Panes> develop-tab-kept;
-    property <Panes> export-tab-kept;
+    in-out property <WorkspaceLayout> develop-layout;
+    in-out property <WorkspaceLayout> export-layout;
     // The sidebars handed from the workspace left to the one shown.
     // Not while the lightbox is up: it puts the panes away itself and
     // flips the views under it, and hands back on leaving.
@@ -1454,35 +1449,42 @@ export component App inherits Window {
     property <string> folds-of: root.workspace == "map" ? "library" : root.workspace;
     function swap-folds() {
         if (root.lightbox || root.folds-of == root.folds-for) { return; }
+        let save = {
+            hidden: {
+                left: root.left-hidden,
+                right: root.right-hidden,
+                strip: false,
+                top: root.top-hidden,
+                modules: root.modules-hidden,
+                tools: root.tools-hidden,
+            },
+            kept: root.tab-kept,
+        };
         if (root.folds-for == "library") {
-            root.library-left-away = root.left-hidden;
-            root.library-right-away = root.right-hidden;
-            root.library-tab-kept = root.tab-kept;
+            root.library-layout = save;
         } else if (root.folds-for == "export") {
-            root.export-left-away = root.left-hidden;
-            root.export-right-away = root.right-hidden;
-            root.export-tab-kept = root.tab-kept;
+            root.export-layout = save;
         } else {
-            root.develop-left-away = root.left-hidden;
-            root.develop-right-away = root.right-hidden;
-            root.develop-tab-kept = root.tab-kept;
+            root.develop-layout = save;
         }
         // The strip's part of Tab's memory goes with the strip, the
         // grid's or one picture's (`swap-strip`), not the workspace.
         let strip = root.tab-kept.strip;
-        if (root.folds-of == "library") {
-            root.left-hidden = root.library-left-away;
-            root.right-hidden = root.library-right-away;
-            root.tab-kept = { left: root.library-tab-kept.left, right: root.library-tab-kept.right, strip: strip };
-        } else if (root.folds-of == "export") {
-            root.left-hidden = root.export-left-away;
-            root.right-hidden = root.export-right-away;
-            root.tab-kept = { left: root.export-tab-kept.left, right: root.export-tab-kept.right, strip: strip };
-        } else {
-            root.left-hidden = root.develop-left-away;
-            root.right-hidden = root.develop-right-away;
-            root.tab-kept = { left: root.develop-tab-kept.left, right: root.develop-tab-kept.right, strip: strip };
-        }
+        let load = root.folds-of == "library" ? root.library-layout
+            : root.folds-of == "export" ? root.export-layout : root.develop-layout;
+        root.left-hidden = load.hidden.left;
+        root.right-hidden = load.hidden.right;
+        root.top-hidden = load.hidden.top;
+        root.modules-hidden = load.hidden.modules;
+        root.tools-hidden = load.hidden.tools;
+        root.tab-kept = {
+            left: load.kept.left,
+            right: load.kept.right,
+            strip: strip,
+            top: load.kept.top,
+            modules: load.kept.modules,
+            tools: load.kept.tools,
+        };
         root.folds-for = root.folds-of;
     }
     // The keys back to the window on a change of workspace (§756): a
@@ -1509,7 +1511,7 @@ export component App inherits Window {
         // it as it is. From the lightbox, Library is the way out to the
         // grid, as Develop is to the frame.
         if (w == root.workspace && !root.lightbox) { return; }
-        // The Export module (§1019): the export queue's frames in the
+        // The Export module (§1029): the export queue's frames in the
         // grid, from wherever the window is.
         if (w == "export") {
             root.lightbox-leave();
@@ -1598,7 +1600,7 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
-    /// Library's VIEW section folded (§1025; FOLDS keeps it).
+    /// Library's VIEW section folded (§1035; FOLDS keeps it).
     in-out property <bool> collapsed-view: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
@@ -1635,7 +1637,7 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's frames listed, the Export module's (§1019):
+    /// The export queue's frames listed, the Export module's (§1029):
     /// whether they are, and a press listing them.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
@@ -1854,7 +1856,7 @@ export component App inherits Window {
         // after it. Library's own fold, brought in as the workspace
         // changes, is no change from what it was.
         if (root.workspace == "library" && root.folds-for == "library" && !root.lightbox
-                && root.right-hidden != root.library-right-away) {
+                && root.right-hidden != root.library-layout.hidden.right) {
             root.library-right-set = true;
         }
         // The panel put away: a field or a slider in it lets go of
@@ -2069,7 +2071,7 @@ export component App inherits Window {
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
     /// The Export module's lightbox: each photo as its set will write
-    /// it, by row of the grid, while As exported is on (§1019).
+    /// it, by row of the grid, while As exported is on (§1029).
     in property <[ExportLook]> export-looks;
     in-out property <bool> export-as-exported;
     callback export-looks-asked();
@@ -3533,7 +3535,7 @@ export component App inherits Window {
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
     /// Which picture Cull shows, the camera's JPEG or the frame
-    /// developed, for the VIEW section (§1025) and the status line.
+    /// developed, for the VIEW section (§1035) and the status line.
     /// Empty outside Cull.
     out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
@@ -4205,7 +4207,7 @@ export component App inherits Window {
     in property <string> update-url: "";
     callback update-open();
     callback update-dismissed();
-    /// The top bar's banner: the ops on the CPU after a lost GPU.
+    /// The banner over the view: the ops on the CPU after a lost GPU.
     in property <bool> gpu-banner: false;
     /// The GPU lost again in the run the retry started: the banner
     /// offers no retry.
@@ -4223,7 +4225,7 @@ export component App inherits Window {
     }
     /// Whether the export sheet can open now: a frame open, nothing
     /// developing or exporting. Culling too: its frames go out under
-    /// their sidecars' edits, as any frame not on screen does (§1022).
+    /// their sidecars' edits, as any frame not on screen does (§1032).
     pure function can-export() -> bool {
         return !root.export-open && !root.busy && !root.export-under-way && root.selected >= 0;
     }
@@ -4408,8 +4410,8 @@ export component App inherits Window {
     in-out property <bool> strip-for-grid: false;
     in-out property <bool> grid-strip-away: false;
     in-out property <bool> view-strip-away: false;
-    property <bool> grid-strip-tab: false;
-    property <bool> view-strip-tab: false;
+    in-out property <bool> grid-strip-tab: false;
+    in-out property <bool> view-strip-tab: false;
     public function swap-strip() {
         if (root.lightbox || root.grid-open == root.strip-for-grid) { return; }
         let kept = root.tab-kept;
@@ -4417,12 +4419,18 @@ export component App inherits Window {
             root.grid-strip-away = root.strip-hidden;
             root.grid-strip-tab = kept.strip;
             root.strip-hidden = root.view-strip-away;
-            root.tab-kept = { left: kept.left, right: kept.right, strip: root.view-strip-tab };
+            root.tab-kept = {
+                left: kept.left, right: kept.right, strip: root.view-strip-tab,
+                top: kept.top, modules: kept.modules, tools: kept.tools,
+            };
         } else {
             root.view-strip-away = root.strip-hidden;
             root.view-strip-tab = kept.strip;
             root.strip-hidden = root.grid-strip-away;
-            root.tab-kept = { left: kept.left, right: kept.right, strip: root.grid-strip-tab };
+            root.tab-kept = {
+                left: kept.left, right: kept.right, strip: root.grid-strip-tab,
+                top: kept.top, modules: kept.modules, tools: kept.tools,
+            };
         }
         root.strip-for-grid = root.grid-open;
     }
@@ -4466,11 +4474,11 @@ export component App inherits Window {
     changed strip-cell-rest => { root.ceilings(); }
     changed strip-top-pad => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
-    /// nothing queued, which has nothing to list (§1019).
+    /// nothing queued, which has nothing to list (§1029).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
     property <bool> left-off: root.left-hidden || root.left-empty;
     // One least and one ceiling for each pane in every module and view
-    // (§1024): what a pane holds wraps to its width, never widens it.
+    // (§1034): what a pane holds wraps to its width, never widens it.
     property <length> left-w: root.left-off ? 0px : clamp(root.left-size, Theme.left-pane-least, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, Theme.right-pane-least, root.right-most);
     // The panel's label column follows its width; Slint runs the
@@ -4497,7 +4505,7 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
     in property <[SidebarEntry]> export-tools;
-    /// Map's tool lit (§1020): "location", the photo's card over
+    /// Map's tool lit (§1030): "location", the photo's card over
     /// LOCATION, or "info", Library's sidebar.
     in-out property <string> map-tool: "location";
     in-out property <bool> collapsed-location: false;
@@ -4539,12 +4547,26 @@ export component App inherits Window {
                 : id == "film" ? "Film" : id == "info" ? "Info" : "Develop");
         }
     }
-    /// The top bar's height, and where the body under it starts.
-    out property <length> top-h: Theme.top-bar;
+    /// The top bar, the module strip, and the tool strip put away, by
+    /// Tab or by hand (F5, F9), each workspace's own as its panels are.
+    /// Each leaves its handle. In this fork the lightbox, a view of
+    /// Library's (§1035), keeps them as they are.
+    in-out property <bool> top-hidden: false;
+    in-out property <bool> modules-hidden: false;
+    in-out property <bool> tools-hidden: false;
+    /// The left edge's handle: for the left panel put away with
+    /// something in it, or for the module strip.
+    out property <bool> left-handle-shown: (root.left-hidden && !root.left-empty)
+        || root.modules-hidden;
+    /// The top bar's height, or its handle's while it is hidden, and
+    /// where the body under it starts.
+    out property <length> top-h: root.top-hidden ? Theme.edge-handle : Theme.top-bar;
+    /// Height of the stacking banner row at the top of the center view.
+    out property <length> banner-h: root.gpu-banner ? Theme.banner : 0px;
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,
-    /// a view of Library's as the others are (§1025).
+    /// a view of Library's as the others are (§1035).
     out property <bool> library-bar-on: !(root.lightbox && root.queue-view-on)
         && (root.workspace == "library" || root.workspace == "export");
     out property <length> library-bar-h: !root.library-bar-on ? 0px
@@ -4552,18 +4574,24 @@ export component App inherits Window {
             root.filter-one-picture ? root.loupe-text-open : root.filter-text-open,
             root.filter-one-picture ? root.loupe-attribute-open : root.filter-attribute-open,
             root.filter-one-picture ? root.loupe-metadata-open : root.filter-metadata-open);
-    out property <length> edge-l: Theme.sidebar-strip + (root.left-hidden && !root.left-empty ? Theme.edge-handle : 0px);
-    out property <length> edge-r: Theme.sidebar-strip;
+    /// Left edge of the main body: the module strip, plus the left
+    /// edge handle while the panel or the strip is hidden.
+    out property <length> edge-l: root.foot-l + (root.left-handle-shown ? Theme.edge-handle : 0px);
+    /// Right edge of the main body: the tool strip, or its handle while
+    /// it is hidden.
+    out property <length> edge-r: root.tools-hidden ? Theme.edge-handle : Theme.sidebar-strip;
     /// The filmstrip's left edge: the module
     /// strip's, the left panel's handle stopping above the filmstrip
     /// rather than running down beside it.
-    out property <length> foot-l: Theme.sidebar-strip;
+    out property <length> foot-l: root.modules-hidden ? 0px : Theme.sidebar-strip;
+    /// Right edge of the filmstrip: the tool strip only.
+    out property <length> foot-r: root.tools-hidden ? 0px : Theme.sidebar-strip;
     /// The foot: nothing while the filmstrip shows (it collapses from
     /// its bar) and its handle while it is shut.
     out property <length> edge-b: root.strip-hidden ? Theme.edge-handle : 0px;
     /// What Tab put away and will bring back. Rust holds the rule
     /// (`panes.rs`).
-    property <Panes> tab-kept;
+    in-out property <Panes> tab-kept;
     pure callback tab-panes(Panes, Panes) -> TabPanes;
     /// A pane shown or put away by hand leaves what Tab will bring
     /// back, so the next Tab never undoes the hand.
@@ -4572,7 +4600,28 @@ export component App inherits Window {
             left: root.tab-kept.left && !left,
             right: root.tab-kept.right && !right,
             strip: root.tab-kept.strip && !strip,
+            top: root.tab-kept.top,
+            modules: root.tab-kept.modules,
+            tools: root.tab-kept.tools,
         };
+    }
+    /// A bar shown or put away by hand leaves what Tab will bring back,
+    /// as a pane does.
+    function bars-by-hand(top: bool, modules: bool, tools: bool) {
+        root.tab-kept = {
+            left: root.tab-kept.left,
+            right: root.tab-kept.right,
+            strip: root.tab-kept.strip,
+            top: root.tab-kept.top && !top,
+            modules: root.tab-kept.modules && !modules,
+            tools: root.tab-kept.tools && !tools,
+        };
+    }
+    /// Whether everything Tab puts away is away: the panels, the
+    /// filmstrip, the top bar, and both strips.
+    public pure function picture-only-active() -> bool {
+        return root.left-hidden && root.right-hidden && root.strip-hidden
+            && root.top-hidden && root.modules-hidden && root.tools-hidden;
     }
     /// Public so the Rust side asks the same question before it puts
     /// a sheet up of its own accord.
@@ -4592,30 +4641,49 @@ export component App inherits Window {
             || MapSettings.asking != "";
     }
 
+    /// Whether a frame is open in Library's Loupe or Compare, where
+    /// the side buttons may step the frames and Alt with the wheel or
+    /// the side buttons does.
+    pure function frame-steps-here() -> bool {
+        return root.cull-mode && !root.grid-open && !root.lightbox;
+    }
     /// A mouse's back (true) or forward button pressed anywhere over
     /// the window, heard from the window's own events before any
     /// TouchArea has it (`panel::side_buttons`): Slint gives a press
     /// to the topmost TouchArea under the pointer whatever the button,
-    /// so no element of ours sees every one. Behavior depends on
-    /// A mouse's back or forward side button, wherever the pointer is.
+    /// so no element of ours sees every one.
     /// In the Loupe and Compare with `side-buttons` (Settings) on
-    /// "Frame", it steps the frames as the arrow keys do, and Shift
-    /// extends the selection. Everywhere else it goes back or forward
-    /// through the screens shown.
+    /// "Frame", or with Alt held whatever the setting, it steps the
+    /// frames as the arrow keys do, and Shift extends the selection.
+    /// Everywhere else it goes back or forward through the screens
+    /// shown.
     /// Returns true if the press was handled. Returns false under a sheet,
     /// menu, text field, focused slider, or active drag so the event passes
     /// through.
-    public function side-button(back: bool, shift: bool) -> bool {
+    public function side-button(back: bool, shift: bool, alt: bool) -> bool {
         if (!root.can-visit()) {
             return false;
         }
         root.tip-text = "";
-        if (root.side-buttons == "Frame" && root.cull-mode && !root.grid-open && !root.lightbox) {
+        if (root.frame-steps-here() && (alt || root.side-buttons == "Frame")) {
             root.step(back ? -1 : 1, shift);
         } else {
             root.visit(back);
         }
         return true;
+    }
+    /// Alt and a wheel's click over the picture in the Loupe or
+    /// Compare (`Viewport.alt-steps`): the previous frame (true) or
+    /// the next, as the arrow keys step, Shift adding. Under what
+    /// stops the side buttons it does nothing. Alt held for it is no
+    /// tap of Alt, so the drawn menu bar does not peek at its release.
+    public function alt-step(back: bool, shift: bool) {
+        root.alt-peek-cancel(false);
+        if (!root.can-visit() || !root.frame-steps-here()) {
+            return;
+        }
+        root.tip-text = "";
+        root.step(back ? -1 : 1, shift);
     }
 
     // A value typed into a field, set or let go: the keys are the
@@ -4815,6 +4883,10 @@ export component App inherits Window {
     property <bool> check-left-panel: true;
     property <bool> check-right-panel: true;
     property <bool> check-filmstrip: true;
+    property <bool> check-top-bar: true;
+    property <bool> picture-only: root.picture-only-active();
+    property <bool> check-picture-only: false;
+    property <bool> check-side-strips: true;
     property <bool> check-full-screen: false;
     property <bool> check-menu-bar: false;
     property <bool> check-beside: false;
@@ -4836,6 +4908,9 @@ export component App inherits Window {
         root.check-left-panel = !root.left-hidden;
         root.check-right-panel = !root.right-hidden;
         root.check-filmstrip = !root.strip-hidden;
+        root.check-top-bar = !root.top-hidden;
+        root.check-side-strips = !root.modules-hidden || !root.tools-hidden;
+        root.check-picture-only = root.picture-only;
         root.check-full-screen = root.full-screen;
         root.check-menu-bar = root.menu-bar-shown;
         root.check-beside = root.beside-on;
@@ -4859,6 +4934,10 @@ export component App inherits Window {
     }
     changed map-locked => { root.check-map-locked = root.map-locked; }
     changed full-screen => { root.check-full-screen = root.full-screen; }
+    changed picture-only => { root.check-picture-only = root.picture-only; }
+    changed top-hidden => { root.check-top-bar = !root.top-hidden; }
+    changed modules-hidden => { root.check-side-strips = !root.modules-hidden || !root.tools-hidden; }
+    changed tools-hidden => { root.check-side-strips = !root.modules-hidden || !root.tools-hidden; }
     changed menu-bar-shown => {
         root.check-menu-bar = root.menu-bar-shown;
         if (root.menu-bar-shown) { root.menu-peek = false; }
@@ -5065,10 +5144,11 @@ export component App inherits Window {
     // application menu via their roles.
     //
     // Items with shortcuts route through `keys.on-chord` so view guards and
-    // sheet checks match keyboard behavior. Only modifier chords (Ctrl/Cmd,
-    // Alt, Meta) are bound as menu shortcuts. Single-key and held shortcuts
-    // stay in the window key handler. `menu-key` returns empty while a text
-    // input or shortcut recorder has focus.
+    // sheet checks match keyboard behavior. Modifier chords (Ctrl/Cmd, Alt,
+    // Meta) plus Tab and function keys (F1-F24) are bound as menu shortcuts;
+    // other single-key and held shortcuts stay in the window key handler.
+    // `menu-key` returns empty while a text input or shortcut recorder has
+    // focus.
     //
     // Inapplicable items are disabled rather than hidden, and toggles use
     // checkmarks instead of changing titles. Workspace/view items are not
@@ -5642,10 +5722,38 @@ export component App inherits Window {
                 }
             }
             MenuItem {
+                // Menu bar: View, checked while Tab has hidden them all
+                title: @tr("Hide panels and bars");
+                enabled: root.bar-free && !root.lightbox;
+                checkable: true;
+                checked <=> root.check-picture-only;
+                shortcut: root.menu-key("Tab", root.keys-rev, root.menu-live && !root.lightbox);
+                activated => { root.menu-chord("Tab", false); root.check-picture-only = root.picture-only; }
+            }
+            MenuSeparator { }
+            MenuItem {
+                // Menu bar: View
+                title: @tr("Top bar");
+                enabled: root.bar-free && !root.lightbox;
+                checkable: true;
+                checked <=> root.check-top-bar;
+                shortcut: root.menu-key("F5", root.keys-rev, root.menu-live && !root.lightbox);
+                activated => { root.menu-chord("F5", false); root.check-top-bar = !root.top-hidden; }
+            }
+            MenuItem {
+                title: @tr("Filmstrip");
+                enabled: root.bar-free && !(root.grid-open && root.lightbox);
+                checkable: true;
+                checked <=> root.check-filmstrip;
+                shortcut: root.menu-key("F6", root.keys-rev, root.menu-live && !(root.grid-open && root.lightbox));
+                activated => { root.menu-chord("F6", false); root.check-filmstrip = !root.strip-hidden; }
+            }
+            MenuItem {
                 title: @tr("Left panel");
                 enabled: root.bar-free;
                 checkable: true;
                 checked <=> root.check-left-panel;
+                shortcut: root.menu-key("F7", root.keys-rev, root.menu-live);
                 activated => { root.menu-chord("F7", false); root.check-left-panel = !root.left-hidden; }
             }
             MenuItem {
@@ -5653,14 +5761,20 @@ export component App inherits Window {
                 enabled: root.bar-free && !(root.grid-open && root.lightbox);
                 checkable: true;
                 checked <=> root.check-right-panel;
+                shortcut: root.menu-key("F8", root.keys-rev, root.menu-live && !(root.grid-open && root.lightbox));
                 activated => { root.menu-chord("F8", false); root.check-right-panel = !root.right-hidden; }
             }
             MenuItem {
-                title: @tr("Filmstrip");
-                enabled: root.bar-free && !(root.grid-open && root.lightbox);
+                // Menu bar: View
+                title: @tr("Side strips");
+                enabled: root.bar-free && !root.lightbox;
                 checkable: true;
-                checked <=> root.check-filmstrip;
-                activated => { root.menu-chord("F6", false); root.check-filmstrip = !root.strip-hidden; }
+                checked <=> root.check-side-strips;
+                shortcut: root.menu-key("F9", root.keys-rev, root.menu-live && !root.lightbox);
+                activated => {
+                    root.menu-chord("F9", false);
+                    root.check-side-strips = !root.modules-hidden || !root.tools-hidden;
+                }
             }
             MenuItem {
                 // Menu bar: View
@@ -5668,7 +5782,8 @@ export component App inherits Window {
                 enabled: root.bar-free;
                 checkable: true;
                 checked <=> root.check-full-screen;
-                activated => { root.menu-picked("full-screen"); root.check-full-screen = root.full-screen; }
+                shortcut: root.menu-key("F11", root.keys-rev, root.menu-live);
+                activated => { root.menu-chord("F11", false); root.check-full-screen = root.full-screen; }
             }
             if root.menu-bar-hideable: MenuItem {
                 // Menu bar: View, toggle drawn menu bar visibility (Linux)
@@ -6145,27 +6260,76 @@ export component App inherits Window {
             }
             // Over the lightbox, F7 and Tab put the left pane away and
             // bring it back: the pane is the one of the three it
-            // leaves showing.
+            // leaves showing. Held, these keys and the panes' and bars'
+            // below toggle once.
             if ((chord == "Tab" || chord == "F7") && root.grid-open && root.lightbox && !root.sheet-open()) {
+                if (repeat) { return EventResult.accept; }
                 root.left-hidden = !root.left-hidden;
                 root.panes-by-hand(true, false, false);
                 return EventResult.accept;
             }
-            // Tab as Lightroom has it. Nothing else here binds it, and
-            // a LineEdit with the focus has it first, so typing in the
-            // filter or a name never reaches this. Library's as the
-            // Loupe's (§756); over the lightbox's grid the pane's alone
-            // (above), and in its loupe as the Loupe's.
+            // Tab as Lightroom has it, with the top bar and both strips
+            // too. Nothing else here binds it, and a LineEdit with the
+            // focus has it first, so typing in the filter or a name
+            // never reaches this. Library's as the Loupe's (§756); over
+            // the lightbox's grid the pane's alone (above), and in its
+            // loupe as the Loupe's.
             if (chord == "Tab" && !root.sheet-open() && !(root.grid-open && root.lightbox)) {
+                if (repeat) { return EventResult.accept; }
                 // Any one showing: all away, those showing kept. All
                 // away: the kept back, or all three with none kept.
                 let step = root.tab-panes(
-                    { left: root.left-hidden, right: root.right-hidden, strip: root.strip-hidden },
-                    root.tab-kept);
+                    {
+                        left: root.left-hidden,
+                        right: root.right-hidden,
+                        strip: root.strip-hidden,
+                        top: root.lightbox || root.top-hidden,
+                        modules: root.lightbox || root.modules-hidden,
+                        tools: root.lightbox || root.tools-hidden,
+                    },
+                    {
+                        left: root.tab-kept.left,
+                        right: root.tab-kept.right,
+                        strip: root.tab-kept.strip,
+                        top: !root.lightbox && root.tab-kept.top,
+                        modules: !root.lightbox && root.tab-kept.modules,
+                        tools: !root.lightbox && root.tab-kept.tools,
+                    });
                 root.left-hidden = step.hidden.left;
                 root.right-hidden = step.hidden.right;
                 root.strip-hidden = step.hidden.strip;
-                root.tab-kept = step.kept;
+                if (root.lightbox) {
+                    root.tab-kept = {
+                        left: step.kept.left,
+                        right: step.kept.right,
+                        strip: step.kept.strip,
+                        top: root.tab-kept.top,
+                        modules: root.tab-kept.modules,
+                        tools: root.tab-kept.tools,
+                    };
+                } else {
+                    root.top-hidden = step.hidden.top;
+                    root.modules-hidden = step.hidden.modules;
+                    root.tools-hidden = step.hidden.tools;
+                    root.tab-kept = step.kept;
+                }
+                return EventResult.accept;
+            }
+            // F5 for the top bar, F9 for both side strips (hides both when
+            // either shows, shows both when neither does). Not under a
+            // sheet, nor in the lightbox, which puts them away itself.
+            if (chord == "F5" && !root.sheet-open() && !root.lightbox) {
+                if (repeat) { return EventResult.accept; }
+                root.top-hidden = !root.top-hidden;
+                root.bars-by-hand(true, false, false);
+                return EventResult.accept;
+            }
+            if (chord == "F9" && !root.sheet-open() && !root.lightbox) {
+                if (repeat) { return EventResult.accept; }
+                let hide = !root.modules-hidden || !root.tools-hidden;
+                root.modules-hidden = hide;
+                root.tools-hidden = hide;
+                root.bars-by-hand(false, true, true);
                 return EventResult.accept;
             }
             // One at a time, as Lightroom has F7 and F8 for its side
@@ -6174,6 +6338,7 @@ export component App inherits Window {
             // own.
             if ((chord == "F6" || chord == "F7" || chord == "F8") && !root.sheet-open()
                 && !(root.grid-open && root.lightbox)) {
+                if (repeat) { return EventResult.accept; }
                 if (chord == "F6") { root.strip-hidden = !root.strip-hidden; }
                 if (chord == "F7") { root.left-hidden = !root.left-hidden; }
                 if (chord == "F8") { root.right-hidden = !root.right-hidden; }
@@ -6230,7 +6395,7 @@ export component App inherits Window {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
                 return EventResult.accept;
             }
-            // Ctrl+Shift+X: the Export module (§1019), the number keys
+            // Ctrl+Shift+X: the Export module (§1029), the number keys
             // left for modules to come.
             if (chord == "Ctrl+Shift+X" && !root.sheet-open()) {
                 root.workspace-asked("export");
@@ -6744,6 +6909,8 @@ export component App inherits Window {
                 // stretch makes the two one size, whatever each picture is.
                 horizontal-stretch: 1;
                 preferred-width: 0px;
+                // The banner row's room over the photo, as over the edit.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 // Library's toolbar's room over the photo, as over the edit.
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 beside-pane := BesidePane {
@@ -6786,8 +6953,9 @@ export component App inherits Window {
                 // gives it the room, beside the Original's pane too.
                 horizontal-stretch: 1;
                 preferred-width: 0px;
-                // Library's toolbar's room over the photo: the bar
-                // itself is drawn after the grid, below.
+                // The banner row's and Library's toolbar's room over the
+                // photo: both are drawn after the grid, below.
+                if root.banner-h > 0: Rectangle { height: root.banner-h; }
                 if !root.grid-open && root.library-bar-h > 0: Rectangle { height: root.library-bar-h; }
                 view := Viewport {
                     beside-split: root.beside-shows && root.beside-split;
@@ -6801,6 +6969,8 @@ export component App inherits Window {
                     wheel-pan(a, b) => { root.wheel-pan(a, b); }
                     toggle-zoom(a, b) => { root.toggle-zoom(a, b); }
                     toggle-zoom-200(a, b) => { root.toggle-zoom-200(a, b); }
+                    alt-steps: root.frame-steps-here();
+                    alt-step(back, shift) => { root.alt-step(back, shift); }
                     hovered(a, b, c) => { root.view-hovered(a, b, c); }
                     rgb-readouts: root.cull-mode || root.placeholder || root.original-on
                         ? [] : root.rgb-readouts;
@@ -7211,7 +7381,7 @@ export component App inherits Window {
                         // The sections meet the panel's left side and
                         // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
-                        // Library's Loupe: the photo's card (§1020), as
+                        // Library's Loupe: the photo's card (§1030), as
                         // the grid's right sidebar heads with it.
                         if root.shown-tab == "Cull": loupe-card := PhotoCard {
                             padding-top: Theme.space-2;
@@ -7244,7 +7414,7 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // How Loupe and Compare show the frames (§1025).
+                                // How Loupe and Compare show the frames (§1035).
                                 if section == "view": view-section := ViewSection {
                                     reorderable: cull-stack.movable;
                                     reorder-started => { cull-stack.start(i); }
@@ -8425,7 +8595,7 @@ export component App inherits Window {
                             }
                         }
                         if root.shown-tab == "Info": VerticalLayout {
-                            // The photo's card (§1020), as over Develop's
+                            // The photo's card (§1030), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
                             develop-card := PhotoCard {
                                 one-line: true;
@@ -8476,7 +8646,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§1004), held under the sections on
+                // Sync and Reset (§1014), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -8537,7 +8707,7 @@ export component App inherits Window {
                 if (root.map-open && !ctrl && !shift) { root.map-go-to-frame(a, false); }
             }
             // As a double-click in the grid: Library's loupe on it, even
-            // with culling left on under the grid (§1022). Over the map,
+            // with culling left on under the grid (§1032). Over the map,
             // the frame's pin close up instead.
             frame-double-clicked(r, alt) => {
                 if (root.map-open) {
@@ -8726,18 +8896,19 @@ export component App inherits Window {
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
     /// In the Export module, over the Loupe's develop panel too: PHOTO
-    /// and SET say what the frame will become, in either view (§1022).
+    /// and SET say what the frame will become, in either view (§1032).
     out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
-            : root.folds-of == "export" ? !root.export-right-away : !root.library-right-away))
+            : root.folds-of == "export" ? !root.export-layout.hidden.right
+            : !root.library-layout.hidden.right))
         || (root.workspace == "export" && !root.grid-open && !root.lightbox && !root.right-hidden);
     // Over the viewport and the develop panel, not the strip, and in
     // Library beside its own right sidebar (§756).
     if root.grid-open: GridSheet {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.library-right ? root.right-w : 0px);
-        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        height: root.height - root.top-h - root.banner-h - root.strip-room - root.edge-b;
         thumbs: root.thumbs;
         cells: root.grid-cells;
         selected <=> root.selected;
@@ -8833,7 +9004,7 @@ export component App inherits Window {
     // the lightbox and on the map.
     if root.library-bar-h > 0: library-bar := LibraryBar {
         x: root.edge-l + root.left-w;
-        y: root.top-h;
+        y: root.top-h + root.banner-h;
         width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-hidden ? 0px : root.right-w);
         view: root.lightbox ? "lightbox" : root.library-view;
         grid-cell: root.tile-cell;
@@ -8968,7 +9139,7 @@ export component App inherits Window {
         chip-button: root.map-chip-button;
         chip-clicked => { root.map-chip-clicked(); }
     }
-    // A pin let go over the strip has its position taken off (§1013):
+    // A pin let go over the strip has its position taken off (§1023):
     // the strip says so while one is over it, the pin drawn at the
     // pointer as over the map.
     if root.map-open && root.map-pin-dragging && root.map-pin-over-strip: Rectangle {
@@ -9045,10 +9216,10 @@ export component App inherits Window {
             VerticalLayout {
                 // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                // The photo's card (§1020), as Develop's, leading with
+                // The photo's card (§1030), as Develop's, leading with
                 // when and which camera: over LOCATION on the Map, in
                 // INFO's place in Library and the Map's Info tool, and
-                // over the Export module's PHOTO (§1020).
+                // over the Export module's PHOTO (§1030).
                 if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
@@ -9092,7 +9263,7 @@ export component App inherits Window {
                     edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
-                // METADATA, but not under the Map's LOCATION (§1020):
+                // METADATA, but not under the Map's LOCATION (§1030):
                 // the Location tool is where alone, the Info tool the rest.
                 if root.workspace != "export" && !(root.workspace == "map" && root.map-tool == "location"): library-meta := MetaSection {
                     meta-fields: root.meta-fields;
@@ -9169,7 +9340,7 @@ export component App inherits Window {
                 clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
-        // The Export queue module's sets (§1019), in place of the
+        // The Export queue module's sets (§1029), in place of the
         // sections: what it runs, in order.
         if root.workspace == "export": QueueSets {
             vertical-stretch: 0;
@@ -9248,7 +9419,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§1008).
+                // The sections meet the pane's sides and top (§1018).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -9677,27 +9848,66 @@ export component App inherits Window {
                 }
         }
     }
-    // The left panel shut: its handle, just right of the module strip
-    // (§769); open, it shuts from its header. Drawn before the strips,
-    // so their hover cards, which reach out over it, stay on top.
-    if root.left-hidden && !root.left-empty: left-handle := EdgeStrip {
-        x: Theme.sidebar-strip;
+    // The left panel or the module strip shut: one handle, just right
+    // of the module strip (§769). A click docks everything hidden on
+    // the left edge. Open, the panel shuts from its header. Drawn
+    // before the strips, so their hover cards, which reach out over
+    // it, stay on top.
+    if root.left-handle-shown: left-handle := EdgeStrip {
+        x: root.foot-l;
         y: root.top-h;
         width: Theme.edge-handle;
         height: root.height - root.top-h - root.strip-room - root.edge-b;
+        edge: "left";
         inner-border: true;
         // View menu
-        label: @tr("Left panel");
-        words: @tr("Show panel");
-        icon: @image-url("icons/chevron-right.svg");
-        clicked => { root.left-hidden = false; root.panes-by-hand(true, false, false); keys.focus(); }
+        label: root.left-hidden ? @tr("Left panel") : @tr("Modules");
+        // Edge handle: left edge when only the module strip is hidden
+        words: root.left-hidden ? @tr("Show panel") : @tr("Show modules");
+        clicked => {
+            if (root.left-hidden) {
+                root.left-hidden = false;
+                root.panes-by-hand(true, false, false);
+            }
+            if (root.modules-hidden) {
+                root.modules-hidden = false;
+                root.bars-by-hand(false, true, false);
+            }
+            keys.focus();
+        }
+    }
+    // The tool strip shut: its handle at the right edge, which also
+    // stands for the right panel when that is shut too. A click docks
+    // everything hidden on the right edge.
+    if root.tools-hidden && !root.lightbox: right-handle := EdgeStrip {
+        x: root.width - Theme.edge-handle;
+        y: root.top-h;
+        width: Theme.edge-handle;
+        height: root.height - root.top-h - root.strip-room - root.edge-b;
+        edge: "right";
+        inner-border: true;
+        label: root.right-hidden ? @tr("Right panel") : @tr("Tools");
+        // Edge handle: right edge when only the tool strip is hidden
+        words: root.right-hidden ? @tr("Show panel") : @tr("Show tools");
+        clicked => {
+            if (root.right-hidden) {
+                root.right-hidden = false;
+                root.panes-by-hand(false, true, false);
+            }
+            if (root.tools-hidden) {
+                root.tools-hidden = false;
+                root.bars-by-hand(false, false, true);
+            }
+            keys.focus();
+        }
     }
     // The modules down the left edge and the module's tools down the
     // right (§769).
     SidebarStrip {
         x: 0;
         y: root.top-h;
-        width: Theme.sidebar-strip;
+        visible: !root.modules-hidden;
+        width: root.foot-l;
         height: root.height - root.top-h;
         // The module strip, to a screen reader
         label: @tr("Modules");
@@ -9711,9 +9921,10 @@ export component App inherits Window {
         }
     }
     SidebarStrip {
-        x: root.width - root.edge-r;
+        x: root.width - root.foot-r;
         y: root.top-h;
-        width: root.edge-r;
+        visible: !root.tools-hidden;
+        width: root.foot-r;
         height: root.height - root.top-h;
         right: true;
         // The tool strip, to a screen reader
@@ -9726,10 +9937,47 @@ export component App inherits Window {
         lit: root.tool-lit;
         chosen(id) => { root.tool-chosen(id); keys.focus(); }
     }
+    // The top bar put away by hand: its handle across the window's top,
+    // with a 60 × 3 px jobs bar at its right end while work is running
+    // or has failed.
+    if root.top-hidden: top-handle := EdgeStrip {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: Theme.edge-handle;
+        edge: "top";
+        inner-border: true;
+        // View menu
+        label: @tr("Top bar");
+        // Edge handle: top edge when the top bar is hidden
+        words: @tr("Show top bar");
+        clicked => {
+            root.top-hidden = false;
+            root.bars-by-hand(true, false, false);
+            keys.focus();
+        }
+        if root.jobs-running > 0 || root.jobs-failed: jobs-bar := Meter {
+            x: parent.width - self.width - 10px;
+            y: (parent.height - self.height) / 2;
+            width: 60px;
+            height: 3px;
+            dot: false;
+            ground: Theme.border;
+            fill: root.jobs-running > 0 ? clamp(root.jobs-share, 0, 1) : 1;
+            ink: root.jobs-running > 0 ? Theme.accent : Theme.warn-red;
+            sliding: root.jobs-running > 0 && root.jobs-share < 0;
+            slide-share: 0.4;
+            // Jobs: the top handle's jobs bar, and how many are running
+            accessible-role: progress-indicator;
+            accessible-label: @tr("Jobs: {n} running" | "Jobs: {n} running" % root.jobs-running);
+        }
+    }
+
     // The top bar, over the strips' heads and the body between them.
     top-bar := TopBar {
         x: 0;
         y: 0;
+        visible: !root.top-hidden;
         width: root.width;
         height: root.top-h;
         jobs: root.jobs;
@@ -9746,11 +9994,6 @@ export component App inherits Window {
         update-version: root.update-version;
         update-open => { root.update-open(); }
         update-dismissed => { root.update-dismissed(); }
-        gpu-banner: root.gpu-banner;
-        gpu-retry-failed: root.gpu-retry-failed;
-        // The button pressed goes with the banner: the keys come back here.
-        gpu-again => { root.gpu-again(); keys.focus(); }
-        gpu-banner-dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
         // The bar's help is the Help menu, as the menu bar's is; the
         // keys sheet takes the focus itself.
         help-picked(what) => {
@@ -9796,17 +10039,44 @@ export component App inherits Window {
             keys.focus();
         }
     }
+    // Stacking notice banners at the top of the center view, between
+    // the side panels. Stays visible whether the top bar is shown or
+    // hidden.
+    // Notification banner: an error on the GPU turned acceleration off
+    property <string> gpu-failed: @tr("Error encountered on the GPU: Disabling GPU acceleration");
+    // Notification banner: the GPU failed again after a retry
+    property <string> gpu-failed-again: @tr("Error encountered on the GPU again: GPU acceleration stays off");
+    if root.banner-h > 0: banner-row := VerticalLayout {
+        x: root.edge-l + root.left-w;
+        y: root.top-h;
+        width: root.width - root.edge-l - root.edge-r - root.left-w - (root.grid-open ? (root.library-right ? root.right-w : 0px) : root.right-w);
+        height: root.banner-h;
+        if root.gpu-banner: gpu-banner := Banner {
+            text: root.gpu-retry-failed ? root.gpu-failed-again : root.gpu-failed;
+            dismissed => { root.gpu-banner-dismissed(); keys.focus(); }
+            if !root.gpu-retry-failed: gpu-again-button := PanelButton {
+                y: (parent.height - self.height) / 2;
+                // Notification banner: turns GPU acceleration back on
+                text: @tr("Attempt to re-enable GPU");
+                // Notification banner: what Attempt to re-enable GPU does
+                words: @tr("Saves and restarts greycard on the GPU");
+                outlined: true;
+                height: Theme.control-height;
+                horizontal-stretch: 0;
+                clicked => { root.gpu-again(); keys.focus(); }
+            }
+        }
+    }
     if root.strip-hidden: bottom-strip := EdgeStrip {
         x: root.foot-l;
         y: root.height - root.edge-b;
-        width: root.width - root.foot-l - root.edge-r;
+        width: root.width - root.foot-l - root.foot-r;
         height: root.edge-b;
-        across: true;
+        edge: "bottom";
         inner-border: true;
         // View menu: the filmstrip
         label: @tr("Filmstrip");
         words: @tr("Show filmstrip");
-        icon: @image-url("icons/chevron-up.svg");
         clicked => { root.strip-hidden = false; root.panes-by-hand(false, false, true); keys.focus(); }
     }
     // Upstream's job cards (the export's and the archive's, over the
@@ -10351,7 +10621,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§1002), over the settings sheet when it
+    // A map provider's prompt (§1012), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 

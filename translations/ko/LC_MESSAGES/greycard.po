@@ -654,6 +654,24 @@ msgstr ""
 msgid "Location"
 msgstr "컬렉션"
 
+#. Menu bar: View, checked while Tab has hidden them all
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Hide panel"
+msgid "Hide panels and bars"
+msgstr "패널 숨기기"
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "오른쪽 위"
+
+#. View menu: the filmstrip
+#: crates/greycard-slint/ui/app.slint
+msgid "Filmstrip"
+msgstr "필름 스트립"
+
 #. View menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Left panel"
@@ -663,10 +681,12 @@ msgstr "왼쪽 패널"
 msgid "Right panel"
 msgstr "오른쪽 패널"
 
-#. View menu: the filmstrip
+#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-msgid "Filmstrip"
-msgstr "필름 스트립"
+#, fuzzy
+#| msgid "Hide filmstrip"
+msgid "Side strips"
+msgstr "필름 스트립 숨기기"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
@@ -798,13 +818,60 @@ msgstr "가져오기..."
 msgid "Keys (?)"
 msgstr "단축키 (?)"
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Show modules"
+msgstr "초점"
+
+#. Edge handle: left edge when only the module strip is hidden
 #: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr "패널 표시"
 
-#. The module strip, to a screen reader
+#. Edge handle: right edge when only the tool strip is hidden
 #: crates/greycard-slint/ui/app.slint
-msgid "Modules"
+#, fuzzy
+msgid "Show tools"
+msgstr "초점"
+
+#. Edge handle: top edge when the top bar is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Show the filter bar"
+msgid "Show top bar"
+msgstr "필터 막대 표시"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] "{}, 실행 중"
+
+#. Notification banner: an error on the GPU turned acceleration off
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
+msgstr ""
+
+#. Notification banner: the GPU failed again after a retry
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Notification banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/app.slint
+msgid "Attempt to re-enable GPU"
+msgstr ""
+
+#. Notification banner: what Attempt to re-enable GPU does
+#: crates/greycard-slint/ui/app.slint
+msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
@@ -868,6 +935,11 @@ msgid "Move {n} photo"
 msgid_plural "Move {n} photos"
 msgstr[0] "사진 {n}장"
 
+#. Notification banner: hides the banner for this run
+#: crates/greycard-slint/ui/kit/banner.slint
+msgid "Dismiss"
+msgstr ""
+
 #: crates/greycard-slint/ui/kit/button.slint
 #, fuzzy
 msgid "Its model is downloaded first"
@@ -918,11 +990,6 @@ msgstr ""
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
 msgstr "{} 값"
-
-#. A toast's close button
-#: crates/greycard-slint/ui/kit/toast.slint
-msgid "Dismiss"
-msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
@@ -5067,23 +5134,10 @@ msgstr ""
 msgid "Clear shift"
 msgstr "이동 지우기"
 
-#. Jobs: the top bar's jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Jobs: {n} running"
-msgid_plural "Jobs: {n} running"
-msgstr[0] "{}, 실행 중"
-
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Export {n} frame"
 msgid_plural "Export {n} frames"
 msgstr[0] "사진 {n}장 내보내기"
-
-#. The top bar, to a screen reader
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Top bar"
-msgstr "오른쪽 위"
 
 #. The top bar's export queue button, and how many sets wait
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -5108,26 +5162,6 @@ msgstr "라이브러리 색인을 사용할 수 없습니다: {e}"
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "도움말"
-
-#. Top bar banner: an error on the GPU turned acceleration off
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU: Disabling GPU acceleration"
-msgstr ""
-
-#. Top bar banner: the GPU failed again after a retry
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU again: GPU acceleration stays off"
-msgstr ""
-
-#. Top bar banner: turns GPU acceleration back on
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Attempt to re-enable GPU"
-msgstr ""
-
-#. Top bar banner: what Attempt to Re-Enable GPU does
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Saves and restarts greycard on the GPU"
-msgstr ""
 
 #. The update popover: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -6156,6 +6190,12 @@ msgstr "사진을 선택에 추가하거나 선택에서 빼기"
 msgid "Select range from active photo (hold Ctrl to add)"
 msgstr ""
 
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "The first or the last frame (with Shift, added)"
+msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+msgstr "첫 번째 또는 마지막 사진 (Shift를 누르면 추가)"
+
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6279,14 +6319,29 @@ msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Toggle panels and filmstrip"
-msgstr ""
+#, fuzzy
+#| msgid ""
+#| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#| "left pane)"
+msgid ""
+"Hide the panels, the filmstrip, the top bar, and the side strips, and bring "
+"them back (in the lightbox, the left panel)"
+msgstr "패널과 필름 스트립 숨기기, 다시 누르면 표시 (격자에서는 왼쪽 창)"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Toggle top bar"
+msgstr "오른쪽 위"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 #| msgid "The filmstrip, the left pane or the develop panel alone"
 msgid "The filmstrip, the left panel, or the develop panel alone"
 msgstr "필름 스트립, 왼쪽 창, 현상 패널을 각각 표시 전환"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle side strips"
+msgstr ""
 
 #. Not on a Mac (`NOT_MAC`).
 #: crates/greycard-ui/src/keys.rs
@@ -6591,6 +6646,18 @@ msgstr "{} 또는 {}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "클릭"
+
+#. The mouse wheel's word, after its chord: "Alt+wheel".
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "{} wheel"
+msgid "wheel"
+msgstr "{} 휠"
+
+#. A mouse's back and forward buttons, after a chord.
+#: crates/greycard-ui/src/keys.rs
+msgid "side buttons"
+msgstr ""
 
 #. What the sheets write for an action bound to no key.
 #: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/keys/tests.rs
@@ -7708,6 +7775,54 @@ msgid ""
 msgstr ""
 "Microsoft가 배포한 빌드 그대로입니다. '나중에'를 누르면 이번 세션에서는 AI 기"
 "능이 꺼진 채로 유지됩니다."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Download ONNX Runtime for the CPU?"
+msgid "Download OpenVINO for the NPU?"
+msgstr "CPU용 ONNX Runtime을 다운로드하시겠습니까?"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "{reason}, so the AI features are off.\n"
+#| "\n"
+#| "{name} runs them on the CPU only, slower: {download} MB from {host}, "
+#| "{kept} MB kept.\n"
+#| "License: {license} ({url}).\n"
+#| "Kept in {kept_in}."
+msgid ""
+"The learned denoiser can run on this machine's NPU, and does where it is "
+"quicker than the GPU.\n"
+"\n"
+"{name} runs it there: {download} MB from {host}, {kept} MB kept.\n"
+"License: {license} ({url}).\n"
+"Kept in {kept_in}."
+msgstr ""
+"{reason}. 따라서 AI 기능이 꺼져 있습니다.\n"
+"\n"
+"{name}을(를) 사용하면 CPU에서만, 더 느리게 실행됩니다: {host}에서 {download} "
+"MB, 저장 용량 {kept} MB.\n"
+"라이선스: {license}({url}).\n"
+"저장 위치: {kept_in}."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "Microsoft's own build, as published. Not now keeps the AI features off "
+#| "this session."
+msgid ""
+"Intel's own build, as published. Not now keeps the denoiser on the GPU this "
+"session."
+msgstr ""
+"Microsoft가 배포한 빌드 그대로입니다. '나중에'를 누르면 이번 세션에서는 AI 기"
+"능이 꺼진 채로 유지됩니다."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "without the model the engine's own denoise stands in"
+msgid "without OpenVINO the learned denoiser stays on the GPU"
+msgstr "모델이 없으면 엔진 자체의 노이즈 제거를 대신 사용합니다"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -9289,7 +9404,9 @@ msgstr ""
 msgid "downloading {pct}%"
 msgstr "다운로드 중 {pct}%"
 
+#. Models list: a model's state
 #: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
 msgid "in the store"
 msgstr "저장됨"
 
@@ -14138,15 +14255,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ "격자에서 타일 크게 또는 작게, 라이트 박스에서 한 줄의 사진 수 줄이기 또는 "
 #~ "늘리기, 확대경에서 확대 또는 축소"
 
-#, fuzzy
-#~| msgid ""
-#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~| "sidebars; in the lightbox, the left pane)"
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "side panels; in the lightbox, the left panel)"
-#~ msgstr "패널과 필름 스트립 숨기기, 다시 누르면 표시 (격자에서는 왼쪽 창)"
-
 #~ msgid "Full screen, and back"
 #~ msgstr "전체 화면, 다시 누르면 돌아가기"
 
@@ -15291,8 +15399,13 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #, fuzzy
-#~ msgid "Navigate back or forward through recent folders"
-#~ msgstr "격자에서 방문한 폴더 사이를 뒤로 또는 앞으로 이동"
+#~| msgid ""
+#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~| "sidebars; in the lightbox, the left pane)"
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "side panels; in the lightbox, the left panel)"
+#~ msgstr "패널과 필름 스트립 숨기기, 다시 누르면 표시 (격자에서는 왼쪽 창)"
 
 #~ msgid "In the grid, back or forward through the folders visited"
 #~ msgstr "격자에서 방문한 폴더 사이를 뒤로 또는 앞으로 이동"
@@ -15632,11 +15745,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "learned: not on X-Trans yet"
 #~ msgstr "AI: 아직 X-Trans 미지원"
 
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
-#~ msgstr "패널과 필름 스트립 숨기기, 다시 누르면 표시 (격자에서는 왼쪽 창)"
-
 #~ msgid "+ New collection..."
 #~ msgstr "+ 새 컬렉션..."
 
@@ -15651,6 +15759,15 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Exported"
 #~ msgstr "내보냄"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "격자에서 방문한 폴더 사이를 뒤로 또는 앞으로 이동"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr "패널과 필름 스트립 숨기기, 다시 누르면 표시 (격자에서는 왼쪽 창)"
 
 #~ msgid "Collapse stack"
 #~ msgstr "스택 접기"

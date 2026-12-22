@@ -40,7 +40,7 @@ export component MapSheet inherits Rectangle {
     in property <int> unplaced-count;
     callback unplaced-asked();
     /// The filter asks for the frames with no position: placing them,
-    /// until Done (§1013).
+    /// until Done (§1023).
     in property <bool> placing;
     callback placing-done();
     /// How tall the strip under the map is, 0 when it is put away: a
@@ -98,7 +98,7 @@ export component MapSheet inherits Rectangle {
     /// The row of the pin under the pointer, -1 for none: the pointer
     /// shows it can be clicked.
     in property <int> hover-row: -1;
-    /// A pin's or a stack's card (§1017): how many photos it holds
+    /// A pin's or a stack's card (§1027): how many photos it holds
     /// (0 for none shown, 1 for a lone pin), which it shows, 0-based,
     /// that photo's strip cell and when it was taken, and where the pin
     /// or stack stands on the map. A stack's arrows step through it.
@@ -255,7 +255,7 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // Right-click menus (§1029): on a pin or a stack, and on the bare
+    // Right-click menus (§1039): on a pin or a stack, and on the bare
     // map.
     property <bool> place-here;
     pin-menu := PopMenu {
@@ -485,7 +485,7 @@ export component MapSheet inherits Rectangle {
         }
     }
 
-    // Placing photos, bottom left (§1013): with the filter asking for
+    // Placing photos, bottom left (§1023): with the filter asking for
     // nothing about positions, a button that turns the strip into the
     // photos with no position, to drag onto the map; while it asks, the
     // mode, its count going down as they're placed, and Done, which

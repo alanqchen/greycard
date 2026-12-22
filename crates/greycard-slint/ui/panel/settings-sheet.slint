@@ -141,7 +141,7 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's Display toggles (§1031), sharing one label column.
+    // The filmstrip's Display toggles (§1041), sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-layout-row.label-preferred,
         strip-dividers-toggle.label-preferred, strip-names-toggle.label-preferred,
         strip-ratings-row.label-preferred, strip-marks-toggle.label-preferred);
@@ -2060,7 +2060,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§1028): only once MapTiler's API key works
+                            // Settings › Map › Usage (§1038): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2692,7 +2692,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§1028), under its bar, or over it
+    // MapTiler usage's detail card (§1038), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2734,7 +2734,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§1028) goes down on a click anywhere off
+    // A pinned usage card (§1038) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

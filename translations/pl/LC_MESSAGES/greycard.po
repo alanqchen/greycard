@@ -657,6 +657,24 @@ msgstr ""
 msgid "Location"
 msgstr "kolekcja"
 
+#. Menu bar: View, checked while Tab has hidden them all
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Hide panel"
+msgid "Hide panels and bars"
+msgstr "Ukryj panel"
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "Prawy górny"
+
+#. View menu: the filmstrip
+#: crates/greycard-slint/ui/app.slint
+msgid "Filmstrip"
+msgstr "Taśma filmowa"
+
 #. View menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Left panel"
@@ -666,10 +684,12 @@ msgstr "Lewy panel"
 msgid "Right panel"
 msgstr "Prawy panel"
 
-#. View menu: the filmstrip
+#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-msgid "Filmstrip"
-msgstr "Taśma filmowa"
+#, fuzzy
+#| msgid "Hide filmstrip"
+msgid "Side strips"
+msgstr "Ukryj taśmę filmową"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
@@ -801,13 +821,62 @@ msgstr "Importuj..."
 msgid "Keys (?)"
 msgstr "Skróty (?)"
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Show modules"
+msgstr "ostrość"
+
+#. Edge handle: left edge when only the module strip is hidden
 #: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr "Pokaż panel"
 
-#. The module strip, to a screen reader
+#. Edge handle: right edge when only the tool strip is hidden
 #: crates/greycard-slint/ui/app.slint
-msgid "Modules"
+#, fuzzy
+msgid "Show tools"
+msgstr "ostrość"
+
+#. Edge handle: top edge when the top bar is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Show the filter bar"
+msgid "Show top bar"
+msgstr "Pokaż pasek filtrów"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] "{}, w toku"
+msgstr[1] "{}, w toku"
+msgstr[2] "{}, w toku"
+
+#. Notification banner: an error on the GPU turned acceleration off
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
+msgstr ""
+
+#. Notification banner: the GPU failed again after a retry
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Notification banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/app.slint
+msgid "Attempt to re-enable GPU"
+msgstr ""
+
+#. Notification banner: what Attempt to re-enable GPU does
+#: crates/greycard-slint/ui/app.slint
+msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
@@ -875,6 +944,11 @@ msgstr[0] "{n} zdjęcie"
 msgstr[1] "{n} zdjęcia"
 msgstr[2] "{n} zdjęć"
 
+#. Notification banner: hides the banner for this run
+#: crates/greycard-slint/ui/kit/banner.slint
+msgid "Dismiss"
+msgstr ""
+
 #: crates/greycard-slint/ui/kit/button.slint
 #, fuzzy
 msgid "Its model is downloaded first"
@@ -925,11 +999,6 @@ msgstr ""
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
 msgstr "{}: wartość"
-
-#. A toast's close button
-#: crates/greycard-slint/ui/kit/toast.slint
-msgid "Dismiss"
-msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
@@ -5149,27 +5218,12 @@ msgstr ""
 msgid "Clear shift"
 msgstr "Usuń przesunięcie"
 
-#. Jobs: the top bar's jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Jobs: {n} running"
-msgid_plural "Jobs: {n} running"
-msgstr[0] "{}, w toku"
-msgstr[1] "{}, w toku"
-msgstr[2] "{}, w toku"
-
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Export {n} frame"
 msgid_plural "Export {n} frames"
 msgstr[0] "Eksportuj {n} zdjęcie"
 msgstr[1] "Eksportuj {n} zdjęcia"
 msgstr[2] "Eksportuj {n} zdjęć"
-
-#. The top bar, to a screen reader
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Top bar"
-msgstr "Prawy górny"
 
 #. The top bar's export queue button, and how many sets wait
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -5196,26 +5250,6 @@ msgstr "Indeks biblioteki niedostępny: {e}"
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "Pomoc"
-
-#. Top bar banner: an error on the GPU turned acceleration off
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU: Disabling GPU acceleration"
-msgstr ""
-
-#. Top bar banner: the GPU failed again after a retry
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU again: GPU acceleration stays off"
-msgstr ""
-
-#. Top bar banner: turns GPU acceleration back on
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Attempt to re-enable GPU"
-msgstr ""
-
-#. Top bar banner: what Attempt to Re-Enable GPU does
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Saves and restarts greycard on the GPU"
-msgstr ""
 
 #. The update popover: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -6293,6 +6327,12 @@ msgstr "Dodaj zdjęcie do zaznaczenia lub je usuń"
 msgid "Select range from active photo (hold Ctrl to add)"
 msgstr ""
 
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "The first or the last frame (with Shift, added)"
+msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+msgstr "Pierwsze lub ostatnie zdjęcie (z Shift: dodaj)"
+
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6417,14 +6457,29 @@ msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Toggle panels and filmstrip"
-msgstr ""
+#, fuzzy
+#| msgid ""
+#| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#| "left pane)"
+msgid ""
+"Hide the panels, the filmstrip, the top bar, and the side strips, and bring "
+"them back (in the lightbox, the left panel)"
+msgstr "Ukryj panele i taśmę filmową oraz przywróć je (w siatce: lewy panel)"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Toggle top bar"
+msgstr "Prawy górny"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 #| msgid "The filmstrip, the left pane or the develop panel alone"
 msgid "The filmstrip, the left panel, or the develop panel alone"
 msgstr "Sama taśma filmowa, lewy panel lub panel wywoływania"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle side strips"
+msgstr ""
 
 #. Not on a Mac (`NOT_MAC`).
 #: crates/greycard-ui/src/keys.rs
@@ -6729,6 +6784,18 @@ msgstr "{} lub {}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "klik"
+
+#. The mouse wheel's word, after its chord: "Alt+wheel".
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "{} wheel"
+msgid "wheel"
+msgstr "Koło: {}"
+
+#. A mouse's back and forward buttons, after a chord.
+#: crates/greycard-ui/src/keys.rs
+msgid "side buttons"
+msgstr ""
 
 #. What the sheets write for an action bound to no key.
 #: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/keys/tests.rs
@@ -7964,6 +8031,54 @@ msgid ""
 msgstr ""
 "Oficjalna kompilacja Microsoftu. Nie teraz pozostawia funkcje AI wyłączone w "
 "tej sesji."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Download ONNX Runtime for the CPU?"
+msgid "Download OpenVINO for the NPU?"
+msgstr "Pobrać ONNX Runtime dla CPU?"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "{reason}, so the AI features are off.\n"
+#| "\n"
+#| "{name} runs them on the CPU only, slower: {download} MB from {host}, "
+#| "{kept} MB kept.\n"
+#| "License: {license} ({url}).\n"
+#| "Kept in {kept_in}."
+msgid ""
+"The learned denoiser can run on this machine's NPU, and does where it is "
+"quicker than the GPU.\n"
+"\n"
+"{name} runs it there: {download} MB from {host}, {kept} MB kept.\n"
+"License: {license} ({url}).\n"
+"Kept in {kept_in}."
+msgstr ""
+"{reason}, więc funkcje AI są wyłączone.\n"
+"\n"
+"{name} uruchamia je tylko na CPU, wolniej: {download} MB z {host}, {kept} MB "
+"na dysku.\n"
+"Licencja: {license} ({url}).\n"
+"Przechowywany w {kept_in}."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "Microsoft's own build, as published. Not now keeps the AI features off "
+#| "this session."
+msgid ""
+"Intel's own build, as published. Not now keeps the denoiser on the GPU this "
+"session."
+msgstr ""
+"Oficjalna kompilacja Microsoftu. Nie teraz pozostawia funkcje AI wyłączone w "
+"tej sesji."
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "without the model the engine's own denoise stands in"
+msgid "without OpenVINO the learned denoiser stays on the GPU"
+msgstr "bez modelu zastępuje go odszumianie silnika"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -9677,7 +9792,9 @@ msgstr ""
 msgid "downloading {pct}%"
 msgstr "pobieranie {pct}%"
 
+#. Models list: a model's state
 #: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
 msgid "in the store"
 msgstr "w magazynie"
 
@@ -14930,16 +15047,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ "Większe lub mniejsze kafelki w siatce; mniej lub więcej w rzędzie "
 #~ "podświetlarki; w lupie powiększenie lub pomniejszenie"
 
-#, fuzzy
-#~| msgid ""
-#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~| "sidebars; in the lightbox, the left pane)"
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "side panels; in the lightbox, the left panel)"
-#~ msgstr ""
-#~ "Ukryj panele i taśmę filmową oraz przywróć je (w siatce: lewy panel)"
-
 #~ msgid "Full screen, and back"
 #~ msgstr "Pełny ekran i powrót"
 
@@ -16291,8 +16398,14 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #, fuzzy
-#~ msgid "Navigate back or forward through recent folders"
-#~ msgstr "W siatce wstecz lub naprzód przez odwiedzone foldery"
+#~| msgid ""
+#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~| "sidebars; in the lightbox, the left pane)"
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "side panels; in the lightbox, the left panel)"
+#~ msgstr ""
+#~ "Ukryj panele i taśmę filmową oraz przywróć je (w siatce: lewy panel)"
 
 #~ msgid "In the grid, back or forward through the folders visited"
 #~ msgstr "W siatce wstecz lub naprzód przez odwiedzone foldery"
@@ -16665,12 +16778,6 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 #~ msgid "learned: not on X-Trans yet"
 #~ msgstr "wyuczone: jeszcze nie na X-Trans"
 
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
-#~ msgstr ""
-#~ "Ukryj panele i taśmę filmową oraz przywróć je (w siatce: lewy panel)"
-
 #~ msgid "+ New collection..."
 #~ msgstr "+ Nowa kolekcja..."
 
@@ -16685,6 +16792,16 @@ msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
 #~ msgid "Exported"
 #~ msgstr "Wyeksportowane"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "W siatce wstecz lub naprzód przez odwiedzone foldery"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr ""
+#~ "Ukryj panele i taśmę filmową oraz przywróć je (w siatce: lewy panel)"
 
 #~ msgid "Collapse stack"
 #~ msgstr "Zwiń stos"

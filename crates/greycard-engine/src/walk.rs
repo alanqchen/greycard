@@ -957,8 +957,9 @@ impl KeptPlanes {
         level_scale: f32,
     ) -> bool {
         same_picture(&self.steps, to)
+            && self.level_scale == level_scale
             && self.wants.covers(wants)
-            && (!wants.haze || (self.haze_after == haze_after && self.level_scale == level_scale))
+            && (!wants.haze || self.haze_after == haze_after)
     }
 }
 
@@ -1451,10 +1452,9 @@ impl Kept {
                     .as_ref()
                     .filter(|k| {
                         k.cover.is_none()
+                            && k.level_scale == sharpen.level_scale
                             && k.wants.covers(&bands)
-                            && (!wants.haze
-                                || (k.haze_after == haze_after
-                                    && k.level_scale == sharpen.level_scale))
+                            && (!wants.haze || k.haze_after == haze_after)
                     })
                     .map(|k| k.planes.clone())?,
             )
@@ -2508,8 +2508,9 @@ fn attempt(
                     } => {
                         let to = steps.steps[..i].to_vec();
                         let cover = models.detail_cover(image.width, image.height);
-                        let kept_planes =
-                            kept.planes.as_ref().filter(|k| same_picture(&k.steps, &to));
+                        let kept_planes = kept.planes.as_ref().filter(|k| {
+                            same_picture(&k.steps, &to) && k.level_scale == *level_scale
+                        });
                         match kept_planes {
                             Some(k)
                                 if k.serves(&to, wants, *haze_after, *level_scale)

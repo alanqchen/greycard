@@ -259,6 +259,7 @@ fn the_detail_section_paced_is_itself() {
         texture: 0.4,
         clarity: 0.5,
         structure: 0.3,
+        headroom: 0.0,
     };
     // The second wide enough for Clarity's and Structure's grids.
     for wide in [&image, &picture(3101, 517)] {

@@ -435,7 +435,7 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_panel_tab("Develop".into());
     // Library as a first run has it: its right sidebar out (§756),
     // VIEW in it over the loupe (§762).
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app.set_culling(true);
     look("Cull", &app);
     app.set_culling(false);
@@ -603,7 +603,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§1003) carry the flags' names too, and set rather than filter.
+    // (§1013) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

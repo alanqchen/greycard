@@ -96,6 +96,9 @@ and Diffusion, and a Lens blur by the picture's depth.
       the status line for lines that need more turn or shear
 - [ ] The LOOK section's line under a running fit signed off (PR 708):
       "Fitting look..."
+- [ ] Alt's frame step's words signed off (§1007): "In the Loupe and
+      Compare, previous or next frame (with Shift, added)", "wheel",
+      and "side buttons"; and whether it steps in Develop too
 - [ ] Shortcuts under the Korean input: a table from the 2-set letters
       to the keys under them (issue 720)
 - [ ] Mimizan stays on the processor where the GPU is the slower of the
@@ -109,6 +112,27 @@ and Diffusion, and a Lens blur by the picture's depth.
 - [ ] Hierarchical keywords from the slash paths: a tree view of
       keywords, a place to rename and move them, and a filter on a
       parent keyword that finds its children (issue 505)
+
+0.15.1: what a review of 0.15.0 found, fixed.
+
+- [ ] A save with XMP writing on keeps what another program wrote to
+      the XMP since we last read it, the unreject's write included:
+      today our rating, label, title, caption, keywords, and place
+      go over it, and a field empty here is deleted there. Where the
+      file no longer matches the mark, a field this save did not
+      change takes the file's value, into the sidecar too; the
+      archive's copy stays as it is (§233) (an outside review,
+      2026-12-21)
+- [ ] A panic between an open's metadata and its input leaves the new
+      file's EXIF beside the old file's pixels, and an export of the
+      old file then carries it: the two set together (an outside
+      review, 2026-12-21)
+- [ ] A sidecar that could not follow its moved frame is tried again:
+      today the row takes the new path either way, the edit stays at
+      the old place, and no later pass moves it; a destination that
+      never takes a write must not keep the frame out of the index.
+      An aside left behind the same way, and a copy cut by a crash
+      (a temporary name, then a rename that replaces nothing)
 
 ## Planned
 
@@ -690,10 +714,6 @@ What we mean to build, in no order within a theme.
       X-Trans: the hold wants all three at once, about a fifth of a
       blown area, and fires on no X-Trans frame; tell the clip a
       channel at a time (§747)
-- [ ] Clarity on a merge with headroom: its shadow fade reads the
-      file's levels and starts early (weight 0.62 against 1.0 five
-      stops under grey at 1.55 stops); decide where the highlight
-      fade sits with it (§741)
 - [ ] A luminance range mask on a merge with headroom: lightness
       reads under the reference frame's, 0.49 of it at 3 stops (§741)
 - [ ] A bracket finder: a burst whose EXIF exposures step marked as a
@@ -720,7 +740,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §1019)
+      §1029)
 - [ ] An export written to a temporary name and renamed: a quit
       during a slow write leaves a cut-off file under the final name
 - [ ] Check that Immich reads greycard's XMPs from an external library:
@@ -916,8 +936,10 @@ What we mean to build, in no order within a theme.
 - [ ] The worker's `run` given an `OpenFrame` that owns what is owed
       to the frame on screen: `run` is 1,995 lines with three
       hand-rolled state machines, and each deferred phase costs about
-      300 (an outside review, 2026-11-28)
-- [ ] `Ai` cut down after its split into `ai/`: 65 fields, 11 of them
+      300 (an outside review, 2026-11-28); 2,745 lines and about
+      23 loose variables for the open frame by 2026-12-21
+- [ ] `Ai` cut down after its split into `ai/`: 65 fields (102 by
+      2026-12-21), 11 of them
       test-only, `Side` repeating seven; a fill ledger, a short's
       state, and the sessions as structs of their own; a request
       struct for the raster chain's eight arguments; `fill_or_run`
@@ -933,7 +955,9 @@ What we mean to build, in no order within a theme.
 - [ ] The lens database's fetch given a timeout, a size cap, and a
       hash (an outside review, 2026-11-28)
 - [ ] The three durable-write variants made one (an outside review,
-      2026-11-28)
+      2026-11-28); at least eight by a second review's count
+      (2026-12-21), some without the disk sync or the Windows retry:
+      the sidecar's writer moved into core first
 - [ ] Split symbols kept for each release, so a stripped build's
       backtrace can be named (review, 2026-11-11; the read-only tokens
       and SHA256SUMS are §657)
@@ -952,10 +976,6 @@ What we mean to build, in no order within a theme.
 
 ### The interface
 
-- [ ] Alt with the wheel, and Alt with the mouse's side buttons, step
-      the frames in the Loupe and Compare, Shift adding to the
-      selection; the side buttons alone go back and forward
-      everywhere (agreed 2026-12-21; after PR 825 is merged)
 - [ ] A setting changed by a held key and the wheel, a two-finger
       scroll, a drag, or the arrows, a key a slider, each bound on the
       Keys page, the whole hold one step in the history; its name not
@@ -1012,6 +1032,13 @@ What we mean to build, in no order within a theme.
       label is cut short (issue 127; §642: three French labels are cut
       at the default panel width); the labels' one width, with a cap,
       landed in §672
+- [ ] A color and a weight for the crop's guide lines, thin and white
+      today and hard to see on a bright picture, the perspective
+      guide's and the level's with them, thin on a dense screen (a
+      tester, 2026-12-02; issue 307; asked again on reddit,
+      2026-12-21)
+- [ ] Perspective's Auto moved into the section's header, as Light's
+      is, so the section is a row shorter
 
 ### Workspaces
 
@@ -1024,14 +1051,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§1035, issue 647): register Help and Window menus with
+- [ ] Menu bar (§1045, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§1035): add Back/Forward (with navigation history),
+- [ ] Menu bar (§1045): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§1035): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§1045): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§1035)
+- [ ] In-window command palette on all platforms (§1045)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1071,9 +1098,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§1002)
+      through its tile sessions) (§1012)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§1002)
+      and Edit in carrying a position set by hand (§1012)
 
 ## Waiting
 

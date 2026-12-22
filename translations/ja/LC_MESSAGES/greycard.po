@@ -654,6 +654,24 @@ msgstr ""
 msgid "Location"
 msgstr "コレクション"
 
+#. Menu bar: View, checked while Tab has hidden them all
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Hide panel"
+msgid "Hide panels and bars"
+msgstr "パネルを隠す"
+
+#. Menu bar: View
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Top bar"
+msgstr "右上"
+
+#. View menu: the filmstrip
+#: crates/greycard-slint/ui/app.slint
+msgid "Filmstrip"
+msgstr "フィルムストリップ"
+
 #. View menu
 #: crates/greycard-slint/ui/app.slint
 msgid "Left panel"
@@ -663,10 +681,12 @@ msgstr "左パネル"
 msgid "Right panel"
 msgstr "右パネル"
 
-#. View menu: the filmstrip
+#. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
-msgid "Filmstrip"
-msgstr "フィルムストリップ"
+#, fuzzy
+#| msgid "Hide filmstrip"
+msgid "Side strips"
+msgstr "フィルムストリップを隠す"
 
 #. Menu bar: View
 #: crates/greycard-slint/ui/app.slint
@@ -798,13 +818,60 @@ msgstr "読み込み..."
 msgid "Keys (?)"
 msgstr "キー操作 (?)"
 
+#. View menu
+#: crates/greycard-slint/ui/app.slint
+msgid "Modules"
+msgstr ""
+
+#. Edge handle: left edge when only the module strip is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Show modules"
+msgstr "ピント"
+
+#. Edge handle: left edge when only the module strip is hidden
 #: crates/greycard-slint/ui/app.slint
 msgid "Show panel"
 msgstr "パネルを表示"
 
-#. The module strip, to a screen reader
+#. Edge handle: right edge when only the tool strip is hidden
 #: crates/greycard-slint/ui/app.slint
-msgid "Modules"
+#, fuzzy
+msgid "Show tools"
+msgstr "ピント"
+
+#. Edge handle: top edge when the top bar is hidden
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Show the filter bar"
+msgid "Show top bar"
+msgstr "フィルターバーを表示"
+
+#. Jobs: the top bar's jobs button, and how many are running
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+msgid "Jobs: {n} running"
+msgid_plural "Jobs: {n} running"
+msgstr[0] "{}、実行中"
+
+#. Notification banner: an error on the GPU turned acceleration off
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU: Disabling GPU acceleration"
+msgstr ""
+
+#. Notification banner: the GPU failed again after a retry
+#: crates/greycard-slint/ui/app.slint
+msgid "Error encountered on the GPU again: GPU acceleration stays off"
+msgstr ""
+
+#. Notification banner: turns GPU acceleration back on
+#: crates/greycard-slint/ui/app.slint
+msgid "Attempt to re-enable GPU"
+msgstr ""
+
+#. Notification banner: what Attempt to re-enable GPU does
+#: crates/greycard-slint/ui/app.slint
+msgid "Saves and restarts greycard on the GPU"
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
@@ -868,6 +935,11 @@ msgid "Move {n} photo"
 msgid_plural "Move {n} photos"
 msgstr[0] "{n}枚"
 
+#. Notification banner: hides the banner for this run
+#: crates/greycard-slint/ui/kit/banner.slint
+msgid "Dismiss"
+msgstr ""
+
 #: crates/greycard-slint/ui/kit/button.slint
 #, fuzzy
 msgid "Its model is downloaded first"
@@ -918,11 +990,6 @@ msgstr ""
 #: crates/greycard-slint/ui/kit/slider.slint
 msgid "{} value"
 msgstr "{}の値"
-
-#. A toast's close button
-#: crates/greycard-slint/ui/kit/toast.slint
-msgid "Dismiss"
-msgstr ""
 
 #: crates/greycard-slint/ui/kit/tray.slint
 msgid "excluded"
@@ -5070,23 +5137,10 @@ msgstr ""
 msgid "Clear shift"
 msgstr "ずれをクリア"
 
-#. Jobs: the top bar's jobs button, and how many are running
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Jobs: {n} running"
-msgid_plural "Jobs: {n} running"
-msgstr[0] "{}、実行中"
-
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Export {n} frame"
 msgid_plural "Export {n} frames"
 msgstr[0] "{n}枚を書き出し"
-
-#. The top bar, to a screen reader
-#: crates/greycard-slint/ui/panel/top-bar.slint
-#, fuzzy
-msgid "Top bar"
-msgstr "右上"
 
 #. The top bar's export queue button, and how many sets wait
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -5111,26 +5165,6 @@ msgstr "ライブラリのインデックスを利用できません：{e}"
 #: crates/greycard-slint/ui/panel/top-bar.slint
 msgid "Help"
 msgstr "ヘルプ"
-
-#. Top bar banner: an error on the GPU turned acceleration off
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU: Disabling GPU acceleration"
-msgstr ""
-
-#. Top bar banner: the GPU failed again after a retry
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Error encountered on the GPU again: GPU acceleration stays off"
-msgstr ""
-
-#. Top bar banner: turns GPU acceleration back on
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Attempt to re-enable GPU"
-msgstr ""
-
-#. Top bar banner: what Attempt to Re-Enable GPU does
-#: crates/greycard-slint/ui/panel/top-bar.slint
-msgid "Saves and restarts greycard on the GPU"
-msgstr ""
 
 #. The update popover: its title
 #: crates/greycard-slint/ui/panel/top-bar.slint
@@ -6161,6 +6195,12 @@ msgstr "写真を選択に追加、または選択から外す"
 msgid "Select range from active photo (hold Ctrl to add)"
 msgstr ""
 
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "The first or the last frame (with Shift, added)"
+msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+msgstr "最初または最後の写真（Shiftで選択に追加）"
+
 #. Keys sheet: a heading
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
@@ -6284,14 +6324,29 @@ msgid "Resize grid thumbnails, adjust Lightbox columns, or zoom in/out"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Toggle panels and filmstrip"
-msgstr ""
+#, fuzzy
+#| msgid ""
+#| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#| "left pane)"
+msgid ""
+"Hide the panels, the filmstrip, the top bar, and the side strips, and bring "
+"them back (in the lightbox, the left panel)"
+msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+msgid "Toggle top bar"
+msgstr "右上"
 
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 #| msgid "The filmstrip, the left pane or the develop panel alone"
 msgid "The filmstrip, the left panel, or the develop panel alone"
 msgstr "フィルムストリップ、左ペイン、現像パネルを個別に表示切り替え"
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Toggle side strips"
+msgstr ""
 
 #. Not on a Mac (`NOT_MAC`).
 #: crates/greycard-ui/src/keys.rs
@@ -6596,6 +6651,18 @@ msgstr "{}または{}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "クリック"
+
+#. The mouse wheel's word, after its chord: "Alt+wheel".
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "{} wheel"
+msgid "wheel"
+msgstr "{}のホイール"
+
+#. A mouse's back and forward buttons, after a chord.
+#: crates/greycard-ui/src/keys.rs
+msgid "side buttons"
+msgstr ""
 
 #. What the sheets write for an action bound to no key.
 #: crates/greycard-ui/src/keys.rs crates/greycard-ui/src/keys/tests.rs
@@ -7710,6 +7777,54 @@ msgid ""
 msgstr ""
 "Microsoftが公開しているビルドそのままです。「後で」を選ぶと、このセッションで"
 "はAI機能はオフのままです。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Download ONNX Runtime for the CPU?"
+msgid "Download OpenVINO for the NPU?"
+msgstr "CPU用のONNX Runtimeをダウンロードしますか？"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "{reason}, so the AI features are off.\n"
+#| "\n"
+#| "{name} runs them on the CPU only, slower: {download} MB from {host}, "
+#| "{kept} MB kept.\n"
+#| "License: {license} ({url}).\n"
+#| "Kept in {kept_in}."
+msgid ""
+"The learned denoiser can run on this machine's NPU, and does where it is "
+"quicker than the GPU.\n"
+"\n"
+"{name} runs it there: {download} MB from {host}, {kept} MB kept.\n"
+"License: {license} ({url}).\n"
+"Kept in {kept_in}."
+msgstr ""
+"{reason}。そのため、AI機能はオフです。\n"
+"\n"
+"{name}を使うと、CPUのみで低速に実行できます：{host}から{download} MB、保存サ"
+"イズ{kept} MB。\n"
+"ライセンス：{license}（{url}）。\n"
+"保存先：{kept_in}。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid ""
+#| "Microsoft's own build, as published. Not now keeps the AI features off "
+#| "this session."
+msgid ""
+"Intel's own build, as published. Not now keeps the denoiser on the GPU this "
+"session."
+msgstr ""
+"Microsoftが公開しているビルドそのままです。「後で」を選ぶと、このセッションで"
+"はAI機能はオフのままです。"
+
+#: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "without the model the engine's own denoise stands in"
+msgid "without OpenVINO the learned denoiser stays on the GPU"
+msgstr "モデルがない場合は、エンジン内蔵のノイズ除去が代わりに使われます"
 
 #: crates/greycard-ui/src/panel/assets.rs
 #, fuzzy
@@ -9292,7 +9407,9 @@ msgstr ""
 msgid "downloading {pct}%"
 msgstr "ダウンロード中{pct}%"
 
+#. Models list: a model's state
 #: crates/greycard-ui/src/panel/film_data.rs
+#: crates/greycard-ui/src/panel/models.rs
 msgid "in the store"
 msgstr "保存済み"
 
@@ -14153,15 +14270,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "グリッドのタイルを大きく・小さく。ライトボックスの列を減らす・増やす。ルー"
 #~ "ペでは拡大・縮小"
 
-#, fuzzy
-#~| msgid ""
-#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~| "sidebars; in the lightbox, the left pane)"
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "side panels; in the lightbox, the left panel)"
-#~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
-
 #~ msgid "Full screen, and back"
 #~ msgstr "全画面表示、および元に戻る"
 
@@ -15305,8 +15413,13 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #, fuzzy
-#~ msgid "Navigate back or forward through recent folders"
-#~ msgstr "グリッドで、表示したフォルダーを戻る・進む"
+#~| msgid ""
+#~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~| "sidebars; in the lightbox, the left pane)"
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "side panels; in the lightbox, the left panel)"
+#~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
 
 #~ msgid "In the grid, back or forward through the folders visited"
 #~ msgstr "グリッドで、表示したフォルダーを戻る・進む"
@@ -15648,11 +15761,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "learned: not on X-Trans yet"
 #~ msgstr "学習型：X-Transにはまだ非対応"
 
-#~ msgid ""
-#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
-#~ "left pane)"
-#~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
-
 #~ msgid "+ New collection..."
 #~ msgstr "+ 新規コレクション..."
 
@@ -15667,6 +15775,15 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "Exported"
 #~ msgstr "書き出し済み"
+
+#, fuzzy
+#~ msgid "Navigate back or forward through recent folders"
+#~ msgstr "グリッドで、表示したフォルダーを戻る・進む"
+
+#~ msgid ""
+#~ "Hide the panels and the filmstrip, and bring them back (in the grid, the "
+#~ "left pane)"
+#~ msgstr "パネルとフィルムストリップを隠す・戻す（グリッドでは左ペイン）"
 
 #~ msgid "Collapse stack"
 #~ msgstr "スタックを折りたたむ"

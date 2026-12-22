@@ -17,7 +17,7 @@ fn loupe() -> App {
     let app = window(40);
     sized(&app, W, H);
     // Library's right sidebar out, beside its loupe (§762).
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     app
 }
 
@@ -120,7 +120,7 @@ fn the_left_edge_drags_the_pane_within_its_range() {
 #[test]
 fn the_left_edge_drags_over_the_grid_too() {
     let app = loupe();
-    app.set_library_right_away(true);
+    crate::panes::set_library_right_away(&app, true);
     app.set_grid_open(true);
     settle(&app);
     assert!(
@@ -654,7 +654,7 @@ fn the_export_sheet_keeps_its_column() {
 }
 
 /// The theme holds the panes' widths, and they are the ones these
-/// tests expect (§1024).
+/// tests expect (§1034).
 #[test]
 fn the_theme_holds_the_panes_widths() {
     let app = loupe();
@@ -668,7 +668,7 @@ fn the_theme_holds_the_panes_widths() {
 }
 
 /// The left pane goes as narrow in Library's loupe and compare as in
-/// its grid and in Develop: one least for every view (§1024).
+/// its grid and in Develop: one least for every view (§1034).
 #[test]
 fn the_left_pane_has_one_least_in_every_view() {
     let app = loupe();

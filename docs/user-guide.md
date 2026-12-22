@@ -156,6 +156,11 @@ gh attestation verify <file> --repo jessolmstead/greycard --signer-workflow jess
    **Film**.
 4. **Export** with **Export...** or **Ctrl+Shift+E**.
 
+The window has a top bar, a strip at each side, a panel beside each,
+and the filmstrip along the bottom. Hide any of them to give the
+picture its room, or all at once with **Tab** ([Making room for the
+picture](guide/library.md#making-room-for-the-picture)).
+
 Your edits are saved as you go, in a `.gcd` file beside each raw. Copy
 those along with the raws to move a shoot.
 
@@ -172,16 +177,40 @@ off with its **×**. A finished job leaves the list a few seconds
 later. A job where something did not go turns the ring and its words
 red, and stays on the list until its **×** dismisses it.
 
-The window opens no taller than your screen, so on a 13 or 14 inch
-laptop the buttons of a sheet such as Export stay in reach.
+### The menu bar
 
-Text and controls too small? **Scale**, under **Interface** in the
-Settings sheet (**Ctrl+,**), makes them up to twice the size, from the
+The menu bar holds the main commands, under **File**, **Edit**,
+**Frame**, **View**, and **Help**. It shows the shortcuts that use
+**Ctrl**, **Alt**, or ⌘, and, except on a Mac, **Tab** and the function
+keys; **Keys** in the **Help** menu lists them all. What does not apply
+just then is greyed. On a Mac it is at the top of the screen, with
+**Settings** and **Quit** under **greycard**, and on Windows at the top
+of the window. On Linux it stays hidden: tap **Alt** to show it for one
+pick, or press **Ctrl+M** to keep it there.
+
+### What greycard tells you
+
+A finished action, such as an export canceled, says so for a few
+seconds at the bottom of the window, as a rating, a flag, or a label
+does. The status line keeps what lasts: what is under way, and
+warnings.
+
+If the graphics card fails, greycard saves, starts again without it,
+and says so in a line at the top of the view. **Attempt to re-enable GPU**
+starts it once more on the card.
+
+### Text size
+
+The window opens no taller than your screen, so on a 13 or 14 inch
+laptop the buttons of a menu such as Export stay in reach.
+
+Text and controls too small? **Scale**, under **Interface** in
+**Settings** (**Ctrl+,**), makes them up to three times the size, from the
 next start ([Scale](guide/settings.md#scale)).
 
 ## The chapters
 
-Working with your photos:
+Working with your frames:
 
 - [Folders and the library](guide/library.md): opening folders, library
   roots, the folder tree, the filter and saved filters, sorting,
@@ -198,8 +227,8 @@ Working with your photos:
 
 Editing:
 
-- [The Develop tab](guide/develop.md): every section of the panel,
-  the Effects tab's too
+- [The Edit, Effects, and Film tabs](guide/develop.md): every section
+  of the panel, from the look to film stocks and scanned negatives
 - [Crop and retouch](guide/crop-and-retouch.md)
 - [Masks](guide/masks.md)
 - [Scopes and color](guide/scopes-and-color.md)
@@ -217,10 +246,10 @@ Finishing and reference:
 ## Keys
 
 Press **?** in the editor, or choose **Keys (?)** from the **Help**
-(**?**) menu at the right of the top bar, for these on a sheet you can
-search. The sheet is made from the table the editor reads its keys from,
-so it always matches the build you have. The **Help** menu also opens
-this guide and the bug form.
+(**?**) menu at the right of the top bar, for these in the Keys menu,
+which you can search. It is made from the table the editor reads its
+keys from, so it always matches the build you have. The **Help** menu
+also opens this guide and the bug form.
 
 To change a key, open **Settings** (Ctrl+,) and choose **Keys**:
 click an action's key, then press the new one, modifiers and all;
@@ -242,7 +271,7 @@ taken. A key that does two things says so in red; of two actions,
 the one you moved there gets the press, and of two both moved there
 or both by default, the higher in the list; an action moved onto a
 moved step's Shift form gets it. **Reset to defaults** puts
-every key back. The tables below are the defaults; the **?** sheet
+every key back. The tables below are the defaults; the Keys menu
 shows your own.
 
 ### Moving around
@@ -252,13 +281,15 @@ shows your own.
 | ← → | Previous or next frame |
 | Shift+← → | Previous or next frame, added to the selection |
 | ↑ ↓ | In the grid, the frame above or below (with Shift, added) |
-| ↓ | In Compare, swap the pinned photo with the one beside it |
-| ↑ | In Compare, pin the photo on the right in place of the left one, and bring in the next |
+| ↓ | In Compare, swap the pinned frame with the one beside it |
+| ↑ | In Compare, pin the frame on the right in place of the left one, and bring in the next |
 | Home, End | The first or the last frame (with Shift, added) |
 | Alt+← → | Back or forward through the screens shown |
 | Ctrl+A | Select every frame shown |
 | Ctrl+click | Add a frame to the selection, or take it out |
 | Shift+click | Select every frame from the open one to this one (with Ctrl, added) |
+| Alt+wheel | In the Loupe and Compare, previous or next frame (with Shift, added) |
+| Alt+side buttons | In the Loupe and Compare, previous or next frame (with Shift, added) |
 
 **Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
 **Back** and **Forward** in the **View** menu, or a mouse's back and
@@ -270,7 +301,9 @@ again returns to the folder before. Changing a tool, a frame, or a
 filter does not count as a new screen. To have the mouse's buttons
 move between frames in the Loupe and Compare instead, set **Mouse side
 buttons in Loupe and Compare views** in Settings to **Previous or next
-frame**.
+frame**. Whatever it is set to, **Alt** with the side buttons, or
+with the wheel over the picture, moves between frames in the Loupe
+and Compare (Alt is Option on a Mac).
 
 ### Views
 
@@ -285,9 +318,12 @@ frame**.
 | L | The lightbox, and back |
 | V | In Compare, two or four frames side by side; in Develop, black and white on and off |
 | Enter | Open the frame chosen in the grid or the lightbox; from the Loupe, Develop |
-| + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox |
-| Tab | Hide the panels and the filmstrip, and bring them back (in the grid, the sidebars; in the lightbox, the left pane) |
-| F6, F7, F8 | Toggle the filmstrip, the left pane, or the right sidebar alone |
+| + − | Bigger or smaller tiles in the grid; fewer or more across the lightbox; in the Loupe and Develop, zoom in or out |
+| Tab | Hide the panels, the filmstrip, the top bar, and the side strips, and bring them back (in the lightbox, the left panel). Click the handle left on an edge to bring back what was there |
+| F5 | Toggle the top bar alone |
+| F6, F7, F8 | Toggle the filmstrip, the left panel, or the right panel alone |
+| F9 | Toggle the side strips alone |
+| Alt, Ctrl+M | On Linux, show the menu bar for one pick; keep it shown or hidden |
 | F11 | Full screen, and back (on a Mac, the window's green button) |
 | Space | Fit (or fill) or 1:1, where the camera focused when the raw says |
 | Z | Fit (or fill) or 3:1, the same way |
@@ -295,7 +331,7 @@ frame**.
 | Shift+L | The next canvas: black, the three greys, or white |
 | Ctrl+B | A white canvas, and back to the one before |
 | Ctrl+Shift+B | A black canvas, and back to the one before |
-| J | In the Loupe, shadow and highlight clipping warnings; in the lightbox, the badges |
+| J | In the Loupe, shadow and highlight clipping warnings; in the lightbox, the ratings, flags, and labels on the tiles |
 | Shift+J | In the Loupe, focus peaking: the sharpest parts painted over the picture |
 | Shift+I | In Develop, fold or show the frame details and scopes |
 | S | Soft proof (in the grid, a stack: below) |
@@ -347,7 +383,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+[ Ctrl+] | Brush opacity, less and more |
 | O | Show the mask; in the crop, the next guide over it |
 | Shift+O | In the crop, turn the golden spiral or the triangles |
-| \ | Show the frame as it was, and back; in Compare, open the pinned photo or the one beside it |
+| \ | Show the frame as it was, and back; in Compare, open the pinned frame or the one beside it |
 | Y | Show the Original beside the edit, and back |
 | Shift+Y | Side by side or split |
 | ↑ ↓ ← →, + − | Nudge the focused slider, or its typed value with ↑ ↓; Shift on an arrow for more, Ctrl on the slider for less, and Shift on a drag for finer |
@@ -355,7 +391,7 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | , . | The previous or the next slider |
 | Tab, Shift+Tab | In a slider's typed value, the next or the previous one |
 
-### Files, sheets and help
+### Files, menus, and help
 
 | Key | Does |
 |---|---|
@@ -366,28 +402,23 @@ with a drag moves the picture; a tap of **Space** still zooms.
 | Ctrl+E | Export with the last settings |
 | Ctrl+, | Settings |
 | Ctrl+Q | Quit, on Linux and Windows |
-| ? | The keys sheet |
-| Esc | Close a sheet, put a tool down, leave the crop, let go of a set, or go back to one frame |
+| ? | The Keys menu |
+| Esc | Close a menu, put a tool down, leave the crop, let go of a set, or go back to one frame |
 
 In the filter's text field, **Esc** clears the text and gives the keys
 back to the frames.
 
-On a Mac, Ctrl is ⌘, and the keys sheet says Cmd (⌘C, ⌘V, ⌘Z,
-⌘+click). Control+click is a right-click, and delete (⌫) opens the
-delete sheet.
+On a Mac, Ctrl is ⌘, and the Keys menu says Cmd (⌘C, ⌘V, ⌘Z,
+⌘+click). Control+click is a right-click, and delete (⌫) deletes, after
+asking.
 
 ## Known rough edges
 
 - The default look and the tone sliders don't match Lightroom's feel
   yet. Highlights and Whites came closer in 0.7; tell us when a frame
   looks too dark, too flat or odd in a way you can name.
-- On Fujifilm X-Trans raws the chromatic aberration correction takes
-  out less of a fringe than on other raws.
 - The high-quality denoisers are slow, taking tens of seconds on a
   large frame.
-- On Windows the display is treated as sRGB unless you pick your
-  monitor's ICC profile by hand. On a wide-gamut screen, colors may
-  look too saturated until you do.
 - On a Mac, double-clicking a raw or a `.gcd` in Finder launches
   greycard but does not open that file.
 

@@ -230,6 +230,10 @@ export component PanelButton inherits Rectangle {
     /// It deletes or removes something: ringed and worded in red, and
     /// filled with red where it is the primary as well.
     in property <bool> destructive: false;
+    /// Ringed and see-through at rest, so the surface under it shows,
+    /// with a faint veil on hover. For a button on a tinted surface,
+    /// such as a banner's actions.
+    in property <bool> outlined: false;
     /// The room at each side of a worded button: less where several
     /// share a row.
     in property <length> side-padding: Theme.space-3;
@@ -277,14 +281,16 @@ export component PanelButton inherits Rectangle {
     min-width: root.quiet && root.text == "" ? self.height : 0px;
     border-radius: Theme.radius-md;
     // Flat button surface: a fill and no resting border, border reserved for keyboard focus.
-    // A destructive one keeps a red ring at rest.
-    border-width: root.destructive && root.enabled ? 1px
+    // A destructive one keeps a red ring at rest, and an outlined one its ring.
+    border-width: (root.destructive && root.enabled) || root.outlined ? 1px
         : fs.has-focus && !root.clicked-in && !root.primary ? 1px : 0px;
-    border-color: fs.has-focus ? Theme.focus-ring : root.destructive && root.enabled ? Theme.warn-red : Theme.border-strong;
+    border-color: fs.has-focus ? Theme.focus-ring : root.destructive && root.enabled ? Theme.warn-red
+        : root.outlined ? Theme.border-on-tint : Theme.border-strong;
     background: root.quiet ? (!root.enabled ? transparent : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent)
-        : !root.enabled ? Theme.base
+        : !root.enabled ? (root.outlined ? transparent : Theme.base)
         : root.primary && root.destructive ? (ta.pressed ? Theme.warn-fill.darker(0.25) : ta.has-hover ? Theme.warn-fill.brighter(0.1) : Theme.warn-fill)
         : root.primary ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
+        : root.outlined ? (ta.pressed ? Theme.text.with-alpha(0.12) : ta.has-hover ? Theme.hover-veil : transparent)
         : (ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : root.quiet ? transparent : Theme.raised);
     animate background { duration: Theme.quick; }
     HorizontalLayout {
@@ -396,20 +402,40 @@ export component PanelButton inherits Rectangle {
 
 
 // How full something is, or how far along: a track on `ground`, filled
-// from the left by `fill`, 0 to 1; anything above nothing shows at
-// least a dot. The settings' cache lines and `LoadingCard` draw theirs.
+// from the left by `fill`, 0 to 1, or sliding when progress is not
+// known. With `dot` (the default), any positive fill shows at least a
+// dot as wide as the bar is tall.
 export component Meter inherits Rectangle {
-    in property <float> fill;
+    in property <float> fill: 0;
     in property <brush> ground: Theme.border;
+    in property <brush> ink: Theme.accent;
+    /// Slide a segment across the track when progress is unknown.
+    /// Reads `animation-tick()` only while sliding, so a determinate
+    /// bar asks for no frames.
+    in property <bool> sliding: false;
+    /// Width of the sliding segment as a share of the track.
+    in property <float> slide-share: 1 / 3;
+    /// Show at least a dot (width == height) for tiny non-zero fills.
+    in property <bool> dot: true;
     height: 6px;
     border-radius: self.height / 2;
     background: root.ground;
     clip: true;
-    Rectangle {
+    if !root.sliding: Rectangle {
         x: 0;
-        width: root.fill <= 0 ? 0 : max(root.height, root.width * min(1, root.fill));
+        width: root.fill <= 0 ? 0
+            : root.dot ? max(root.height, root.width * min(1, root.fill))
+            : root.width * min(1, root.fill);
         height: root.height;
         border-radius: root.border-radius;
-        background: Theme.accent;
+        background: root.ink;
+    }
+    if root.sliding: Rectangle {
+        property <float> t: mod(animation-tick() / 1ms, 1400) / 1400;
+        width: root.width * root.slide-share;
+        x: -self.width + (root.width + self.width) * self.t;
+        height: root.height;
+        border-radius: root.border-radius;
+        background: root.ink;
     }
 }

@@ -59,8 +59,10 @@ greycard asks for a folder. Pick one with raw files in it. The first
 picture opens, developed; the strip along the bottom is the rest of
 the folder, and **G** lays the whole folder out as a contact sheet.
 
-The panel on the right has the controls. **Export…** at its foot
-writes a JPEG, PNG, TIFF, or WebP, and asks where.
+In Develop the panel on the right has the controls, and the strip
+beside it switches between its tabs. **Export**, at the right of the
+top bar, writes a JPEG, PNG, TIFF, or WebP. The menu bar at the top of
+the screen holds the main commands.
 
 Some things fetch themselves on first use, after showing you their
 license: the lens database (under a megabyte), and the learned

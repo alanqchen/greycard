@@ -20,11 +20,11 @@ it:
 | **Vector** | the colors on a wheel: grey in the middle, stronger color further out, with a line where skin tones fall and 75% saturation targets for the six Rec.709 hues (**R**, **Mg**, **B**, **Cy**, **G**, **Yl**); the **1× / 2×** button in the corner zooms in on the weaker colors, hiding the targets and leaving out colors too strong to fit |
 
 The scope you pick is remembered. The histogram also shows behind the
-curve in **CURVES**, on the Develop tab and in a mask.
+curve in **CURVES**, on the Edit tab and in a mask.
 
-In Cull on the **Camera JPEG**, the scopes read the picture on screen,
-not a develop: the camera's JPEG, or a version's own picture when you
-compare versions. In a compare they read the frame you chose. The
+In the Loupe on the **Camera JPEG**, the scopes read the picture on
+screen, not a develop: the camera's JPEG, or a version's own picture
+when you compare versions. In Compare they read the selected frame. The
 pointer's readout, the clipping squares, and **Selection** are the
 develop's, and are not there.
 
@@ -43,7 +43,7 @@ pointer on the background with a skin mask chosen to see where it
 falls against the skin.
 
 The scopes read the picture as it will be written, in the color space
-set in the export sheet, not the camera's raw data. For Adobe RGB
+set in the Export menu, not the camera's raw data. For Adobe RGB
 they read the value on the sRGB curve, not the file's own gamma, so
 the clipping ends are the same and the shadows read differently.
 
@@ -57,7 +57,7 @@ between **Show L only** and **Show RGB and L**, remove it, or remove
 them all. The display choice also applies to new readouts and lasts
 until you quit the app. A tool's handles come first where they overlap a readout, and in the
 split view a readout hides while it is on the Original half. Readouts are temporary and go away when you
-open another photo.
+open another frame.
 
 The values use the same small area of the scopes' reduced analysis
 picture as the pointer readout, including **Selection** when it is on.

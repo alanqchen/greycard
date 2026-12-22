@@ -1,6 +1,6 @@
 # Importing from a card
 
-The **Import** sheet copies the frames off a camera card into a folder
+The **Import** menu copies the frames off a camera card into a folder
 on your computer, names them the way you choose, and can make a second
 copy on a backup drive. Use it at the start of a shoot's work, before
 you cull. It can also add a folder already on your computer to the
@@ -20,21 +20,21 @@ open a folder that holds them; see
 greycard never writes to the card or deletes anything from it. When
 the import is done, you format the card in the camera as usual.
 
-## Opening the sheet
+## Opening the menu
 
 Press **Ctrl+Shift+I**, or choose **File** › **Import from a card or
 folder...**. You don't need a folder open first. The same menu has
 **Import a Lightroom catalog...**, described
 [below](#a-lightroom-classic-catalog).
 
-When the sheet opens, greycard looks for a card: the first mounted
+When the menu opens, greycard looks for a card: the first mounted
 drive with a `DCIM` folder on it. If it finds none, the **From** line
 says "No card found" and you choose the folder yourself.
 
 The choice at the top is **Copy**, which this page describes first,
-or **Add in place**. The sheet always opens on **Copy**.
+or **Add in place**. The menu always opens on **Copy**.
 
-## The sheet, line by line
+## The menu, line by line
 
 | Line | What it does |
 |---|---|
@@ -52,7 +52,7 @@ The button at the bottom says how many frames it will import, such as
 **Import 214 frames**. It stays off until there is a source with
 frames, a destination that exists, and patterns that make a name.
 
-The sheet remembers **To**, **Folders**, **Name**, **Preset** and
+The menu remembers **To**, **Folders**, **Name**, **Preset** and
 **Backup** for next time.
 
 ### What gets copied
@@ -162,12 +162,12 @@ were already imported are not touched.
 
 The backup gets the same folders and names as **To**, copied from the
 new copies rather than read off the card again. If the backup is on
-the same drive as **To**, the sheet warns "Backup is on the same
+the same drive as **To**, the menu warns "Backup is on the same
 drive.", since one drive failing would take both.
 
-If a remembered **To** or **Backup** drive isn't plugged in, the sheet
+If a remembered **To** or **Backup** drive isn't plugged in, the menu
 says "Destination missing; is the drive connected?" (or "Backup
-missing"), and the import button stays off. The sheet never makes
+missing"), and the import button stays off. The menu never makes
 those folders for you.
 
 **To** and **Backup** can't be on the card, can't contain the source
@@ -224,7 +224,7 @@ not imported". Those frames are still only on the card.
 
 ## Adding a folder in place
 
-**Add in place**, at the top of the sheet, adds a folder already on
+**Add in place**, at the top of the menu, adds a folder already on
 your computer to the library where it is, as
 **Add a root...** in the ROOTS header's **+** menu
 ([Roots](library.md#roots-your-library)) does, and opens it.
@@ -235,7 +235,7 @@ Nothing is copied or renamed, and its subfolders come with it.
    under it counts its frames and its subfolders, such as "214 frames,
    3 subfolders". A subfolder greycard can't read is passed over and
    counted: "1 folder could not be read".
-3. Click **Add 214 frames**. The sheet closes, the folder becomes a
+3. Click **Add 214 frames**. The menu closes, the folder becomes a
    root, and the grid shows its frames as the library reads them.
 
 A folder already under a root is not added twice: greycard says which
@@ -256,13 +256,13 @@ greycard-ui --import /media/me/EOS_DIGITAL/DCIM --to ~/Pictures/shoots --subfold
 |---|---|
 | `--import SRC` | The folder to import from: a card's `DCIM`, or any folder of frames |
 | `--to DEST` | Where the frames go. Required. Made if it isn't there |
-| `--subfolder PATTERN` | Folders to make inside `--to`, as **Folders** takes them, `{folder}` too. None without it, unlike the sheet |
+| `--subfolder PATTERN` | Folders to make inside `--to`, as **Folders** takes them, `{folder}` too. None without it, unlike the menu |
 | `--name PATTERN` | The new file names, as **Name** takes them. `{name}` without it |
 | `--backup DIR` | A second, checked copy of every file |
 | `--preset NAME` | A develop preset laid on every imported frame |
-| `--verify` | The sheet's **Verify against original** |
+| `--verify` | The menu's **Verify against original** |
 
-The command line checks the same things the sheet does before it
+The command line checks the same things the menu does before it
 copies anything. It prints the summary line when it's done, and exits
 with 0 when the import finished, 1 when it stopped on an error, and 2
 when it went through but a folder under the source could not be read:
@@ -366,7 +366,7 @@ and says so when a catalog is from another version.
      the catalog names, holds none of its files.
 
    Where it found none, or the wrong one, click **Choose...** and
-   pick where that folder lives now; the sheet looks again at once.
+   pick where that folder lives now; the menu looks again at once.
 3. Under the folders, **Collection set** names the set your
    collections go into, with the catalog's own sets inside it: the
    catalog's name to start with, or empty to put them at the top of
@@ -386,16 +386,16 @@ and says so when a catalog is from another version.
    summary says that Lightroom's newest changes may be missing, and
    what to do. **Back** goes back to the folders.
 5. **Write** writes it. It stays off until at least one of the
-   catalog's files is found. The sheet stays up while it writes, the
-   button in the left pane reads **Importing the catalog...**, and the
+   catalog's files is found. The menu stays up while it writes, the
+   button in the left panel reads **Importing the catalog...**, and the
    write is a job on the jobs list at the right of the top bar.
-   When it is done, the sheet says what was written in one line, such
+   When it is done, the menu says what was written in one line, such
    as "Wrote 1,198 sidecars; 42 frames not found.", with the rest
    under **Details**, and the grid, the folders, and the collections
-   show it at once. **OK** closes the sheet.
+   show it at once. **OK** closes the menu.
 
 On a catalog whose pictures are on a network share, finding the
-folders can take a while. The sheet says how far it has got, and
+folders can take a while. The menu says how far it has got, and
 **Cancel** stops it while it looks or checks. Once **Write** has
 started, it runs to the end.
 
@@ -409,7 +409,7 @@ folder has one, and otherwise where **Edits go** in
 A frame that already has an edit, a version, or a rating, flag, label
 or keyword set in greycard is left alone, so an import never undoes
 your work here, and the report counts those frames. When there are
-some, the sheet offers a switch to write over them too, with their
+some, the menu offers a switch to write over them too, with their
 count. With it on, Lightroom's edits, ratings and capture times
 replace yours on those frames.
 
@@ -420,7 +420,7 @@ collections, stacks and roots already there stay as they are.
 ### The catalog from the command line
 
 `greycard library import-lightroom CATALOG` prints the whole report,
-which the sheet shows as its summary and **Details**, and `--write`
+which the menu shows as its summary and **Details**, and `--write`
 writes it:
 
 ```

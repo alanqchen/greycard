@@ -119,10 +119,12 @@ export's **Metadata** is **None**.
 Each thumbnail shows its stars and its flag on the line under its
 picture, in the grid and the filmstrip, and you can click them there
 (see [What a thumbnail shows](library.md#what-a-thumbnail-shows)). A
-labeled frame's whole cell is tinted toward its label's color in
-both, so a run of red frames stands out. In the develop view a badge
-with the flag, the stars, and the label also shows over the picture
-for a moment after a key, and stays while the strip is hidden.
+labeled frame's whole cell is tinted toward its label's color in both,
+so a run of red frames stands out. A rating, flag, or label key also
+says its word, such as "3 stars", at the bottom of the window for a few
+seconds, in every view, and so does undoing one. In Develop a badge with
+the flag, the stars, and the label shows over the picture for a moment
+after a key, and stays while the filmstrip is hidden.
 
 A star rating given in the camera shows on the frame and goes into its
 first sidecar. A rating in an XMP beside the raw stands over the
@@ -251,12 +253,11 @@ to switch. In Compare, **Side by side** under it sets how many frames,
 
 - **Camera JPEG** shows each frame's own embedded JPEG, as the camera
   made it.
-- **Developed** shows each frame as greycard develops it, with the
-  same keys: **Move on**, the word over the picture, and Ctrl+Z for
-  your ratings. Use it to check your edits at full size, or for a
-  second pass over a shoot you have edited. In the Loupe each frame
-  takes a moment to develop, as in Develop, and the camera's JPEG
-  stands in until it does.
+- **Developed** shows each frame as greycard develops it, with the same
+  keys, **Move on**, and Ctrl+Z for your ratings. Use it to check your
+  edits at full size, or for a second pass over a shoot you have edited.
+  In the Loupe each frame takes a moment to develop, as in Develop, and
+  the camera's JPEG stands in until it does.
 
 The scopes at the top of the panel read whichever picture is on
 screen, so they stay in place as you switch
@@ -287,7 +288,10 @@ greycard has indexed the folder.
 - **← →** move between frames. A mouse's back and forward side
   buttons do the same, wherever the pointer is, when
   [Mouse side buttons](settings.md#mouse-side-buttons) is set to
-  **Previous or next frame**.
+  **Previous or next frame**. With **Alt** (Option on a Mac) held,
+  they do it whatever that is set to, and so does the wheel over the
+  picture, a frame a click: up for the previous, down for the next.
+  Add **Shift** to add each frame to the selection.
 - **Space** zooms to 1:1 to check focus, and back. On a CR3, CR2,
   NEF, ARW, RAF, RW2, ORF, or ORI raw it
   zooms where the camera focused, when the file says where; **Z**
@@ -332,9 +336,11 @@ greycard has indexed the folder.
 - **Enter** or **D** goes to Develop on the frame you are on. **Esc**
   goes back to the grid.
 
-A word over the picture confirms each key, such as the new rating.
-When the key makes the frame fall outside the filter, the word says
-so too ("No stars; hidden by the filter").
+A word at the bottom of the window confirms each key, such as the new
+rating. When the key makes the frame fall outside the filter, a longer
+message says so and why, such as "IMG_0001 rated 0 and hidden by the
+filter (1 star or more); Clear the filter to see it". The **×** on
+either puts it away sooner.
 
 ### Pinning one frame
 
@@ -383,12 +389,13 @@ confirmation; the view closes up on the rest. To keep a version as
 the frame's own edit, use **Swap with the original** on it. An arrow
 or a click past the file's cells ends the comparison.
 
-The status line says what you are looking at: "the camera JPEG",
-"a small camera preview" when the camera stored only a small one,
-"the camera's JPEG beside the raw" for a
-[raw and its JPEG](library.md#a-raw-and-its-camera-jpeg), or "the
-edit" for an edited frame.
-For a frame on a drive that is offline or on the network, culling
+### What the status line says
+
+In the Loupe and Compare the status line says what you are looking at:
+"the camera JPEG", "a small camera preview" when the camera stored only
+a small one, "the camera's JPEG beside the raw" for a [raw and its
+JPEG](library.md#a-raw-and-its-camera-jpeg), or "the edit" for an edited
+frame. For a frame on a drive that is offline or on the network, culling
 shows "the local preview" greycard keeps of it, so you can cull frames
 that aren't reachable right now, or are slow to read.
 
@@ -451,10 +458,10 @@ In the lightbox:
 - The rating, flag, and label keys work as everywhere.
 - **Ctrl+Shift+S** syncs the frame you are on onto the rest of the
   selection: choose the frame that is right, Ctrl+click the ones that
-  stand out, and sync. The frame menu has the same as **Sync settings
-  of** *frame* **onto 3 other frames...**.
+  stand out, and sync. The frame menu has the same as **Sync 3 frames
+  to** *frame*...
 - In a collection in its hand order, a drag still reorders it.
-- **Tab** shows or hides the left pane.
+- **Tab** shows or hides the left panel.
 - **Esc**, **G**, or **L** leave for the grid, as do **Grid** in the
   view switch and **Close lightbox** on the frame menu. With several frames
   selected, the first **Esc** goes back to one.
@@ -557,7 +564,7 @@ is on the frame menu and in the **Rejects** menu, whenever part of
 the selection is in a `rejects` folder. The frames go back into the
 folder above with their sidecars,
 and their reject flag is taken off so the next Move rejects won't send
-them out again. There is no sheet: nothing is written over.
+them out again. It does not ask first: nothing is written over.
 
 ### Delete rejects folder
 
@@ -569,12 +576,12 @@ What it covers depends on the view:
 
 - **One folder:** that folder's `rejects` folder.
 - **All roots, or a root or folder with With subfolders on:** every
-  `rejects` folder that view lists frames in. The sheet says how many
+  `rejects` folder that view lists frames in. The menu says how many
   frames and folders, such as "Delete 30 frames from 3 rejects
   folders?".
 
 Frames on an archive are left out unless you are viewing that archive
-itself, and the sheet says how many it left alone. Delete those from
+itself, and the menu says how many it left alone. Delete those from
 the archive's own view.
 
 ### Remove rejects from an archive
@@ -612,9 +619,9 @@ and keep the frame, see
 If the trash refuses a frame, the delete stops there. The frames
 before it are in the trash; that frame and the ones after it stay
 where they were, and the status line says which files went. The next
-time, the sheet also offers **Delete permanently**, which can't be
+time, the menu also offers **Delete permanently**, which can't be
 undone. Enter never presses that one. Where there is no trash at all,
-the sheet says "No trash here: this is permanent."
+the menu says "No trash here: this is permanent."
 
 ## Back and forward
 
@@ -634,4 +641,4 @@ the same frames again.
 A mouse's back and forward side buttons do the same, in every module
 and view. To have them move between frames in the Loupe and Compare
 instead, set [Mouse side buttons](settings.md#mouse-side-buttons) to
-**Previous or next frame**.
+**Previous or next frame**, or hold **Alt** as you press them.

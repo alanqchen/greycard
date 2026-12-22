@@ -3256,12 +3256,21 @@ fn tab_puts_the_panels_away_and_brings_them_back() {
     assert_eq!(hidden(&app), (false, false, true), "the strip stays away");
     app.set_strip_hidden(false);
 
-    // All three put away by hand: Tab brings all three back.
+    // All three put away by hand: the bars still show, so Tab puts
+    // them away too, and Tab again brings back the bars alone.
     for key in [Key::F6, Key::F7, Key::F8] {
         crate::testing::press(&app, key);
     }
     crate::testing::press(&app, tab);
-    assert_eq!(hidden(&app), (false, false, false), "never a dead key");
+    assert_eq!(hidden(&app), (true, true, true));
+    assert!(app.get_top_hidden(), "the bars go too");
+    crate::testing::press(&app, tab);
+    assert_eq!(hidden(&app), (true, true, true), "the hand stands");
+    assert!(!app.get_top_hidden(), "the bars back");
+    for key in [Key::F6, Key::F7, Key::F8] {
+        crate::testing::press(&app, key);
+    }
+    assert_eq!(hidden(&app), (false, false, false));
 
     // Put away by Tab, then by hand the right panel shown and put
     // away again: Tab leaves it away and brings back the rest.
@@ -7004,7 +7013,7 @@ fn each_workspace_captured_when_asked() {
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(12));
     app.invoke_select(0);
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     let shot = |name: &str| {
         crate::testing::settle(&app);
         crate::testing::settle(&app);
@@ -7031,7 +7040,7 @@ fn each_workspace_captured_when_asked() {
 fn each_workspace_keeps_its_own_sidebars() {
     let app = crate::testing::window(3);
     // Library's right sidebar out, as a first run has it.
-    app.set_library_right_away(false);
+    crate::panes::set_library_right_away(&app, false);
     let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
     let shown = |app: &App| (app.get_left_hidden(), app.get_right_hidden());
     assert_eq!(app.get_workspace(), "develop");

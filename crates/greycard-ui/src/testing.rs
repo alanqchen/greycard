@@ -156,7 +156,7 @@ pub(crate) fn window(count: usize) -> App {
     // Library's right sidebar folded (§756), so the grid's tests read
     // the sheet at the width they were written at; the sidebar's own
     // tests unfold it.
-    app.set_library_right_away(true);
+    crate::panes::set_library_right_away(&app, true);
     // The Library filter's Metadata columns shut (§765), so the grid's
     // header is the height the sheet's tests were written for; the
     // filter's own tests open them.

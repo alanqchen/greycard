@@ -122,7 +122,7 @@ pub(crate) const LIBRARY_TOOLS: &[Entry] = &[Entry {
     icon: icon!("info.svg"),
 }];
 
-/// The Export queue module's tool (§1019): its right panel, PHOTO and
+/// The Export queue module's tool (§1029): its right panel, PHOTO and
 /// SET. A panel's icon, not Info's, so it is not taken for Library's
 /// metadata.
 pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
@@ -133,7 +133,7 @@ pub(crate) const EXPORT_TOOLS: &[Entry] = &[Entry {
     icon: icon!("panel-right.svg"),
 }];
 
-/// Map's tools (§1020): Location, the photo's card over LOCATION, and
+/// Map's tools (§1030): Location, the photo's card over LOCATION, and
 /// Info, Library's sidebar.
 pub(crate) const MAP_TOOLS: &[Entry] = &[
     Entry {
@@ -485,7 +485,7 @@ mod tests {
     }
 
     /// The photo's card heads Library's and the Map's right sidebars
-    /// (§1020): in INFO's place in Library and the Map's Info tool, over
+    /// (§1030): in INFO's place in Library and the Map's Info tool, over
     /// LOCATION alone in the Location tool. The Info tool's place is a
     /// line, and a click on it lights the Location tool.
     #[test]
@@ -496,7 +496,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
         app.invoke_select(0);
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         crate::testing::settle(&app);
         let count = |id: &str| crate::testing::count_id(&app, id);
@@ -529,7 +529,7 @@ mod tests {
         assert_eq!(count("App::map-location"), 1);
     }
 
-    /// Library's Loupe heads its panel with the photo's card too (§1020),
+    /// Library's Loupe heads its panel with the photo's card too (§1030),
     /// over METADATA, and INFO is gone from it.
     #[test]
     fn the_loupe_s_panel_is_headed_by_the_card() {
@@ -538,7 +538,7 @@ mod tests {
         app.window()
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         // Library's right sidebar out, the Loupe's panel with it.
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
         app.invoke_select(0);
         crate::panel::cull::enter_cull(&mut state.borrow_mut(), &app, 1);
@@ -562,7 +562,7 @@ mod tests {
         );
     }
 
-    /// LOCATION's buttons wrap (§1020): one line in a wide panel; at the
+    /// LOCATION's buttons wrap (§1030): one line in a wide panel; at the
     /// narrowest a button moves to a second line, and none is cut, each
     /// as wide as it was.
     #[test]
@@ -573,7 +573,7 @@ mod tests {
             .set_size(slint::LogicalSize::new(1500.0, 950.0));
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
         app.invoke_select(0);
-        app.set_library_right_away(false);
+        crate::panes::set_library_right_away(&app, false);
         app.set_grid_open(true);
         app.invoke_workspace_asked("map".into());
         app.set_map_tool("location".into());
@@ -741,7 +741,7 @@ mod tests {
     }
 
     /// The top bar holds the jobs, the export queue, update and help in
-    /// that order (§1024), the queue's button and help as big as the
+    /// that order (§1034), the queue's button and help as big as the
     /// strips' icons, help over the right strip's column; Settings is
     /// alone at the module strip's foot. Help's menu opens and shuts, at
     /// a wide window and a short one.
@@ -760,7 +760,7 @@ mod tests {
             assert!(queue.y + queue_size.height <= app.get_top_h(), "in the bar");
             assert_eq!(queue_size, strip_icon, "as big as a strip's icon");
             assert_eq!(crate::testing::count_id(&app, "StripFoot::queue-button"), 0);
-            // A strip's icon, its card saying the module's key (§1026).
+            // A strip's icon, its card saying the module's key (§1036).
             let queue_button = &crate::testing::all_by_id(&app, "TopBar::queue-button")[0];
             assert_eq!(
                 queue_button.accessible_description().as_deref(),
