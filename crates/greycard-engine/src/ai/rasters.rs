@@ -769,11 +769,11 @@ impl Ai {
             self.cache
                 .insert((key, turn), (shape.clone(), self.print, raster.clone()));
             return Ok(Made {
+                note: self.empty_note(shape, &raster),
                 raster,
                 provider: Some(*provider),
                 seconds: 0.0,
                 part: None,
-                note: None,
             });
         }
         let store = self
@@ -829,7 +829,7 @@ impl Ai {
                         e.why
                     ))
                 }
-                (None, None) => None,
+                (None, None) => self.empty_note(shape, &raster),
             };
             return Ok(Made {
                 raster,
@@ -917,11 +917,11 @@ impl Ai {
             self.cache
                 .insert((key, turn), (shape.clone(), self.print, raster.clone()));
             return Ok(Made {
+                note: self.empty_note(shape, &raster),
                 raster,
                 provider: Some(provider),
                 seconds: start.elapsed().as_secs_f64(),
                 part: None,
-                note: None,
             });
         }
         // SAM's decoder alone runs on a kept embedding.
