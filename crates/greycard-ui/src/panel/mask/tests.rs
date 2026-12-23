@@ -7814,26 +7814,48 @@ fn a_preset_with_a_far_brush_point_bakes_in_time() {
     assert_eq!(weights, Ok([1.0, 0.0]));
 }
 
-/// A shape waiting on its model says so on its own row and on its
-/// mask's, and a shape whose model failed only offers the retry.
+/// The masks list's rows that say their mask is being made, by name.
+fn rows_being_made(app: &App) -> Vec<String> {
+    i_slint_backend_testing::ElementQuery::from_root(app)
+        .match_predicate(|e| {
+            e.accessible_description().as_deref() == Some("This mask is being made.")
+        })
+        .find_all()
+        .iter()
+        .filter_map(|e| e.accessible_label())
+        .map(Into::into)
+        .collect()
+}
+
+/// A shape waiting on its model says so on its own row, and its mask's
+/// row says it only while the shapes are not listed: folded away, or
+/// another mask chosen. A shape whose model failed only offers the
+/// retry.
 #[test]
-fn a_waiting_shape_says_so_on_its_row_and_its_masks() {
+fn a_waiting_shape_says_so_on_its_row_or_on_its_masks() {
     let (app, _state, _worker) = three_shapes();
-    let waiting = |app: &App| {
-        i_slint_backend_testing::ElementQuery::from_root(app)
-            .match_predicate(|e| {
-                e.accessible_description().as_deref() == Some("This mask is being made.")
-            })
-            .find_all()
-            .len()
-    };
-    assert_eq!(waiting(&app), 0);
-    app.set_shape_pending(ModelRc::new(VecModel::from(vec![false, true, false])));
-    assert_eq!(waiting(&app), 1, "the shape's row");
+    let mask = app.get_adjustment_names().row_data(1).unwrap().to_string();
+    let shape = app.get_component_names().row_data(1).unwrap().to_string();
+    let second = || ModelRc::new(VecModel::from(vec![false, true, false]));
+    assert!(rows_being_made(&app).is_empty());
+    app.set_shape_pending(second());
     app.set_adjustment_pending(ModelRc::new(VecModel::from(vec![true])));
-    assert_eq!(waiting(&app), 2, "and its mask's");
-    app.set_shape_failed(ModelRc::new(VecModel::from(vec![false, true, false])));
-    assert_eq!(waiting(&app), 1, "a failed shape waits no more");
+    assert_eq!(rows_being_made(&app), [shape.as_str()], "listed");
+    fold_shapes(&app);
+    assert_eq!(rows_being_made(&app), [mask.as_str()], "folded away");
+    fold_shapes(&app);
+    assert_eq!(rows_being_made(&app), [shape.as_str()], "listed again");
+    app.set_shape_failed(second());
+    assert!(rows_being_made(&app).is_empty(), "failed, it waits no more");
+
+    app.invoke_new_mask();
+    crate::testing::settle(&app);
+    app.set_adjustment_pending(ModelRc::new(VecModel::from(vec![true, false])));
+    assert_eq!(
+        rows_being_made(&app),
+        [mask.as_str()],
+        "another mask chosen"
+    );
 }
 
 /// The Masks tab always has a mask chosen while there is one: Global

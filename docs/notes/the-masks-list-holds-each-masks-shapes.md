@@ -38,6 +38,10 @@ Each shape's context menu provides **Convert to subtract** / **Convert to add** 
 
 The shape clipboard is window-wide and separate from the mask clipboard, so a shape copied on one photo can be pasted into a mask on another via **Paste shape** in the mask menu.
 
+## Shapes still being made
+
+A learned shape's row shows a turning ring while its model runs ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). The mask's own row shows the ring only while its shapes are not listed, folded away or under another mask. With the shapes right under the row, both would show the same work one above the other.
+
 ## Retracting empty learned shapes
 
 When a newly added learned shape (Subject, Background, or a person's part) produces an empty matte, it is automatically removed—along with its parent mask if it was the only shape—and the status bar reports what was not found. Only shapes tracked in the newly-added `tried` set are retracted; existing shapes are preserved on later re-evaluations, and shapes that errored keep their retry warning icon.

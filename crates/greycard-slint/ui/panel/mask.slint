@@ -190,8 +190,8 @@ export component AdjustmentsList inherits Section {
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
     in-out property <[bool]> adjustment-on;
-    // One per mask: a shape of it waits on its model, which its row
-    // says whichever mask is chosen.
+    // One per mask: a shape of it waits on its model, which the mask's
+    // row says while its shapes are not listed under it.
     in property <[bool]> adjustment-pending;
     in-out property <bool> collapsed-adjustments;
     callback target-changed(int);
@@ -710,7 +710,9 @@ export component AdjustmentsList inherits Section {
                     spacing: 2px;
                     property <bool> on: i == root.target;
                     property <bool> lit: i == 0 || root.adjustment-on[i - 1];
-                    property <bool> finding: i > 0 && root.adjustment-pending[i - 1];
+                    // A shape of it waits on its model, and that shape's
+                    // own row, which says so, is not on show.
+                    property <bool> finding: i > 0 && root.adjustment-pending[i - 1] && (!on || root.shapes-folded);
                     // The pointer is on the row's eye: the row's hover
                     // lights no mask there, whichever of the two hovers
                     // moves first.

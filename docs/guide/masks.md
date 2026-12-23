@@ -147,9 +147,9 @@ kind, such as "Radial 1".
   it a row.
 - A small turning ring on a row means a model is still finding that
   shape; until it is done the shape covers nothing and the mask's
-  sliders show nothing for it. The mask's row in the **MASKS**
-  list shows the same ring, and the status line's bar runs with its
-  words ("finding the sky...").
+  sliders show nothing for it. While its shapes are folded away or
+  another mask is chosen, the mask's own row shows the ring instead.
+  The status line's bar runs with its words ("finding the sky...").
 - A warning sign on a row means a learned shape could not be made. Click
   it to try again.
 - A learned shape just added that finds nothing in the picture is
