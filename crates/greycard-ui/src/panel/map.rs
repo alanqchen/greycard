@@ -359,7 +359,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::
     });
     app.set_map_view(LIVE.with(|l| l.borrow().kept.view.clone()).into());
     app.set_map_locked(LIVE.with(|l| l.borrow().kept.locked));
-    set_theme(app, &app.get_theme());
+    set_theme(app);
     settings::install(app);
     consent::install(app);
     settings::apply(app);
@@ -723,19 +723,24 @@ fn again(app: &App, at: std::time::Instant) {
     });
 }
 
-/// The window's theme by its name ("Light", or one of the dark ones):
-/// the map's styles drawn again to match.
-pub(crate) fn set_theme(app: &App, name: &str) {
-    let theme = if name == "Light" {
+/// The map drawn to match the window's theme: light or dark as the
+/// palette in force says it is (`Theme.light`), its chosen pins in
+/// that palette's accent. Asked of the palette and never of the
+/// theme's name, so a theme from a file is followed as a built-in one.
+pub(crate) fn set_theme(app: &App) {
+    let window = app.global::<crate::Theme>();
+    let theme = if window.get_light() {
         Theme::Light
     } else {
         Theme::Dark
     };
-    let accent = if name == "Lambda" {
-        LAMBDA_ACCENT
-    } else {
-        ACCENT
-    };
+    let accent = window.get_accent();
+    let accent = interned(format!(
+        "#{:02x}{:02x}{:02x}",
+        accent.red(),
+        accent.green(),
+        accent.blue()
+    ));
     let (moved, tinted) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         (
@@ -756,10 +761,32 @@ pub(crate) fn set_theme(app: &App, name: &str) {
     }
 }
 
-/// The window's accent (`Theme.accent`), and Lambda's: what a chosen
-/// pin is drawn in.
+/// The built-in themes' accent (`Theme.accent`), and Lambda's: what a
+/// chosen pin is drawn in until the window's theme is asked.
 const ACCENT: &str = "#6ea8ff";
+#[cfg(test)]
 const LAMBDA_ACCENT: &str = "#fb7e14";
+
+/// An accent's text for as long as the program runs, as the map's
+/// palette holds its colors: one kept for each accent ever in force,
+/// which is as many as the themes tried in a run.
+fn interned(hex: String) -> &'static str {
+    thread_local! {
+        static KEPT: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    if hex == ACCENT {
+        return ACCENT;
+    }
+    KEPT.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        if let Some(found) = kept.iter().find(|k| **k == hex) {
+            return *found;
+        }
+        let leaked: &'static str = Box::leak(hex.into_boxed_str());
+        kept.push(leaked);
+        leaked
+    })
+}
 
 /// The colours the map is drawn in: its theme's, the chosen pins in the
 /// window's accent.
@@ -1354,7 +1381,8 @@ mod theme_tests {
     fn the_map_follows_the_window_s_theme() {
         let app = crate::testing::window(1);
         let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
-        set_theme(&app, "Light");
+        app.set_theme("Light".into());
+        set_theme(&app);
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Light);
         assert_eq!(
             LIVE.with(|l| l.borrow().theme.palette()).ground,
@@ -1362,11 +1390,24 @@ mod theme_tests {
         );
         assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, ACCENT);
         // Lambda's map is the dark one, its chosen pins in its orange.
-        set_theme(&app, "Lambda");
+        app.set_theme("Lambda".into());
+        set_theme(&app);
         assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Dark);
         assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, LAMBDA_ACCENT);
-        set_theme(&app, "Charcoal");
+        app.set_theme("Charcoal".into());
+        set_theme(&app);
         assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, ACCENT);
+        // A theme from a file: light as its palette says, whatever it
+        // is called, and its own accent on the chosen pins.
+        let paper = crate::themes::derived(&crate::themes::Seeds {
+            background: [0xe8, 0xe4, 0xdc, 255],
+            accent: [0xb5, 0x53, 0x2a, 255],
+            light: None,
+        });
+        crate::panel::themes::apply(&app, &paper);
+        set_theme(&app);
+        assert_eq!(LIVE.with(|l| l.borrow().theme), Theme::Light);
+        assert_eq!(LIVE.with(|l| palette(&l.borrow())).chosen, "#b5532a");
     }
     /// The switcher offers the provider's own views: MapTiler's four,
     /// the free maps' three, one offline (and so no switcher). A view

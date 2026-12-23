@@ -897,9 +897,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .unwrap_or_else(|| settings::THEMES[0].into());
             let name = name.as_str();
             app.set_theme(name.into());
-            // The map knows light from dark, and Lambda.
-            let light = app.global::<crate::Theme>().get_light();
-            crate::panel::map::set_theme(&app, if light { "Light" } else { name });
+            crate::panel::map::set_theme(&app);
             keep(&state.borrow(), |s| s.theme = name.into());
             // The curve is a picture drawn here, its chosen point in
             // the accent: drawn again in the new one.
