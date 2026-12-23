@@ -529,7 +529,11 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     app.set_settings_category(settings::category_named(&remembered.settings_category).into());
     // The palette the window was left in, the user's under a capture
     // too, as the system's scale is.
-    app.set_theme(settings::theme_named(&remembered.theme).into());
+    app.set_theme(
+        crate::panel::themes::choose(&app, &remembered.theme)
+            .unwrap_or_else(|| settings::THEMES[0].into())
+            .into(),
+    );
     app.set_scroll_bars(settings::scroll_bars_named(&remembered.scroll_bars).into());
     // A capture is of the window with its controls, however long the
     // picture took to come up: they stay for it.

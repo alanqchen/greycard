@@ -570,6 +570,7 @@ pub(crate) fn category_named(name: &str) -> &'static str {
 pub(crate) const THEMES: [&str; 4] = ["Charcoal", "Grey", "Light", "Lambda"];
 
 /// The theme `name` names, or the first for a name that is none.
+#[cfg(test)]
 pub(crate) fn theme_named(name: &str) -> &'static str {
     THEMES
         .iter()
@@ -644,7 +645,17 @@ fn theme_leniently<'de, D>(d: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
-    one_of(d, &THEMES, "theme")
+    // A built-in theme's name, or a theme file's id (`themes`), which
+    // is kept as written: whether its file is there is found out when
+    // the theme is put in force.
+    let value = serde_json::Value::deserialize(d)?;
+    if let serde_json::Value::String(name) = &value
+        && (THEMES.contains(&name.as_str()) || crate::themes::is_id(name))
+    {
+        return Ok(name.clone());
+    }
+    tracing::warn!("settings: theme is {value}, not a theme; the first");
+    Ok(THEMES[0].into())
 }
 
 /// The `photo_controls` of a file edited by hand, as leniently.

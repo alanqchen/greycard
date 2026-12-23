@@ -188,6 +188,12 @@ pub(crate) fn install(app: &App) {
     let mut pointer = Pointer::default();
     app.window().on_winit_window_event(move |window, event| {
         let redraw = matches!(event, WindowEvent::RedrawRequested);
+        // A theme file saved while the window was behind another.
+        if matches!(event, WindowEvent::Focused(true))
+            && let Some(app) = weak.upgrade()
+        {
+            crate::panel::themes::refocused(&app);
+        }
         let frame = held.event(redraw, || minimized(window));
         if let Some(app) = weak.upgrade()
             && let Some(over) = pointer.event(&app, window, event)

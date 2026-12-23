@@ -11,7 +11,7 @@ import { Theme, ScrollBars, PhotoControls, LabelColumn, MenuFit, Motion } from "
 // The theme's name, the label column, and the menus' fit are read on
 // the Rust side's tests.
 export { SectionDrag, FrameDrag } from "kit/globals.slint";
-export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
+export { Theme, Tones, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
@@ -4065,6 +4065,12 @@ export component App inherits Window {
     in-out property <string> theme <=> Theme.name;
     callback theme-changed();
     changed theme => {
+        Palette.color-scheme = Theme.light ? ColorScheme.light : ColorScheme.dark;
+    }
+    // A theme file can turn from dark to light under one name, so the
+    // scheme follows the palette's own word too.
+    property <bool> theme-light: Theme.light;
+    changed theme-light => {
         Palette.color-scheme = Theme.light ? ColorScheme.light : ColorScheme.dark;
     }
     // The Settings sheet's scroll bar rows: whether the bars fade or

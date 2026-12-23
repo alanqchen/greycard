@@ -72,6 +72,7 @@ pub(crate) mod straight;
 pub(crate) mod strip_bar;
 pub(crate) mod strip_look;
 pub(crate) mod sync;
+pub(crate) mod themes;
 pub(crate) mod time_shift;
 pub(crate) mod versions;
 pub(crate) mod viewport;
