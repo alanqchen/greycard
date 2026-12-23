@@ -1,0 +1,222 @@
+use super::color::{BLACK, INK, WHITE, contrast, hex, parse_hex};
+use super::*;
+
+fn rgb(text: &str) -> Rgba {
+    parse_hex(text).unwrap().0
+}
+
+fn seeds(background: &str, accent: &str) -> Seeds {
+    Seeds {
+        background: rgb(background),
+        accent: rgb(accent),
+        light: None,
+    }
+}
+
+/// A dark, a black, a grey, a light, a white and two strongly colored.
+const PAIRS: [(&str, &str); 7] = [
+    ("#1e1e1e", "#6ea8ff"),
+    ("#000000", "#6ea8ff"),
+    ("#3b3b3b", "#fb7e14"),
+    ("#d4d4d4", "#6ea8ff"),
+    ("#ffffff", "#174a96"),
+    ("#1b2330", "#7ad6a0"),
+    ("#2b1d2e", "#3a1a6a"),
+];
+
+/// Every derived palette holds the floors with nothing moved: words
+/// and warnings 4.5:1 on the panel, muted words and the thumb 3:1,
+/// ink 4.5:1 on the accent.
+#[test]
+fn a_derived_palette_holds_its_floors() {
+    for (background, accent) in PAIRS {
+        let mut p = derived(&seeds(background, accent));
+        let was = p.clone();
+        let moved = derive::hold_floors(&mut p);
+        assert!(moved.is_empty(), "{background} {accent}: {moved:?}");
+        assert_eq!(p, was);
+        for (name, c, floor) in [
+            ("text", p.text, 4.5),
+            ("text_secondary", p.text_secondary, 4.5),
+            ("accent_text", p.accent_text, 4.5),
+            ("error_text", p.warn_red, 4.5),
+            ("warning_text", p.warn_yellow, 4.5),
+            ("success_text", p.ok_green, 4.5),
+            ("text_muted", p.text_muted, 3.0),
+            ("scrollbar_thumb", p.scrollbar_thumb, 3.0),
+        ] {
+            let ratio = contrast(c, p.surface);
+            assert!(ratio >= floor, "{background}: {name} {ratio:.2}");
+        }
+        assert!(contrast(p.on_accent, p.accent) >= 4.5, "{background} ink");
+        assert!(contrast(p.on_warn, p.warn_fill) >= 4.5, "{background} warn");
+    }
+}
+
+/// Charcoal's two colors give a palette near Charcoal's own table:
+/// each surface within two steps of a byte of it. The built-in tables
+/// are where the numbers start from, not a result to match.
+#[test]
+fn charcoals_seeds_land_near_charcoal() {
+    let p = derived(&seeds("#1e1e1e", "#6ea8ff"));
+    assert!(!p.light);
+    for (name, got, table) in [
+        ("canvas", p.canvas, "#0f0f0f"),
+        ("base", p.base, "#171717"),
+        ("raised", p.raised, "#262626"),
+        ("hover", p.hover, "#2e2e2e"),
+        ("pressed", p.pressed, "#353535"),
+        ("head", p.head, "#2b2b2b"),
+        ("head_hover", p.head_hover, "#333333"),
+        ("head_control", p.head_control, "#3d3d3d"),
+        ("section_body", p.section_body, "#232323"),
+        ("border", p.border, "#303030"),
+        ("border_strong", p.border_strong, "#3d3d3d"),
+        ("text_secondary", p.text_secondary, "#a9a9a9"),
+        ("text_muted", p.text_muted, "#737373"),
+        ("scrollbar_thumb", p.scrollbar_thumb, "#a0a0a0"),
+    ] {
+        let near = i32::from(got[0]).abs_diff(i32::from(rgb(table)[0])) <= 3;
+        assert!(near, "{name}: {} for {table}", hex(got));
+    }
+    assert_eq!(hex(p.accent_text), "#6ea8ff");
+    assert_eq!(hex(p.fill), "#6ea8ff");
+    assert_eq!(p.on_accent, INK);
+    assert_eq!(p.knob, WHITE);
+    assert_eq!(hex(p.selection), "#6ea8ff26");
+}
+
+/// A black panel: nothing below it has room, so the canvas and the
+/// chrome are black too; what is above it still shows; and the line
+/// under a section, with no room for a groove, is a line.
+#[test]
+fn a_black_background_keeps_its_steps_apart() {
+    let p = derived(&seeds("#000000", "#6ea8ff"));
+    assert_eq!((p.canvas, p.base), (BLACK, BLACK));
+    assert!(contrast(p.raised, p.surface) > 1.05, "{}", hex(p.raised));
+    assert!(contrast(p.hover, p.surface) > 1.1, "{}", hex(p.hover));
+    assert!(contrast(p.border, p.surface) > 1.1, "{}", hex(p.border));
+    assert!(contrast(p.section_divider, p.head) >= 1.06);
+    // The header set black, as Zone 0 has it: its hover and its
+    // buttons step from black, and the divider turns to a line.
+    let zone = parse(
+        "version = 1\nname = \"Zone 0\"\nbackground = \"#000000\"\naccent = \"#6ea8ff\"\n\
+         [colors]\nheader_background = \"#000000\"\ntext = \"#e0e0e0\"\n",
+    )
+    .unwrap();
+    let p = zone.palette;
+    assert!(zone.notes.is_empty(), "{:?}", zone.notes);
+    assert_eq!(p.head, BLACK);
+    assert_eq!(hex(p.text), "#e0e0e0");
+    assert!(
+        contrast(p.head_hover, p.head) > 1.03,
+        "{}",
+        hex(p.head_hover)
+    );
+    assert!(contrast(p.head_control, p.head) > 1.1);
+    assert!(contrast(p.section_divider, p.head) > 1.2);
+}
+
+/// A light background is a light theme without being told, and its
+/// words are dark; `appearance` overrules the background.
+#[test]
+fn the_appearance_follows_the_background() {
+    let p = derived(&seeds("#d4d4d4", "#6ea8ff"));
+    assert!(p.light);
+    assert!(contrast(p.text, WHITE) > contrast(p.text, BLACK));
+    // The blue itself is lost on a light panel: its words darken.
+    assert_ne!(hex(p.accent_text), "#6ea8ff");
+    let dark = derived(&Seeds {
+        light: Some(false),
+        ..seeds("#d4d4d4", "#6ea8ff")
+    });
+    assert!(!dark.light);
+}
+
+/// A dark accent takes white ink, and a pale one a dark knob.
+#[test]
+fn the_inks_follow_the_accent() {
+    let p = derived(&seeds("#1e1e1e", "#3a1a6a"));
+    assert_eq!(p.on_accent, WHITE);
+    assert_eq!(p.knob, WHITE);
+    let p = derived(&seeds("#1e1e1e", "#f4f1d0"));
+    assert_eq!(p.on_accent, INK);
+    assert_eq!(p.knob, INK);
+}
+
+/// A color set under its floor is moved until it holds, and named.
+#[test]
+fn a_color_under_its_floor_is_moved_and_named() {
+    let read = parse(
+        "version = 1\nname = \"Dim\"\nbackground = \"#1e1e1e\"\naccent = \"#6ea8ff\"\n\
+         [colors]\ntext = \"#333333\"\nerror_text = \"#1e1e1e\"\n",
+    )
+    .unwrap();
+    let p = read.palette;
+    assert!(contrast(p.text, p.surface) >= 4.5);
+    assert!(contrast(p.warn_red, p.surface) >= 4.5);
+    assert_eq!(read.notes.len(), 2, "{:?}", read.notes);
+    assert!(
+        read.notes[0].starts_with("text #333333"),
+        "{:?}",
+        read.notes
+    );
+}
+
+/// A file that cannot be a theme says why; what it asks for and this
+/// build does not know costs the rest nothing.
+#[test]
+fn a_file_is_read_leniently_past_its_required_keys() {
+    let head = "name = \"T\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n";
+    assert!(parse(head).unwrap_err().contains("no version"));
+    assert!(
+        parse(&format!("version = 2\n{head}"))
+            .unwrap_err()
+            .contains("newer")
+    );
+    assert!(parse("version = 1\nname = \"T\"\naccent = \"#6ea8ff\"\n").is_err());
+    assert!(
+        parse("version = 1\nname = \"T\"\nbackground = \"black\"\naccent = \"#6ea8ff\"\n").is_err()
+    );
+    assert!(parse("version = [").is_err());
+    let read = parse(&format!(
+        "version = 1\n{head}glow = true\n[colors]\nsidebar = \"#ff0000\"\n\
+         border = \"#40404080\"\nselection_ring = \"#ff000080\"\nhover_background = 3\n"
+    ))
+    .unwrap();
+    assert_eq!(read.notes.len(), 4, "{:?}", read.notes);
+    assert_eq!(hex(read.palette.border), "#404040");
+    assert_eq!(hex(read.palette.selection_ring), "#ff000080");
+    // A name is shown and logged: no control or direction characters.
+    let read = parse(
+        "version = 1\nname = \"A\\u202eB\\nC\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n",
+    )
+    .unwrap();
+    assert_eq!(read.name, "ABC");
+}
+
+/// An id's case does not count, a built-in theme's name is none in
+/// any case, and a file is found by listing its folder.
+#[test]
+fn an_id_is_found_whatever_its_case() {
+    for id in ["zone-0", "Zone_0", "a"] {
+        assert!(is_id(id), "{id}");
+    }
+    for id in [
+        "", "charcoal", "LIGHT", "Lambda", "../x", "a b", "a.toml", "é",
+    ] {
+        assert!(!is_id(id), "{id}");
+    }
+    let dir = greycard_core::testing::Scratch::new("themes-find");
+    std::fs::write(dir.join("Zone-0.TOML"), "x").unwrap();
+    std::fs::write(dir.join("other.toml"), "x").unwrap();
+    std::fs::write(dir.join("zone-0.txt"), "x").unwrap();
+    assert_eq!(find(&dir, "zone-0"), Some(dir.join("Zone-0.TOML")));
+    assert_eq!(find(&dir, "ZONE-0"), Some(dir.join("Zone-0.TOML")));
+    assert_eq!(find(&dir, "zone"), None);
+    assert_eq!(find(&dir, "../other"), None);
+    assert_eq!(read(&dir.join("other.toml")).unwrap(), b"x");
+    std::fs::write(dir.join("big.toml"), vec![b'#'; 70_000]).unwrap();
+    assert!(read(&dir.join("big.toml")).is_err());
+    assert!(read(&dir).is_err());
+}

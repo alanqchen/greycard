@@ -64,6 +64,7 @@ mod stacks;
 mod sync;
 #[cfg(test)]
 pub(crate) mod testing;
+mod themes;
 mod toast;
 #[cfg(test)]
 mod toggles;

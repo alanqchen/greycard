@@ -2671,6 +2671,7 @@ dependencies = [
  "serde_json",
  "slint",
  "sys-locale",
+ "toml 0.8.23",
  "tracing",
  "tracing-log",
  "tracing-subscriber",
