@@ -1226,6 +1226,7 @@ pub(crate) fn learned_for(st: &mut State, file: &Path) {
         st.develop.lens_depth_pending = false;
         st.develop.focus_shown = None;
         st.develop.asked.clear();
+        st.develop.sent_from.clear();
         st.develop.tried.clear();
         st.develop.masks_failed.clear();
         tries_afresh(st);
@@ -1311,6 +1312,7 @@ pub(crate) fn learned_anew(st: &mut State, version: Option<Arc<str>>) {
     st.develop.reasks = st.develop.learned.keys().copied().collect();
     st.develop.quiet.clear();
     st.develop.asked.clear();
+    st.develop.sent_from.clear();
     st.develop.masks_failed.clear();
     tries_afresh(st);
     st.develop.learned_version = Some(version);
@@ -1583,8 +1585,11 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
 
 /// The shapes of mask `id` moved to new rows: what is kept by a row (a
 /// [`Key`]) goes to the row `to` gives for it, or goes with none, so a
-/// raster, an ask, or a failure follows its own shape after a remove, a
-/// move or an insert.
+/// raster or a failure follows its own shape after a remove, a move, or
+/// an insert.
+///
+/// An ask still out goes with its shape too, and the row it was sent
+/// from is kept: its answer comes to that one ([`answer_row`]).
 pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> Option<usize>) {
     let row = |(a, i): Key| {
         if a == id {
@@ -1600,6 +1605,15 @@ pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> O
             .collect();
     }
     let d = &mut st.develop;
+    d.sent_from = d
+        .asked
+        .keys()
+        .filter(|k| !d.masks_failed.contains_key(*k))
+        .filter_map(|&k| {
+            let from = d.sent_from.get(&k).copied().unwrap_or(k);
+            row(k).filter(|&now| now != from).map(|now| (now, from))
+        })
+        .collect();
     shift(&mut d.learned, row);
     shift(&mut d.rasters, row);
     shift(&mut d.asked, row);
@@ -1610,8 +1624,34 @@ pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> O
     shift(&mut d.opened_shapes, row);
     d.quiet = d.quiet.drain().filter_map(row).collect();
     d.tried = d.tried.drain().filter_map(row).collect();
+    d.part_dismissed = d.part_dismissed.drain().filter_map(row).collect();
     d.sought = d.sought.drain().filter_map(row).collect();
     d.reasks = d.reasks.drain().filter_map(row).collect();
+}
+
+/// The row that waits on the worker's answer for `shape` to an ask sent
+/// from `sent`: the one its shape is at now, or `sent` itself. An ask
+/// whose shape is no longer in the edit at its row is let go with it.
+pub(crate) fn answer_row(st: &mut State, sent: Key, shape: &Shape) -> Key {
+    let mut rows: Vec<Key> = st
+        .develop
+        .sent_from
+        .iter()
+        .filter(|(k, from)| **from == sent && st.develop.asked.get(*k) == Some(shape))
+        .map(|(k, _)| *k)
+        .collect();
+    rows.sort_unstable();
+    let (held, gone): (Vec<Key>, Vec<Key>) = rows.into_iter().partition(|&k| holds(st, k, shape));
+    for key in gone {
+        st.develop.sent_from.remove(&key);
+        st.develop.asked.remove(&key);
+        st.develop.quiet.remove(&key);
+    }
+    let Some(&key) = held.first() else {
+        return sent;
+    };
+    st.develop.sent_from.remove(&key);
+    key
 }
 
 /// The status line while the first Whole person of a session loads the
@@ -1650,18 +1690,39 @@ pub(crate) fn reasks_due(st: &State) -> Vec<(Key, Shape)> {
 /// reopen, asked for again as it is held, is answered quietly: its
 /// answer replaces it without showing the overlay. Any other ask, the
 /// user's own, is not, even for a key a quiet one was waiting on.
-pub(crate) fn mask_sent(st: &mut State, key: Key, shape: &Shape) {
+///
+/// The worker's queue holds one ask a row, so this one takes the place of
+/// an ask sent from `key` whose shape has changed rows since: that is let
+/// go, for the next draw to ask again from its own row. Returns whether
+/// one was.
+pub(crate) fn mask_sent(st: &mut State, key: Key, shape: &Shape) -> bool {
+    let d = &mut st.develop;
+    let replaced: Vec<Key> = d
+        .sent_from
+        .iter()
+        .filter(|(k, from)| **from == key && **k != key && d.asked.contains_key(*k))
+        .map(|(k, _)| *k)
+        .collect();
+    for k in &replaced {
+        d.asked.remove(k);
+        d.sent_from.remove(k);
+        if d.quiet.remove(k) && !d.retries.contains_key(k) {
+            d.reasks.insert(*k);
+        }
+    }
     let held = st
         .develop
         .learned
         .get(&key)
         .is_some_and(|(s, _)| s == shape);
     let retry = is_retry(st, key, shape);
+    st.develop.sent_from.remove(&key);
     if (st.develop.reasks.remove(&key) && held) || retry {
         st.develop.quiet.insert(key);
     } else {
         st.develop.quiet.remove(&key);
     }
+    !replaced.is_empty()
 }
 
 /// The step for `shape` as the window would take it now: what the
@@ -1729,6 +1790,17 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
         if st.develop.asked.get(&key) == Some(&shape) {
             continue;
         }
+        // The one map is every Depth shape's: one asked for at another
+        // row is not asked for again.
+        if shape.is_depth()
+            && st
+                .develop
+                .asked
+                .iter()
+                .any(|(k, s)| s.is_depth() && holds(st, *k, s))
+        {
+            continue;
+        }
         let store = st.develop.store.clone();
         let have = |m: &greycard_ai::Model| store.as_ref().is_some_and(|s| s.have(m));
         let providers = crate::ai::providers();
@@ -1770,7 +1842,9 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
                     });
                 }
             });
-            mask_sent(st, key, &shape);
+            if mask_sent(st, key, &shape) {
+                app.window().request_redraw();
+            }
             // A Whole person goes ahead with SAM's edge; asked for from
             // the menu just now, the Subject model its finer edge runs
             // is offered beside it, once. The first with Subject in the
@@ -1927,7 +2001,7 @@ fn dropper_retargeted(st: &mut State, app: &App, was: Option<usize>) -> bool {
 }
 
 /// A panel control has changed with a mask chosen: a look slider moved
-/// turns Show mask off, so the edit is seen, and nothing the look does
+/// turns Show overlay off, so the edit is seen, and nothing the look does
 /// turns it on again. A slider back at its default is a mask with no
 /// edit, but one dragged from one side of zero to the other passes
 /// there too, and the red would flash. Off, it stays off until the
@@ -2047,8 +2121,8 @@ fn arm_range_pick(app: &App, state: &Shared, kind: &str) {
 }
 
 /// The mask painted over the picture: the one whose row is under the
-/// pointer, whatever Show mask says, else the chosen one while Show
-/// mask is on and the mask is switched on, so turning a mask off shows
+/// pointer, whatever Show overlay says, else the chosen one while Show
+/// overlay is on and the mask is switched on, so turning a mask off shows
 /// at once. Its weight is the one the view already computes for every
 /// mask, so a hover asks for no develop.
 pub(crate) fn shown_mask(app: &App, target: Option<usize>) -> Option<usize> {
@@ -2098,7 +2172,7 @@ fn touched(raster: RasterRef) -> RasterRef {
 /// The shape whose row is under the pointer in the chosen mask's list,
 /// for the view to paint alone: a mask of that one shape, added, with
 /// no look and a whole Opacity, put after `locals`, and its place
-/// there. It shows whether Show mask is on or off, as a hovered mask's
+/// there. It shows whether Show overlay is on or off, as a hovered mask's
 /// row does ([`shown_mask`]). A brush shows all it touched
 /// ([`touched`]). None with no shape's row under the pointer, outside
 /// the Masks tab, or with `locals` already full.
@@ -2360,7 +2434,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.window().request_redraw();
             brush_follows_choice(&state, &app);
             // The chosen mask's own row clicked again chooses nothing:
-            // Show mask is left as it was, though a brush there was
+            // Show overlay is left as it was, though a brush there was
             // taken up again.
             if !chosen {
                 app.set_show_mask(red.0);

@@ -1560,6 +1560,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 );
                 return;
             }
+            let key = crate::panel::mask::answer_row(&mut st, key, &shape);
             // Made for a shape the open frame's edit does not hold
             // (changed since, or another frame's): nothing to draw it
             // for, and no find to say.
@@ -1579,6 +1580,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // reopen: the user is not to be shown the mask for either.
             let quiet = st.develop.quiet.remove(&key);
             let asked = st.develop.asked.remove(&key).is_some() && !quiet;
+            st.develop.sent_from.remove(&key);
             // Asked for by the user in this open (a shape added or
             // changed, or asked again from its row), not made as the
             // frame opened or again by the worker: only that one's
@@ -1630,7 +1632,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             }
             let name = shape.name().to_lowercase();
             // The find's red is up already where its mask has no edit
-            // (`mask::shape_landed`, at the ask). Show mask turned off
+            // (`mask::shape_landed`, at the ask). Show overlay turned off
             // since, by a slider or by hand, stays off as it lands.
             st.develop.learned.insert(key, (shape, raster));
             // A sky the gate did not find is said every time, cached or
@@ -1714,8 +1716,11 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             if !masks_file(&st, file.as_deref()) {
                 return;
             }
+            let d = &st.develop;
             let asked = key.is_none_or(|key| {
-                st.develop.asked.contains_key(&key) && !st.develop.quiet.contains(&key)
+                d.asked
+                    .keys()
+                    .any(|k| *d.sent_from.get(k).unwrap_or(k) == key && !d.quiet.contains(k))
             });
             if asked {
                 app.set_status(status.into());
@@ -1743,26 +1748,42 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 tracing::debug!("mask: a depth map of another copy of the frame");
                 return;
             }
-            let quiet = st.develop.quiet.remove(&key);
-            let asked = st.develop.asked.remove(&key).is_some() && !quiet;
-            // Said only when the user asked for it in this open, as a
-            // learned mask's find is.
-            let sought = asked && crate::panel::mask::sought(&st, key, &Shape::DEPTH);
-            st.develop.sought.remove(&key);
+            // The one map answers every Depth shape's ask, also one whose
+            // shape has changed rows since, and no other shape's that is
+            // at `key` now. Said only when the user asked for it in this
+            // open, as a learned mask's find is.
+            let answered: Vec<crate::ai::Key> = st
+                .develop
+                .asked
+                .iter()
+                .filter(|(_, s)| s.is_depth())
+                .map(|(k, _)| *k)
+                .collect();
+            let mut asked = false;
+            let mut sought = false;
+            for k in answered {
+                st.develop.asked.remove(&k);
+                st.develop.sent_from.remove(&k);
+                st.develop.mask_tries.remove(&k);
+                st.develop.retries.remove(&k);
+                if !st.develop.quiet.remove(&k) {
+                    asked = true;
+                    sought |= crate::panel::mask::sought(&st, k, &Shape::DEPTH);
+                }
+                st.develop.sought.remove(&k);
+            }
             // Every Depth shape reads this map: none of them failed now.
             let failed: Vec<crate::ai::Key> = st
                 .develop
                 .masks_failed
                 .iter()
-                .filter(|(k, (s, _))| **k == key || s.is_depth())
+                .filter(|(_, (s, _))| s.is_depth())
                 .map(|(k, _)| *k)
                 .collect();
             for k in failed {
                 st.develop.masks_failed.remove(&k);
                 st.develop.mask_tries.remove(&k);
             }
-            st.develop.mask_tries.remove(&key);
-            st.develop.retries.remove(&key);
             st.develop.depth = Some(map);
             if let Some(p) = provider {
                 let name = Shape::DEPTH.name().to_lowercase();
@@ -1793,12 +1814,33 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             }
             app.window().request_redraw();
         }
-        Outcome::MaskFailed { key, message } => {
+        Outcome::MaskFailed {
+            key,
+            shape,
+            file,
+            message,
+        } => {
             let mut st = state.borrow_mut();
-            st.develop.quiet.remove(&key);
-            let retry = st.develop.retries.remove(&key).is_some();
             tracing::error!("mask: {message}");
-            if let Some(shape) = st.develop.asked.get(&key).cloned() {
+            // Another frame's ask, or one whose shape is gone from its
+            // row: nothing here failed.
+            if !masks_file(&st, file.as_deref()) {
+                return;
+            }
+            let key = crate::panel::mask::answer_row(&mut st, key, &shape);
+            // Asked from another row: its own answer is still to come.
+            if st.develop.sent_from.contains_key(&key) {
+                return;
+            }
+            if st.develop.asked.get(&key) == Some(&shape) {
+                if !crate::panel::mask::holds(&st, key, &shape) {
+                    st.develop.asked.remove(&key);
+                    st.develop.quiet.remove(&key);
+                    st.develop.retries.remove(&key);
+                    return;
+                }
+                st.develop.quiet.remove(&key);
+                let retry = st.develop.retries.remove(&key).is_some();
                 // Said once: a try again that fails too is the log's.
                 // An ask from the warning in its row is the user's own,
                 // so its failure is said.
@@ -1843,6 +1885,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             st.sheets.fetching = false;
             crate::panel::mask::depth_offered_now(&mut st, app);
             st.develop.asked.clear();
+            st.develop.sent_from.clear();
             st.develop.masks_failed.clear();
             crate::panel::mask::tries_afresh(&mut st);
             st.sheets.fetch_failed.retain(|id| *id != model.id);
@@ -2373,6 +2416,7 @@ fn develop_again(st: &mut State, app: &App) {
 /// asking for the learned denoiser or a fill is developed again.
 fn runtime_arrived(st: &mut State, app: &App) {
     st.develop.asked.clear();
+    st.develop.sent_from.clear();
     st.develop.masks_failed.clear();
     crate::panel::mask::tries_afresh(st);
     let store = st.develop.store.clone();

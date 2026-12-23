@@ -15,6 +15,7 @@ import { MasksState } from "../stores/masks.slint";
 // second on its track, as the jobs' ring turns while it cannot say how
 // far it has got.
 component Finding inherits Rectangle {
+    in property <length> icon-size: Theme.icon;
     width: Theme.control-height - 4px;
     property <angle> from: mod(animation-tick() / 1ms, 1000) / 1000 * 360deg;
     // On a view box of 20 with a radius of 8: the stroke stays inside.
@@ -23,8 +24,8 @@ component Finding inherits Rectangle {
     property <float> end-x: 10 + 8 * sin(self.from + 90deg);
     property <float> end-y: 10 - 8 * cos(self.from + 90deg);
     Path {
-        width: Theme.icon;
-        height: Theme.icon;
+        width: root.icon-size;
+        height: root.icon-size;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         viewbox-width: 20;
@@ -35,8 +36,8 @@ component Finding inherits Rectangle {
         commands: "M 10 2 A 8 8 0 1 1 10 18 A 8 8 0 1 1 10 2";
     }
     Path {
-        width: Theme.icon;
-        height: Theme.icon;
+        width: root.icon-size;
+        height: root.icon-size;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         viewbox-width: 20;
@@ -180,7 +181,7 @@ export component MaskEmptyPicker inherits VerticalLayout {
 }
 
 // Masks list: shows each mask with its row controls (remove, More menu, and
-// visibility eye shown when selected or hovered; eye always shown when hidden)
+// visibility eye shown when selected or hovered, the eye always when hidden)
 // and expands the selected mask's shapes underneath with Add and Subtract
 // buttons. Show overlay sits below the list. Global is omitted so a mask stays
 // selected whenever one exists. The list scrolls independently of the sections
@@ -202,7 +203,7 @@ export component AdjustmentsList inherits Section {
     callback lit-changed();
     changed adjustment-names => { root.mask-lit = -1; root.lit-changed(); }
     // The shape whose row is under the pointer, or -1: the view shows
-    // it alone in red, whatever Show mask says.
+    // it alone in red, whatever Show overlay says.
     in-out property <int> shape-lit: -1;
     callback shape-lit-changed();
     changed component-names => {
@@ -489,6 +490,7 @@ export component AdjustmentsList inherits Section {
         // Built again on coming back to the tab: no row under the
         // pointer yet.
         root.mask-lit = -1;
+        root.shape-lit = -1;
     }
     frame := Rectangle {
         border-radius: Theme.radius-md;
@@ -739,7 +741,7 @@ export component AdjustmentsList inherits Section {
                             mouse-cursor: MouseCursor.pointer;
                             changed has-hover => {
                                 // When the eye button is destroyed on hover-exit, its
-                                // own `hovered(false)` callback may not fire; reset
+                                // own `hovered(false)` callback may not fire. Reset
                                 // `on-switch` here so it cannot get stuck.
                                 if (!self.has-hover) { on-switch = false; }
                                 if (self.has-hover && !on-switch) {
@@ -838,7 +840,7 @@ export component AdjustmentsList inherits Section {
                                     horizontal-stretch: 1;
                                     overflow: elide;
                                 }
-                                if finding: Finding { }
+                                if finding: mask-finding := Finding { }
                                 if on || row.has-hover: mask-bin := IconButton {
                                     width: Theme.control-height - 4px;
                                     height: parent.height;
@@ -994,27 +996,24 @@ export component AdjustmentsList inherits Section {
                                     }
                                     // A learned shape asked for and not yet
                                     // made draws as nothing too, for now.
-                                    if s-finding: Finding { width: 20px; }
+                                    if s-finding: shape-finding := Finding { width: 20px; icon-size: 11px; }
                                     // A learned shape whose model failed on
                                     // every try draws as nothing, which only
                                     // this warning says, and a press asks again.
-                                    if si < root.shape-failed.length && root.shape-failed[si]: retry-button := Rectangle {
+                                    if root.shape-failed[si]: retry-button := IconButton {
                                         width: 20px;
-                                        accessible-role: button;
-                                        accessible-label: @tr("This mask could not be made. Click to try again.");
-                                        accessible-action-default => { root.retry-shape(si); }
-                                        Image {
-                                            source: @image-url("../icons/triangle-alert.svg");
-                                            colorize: Theme.warn-red;
-                                            width: 11px;
-                                            height: 11px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                        }
-                                        retry-hit := TipArea {
-                                            words: @tr("This mask could not be made. Click to try again.");
-                                            mouse-cursor: MouseCursor.pointer;
-                                            clicked => { root.retry-shape(si); }
+                                        height: parent.height;
+                                        icon: @image-url("../icons/triangle-alert.svg");
+                                        icon-size: 11px;
+                                        alert: true;
+                                        focusable: true;
+                                        label: @tr("This mask could not be made. Click to try again.");
+                                        // The button goes as the shape is asked
+                                        // for again, and must not take the keys
+                                        // with it.
+                                        clicked => {
+                                            root.retry-shape(si);
+                                            root.focus-keys();
                                         }
                                     }
                                     shape-more := IconButton {

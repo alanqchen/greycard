@@ -1635,6 +1635,11 @@ export component App inherits Window {
         Typing.close-all();
         root.look-list-gone();
         root.turn-sliders-gone();
+        // A row put away under the pointer never hears it leave.
+        root.mask-lit = -1;
+        root.shape-lit = -1;
+        root.patch-lit = -1;
+        root.lit-changed();
     }
     changed strip-hidden => {
         root.tip-text = "";
@@ -3550,7 +3555,7 @@ export component App inherits Window {
     // for a redraw.
     in-out property <int> mask-lit: -1;
     // The shape whose row is under the pointer in the chosen mask's
-    // list, or -1: shown alone in red, whatever Show mask says.
+    // list, or -1: shown alone in red, whatever Show overlay says.
     in-out property <int> shape-lit: -1;
     in-out property <int> patch-lit: -1;
     callback lit-changed();
@@ -6464,7 +6469,7 @@ export component App inherits Window {
             // O and Shift+O in crop mode, Lightroom's crop keys: the
             // next guide inside the crop, and the spiral or the
             // triangles turned. Crop mode is the Crop tab's alone, so
-            // the Show mask below never wants O at the same time.
+            // the Show overlay below never wants O at the same time.
             // Held, one step.
             if ((chord == "O" || chord == "Shift+O") && root.crop-mode && !root.grid-open
                 && !root.cull-mode) {
@@ -6481,7 +6486,7 @@ export component App inherits Window {
                 }
                 return EventResult.accept;
             }
-            // O, Lightroom's overlay key: the chosen mask's Show mask,
+            // O, Lightroom's overlay key: the chosen mask's Show overlay,
             // as a click on it.
             if (chord == "O" && !root.grid-open && !root.cull-mode
                 && root.panel-tab == "Masks" && root.target > 0) {
@@ -6875,10 +6880,10 @@ export component App inherits Window {
                     }
                 }
                 // The Masks tab's list of what the panel edits, pinned
-                // as the bar is: whatever slider is in hand, Global or
-                // another mask is one click away. The sections scroll
-                // under it, and the scroll counts from its foot, so
-                // the list's own height never moves what they show.
+                // as the bar is: whatever slider is in hand, another
+                // mask is one click away. The sections scroll under it,
+                // and the scroll counts from its foot, so the list's own
+                // height never moves what they show.
                 if root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-block := VerticalLayout {
                     padding-left: Theme.space-1;
                     padding-right: Theme.space-1;

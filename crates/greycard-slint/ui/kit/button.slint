@@ -20,6 +20,8 @@ export component IconButton inherits Rectangle {
     /// The picture in the accent: what the button opens is open, or
     /// holds something.
     in property <bool> lit: false;
+    /// The picture in red: the button stands by something that failed.
+    in property <bool> alert: false;
     callback clicked();
 
     width: Theme.control-height-sm;
@@ -47,6 +49,7 @@ export component IconButton inherits Rectangle {
         accessible-role: none;
         source: root.icon;
         colorize: !root.enabled ? Theme.text-muted
+            : root.alert ? Theme.warn-red
             : root.lit ? Theme.accent
             : root.danger && ta.has-hover ? Theme.warn-red
             : ta.has-hover ? Theme.text

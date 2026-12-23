@@ -18,12 +18,13 @@ there too while a mask is copied.
 Once there is a mask, the **MASKS** list at the top of the tab holds
 your masks, and one of them is always chosen. Click a row to choose
 it. The sections below edit what you chose. The global edit is on the
-**Develop** tab.
+**Edit** tab.
 
 - The eye at the end of a mask's row switches it on and off. An off
   mask's name is dimmed, and **Show overlay** does not paint it. A hover
   on its row still does.
-- The bin on the chosen row deletes that mask.
+- Every button of a row shows on the chosen row and on the one under the
+  pointer. The bin deletes that row's mask.
 - **New mask**, at the list's title, opens a menu of every kind of
   shape. Choose one to make a new mask with that shape in it, named
   for it ("Subject 3"). It takes the sections back to their top. A
@@ -32,10 +33,10 @@ it. The sections below edit what you chose. The global edit is on the
   **Subtract** under them: see [The shapes list](#the-shapes-list).
   Click the chosen row to fold its shapes away, and again to bring
   them back.
-- **⋯** on the chosen row, or a right-click on any row (Ctrl+click on
-  a Mac), opens the mask's menu:
+- **⋯** on a row, or a right-click on it (Ctrl+click on a Mac), opens
+  the mask's menu:
   - **Rename** puts the name in a field in the row, selected, so you
-    can type a name at once. **Enter**, **Esc** or a click elsewhere
+    can type a name at once. **Enter**, **Esc**, or a click elsewhere
     ends the naming.
   - **Invert mask** flips the mask, and **Duplicate and invert** puts
     an inverted copy just below it.
@@ -64,7 +65,7 @@ Click its title to fold it to one line, which names the chosen mask.
 With a mask chosen, you see, top to bottom:
 
 1. **MASK**, headed with the mask's name: **Invert mask**,
-   **Opacity** and **Refine edge**, then the chosen shape's settings
+   **Opacity**, and **Refine edge**, then the chosen shape's settings
    when it has any.
 2. **The mask's own sliders:** **WHITE BALANCE**, **LIGHT**,
    **COLOR**, **CURVES**, **COLOR MIXER**, **COLOR GRADING**,
@@ -146,7 +147,7 @@ kind, such as "Radial 1".
   another place or another mask, and **Move up** and **Move down** move
   it a row.
 - A small turning ring on a row means a model is still finding that
-  shape; until it is done the shape covers nothing and the mask's
+  shape. Until it is done the shape covers nothing and the mask's
   sliders show nothing for it. While its shapes are folded away or
   another mask is chosen, the mask's own row shows the ring instead.
   The status line's bar runs with its words ("finding the sky...").
@@ -187,7 +188,7 @@ Press **Esc** to put a drawing tool down. With no tool in hand,
 picture. With them away, a drag over the shape pans the picture.
 Click its row, or its mask's row, to bring them back. Press **Esc**
 again (or once on a shape with no handles) to leave the Masks tab for
-**Develop**, which edits the whole picture.
+**Edit**, which edits the whole picture.
 
 ### Linear
 

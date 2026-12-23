@@ -5476,6 +5476,8 @@ fn the_depth_shape_comes_from_add_and_reads_the_frames_map() {
         &app,
         Outcome::MaskFailed {
             key: (id, 0),
+            shape: Shape::DEPTH,
+            file: None,
             message: "the Depth model is not downloaded".into(),
         },
     );
@@ -6374,7 +6376,7 @@ fn a_brush_masks_own_row_clicked_again_leaves_show_mask() {
     }
 }
 
-/// A tool taken up and put down with nothing drawn gives Show mask back
+/// A tool taken up and put down with nothing drawn gives Show overlay back
 /// as it was, no edit in the mask or not; one that drew into a mask
 /// with no edit leaves its red up.
 #[test]
@@ -6611,10 +6613,18 @@ fn a_failed_depth_ask_is_sent_again_only_while_its_tries_last() {
             &app,
             Outcome::MaskFailed {
                 key,
+                shape: Shape::DEPTH,
+                file: None,
                 message: "the frame's picture for its depth: unreadable".into(),
             },
         );
     };
+    {
+        let mut st = state.borrow_mut();
+        let shapes = &mut st.develop.edit.adjustments[0].mask.components;
+        let other = shapes[0].clone();
+        shapes.push(other);
+    }
     let wants = || vec![(key, Shape::DEPTH)];
     assert_eq!(state.borrow().develop.asked.get(&key), Some(&Shape::DEPTH));
     for tried in 1..=MASK_TRIES {
@@ -6640,6 +6650,9 @@ fn a_failed_depth_ask_is_sent_again_only_while_its_tries_last() {
         assert!(st.develop.masks_failed.contains_key(&key), "not again");
         assert_eq!(st.develop.asked.get(&key), Some(&Shape::DEPTH));
         assert!(failed_for_good(st, key, &Shape::DEPTH));
+        // Nor from another Depth shape's row: the map is the same one.
+        ask_for(st, &app, vec![((key.0, 1), Shape::DEPTH)]);
+        assert_eq!(st.develop.asked.len(), 1);
     }
     crate::testing::remove_scratch(state, &dir);
 }
@@ -7814,8 +7827,199 @@ fn a_preset_with_a_far_brush_point_bakes_in_time() {
     assert_eq!(weights, Ok([1.0, 0.0]));
 }
 
+/// The window's rows say which masks and shapes wait as the state has
+/// them: by the shape's place in the chosen mask, and by the mask's in
+/// the list.
+#[test]
+fn the_rows_wait_as_their_own_shapes_do() {
+    let (app, state, _worker) = three_shapes();
+    app.invoke_new_mask();
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    let mut st = state.borrow_mut();
+    let (first, second) = (
+        st.develop.edit.adjustments[0].id,
+        st.develop.edit.adjustments[1].id,
+    );
+    let shape = |st: &State, m: usize, c: usize| {
+        st.develop.edit.adjustments[m].mask.components[c]
+            .shape
+            .clone()
+    };
+    let shown = |st: &State| {
+        show_pending(st, &app, &st.develop.edit);
+        (
+            app.get_shape_pending().iter().collect::<Vec<_>>(),
+            app.get_adjustment_pending().iter().collect::<Vec<_>>(),
+            app.get_masks_finding(),
+        )
+    };
+    st.develop.asked.clear();
+    assert_eq!(shown(&st), (vec![false; 2], vec![false; 2], false));
+    let sky = shape(&st, 1, 1);
+    st.develop.asked.insert((second, 1), sky);
+    assert_eq!(shown(&st), (vec![false, true], vec![false, true], true));
+    let subject = shape(&st, 1, 0);
+    st.develop.asked.insert((second, 0), subject);
+    assert_eq!(shown(&st), (vec![true, true], vec![false, true], true));
+    // The other mask chosen: its own shapes are listed, none waiting.
+    st.develop.target = Some(0);
+    assert_eq!(shown(&st), (vec![false; 3], vec![false, true], true));
+    st.develop.asked.clear();
+    let luminance = shape(&st, 0, 1);
+    st.develop.asked.insert((first, 1), luminance);
+    assert_eq!(
+        shown(&st),
+        (vec![false, true, false], vec![true, false], true)
+    );
+}
+
+/// A shape still waiting that changes rows keeps its ask, and the answer
+/// sent to the row it was asked from finds it. One that failed is not
+/// waiting.
+#[test]
+fn a_waiting_shapes_ask_follows_it_to_its_new_row() {
+    let (app, state, _worker) = three_shapes();
+    let (subject, sky) = (Shape::Subject {}, Shape::Sky { picks: Vec::new() });
+    let id = {
+        let mut st = state.borrow_mut();
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = subject.clone();
+        a.mask.components[2].shape = sky.clone();
+        a.id
+    };
+    {
+        let mut st = state.borrow_mut();
+        let d = &mut st.develop;
+        d.asked = [((id, 1), subject.clone()), ((id, 2), sky.clone())].into();
+        d.masks_failed.insert((id, 2), (sky.clone(), None));
+        d.part_dismissed = [(id, 1)].into();
+    }
+    // The radial from the top to the foot: both go up a row, twice.
+    let moved = |from, to| {
+        app.global::<crate::MasksState>()
+            .invoke_part_moved(from, to)
+    };
+    moved(0, 2);
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    assert_eq!(
+        st.develop.asked,
+        [((id, 0), subject.clone()), ((id, 1), sky.clone())].into()
+    );
+    assert_eq!(st.develop.sent_from, [((id, 0), (id, 1))].into());
+    assert!(st.develop.masks_failed.contains_key(&(id, 1)));
+    assert_eq!(st.develop.part_dismissed, [(id, 0)].into());
+    assert_eq!(answer_row(st, (id, 1), &sky), (id, 1), "not the Sky's");
+    assert_eq!(answer_row(st, (id, 1), &subject), (id, 0));
+    assert!(st.develop.sent_from.is_empty(), "answered once");
+}
+
+/// The worker's queue holds one ask a row: another sent from the row a
+/// waiting shape has left takes its place, so the shape is asked for
+/// again from the row it is at, quietly if it was quiet.
+#[test]
+fn an_ask_from_the_row_a_waiting_shape_left_has_it_asked_for_again() {
+    let (_app, state, _worker) = three_shapes();
+    let (subject, sky) = (Shape::Subject {}, Shape::Sky { picks: Vec::new() });
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    let id = {
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = sky.clone();
+        a.mask.components[2].shape = subject.clone();
+        a.id
+    };
+    let raster = Arc::new(greycard_edit::brush::Raster::from_data(1.0, 2, vec![9; 4]));
+    let d = &mut st.develop;
+    d.learned.insert((id, 2), (subject.clone(), raster));
+    d.asked = [((id, 2), subject.clone())].into();
+    d.sent_from = [((id, 2), (id, 1))].into();
+    d.quiet = [(id, 2)].into();
+    assert!(!mask_sent(st, (id, 0), &sky), "of another row");
+    assert!(mask_sent(st, (id, 1), &sky));
+    assert!(st.develop.asked.is_empty() && st.develop.sent_from.is_empty());
+    assert!(st.develop.quiet.is_empty());
+    assert_eq!(reasks_due(st), [((id, 2), subject)]);
+}
+
+/// A waiting shape put back to its row by an undo is asked for there: the
+/// first ask's answer lands, and leaves nothing waiting at the row the
+/// shape is no longer at.
+#[test]
+fn an_answer_lets_go_an_ask_whose_shape_is_gone_from_its_row() {
+    let (_app, state, _worker) = three_shapes();
+    let subject = Shape::Subject {};
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    let id = {
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = subject.clone();
+        a.id
+    };
+    let d = &mut st.develop;
+    d.asked = [((id, 0), subject.clone()), ((id, 1), subject.clone())].into();
+    d.sent_from = [((id, 0), (id, 1))].into();
+    assert_eq!(answer_row(st, (id, 1), &subject), (id, 1));
+    assert_eq!(st.develop.asked, [((id, 1), subject)].into());
+}
+
+/// A row says it waits by a ring too, as many as say so in words.
+fn rings(app: &App) -> usize {
+    crate::testing::count_id(app, "AdjustmentsList::shape-finding")
+        + crate::testing::count_id(app, "AdjustmentsList::mask-finding")
+}
+
+/// A shape is lit while the pointer is on its row, its buttons
+/// included, and no more once the row is left or the panel put away.
+#[test]
+fn a_shape_is_lit_while_the_pointer_is_on_its_row() {
+    let (app, _state, _worker) = three_shapes();
+    let to = |x: f32, y: f32| {
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(x, y),
+            });
+        slint::platform::update_timers_and_animations();
+    };
+    let middle = |e: &i_slint_backend_testing::ElementHandle| {
+        let (at, size) = crate::testing::bounds_of(e);
+        (at.x + size.width / 2.0, at.y + size.height / 2.0)
+    };
+    let row = crate::testing::all_by_id(&app, "AdjustmentsList::shape-row")[1].clone();
+    let part = |id: &str| {
+        middle(
+            &row.query_descendants()
+                .match_id(id)
+                .find_first()
+                .unwrap_or_else(|| panic!("no {id}")),
+        )
+    };
+    let (more, eye) = (
+        part("AdjustmentsList::shape-more"),
+        part("AdjustmentsList::shape-eye"),
+    );
+    for at in [middle(&row), more, eye] {
+        to(at.0, at.1);
+        assert_eq!(app.get_shape_lit(), 1, "at {at:?}");
+    }
+    to(2.0, 2.0);
+    assert_eq!(app.get_shape_lit(), -1, "left");
+    to(more.0, more.1);
+    assert_eq!(app.get_shape_lit(), 1);
+    app.set_right_hidden(true);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(app.get_shape_lit(), -1, "the panel put away");
+    assert_eq!(app.get_mask_lit(), -1);
+}
+
 /// The masks list's rows that say their mask is being made, by name.
 fn rows_being_made(app: &App) -> Vec<String> {
+    assert_eq!(rings(app), described(app).len(), "a ring for each");
+    described(app)
+}
+
+fn described(app: &App) -> Vec<String> {
     i_slint_backend_testing::ElementQuery::from_root(app)
         .match_predicate(|e| {
             e.accessible_description().as_deref() == Some("This mask is being made.")
@@ -8191,7 +8395,7 @@ fn a_linear_or_radial_shows_while_it_is_dragged_out() {
 }
 
 /// Mask row buttons (remove, More, eye) appear when a row is selected or
-/// hovered; a hidden mask's eye always stays visible. Clicking remove on a
+/// hovered. A hidden mask's eye always stays visible. Clicking remove on a
 /// hovered, unselected row deletes that row and keeps the selected mask active.
 #[test]
 fn hovered_unselected_mask_row_shows_buttons_and_removes_that_mask() {
