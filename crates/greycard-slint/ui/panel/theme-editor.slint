@@ -263,12 +263,20 @@ export component ThemeEditor inherits VerticalLayout {
 
 /// The editor as a card over the window: dragged by its title, folded
 /// to the title alone by a button there, and kept inside the window.
+/// It opens in the middle of the window and is no taller than
+/// `tallest`, past which its fields scroll.
 export component ThemeEditorFloat inherits Rectangle {
     in property <length> view-w;
     in property <length> view-h;
     /// Where a drag left it, from the place it opens at.
     property <length> dx;
     property <length> dy;
+    property <length> tallest: min(560px, root.view-h - 2 * self.margin);
+    // Where it opens: in the middle across, and down where a card of
+    // the tallest height would be in the middle, so its title stays
+    // put as More colors opens.
+    property <length> home-x: (root.view-w - self.width) / 2;
+    property <length> home-y: (root.view-h - self.tallest) / 2;
     property <bool> folded;
     property <length> margin: Theme.space-3;
     property <length> title-h: Theme.control-height;
@@ -276,9 +284,9 @@ export component ThemeEditorFloat inherits Rectangle {
     property <length> bottom-most: max(self.margin, root.view-h - self.height - self.margin);
     width: 300px;
     height: self.title-h + (self.folded ? 0px
-        : min(editor.wanted-height, root.view-h - 2 * self.margin - self.title-h));
-    x: max(self.margin, min(self.right-most, 64px + root.dx));
-    y: max(self.margin, min(self.bottom-most, 64px + root.dy));
+        : min(editor.wanted-height, self.tallest - self.title-h));
+    x: max(self.margin, min(self.right-most, self.home-x + root.dx));
+    y: max(self.margin, min(self.bottom-most, self.home-y + root.dy));
     background: Theme.surface;
     border-radius: Theme.radius-md;
     border-width: 1px;
@@ -306,8 +314,8 @@ export component ThemeEditorFloat inherits Rectangle {
                     if (self.pressed) {
                         let nx = root.x + self.mouse-x - self.pressed-x;
                         let ny = root.y + self.mouse-y - self.pressed-y;
-                        root.dx = max(root.margin, min(root.right-most, nx)) - 64px;
-                        root.dy = max(root.margin, min(root.bottom-most, ny)) - 64px;
+                        root.dx = max(root.margin, min(root.right-most, nx)) - root.home-x;
+                        root.dy = max(root.margin, min(root.bottom-most, ny)) - root.home-y;
                     }
                 }
             }

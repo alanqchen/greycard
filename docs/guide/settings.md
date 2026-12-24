@@ -129,8 +129,9 @@ menu has **Duplicate...** alone.
 
 #### The theme editor
 
-**New theme...** opens the theme editor, a small card over the window
-that can be dragged by its title and folded with the button there.
+**New theme...** opens the theme editor, a small card in the middle
+of the window that can be dragged by its title and folded with the
+button there.
 Settings closes so the panels and the picture are in view.
 
 A theme has a **Name**, an **Appearance** of **Dark** or **Light**, a
