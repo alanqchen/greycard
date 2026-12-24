@@ -219,7 +219,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let accent_hover = pick("accent_hover", step(accent, ACCENT_HOVER));
     let accent_pressed = pick("accent_pressed", step(accent, ACCENT_PRESSED));
     let accent_muted = with_alpha(accent, 0x40);
-    let accent_text = pick("accent_text", reach(oklab(accent), toward, surface, WORDS));
+    let accent_text = pick("accent_text", readable_on(accent, &resting, WORDS, toward));
     let accent_dark = reach(oklab(accent), 0.0, WHITE, 8.0);
     let accent_dark_muted = with_alpha(accent_dark, 0x66);
     let fill = pick("slider_fill", accent);
@@ -249,7 +249,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         INK
     };
 
-    let word = |c: Rgba| reach(oklab(c), toward, surface, WORDS);
+    let word = |c: Rgba| readable_on(c, &resting, WORDS, toward);
     let warn_red = pick("error_text", word(RED));
     let warn_yellow = pick("warning_text", word(YELLOW));
     let ok_green = pick("success_text", word(GREEN));
@@ -325,10 +325,10 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
 /// scroll bar's thumb. Returns one line for each color moved, with
 /// what it was.
 ///
-/// The grey words are held against every surface they rest on: the
-/// panel, a section's header and body, and a control. The accent's
-/// words, the warnings and the thumb are held against the panel.
-/// Hover and pressed are not counted, since they last a moment.
+/// Words are held against every surface they rest on: the panel, a
+/// section's header and body, and a control. The thumb is held
+/// against the panel. Hover and pressed are not counted, since they
+/// last a moment.
 ///
 /// Words move first. A header, a body or a control the words still do
 /// not read on is one the file set on the words' side of the panel,
@@ -367,10 +367,10 @@ pub(crate) fn hold_floors(p: &mut Palette) -> Vec<String> {
     hold("text_secondary", &mut p.text_secondary, &resting, WORDS);
     hold("text_active", &mut p.text_strong, &resting, WORDS);
     hold("text_muted", &mut p.text_muted, &resting, SEEN);
-    hold("accent_text", &mut p.accent_text, &[panel], WORDS);
-    hold("error_text", &mut p.warn_red, &[panel], WORDS);
-    hold("warning_text", &mut p.warn_yellow, &[panel], WORDS);
-    hold("success_text", &mut p.ok_green, &[panel], WORDS);
+    hold("accent_text", &mut p.accent_text, &resting, WORDS);
+    hold("error_text", &mut p.warn_red, &resting, WORDS);
+    hold("warning_text", &mut p.warn_yellow, &resting, WORDS);
+    hold("success_text", &mut p.ok_green, &resting, WORDS);
     hold("scrollbar_thumb", &mut p.scrollbar_thumb, &[panel], SEEN);
 
     let words = [
@@ -378,6 +378,10 @@ pub(crate) fn hold_floors(p: &mut Palette) -> Vec<String> {
         (p.text_secondary, WORDS),
         (p.text_strong, WORDS),
         (p.text_muted, SEEN),
+        (p.accent_text, WORDS),
+        (p.warn_red, WORDS),
+        (p.warn_yellow, WORDS),
+        (p.ok_green, WORDS),
     ];
     let reads = |surface: Rgba| {
         words

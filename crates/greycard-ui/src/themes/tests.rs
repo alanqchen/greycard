@@ -229,6 +229,15 @@ fn words_read_on_every_surface_they_rest_on() {
             assert!(contrast(p.text, surface) >= 4.5, "{background}");
             assert!(contrast(p.text_secondary, surface) >= 4.5, "{background}");
             assert!(contrast(p.text_muted, surface) >= 3.0, "{background}");
+            // The accent's words and the warnings rest on them too: a
+            // chip, a banner, a warning in a section.
+            for words in [p.accent_text, p.warn_red, p.warn_yellow, p.ok_green] {
+                assert!(
+                    contrast(words, surface) >= 4.5,
+                    "{background} {}",
+                    hex(words)
+                );
+            }
         }
         assert!(read.notes.is_empty(), "{background} {:?}", read.notes);
     }
@@ -247,6 +256,19 @@ fn words_read_on_every_surface_they_rest_on() {
     assert!(contrast(p.text, p.surface) >= 12.0, "{}", hex(p.text));
     assert_eq!(hidden.notes.len(), 2, "{:?}", hidden.notes);
     assert!(hidden.notes[0].starts_with("section_header #ececec"));
+    // A control the color of the accent's words: the grey words read
+    // on it, so only the accent's are at stake, and it is moved.
+    let chip = parse(&format!(
+        "{head}accent_text = \"#6ea8ff\"\ncontrol_background = \"#5a8fe0\"\n"
+    ))
+    .unwrap();
+    let p = &chip.palette;
+    assert!(
+        contrast(p.accent_text, p.raised) >= 4.5,
+        "{}",
+        hex(p.raised)
+    );
+    assert!(contrast(p.text, p.raised) >= 4.5);
     // A header lighter than the panel but short of the words: the
     // words the file did not set follow it, and nothing is moved.
     let lifted = parse(&format!("{head}section_header = \"#404040\"\n")).unwrap();
