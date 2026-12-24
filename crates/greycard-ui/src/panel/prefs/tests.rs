@@ -1001,11 +1001,11 @@ fn the_first_themes_keep_the_blue_on_the_curve_and_the_picture() {
     }
 }
 
-/// The theme row: a click puts its palette in force at once, the
+/// A theme's card: a click puts its palette in force at once, the
 /// window's `Theme` with it, and a name the settings do not know
 /// goes back to Charcoal.
 #[test]
-fn the_theme_row_sets_the_palette() {
+fn a_theme_card_sets_the_palette() {
     let app = crate::testing::window(0);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_settings_category("Appearance".into());
@@ -1014,10 +1014,20 @@ fn the_theme_row_sets_the_palette() {
     let charcoal = app.global::<crate::Theme>().get_surface();
     let chosen = |t: &crate::Theme| (t.get_selection(), t.get_focus_ring());
     let charcoal_chosen = chosen(&app.global::<crate::Theme>());
-    const ROW: &str = "SettingsSheet::theme-row";
-    assert_eq!(crate::testing::count_id(&app, ROW), 1);
-    crate::testing::click_segment(&app, ROW, "Light");
+    const CARD: &str = "SettingsSheet::built-in-card";
+    assert_eq!(
+        crate::testing::count_id(&app, CARD),
+        crate::settings::THEMES.len()
+    );
+    let checked = |name: &str| {
+        crate::testing::keyed(&app, CARD, name)
+            .and_then(|card| card.accessible_checked())
+            .unwrap_or_default()
+    };
+    assert!(checked("Charcoal") && !checked("Light"));
+    crate::testing::click_key(&app, CARD, "Light");
     assert_eq!(app.get_theme(), "Light");
+    assert!(checked("Light") && !checked("Charcoal"));
     let theme = app.global::<crate::Theme>();
     assert_eq!(theme.get_name(), "Light");
     assert!(theme.get_light());
@@ -1026,7 +1036,7 @@ fn the_theme_row_sets_the_palette() {
     let light_chosen = chosen(&theme);
     assert_ne!(light_chosen.0, charcoal_chosen.0);
     assert_ne!(light_chosen.1, charcoal_chosen.1);
-    crate::testing::click_segment(&app, ROW, "Grey");
+    crate::testing::click_key(&app, CARD, "Grey");
     assert_eq!(app.global::<crate::Theme>().get_name(), "Grey");
     // Lambda is Charcoal's surfaces under another accent, its chosen
     // row tinted with it, and a fill at rest that is not the accent;
@@ -1034,7 +1044,7 @@ fn the_theme_row_sets_the_palette() {
     let theme = app.global::<crate::Theme>();
     assert_eq!(theme.get_fill(), theme.get_accent());
     let blue = theme.get_accent();
-    crate::testing::click_segment(&app, ROW, "Lambda");
+    crate::testing::click_key(&app, CARD, "Lambda");
     assert_eq!(theme.get_name(), "Lambda");
     assert_eq!(theme.get_surface(), charcoal);
     assert_ne!(theme.get_accent(), blue);
@@ -1042,7 +1052,7 @@ fn the_theme_row_sets_the_palette() {
     assert_eq!(theme.get_overlay(), blue);
     assert_ne!(chosen(&theme), charcoal_chosen);
     assert_ne!(theme.get_selection(), theme.get_hover());
-    crate::testing::click_segment(&app, ROW, "Charcoal");
+    crate::testing::click_key(&app, CARD, "Charcoal");
     assert_eq!(app.global::<crate::Theme>().get_surface(), charcoal);
     assert_eq!(theme.get_accent(), blue);
     app.set_theme("Mauve".into());

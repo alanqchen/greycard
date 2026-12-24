@@ -68,6 +68,23 @@ fn tones(p: &Palette) -> crate::Tones {
     }
 }
 
+/// The folder's themes on the Appearance page, as they are listed
+/// now: at the start, and after the list changes.
+pub(crate) fn show_cards(app: &App) {
+    let cards: Vec<crate::ThemeEntry> = with_library(|library| {
+        library
+            .entries()
+            .iter()
+            .map(|entry| crate::ThemeEntry {
+                id: entry.id.as_str().into(),
+                name: entry.theme.name.as_str().into(),
+                tones: tones(&entry.palette),
+            })
+            .collect()
+    });
+    app.set_custom_themes(slint::ModelRc::new(slint::VecModel::from(cards)));
+}
+
 /// `palette` in force, in place of whichever built-in one was.
 pub(crate) fn apply(app: &App, palette: &Palette) {
     let c = |c: [u8; 4]| slint::Color::from_argb_u8(c[3], c[0], c[1], c[2]);
@@ -177,6 +194,24 @@ mod tests {
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "zone-0");
         assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
+        // Its card is on the Appearance page, after the built-in
+        // ones, and a click on it is the same choice.
+        show_cards(&app);
+        app.set_settings_category("Appearance".into());
+        app.invoke_settings_asked();
+        const CARD: &str = "SettingsSheet::custom-card";
+        assert_eq!(crate::testing::count_id(&app, CARD), 1);
+        assert_eq!(
+            crate::testing::keyed(&app, CARD, "zone-0")
+                .and_then(|card| card.accessible_label())
+                .unwrap_or_default(),
+            "Zone 0"
+        );
+        crate::testing::click_key(&app, "SettingsSheet::built-in-card", "Grey");
+        assert_eq!(app.get_theme(), "Grey");
+        crate::testing::click_key(&app, CARD, "zone-0");
+        assert_eq!(app.get_theme(), "zone-0");
+        assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
         // Changed on the disk: not read again, even when chosen again.
         std::fs::write(&file, text("#d4d4d4", "light")).unwrap();
         app.invoke_theme_changed();
@@ -195,6 +230,54 @@ mod tests {
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "Charcoal");
         assert!(!theme.get_light());
+        crate::settings::use_file(None);
+    }
+
+    /// The Appearance page with three themes in the folder, drawn to
+    /// `appearance.png`. Run with `GREYCARD_THEME_CAPTURES=DIR` and
+    /// `--ignored`.
+    #[test]
+    #[ignore]
+    fn capture_the_appearance_page() {
+        let Some(out) = std::env::var_os("GREYCARD_THEME_CAPTURES") else {
+            return;
+        };
+        let out = std::path::PathBuf::from(out);
+        std::fs::create_dir_all(&out).unwrap();
+        let dir = greycard_core::testing::Scratch::new("theme-captures");
+        crate::settings::use_file(Some(dir.join("settings.json")));
+        std::fs::create_dir_all(dir.join("themes")).unwrap();
+        for (id, name, appearance, background, accent) in [
+            ("zone-0", "Zone 0", "dark", "#000000", "#6ea8ff"),
+            ("dusk", "Dusk", "dark", "#1a2230", "#e8a15c"),
+            ("paper", "Paper", "light", "#e8e4dc", "#b5532a"),
+        ] {
+            let text = format!(
+                "version = 1\nname = \"{name}\"\nappearance = \"{appearance}\"\nbackground = \"{background}\"\naccent = \"{accent}\"\n"
+            );
+            std::fs::write(dir.join("themes").join(format!("{id}.toml")), text).unwrap();
+        }
+        crate::testing::drawing_backend();
+        let app = crate::testing::window(3);
+        let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+        app.window()
+            .set_size(slint::LogicalSize::new(1440.0, 900.0));
+        show_cards(&app);
+        app.set_settings_category("Appearance".into());
+        app.invoke_settings_asked();
+        for (theme, file) in [
+            ("Charcoal", "appearance.png"),
+            ("zone-0", "appearance-zone-0.png"),
+        ] {
+            app.set_theme(theme.into());
+            app.invoke_theme_changed();
+            crate::testing::settle(&app);
+            let shot = app.window().take_snapshot().expect("a drawing backend");
+            image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+                .unwrap()
+                .save(out.join(file))
+                .unwrap();
+        }
         crate::settings::use_file(None);
     }
 }

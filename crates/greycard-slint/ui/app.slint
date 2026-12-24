@@ -15,7 +15,7 @@ export { Theme, Tones, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, TipArea, EdgeStrip, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, BrushFeather, ButtonKeys, Folds, AltView, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
 export { Typing, TypedNumber, SliderKeys, SliderHold, ButtonKeys, Names, Lists, Folds, AltView, MaskModels } from "controls.slint";
-import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, WorkspaceLayout, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
+import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FilterChip, FacetRow, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, ThemeEntry, KeywordChip, Fact, Renamed, PathLine, PartLine, QueueRow, QueueFact, ExportLook, Panes, TabPanes, WorkspaceLayout, JobRow, MetaField, SidebarEntry, MatchGroup } from "structs.slint";
 import {
     MetaPresetState, MetaApplyState, LookRemoveState, LookRenameState, TimeShiftState,
     RawTherapeeState, LightroomState, MatchState, OverwriteState, GeotagState,
@@ -4084,6 +4084,8 @@ export component App inherits Window {
     callback scroll-bar-size-changed();
     /// The Settings sheet's Language row (`SettingsSheet`).
     in property <[string]> languages;
+    /// The themes in the themes folder, for the Settings sheet's cards.
+    in property <[ThemeEntry]> custom-themes;
     in-out property <int> language-index;
     callback language-changed();
     in property <int> sidecars-elsewhere: 0;
@@ -10554,6 +10556,7 @@ export component App inherits Window {
         scroll-bar-size <=> root.scroll-bar-size;
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;
+        custom-themes: root.custom-themes;
         language-index <=> root.language-index;
         language-changed => { root.language-changed(); }
         one-section <=> root.one-section;

@@ -534,6 +534,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
             .unwrap_or_else(|| settings::THEMES[0].into())
             .into(),
     );
+    crate::panel::themes::show_cards(&app);
     app.set_scroll_bars(settings::scroll_bars_named(&remembered.scroll_bars).into());
     // A capture is of the window with its controls, however long the
     // picture took to come up: they stay for it.

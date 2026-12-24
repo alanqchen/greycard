@@ -94,7 +94,7 @@ const LEAST: [(&str, [usize; 3]); 42] = [
     ("the rejects sheet", [91, 21, 11]),
     ("the root sheet", [91, 21, 11]),
     ("the settings sheet, About", [94, 22, 11]),
-    ("the settings sheet, Appearance", [95, 21, 16]),
+    ("the settings sheet, Appearance", [99, 21, 15]),
     ("the settings sheet, Editing", [90, 23, 13]),
     ("the settings sheet, Export", [91, 21, 13]),
     ("the settings sheet, Filmstrip", [91, 24, 11]),

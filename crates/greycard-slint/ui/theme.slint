@@ -233,6 +233,9 @@ export global Theme {
         scrollbar-thumb: #a0a0a0, scrollbar-thumb-hover: #c4c4c4,
         scrollbar-track: #2c2c2c, scrollbar-track-rest: #2c2c2c,
     };
+    /// The built-in themes' tables, in the order the Settings sheet
+    /// lists them, for its cards.
+    out property <[Tones]> built-in-tones: [charcoal, grey, light-palette, lambda];
     property <Tones> now: custom ? custom-tones
         : name == "Light" ? light-palette
         : name == "Grey" ? grey
