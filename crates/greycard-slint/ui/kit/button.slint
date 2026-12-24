@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { ButtonKeys } from "globals.slint";
+import { ButtonKeys, Typing } from "globals.slint";
 import { TipArea } from "tip.slint";
 
 /// A square button with a picture and no words: its `label` names it
@@ -20,7 +20,7 @@ export component IconButton inherits Rectangle {
     /// The picture in the accent: what the button opens is open, or
     /// holds something.
     in property <bool> lit: false;
-    /// The picture in red: the button stands by something that failed.
+    /// Tint the icon red to indicate a failure.
     in property <bool> alert: false;
     callback clicked();
 
@@ -256,19 +256,18 @@ export component PanelButton inherits Rectangle {
     }
 }
 
-/// A button that stays down: a picture and a word, bare while off and
-/// filled with the accent while on. A press only asks, through `toggled`, and
-/// the button shows what its owner's state comes to.
+/// Icon-and-label toggle button. Transparent when off and accent-filled when
+/// `checked` is true. Presses emit `toggled` without mutating `checked`.
 export component ToggleButton inherits Rectangle {
     in property <image> icon;
     in property <string> text;
-    /// Its name to a screen reader, where `text` alone is not enough.
-    in property <string> label: root.text;
-    /// The words at the pointer.
+    /// Accessible label when `text` alone is ambiguous.
+    in property <string> label;
+    /// Tooltip text shown on hover.
     in property <string> tip;
     in property <bool> checked;
     callback toggled();
-    // The focus came by a click, not the keys: no ring for it.
+    // Suppress the focus ring when focused by pointer click.
     property <bool> clicked-in: false;
     property <color> ink: root.checked ? Theme.on-accent : Theme.text;
 
@@ -281,12 +280,12 @@ export component ToggleButton inherits Rectangle {
     animate background { duration: Theme.quick; }
 
     accessible-role: button;
-    accessible-label: root.label;
+    accessible-label: root.label != "" ? root.label : root.text;
     accessible-checkable: true;
     accessible-checked: root.checked;
     accessible-action-default => { root.toggled(); }
 
-    // Around it, as a primary button's: on the accent it would not show.
+    // Outer focus ring so it stays visible against the accent fill.
     if fs.has-focus && !root.clicked-in: Rectangle {
         x: -3px;
         y: -3px;
@@ -309,7 +308,7 @@ export component ToggleButton inherits Rectangle {
             y: (parent.height - self.height) / 2;
         }
         Text {
-            // Said by its button, which it names.
+            // Hidden from screen readers since the button already has this name.
             accessible-role: none;
             text: root.text;
             color: root.ink;
@@ -319,8 +318,9 @@ export component ToggleButton inherits Rectangle {
         }
     }
     fs := FocusScope {
-        // The window or a popup taking the keys a moment is no new
-        // focus: the button keeps how it had them.
+        changed has-focus => { Typing.toggle-focus(self.has-focus); }
+        // Keep pointer-focus state across transient window or popup
+        // focus loss.
         focus-lost(reason) => {
             if (reason != FocusReason.window-activation && reason != FocusReason.popup-activation) {
                 root.clicked-in = false;

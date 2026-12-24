@@ -822,10 +822,8 @@ pub(crate) fn pick_menu_entry(app: &App, msgid: &str) {
     settle(app);
 }
 
-/// A new mask made as a hand makes one on the Masks tab, with `kind`
-/// in it: the empty tab's button for it, or the entry from New mask's
-/// menu over the list. Luminance and Color are whole at once, with
-/// nothing left in hand.
+/// Create a mask with `kind` through the UI (empty-tab button or New mask
+/// menu).
 pub(crate) fn new_mask_with(app: &App, kind: &str) {
     let button = format!("MaskEmptyPicker::{}-button", kind.to_lowercase());
     if count_id(app, &button) > 0 {

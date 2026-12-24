@@ -512,8 +512,8 @@ pub(crate) fn component_invert(mask: &Mask) -> ModelRc<bool> {
     ))
 }
 
-/// The row of the shape whose settings and handles are up: the chosen
-/// one, or a mask's only shape when the mask itself is chosen.
+/// Index of the shape whose settings and handles are shown: the selected
+/// shape, or shape 0 of a single-shape mask when the mask itself is selected.
 pub(crate) fn chosen_row(app: &App, mask: &Mask) -> Option<usize> {
     let n = mask.components.len();
     match usize::try_from(app.get_component()) {
@@ -522,8 +522,8 @@ pub(crate) fn chosen_row(app: &App, mask: &Mask) -> Option<usize> {
     }
 }
 
-/// Put the chosen shape's own controls on the panel: none with the mask
-/// itself chosen, unless it has just the one shape.
+/// Populate the panel with the selected shape's controls (or shape 0 for a
+/// single-shape mask).
 pub(crate) fn show_component(mask: &Mask, app: &App) {
     let last = mask.components.len() as i32 - 1;
     app.set_component(app.get_component().clamp(-1, last.max(0)));
@@ -542,7 +542,7 @@ pub(crate) fn show_component(mask: &Mask, app: &App) {
             show_range(&c.shape, app);
             app.set_component_kind(c.shape.name().into());
             app.global::<crate::MasksState>()
-                .set_shape_kind(crate::i18n::text(c.shape.name()).into());
+                .set_shape_kind(kind_said(&c.shape).into());
             app.set_component_heading(component_heading(mask, i).into());
         }
         None => {
@@ -550,6 +550,16 @@ pub(crate) fn show_component(mask: &Mask, app: &App) {
             app.set_component_kind("".into());
             app.set_component_heading("".into());
         }
+    }
+}
+
+/// A shape's kind in the window's language.
+pub(crate) fn kind_said(shape: &Shape) -> String {
+    match shape.name() {
+        // "Top" is also a place in the frame, so the catalog keeps this
+        // one under its own context.
+        "Top" => crate::i18n::text_in("clothing", "Top", &[]),
+        name => crate::i18n::text(name).to_string(),
     }
 }
 
@@ -1541,7 +1551,7 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
 
 /// Remove a newly added learned shape (`tried`) when the model returns an
 /// empty matte, along with its parent mask if it was the only shape.
-/// Returns `true` if the edit changed; caller must trigger a redraw.
+/// Returns `true` if the edit changed. The caller must trigger a redraw.
 pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> bool {
     if !st.develop.tried.remove(&key) {
         return false;
@@ -1569,6 +1579,7 @@ pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> boo
     put_tool_down(st, app);
     let a = &mut st.develop.edit.adjustments[i];
     a.mask.components.remove(key.1);
+    shapes::first_adds(&mut a.mask);
     let empty = a.mask.components.is_empty();
     shape_removed(st, key.0, key.1);
     if empty {
@@ -1594,6 +1605,17 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
         std::cmp::Ordering::Equal => None,
         std::cmp::Ordering::Greater => Some(i - 1),
     });
+}
+
+/// Drop what is kept for the shapes of each mask in `ids` that is no
+/// longer in the edit, so nothing waits for a deleted mask and a new mask
+/// given its id starts clean.
+fn masks_removed(st: &mut State, ids: &[u64]) {
+    for &id in ids {
+        if !st.develop.edit.adjustments.iter().any(|a| a.id == id) {
+            shapes_renumbered(st, id, |_| None);
+        }
+    }
 }
 
 /// The shapes of mask `id` moved to new rows: what is kept by a row (a
@@ -1642,9 +1664,9 @@ pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> O
     d.reasks = d.reasks.drain().filter_map(row).collect();
 }
 
-/// The row that waits on the worker's answer for `shape` to an ask sent
-/// from `sent`: the one its shape is at now, or `sent` itself. An ask
-/// whose shape is no longer in the edit at its row is let go with it.
+/// Resolve a worker reply sent for `sent` and `shape` to the shape's current
+/// row key, or `sent` if it has not moved. Drops stale pending entries whose
+/// shape is absent from the edit.
 pub(crate) fn answer_row(st: &mut State, sent: Key, shape: &Shape) -> Key {
     let mut rows: Vec<Key> = st
         .develop
@@ -1704,10 +1726,10 @@ pub(crate) fn reasks_due(st: &State) -> Vec<(Key, Shape)> {
 /// answer replaces it without showing the overlay. Any other ask, the
 /// user's own, is not, even for a key a quiet one was waiting on.
 ///
-/// The worker's queue holds one ask a row, so this one takes the place of
-/// an ask sent from `key` whose shape has changed rows since: that is let
-/// go, for the next draw to ask again from its own row. Returns whether
-/// one was.
+/// Because the worker queue coalesces by row, sending a new request at `key`
+/// evicts any moved shape whose pending request came from `key`. Clears that
+/// moved request so the next frame re-requests it at its current row, and
+/// returns `true` if one was cleared.
 pub(crate) fn mask_sent(st: &mut State, key: Key, shape: &Shape) -> bool {
     let d = &mut st.develop;
     let replaced: Vec<Key> = d
@@ -2318,7 +2340,7 @@ fn duplicate_at(st: &mut State, app: &App, i: usize) -> Option<usize> {
     Some(at)
 }
 
-/// The key bound to Invert, for the menus and the buttons that show it.
+/// Sync `MasksState.invert_key` with the current `invert-mask` binding.
 pub(crate) fn show_invert_key(app: &App) {
     let key = crate::keys::bound_now("invert-mask");
     let key = crate::keys::platform(&key, cfg!(target_os = "macos"));
@@ -2368,8 +2390,8 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
                 .target
                 .and_then(|t| st.develop.edit.adjustments.get(t))
                 .map(|a| a.id);
+            let before: Vec<u64> = st.develop.edit.adjustments.iter().map(|a| a.id).collect();
             let masks = &mut st.develop.edit.adjustments;
-            let before = masks.len();
             match action {
                 "delete" if i < masks.len() => {
                     masks.remove(i);
@@ -2378,11 +2400,12 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
                 "delete-all" => masks.clear(),
                 _ => return false,
             }
-            if masks.len() == before {
+            if masks.len() == before.len() {
                 return false;
             }
-            // Keep the previously selected mask selected if it survived;
-            // otherwise clear target so the Masks tab selects a neighbor.
+            masks_removed(st, &before);
+            // Keep the selected mask if it survived. Otherwise clear target
+            // so the Masks tab selects a neighbor.
             st.develop.target =
                 kept_id.and_then(|id| st.develop.edit.adjustments.iter().position(|a| a.id == id));
             shown_as_one_step(st, app);
@@ -2588,10 +2611,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             offer_again(&mut st, kind.as_str());
-            // An intersection is always a shape of its own, never more
-            // strokes or picks for the chosen one.
-            let intersects = mode == Mode::Intersect.name();
-            if app.get_placing() == kind && app.get_placing_into() && !intersects {
+            // Subtract and Intersect always start a new shape. Only Add
+            // continues the selected Brush, Object, or Sky.
+            let continues = mode == Mode::Add.name();
+            if app.get_placing() == kind && app.get_placing_into() && continues {
                 st.develop.placing = None;
                 app.set_placing("".into());
                 crate::panel::deliver::drop_hint(&app, &mut st);
@@ -2602,7 +2625,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .edit
                 .adjustments
                 .get(index)
-                .filter(|_| !intersects)
+                .filter(|_| continues)
                 .and_then(|a| chosen_row(&app, &a.mask));
             let sky_chosen = kind == "Sky"
                 && st
@@ -2777,6 +2800,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 && c < a.mask.components.len()
             {
                 a.mask.components.remove(c);
+                shapes::first_adds(&mut a.mask);
                 let id = a.id;
                 shape_removed(&mut st, id, c);
             }
@@ -2968,7 +2992,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if i < st.develop.edit.adjustments.len() {
-                st.develop.edit.adjustments.remove(i);
+                let id = st.develop.edit.adjustments.remove(i).id;
+                masks_removed(&mut st, &[id]);
             }
             st.develop.target = None;
             show_edit(&st, &st.develop.edit, &app, None);

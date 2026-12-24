@@ -56,7 +56,7 @@ export component MaskEmptyPicker inherits VerticalLayout {
     // The Depth shape's model is in the store or can be had.
     in property <bool> depth-offered;
     // Whether the mask clipboard holds a mask, which a button here
-    // then pastes as this photo's first.
+    // then pastes as this frame's first.
     in property <bool> mask-held;
     callback create-with-shape(string);
     callback create-with-part(string);
@@ -173,20 +173,16 @@ export component MaskEmptyPicker inherits VerticalLayout {
             clicked => { root.create-with-shape("Color"); }
         }
     }
-    // A mask copied on another photo: pasted here as this one's first.
+    // A mask copied on another frame: pasted here as this one's first.
     if root.mask-held: paste-button := PanelButton {
         text: @tr("Paste mask");
         clicked => { root.paste-mask(); }
     }
 }
 
-// Masks list: shows each mask with its row controls (remove, More menu, and
-// visibility eye shown when selected or hovered, the eye always when hidden)
-// and expands the selected mask's shapes underneath with Add and Subtract
-// buttons. Show overlay sits below the list. Global is omitted so a mask stays
-// selected whenever one exists. The list scrolls independently of the sections
-// below it, auto-sizing up to six mask rows (fewer in short windows) unless
-// resized by dragging its bottom handle (double-click resets to auto).
+// Masks list showing each mask row and the selected mask's shapes below it,
+// with Add/Subtract buttons and Show overlay beneath. Scrolls independently
+// of the sections below and auto-sizes up to six mask rows unless resized.
 export component AdjustmentsList inherits Section {
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
@@ -270,7 +266,7 @@ export component AdjustmentsList inherits Section {
     in-out property <[string]> component-names;
     in-out property <[bool]> component-on;
     in-out property <[bool]> shape-invert;
-    // The chosen shape's row, -1 with the mask itself chosen.
+    // Selected shape row, or -1 when the mask itself is selected.
     in-out property <int> component;
     property <bool> mask-itself: root.component < 0 || root.component-names.length == 0;
     in-out property <bool> show-mask;
@@ -319,7 +315,6 @@ export component AdjustmentsList inherits Section {
         root.focus-keys();
         // The menu's shape is the chosen one, as a mask's menu's is.
         if (si != root.component) { root.component-changed(si); }
-        root.mask-action("menu", root.target - 1);
         root.menu-shape = si;
         shape-menu.open(x - frame.absolute-position.x, y - frame.absolute-position.y);
     }
@@ -452,7 +447,7 @@ export component AdjustmentsList inherits Section {
     // The chosen row kept in sight, whether chosen here, from a shape
     // drawn on the picture or by New mask, and no empty space left
     // under the last row: on a change of target, of the rows (a
-    // delete, an undo, another photo), of the list's own height, and
+    // delete, an undo, another frame), of the list's own height, and
     // when the list is built again on coming back to the tab.
     function reveal-target() {
         let pos = max(0, root.target - 1);
@@ -714,8 +709,8 @@ export component AdjustmentsList inherits Section {
                         }
                         height: i == 0 ? 0px : Theme.control-height;
                         border-radius: Theme.radius-sm;
-                        // Chosen itself, as a shape's row is below; with a
-                        // shape of it chosen, the raise alone.
+                        // Use selection fill when the mask itself is
+                        // selected, raised fill when one of its shapes is.
                         background: on && root.mask-itself ? Theme.selection : on ? Theme.raised : (row.has-hover ? Theme.hover : transparent);
                         animate background { duration: Theme.quick; }
                         row := TouchArea {
@@ -750,10 +745,9 @@ export component AdjustmentsList inherits Section {
                             }
                             clicked => {
                                 if (self.skip) { return; }
-                                // Chosen itself, or by its arrow at any time,
-                                // the mask folds its shapes away and opens
-                                // them again. With a shape chosen, a click
-                                // on the rest of the row chooses the mask.
+                                // Clicking the fold arrow, or the row while
+                                // the mask itself is selected, toggles
+                                // folding. Otherwise select the mask.
                                 if (on && (root.mask-itself || self.mouse-x < fold-arrow.x + fold-arrow.width + Theme.space-1)) { root.shapes-folded = !root.shapes-folded; }
                                 root.target-changed(i);
                             }
@@ -811,7 +805,8 @@ export component AdjustmentsList inherits Section {
                                     }
                                 }
                                 if !(on && root.naming): mask-name := Text {
-                                    // Said by the control it names.
+                                    // Hidden from screen readers since the
+                                    // control already has this name.
                                     accessible-role: none;
                                     text: name;
                                     // An off mask reads as off, as an off
@@ -967,7 +962,8 @@ export component AdjustmentsList inherits Section {
                                     padding-right: 2px;
                                     spacing: Theme.space-1;
                                     Text {
-                                        // Said by the control it names.
+                                        // Hidden from screen readers since the
+                                        // control already has this name.
                                         accessible-role: none;
                                         text: sname;
                                         color: !s-lit ? Theme.text-muted : s-on ? Theme.text : Theme.text-secondary;
@@ -1118,7 +1114,6 @@ export component AdjustmentsSection inherits Section {
     in-out property <string> placing;
     in-out property <string> component-kind;
     in property <string> component-heading;
-    // Whether the chosen shape is inverted by itself.
     in property <bool> shape-inverted;
     callback shape-invert-toggled();
     in-out property <float> brush-size;
@@ -1153,7 +1148,7 @@ export component AdjustmentsSection inherits Section {
     }
     if root.target > 0: VerticalLayout {
         spacing: Theme.space-2;
-        // How much of the mask's look goes on, the overlay as it is.
+        // Scales adjustment strength without changing the overlay.
         opacity-slider := EditSlider {
             // Mask: the strength of its whole look
             label: @tr("Opacity");
@@ -1168,7 +1163,7 @@ export component AdjustmentsSection inherits Section {
             text: round(root.mask-opacity * 100) + "%";
             changed(v) => { root.view-changed(); }
         }
-        // The whole mask's edge drawn onto the picture's.
+        // Fits the combined mask edge to image edges.
         refine-slider := EditSlider {
             label: @tr("Refine edge");
             label-width: max(84px, LabelColumn.width);

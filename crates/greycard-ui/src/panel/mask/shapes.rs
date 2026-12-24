@@ -13,8 +13,7 @@ use crate::panel::edit::read_edit;
 use crate::{App, MasksState, Shared, State};
 
 thread_local! {
-    /// Window-wide shape clipboard, shared across frames so a shape copied
-    /// on one photo can be pasted into a mask on another.
+    /// Window-wide shape clipboard, shared across frames.
     static CLIP: RefCell<Option<Component>> = const { RefCell::new(None) };
 }
 
@@ -31,6 +30,14 @@ pub(crate) fn show_modes(mask: Option<&Mask>, app: &App) {
         .unwrap_or_default();
     app.global::<MasksState>()
         .set_modes(ModelRc::new(VecModel::from(modes)));
+}
+
+/// Make a mask's first shape add, since there is nothing above it to
+/// subtract from or intersect with.
+pub(crate) fn first_adds(mask: &mut Mask) {
+    if let Some(first) = mask.components.first_mut() {
+        first.mode = Mode::Add;
+    }
 }
 
 /// Move shape `from` to index `to` in the selected mask as a single history
@@ -53,8 +60,7 @@ pub(crate) fn move_shape(st: &mut State, app: &App, from: usize, to: usize) -> b
     let a = &mut st.develop.edit.adjustments[i];
     let shape = a.mask.components.remove(from);
     a.mask.components.insert(to, shape);
-    // A mask's first shape adds: there is nothing above it to join.
-    a.mask.components[0].mode = Mode::Add;
+    first_adds(&mut a.mask);
     let id = a.id;
     shapes_renumbered(st, id, |c| {
         Some(if c == from {
@@ -189,7 +195,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            // The row's old controls, as words: the handlers they have.
+            // Delegate invert, hide, and delete to existing handlers.
             match action.as_str() {
                 "invert" => return app.invoke_invert_shape_toggled(c),
                 "hide" => return app.invoke_shape_toggled(c),

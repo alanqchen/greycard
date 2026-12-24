@@ -40,6 +40,33 @@ export component PeopleMenuPopup inherits Rectangle {
     }
 }
 
+// The same parts as a submenu.
+component PeopleSub inherits PopSub {
+    callback part-picked(string);
+    text: @tr("People");
+    PopItem { text: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
+    PopLine { }
+    PopItem { text: @tr("Face"); enabled: false; }
+    PopItem { text: @tr("Face"); activated => { root.part-picked("Face"); } }
+    PopItem { text: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
+    PopItem { text: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
+    PopItem { text: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
+    PopItem { text: @tr("Iris"); activated => { root.part-picked("Iris"); } }
+    PopItem { text: @tr("Lips"); activated => { root.part-picked("Lips"); } }
+    PopItem { text: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
+    PopLine { }
+    PopItem { text: @tr("Body"); enabled: false; }
+    PopItem { text: @tr("Skin"); activated => { root.part-picked("Skin"); } }
+    PopItem { text: @tr("Hair"); activated => { root.part-picked("Hair"); } }
+    PopItem { text: @tr("Hands"); activated => { root.part-picked("Hands"); } }
+    PopLine { }
+    PopItem { text: @tr("Clothing"); enabled: false; }
+    PopItem { text: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
+    PopItem { text: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
+    PopItem { text: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
+    PopItem { text: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
+}
+
 // Every kind of shape: the learned ones, People's parts in a submenu,
 // the drawn ones, then the ranges.
 export component ShapePickerMenu inherits Rectangle {
@@ -62,30 +89,7 @@ export component ShapePickerMenu inherits Rectangle {
             PopItem { text: @tr("Landscape"); activated => { root.landscape-picked(); } }
             PopItem { text: @tr("Object"); activated => { root.shape-picked("Object"); } }
             if root.depth-offered: PopItem { text: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
-            PopSub {
-                text: @tr("People");
-                PopItem { text: @tr("Whole person"); activated => { root.part-picked("Whole person"); } }
-                PopLine { }
-                PopItem { text: @tr("Face"); enabled: false; }
-                PopItem { text: @tr("Face"); activated => { root.part-picked("Face"); } }
-                PopItem { text: @tr("Facial skin"); activated => { root.part-picked("Facial skin"); } }
-                PopItem { text: @tr("Eyebrows"); activated => { root.part-picked("Eyebrows"); } }
-                PopItem { text: @tr("Eyes"); activated => { root.part-picked("Eyes"); } }
-                PopItem { text: @tr("Iris"); activated => { root.part-picked("Iris"); } }
-                PopItem { text: @tr("Lips"); activated => { root.part-picked("Lips"); } }
-                PopItem { text: @tr("Teeth"); activated => { root.part-picked("Teeth"); } }
-                PopLine { }
-                PopItem { text: @tr("Body"); enabled: false; }
-                PopItem { text: @tr("Skin"); activated => { root.part-picked("Skin"); } }
-                PopItem { text: @tr("Hair"); activated => { root.part-picked("Hair"); } }
-                PopItem { text: @tr("Hands"); activated => { root.part-picked("Hands"); } }
-                PopLine { }
-                PopItem { text: @tr("Clothing"); enabled: false; }
-                PopItem { text: @tr("clothing" => "Top"); activated => { root.part-picked("Top"); } }
-                PopItem { text: @tr("Bottoms"); activated => { root.part-picked("Bottoms"); } }
-                PopItem { text: @tr("Shoes"); activated => { root.part-picked("Shoes"); } }
-                PopItem { text: @tr("All clothing"); activated => { root.part-picked("All clothing"); } }
-            }
+            PeopleSub { part-picked(part) => { root.part-picked(part); } }
             PopLine { }
             PopItem { text: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
             PopItem { text: @tr("Linear"); activated => { root.shape-picked("Linear"); } }
@@ -111,29 +115,7 @@ export component IntersectSub inherits PopSub {
     PopItem { text: @tr("Landscape"); activated => { root.landscape-picked(); } }
     PopItem { text: @tr("Object"); activated => { root.shape-picked("Object"); } }
     if root.depth-offered: PopItem { text: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
-    PopSub {
-        text: @tr("People");
-        for part in [
-            { said: @tr("Whole person"), key: "Whole person" },
-            { said: @tr("Face"), key: "Face" },
-            { said: @tr("Facial skin"), key: "Facial skin" },
-            { said: @tr("Eyebrows"), key: "Eyebrows" },
-            { said: @tr("Eyes"), key: "Eyes" },
-            { said: @tr("Iris"), key: "Iris" },
-            { said: @tr("Lips"), key: "Lips" },
-            { said: @tr("Teeth"), key: "Teeth" },
-            { said: @tr("Skin"), key: "Skin" },
-            { said: @tr("Hair"), key: "Hair" },
-            { said: @tr("Hands"), key: "Hands" },
-            { said: @tr("clothing" => "Top"), key: "Top" },
-            { said: @tr("Bottoms"), key: "Bottoms" },
-            { said: @tr("Shoes"), key: "Shoes" },
-            { said: @tr("All clothing"), key: "All clothing" },
-        ]: PopItem {
-            text: part.said;
-            activated => { root.part-picked(part.key); }
-        }
-    }
+    PeopleSub { part-picked(part) => { root.part-picked(part); } }
     PopLine { }
     PopItem { text: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
     PopItem { text: @tr("Linear"); activated => { root.shape-picked("Linear"); } }

@@ -736,8 +736,8 @@ pub enum Outcome {
         /// A Part made empty, its person not settled on this picture.
         part: Option<crate::ai::Unresolved>,
     },
-    /// The mask asked for `shape` at `key` could not be made, on `file`,
-    /// the picture open when it was tried; none when none was.
+    /// Mask generation failed for `shape` at `key` on `file` (`None` if no
+    /// frame was open).
     MaskFailed {
         key: Key,
         shape: Shape,
@@ -1490,7 +1490,7 @@ enum Blame {
 }
 
 impl Blame {
-    /// `job`'s, run with the file `opened` in hand.
+    /// Blame target for `job` while `opened` is the active file.
     fn of(job: &Job, opened: Option<&std::path::Path>) -> Self {
         match job {
             Job::Open { generation, .. }

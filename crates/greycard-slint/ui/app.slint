@@ -2058,10 +2058,9 @@ export component App inherits Window {
     // The mask last chosen, as `target` counts them: chosen again when
     // the Masks tab would show Global.
     property <int> last-mask: 1;
-    // The Masks tab edits a mask whenever there is one, Global only on
-    // the Develop tab: a turn after the tab, an undo, a remove or
-    // another photo leaves it on Global, the mask last chosen is chosen
-    // again, or the last mask where that one has gone.
+    // Keep a mask selected on the Masks tab whenever one exists. If an undo,
+    // delete, or frame change clears `target`, re-select the mask last
+    // selected (clamped to the remaining count).
     property <bool> mask-owed: root.panel-tab == "Masks" && root.target == 0
         && root.adjustment-names.length > 1;
     Timer {
@@ -2446,7 +2445,7 @@ export component App inherits Window {
     in-out property <[string]> component-names: [];
     // One per shape: whether it counts towards the mask.
     in-out property <[bool]> component-on: [];
-    // The chosen shape's row, -1 with the chosen mask itself chosen.
+    // Selected shape row, or -1 when the mask itself is selected.
     in-out property <int> component: 0;
     // One per shape: whether it is inverted, beside it in its row.
     in-out property <[bool]> shape-invert: [];
@@ -2583,6 +2582,8 @@ export component App inherits Window {
     // shape, mask or frame.
     in-out property <bool> handles-down: false;
     changed component => { root.handles-down = false; }
+    // The shape's settings card is gone, and its Invert button with it.
+    changed component-kind => { if (root.component-kind == "") { Typing.close-all(); } }
     changed mask-kind => { root.handles-down = false; }
     // An object's boxes and picks, the chosen one's or the one being
     // placed.
@@ -5964,11 +5965,11 @@ export component App inherits Window {
             // so Backspace there too; elsewhere the table binds no
             // Backspace and its chord is empty.
             // On the Masks tab, shown (`tool-lit`), Delete/Backspace removes
-            // the chosen mask's selected shape, or the mask when it is
-            // chosen itself or has no shapes. With no mask it does nothing, never the
-            // frames' delete. With the panel away the tab is out of sight,
-            // so the key is the frames' delete, which asks first, as
-            // elsewhere: nothing is removed that cannot be seen.
+            // the selected shape, or the mask itself when no shape is
+            // selected. With no mask it does nothing, never the frames'
+            // delete. With the panel away the tab is out of sight, so the
+            // key is the frames' delete, which asks first, as elsewhere:
+            // nothing is removed that cannot be seen.
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()
                 && root.tool-lit == "masks") {
                 if (root.target > 0) {
@@ -5980,8 +5981,8 @@ export component App inherits Window {
                 }
                 return EventResult.accept;
             }
-            // Ctrl+I on the Masks tab: the chosen shape's Invert, or the
-            // mask's when it is chosen itself, as in their menus.
+            // Ctrl+I on the Masks tab: invert the selected shape, or the mask
+            // when no shape is selected.
             if (chord == "Ctrl+I" && !root.sheet-open() && root.tool-lit == "masks") {
                 if (!repeat && root.target > 0) {
                     if (root.component-names.length > 0 && root.component >= 0) {
@@ -6187,11 +6188,10 @@ export component App inherits Window {
                 root.handles-down = true;
                 return EventResult.accept;
             }
-            // Last of Escape's: with the handles away (or a shape with
-            // none), step out of the masks to Global, on the Develop tab,
-            // as the Masks tab always has a mask chosen. Held, one press
-            // at a time so putting a tool or the handles down does not
-            // jump straight out.
+            // Last of Escape's: with the handles away (or a shape with none),
+            // switch from Masks to the Edit tab. Ignore key repeats so
+            // dismissing a tool or handles does not leave the tab in one
+            // hold.
             if (chord == "Esc" && root.target > 0 && root.panel-tab == "Masks"
                 && !root.tool-in-hand() && !root.menu-shown()
                 && !Typing.editing && Typing.boxes == 0
@@ -7243,8 +7243,8 @@ export component App inherits Window {
                                     placing <=> root.placing;
                                     component-kind <=> root.component-kind;
                                     component-heading: root.component-heading;
-                                    // A mask's only shape is up with the mask
-                                    // itself chosen (-1) too.
+                                    // When the mask itself is selected (-1), a
+                                    // single-shape mask still shows shape 0.
                                     shape-inverted: root.shape-invert[max(0, root.component)];
                                     shape-invert-toggled => { root.invert-shape-toggled(max(0, root.component)); }
                                     brush-size <=> root.brush-size;

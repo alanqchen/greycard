@@ -329,6 +329,9 @@ fn fill_the_lists(app: &App) {
     app.set_component_on(flags(&[true, false]));
     app.set_shape_invert(flags(&[false, true]));
     app.set_component(0);
+    app.set_component_kind("Radial".into());
+    app.global::<crate::MasksState>()
+        .set_shape_kind("Radial".into());
     app.set_snapshot_names(strings(&["Before"]));
     app.set_history_rows(ModelRc::new(VecModel::from(vec![
         HistoryRow {

@@ -4,45 +4,45 @@ Previously, the Masks tab split each mask across two places: the list at the top
 
 ## The list
 
-Each mask row shows its name, and reveals remove, More (ellipsis icon), and visibility eye buttons when the mask is selected or hovered. When a mask is hidden, its eye-off icon stays visible even without selection or hover so its disabled state remains clear. Clicking More or right-clicking a row opens the mask context menu.
+Each mask row shows its name, and reveals remove, More (ellipsis icon), and visibility eye buttons when the mask is selected or hovered. When a mask is hidden, its eye-off icon stays visible without hover or selection. Clicking More or right-clicking a row opens the mask context menu.
 
 Under the selected mask are its shapes, each with a More menu button and an eye toggle, followed by **Add** and **Subtract**. **Show overlay** sits below the list.
 
 A mask can be selected apart from its shapes. Clicking its row selects the mask itself, with no shape selected (`component` is -1). Clicking the row again, or its arrow at any time, folds or unfolds its shapes. **Ctrl+I** inverts and **Delete** removes whichever is selected, the mask or the shape. A mask with only one shape still shows that shape's settings and handles while the mask is selected, so the common case takes no extra click.
 
-That toggle was previously **Show mask** (and matched the View menu entry). Both are now **Show overlay** to avoid colliding with **Hide mask** / **Show mask** in the mask context menu, which toggle whether the mask is enabled rather than whether the red overlay is displayed.
+Both the overlay toggle and the View menu item are renamed from **Show mask** to **Show overlay** to avoid colliding with **Hide mask** / **Show mask** in the mask menu.
 
 **New mask** in the list header opens a shape menu and creates the mask with its first shape immediately, so it is named after that shape (e.g. "Subject 3") rather than a placeholder. The menu bar's **New mask** still creates an empty mask and focuses its name field.
 
-When a frame has no masks, the tab displays a shape picker (plus **Paste mask** if the mask clipboard is populated) instead of an empty list.
+When a frame has no masks, the tab shows a shape picker (and **Paste mask** if a mask is on the clipboard) instead of an empty list.
 
 ## Global is not a row
 
-Global was previously the first row of the masks list, showing the global edit's sliders under a list of masks. Those belong on the Edit tab. The Masks tab now always keeps a mask selected whenever at least one exists. If an operation (delete, undo, switching frames) leaves target unset while on the Masks tab, a deferred timer selects the previously selected mask (clamped to the remaining count) once the triggering update completes.
+Global was previously the first row of the masks list, showing the global edit's sliders under a list of masks. Those belong on the Edit tab. The Masks tab keeps a mask selected whenever one exists. If a delete, undo, or frame change clears target, a short timer re-selects the mask last selected (clamped to the remaining count).
 
 **Esc** dismisses any active placement tool first, then hides handles, and then switches to the Edit tab. Pressing **Delete** with no masks does nothing and never deletes the frame.
 
 ## Inline renaming
 
-**Rename** in a mask's context menu replaces the row's label with a focused, pre-selected text field. **Enter**, **Esc**, or focus loss commits and closes it. Three details keep inline editing reliable:
+**Rename** in a mask's context menu replaces the row's label with a focused, pre-selected text field. **Enter**, **Esc**, or focus loss commits and closes it.
 
 - Because the field mounts already focused, `changed has-focus` does not fire on creation. It registers with the keyboard-focus guard on `init` and unregisters on destroy (including when switching masks).
 - Opening the field's own context menu temporarily moves focus out of the field, so the field stays open while `menu-shown` is true.
 - Renaming updates the list model in place rather than rebuilding rows, which would recreate the field on every keystroke.
 
-**Invert** is a toggle button (`ToggleButton` in the kit) at the right of the MASK header, filled while the mask is inverted. The selected shape's settings have the same button in their heading, for that shape alone. Its tooltip gives the current key. A screen reader hears which one it is, as "Invert mask" or "Invert Linear mask". Shapes with no other setting, such as Subject and Brush, now have a settings card for it.
+**Invert** is a toggle button (`ToggleButton` in the kit) at the right of the MASK header, filled while the mask is inverted. The selected shape's settings have the same button in their heading, for that shape alone. Its tooltip shows the bound shortcut. The window takes the keyboard focus back when a focused button disappears with its shape or mask. A screen reader hears which one it is, as "Invert mask" or "Invert Linear mask". Shapes with no other setting, such as Subject and Brush, get a settings card for it.
 
 ## Joining shapes
 
-The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** is a submenu of the mask's menu and of each shape's. Both do the same thing: the picked shape is added last and limits the whole mask. It is always a new shape, also when a brush, an Object, or a Sky is selected, which **Add** would continue.
+The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** is a submenu of the mask's menu and of each shape's. Either menu appends the picked shape to limit the whole mask. **Subtract** and **Intersect with** always make a new shape, even when a Brush, Object, or Sky is selected (which **Add** continues).
 
-Each shape's context menu provides **Convert to subtract** / **Convert to add** (omitted on the first shape, which always adds), **Invert**, **Duplicate**, **Hide**, **Remove**, **Copy**, **Paste**, **Move up**, and **Move down**. Shape rows can also be reordered by dragging, and whichever shape ends up first is forced to Add. Reordering, duplicating, pasting, and removing remap per-shape cached state (learned rasters, retry counts, and failure flags) so models do not rerun. A shape that changes rows while its model still runs keeps its ask, with the row it was sent from, since the worker answers to that row. A failure says which shape and frame it was for, so it never marks the shape that took the row.
+Each shape's context menu provides **Convert to subtract** / **Convert to add** (disabled on the first shape, which always adds), **Invert**, **Duplicate**, **Hide**, **Remove**, **Copy**, **Paste**, **Move up**, and **Move down**. Shape rows can also be reordered by dragging. Whichever shape ends up first is forced to Add, whether by a move or because the shape above it was removed. Reordering, duplicating, pasting, and removing remap per-shape cached state (learned rasters, retry counts, and failure flags) so models do not rerun. A shape that moves while its model is running keeps its pending request along with the row it was sent from, so the worker's reply lands on its new row. Failure replies include the shape and file so they never mark another shape at that row. Deleting a mask drops its pending requests.
 
 The shape clipboard is window-wide and separate from the mask clipboard, so a shape copied on one frame can be pasted into a mask on another via **Paste shape** in the mask menu.
 
 ## Shapes still being made
 
-A learned shape's row shows a turning ring while its model runs ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). The mask's own row shows the ring only while its shapes are folded away or another mask is chosen. With the shapes right under the row, both would show the same work one above the other.
+A learned shape's row shows a turning ring while its model runs ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). The mask's own row shows the ring only when its shapes are folded or another mask is selected, avoiding two rings stacked together.
 
 ## Retracting empty learned shapes
 
@@ -54,9 +54,9 @@ The list allocates space for mask rows plus the selected mask's shape block (min
 
 ## Gradient handles
 
-Radial square axis-end handles now resize only. Note §29 originally had axis ends both resize and rotate toward the pointer, which made resizing easy to accidentally tilt once dedicated round rotation handles existed. Axis ends now project the pointer onto their own axis to set the radius, and only the round turn handles rotate the ellipse.
+Radial square axis-end handles resize only. Note §29 had axis ends both resize and rotate, which caused accidental tilting while resizing. Axis ends project the pointer onto their own axis to set the radius. Only the round handles rotate the ellipse.
 
-All rotation handles (four on a radial mask, one on a linear mask) are positioned 24 logical view pixels past their corresponding axis end regardless of shape size or zoom level. Previously they scaled in image units with the radius or gradient length, pushing them far away on large shapes or zoomed-in views. Because rotation only depends on direction from the center, drags start from the displayed handle position without changing rotation behavior.
+Rotation handles (four on a radial, one on a linear) sit 24 logical pixels past their axis ends at any size or zoom instead of scaling in image units. Because rotation only uses direction from the center, dragging from that fixed screen offset rotates the same way.
 
 ## Deferred
 

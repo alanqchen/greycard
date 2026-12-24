@@ -28,24 +28,23 @@ you want to edit.
 - The eye at the end of a mask's row switches it on and off. An off
   mask's name is dimmed, and **Show overlay** does not paint it. A hover
   on its row still does.
-- Every button of a row shows on the chosen row and on the one under the
-  pointer. The bin deletes that row's mask.
+- Row buttons appear on the selected mask and the mask under the
+  pointer. The bin deletes that mask.
 - **New mask**, at the list's title, opens a menu of every kind of
   shape. Choose one to make a new mask with that shape in it, named
   for it ("Subject 3"). It takes the sections back to their top. A
   frame can hold up to 16.
 - The chosen mask's shapes are listed under its row, with **Add** and
   **Subtract** under them: see [The shapes list](#the-shapes-list).
-  Click the arrow on the row to fold its shapes away, and again to
-  bring them back. A click on the rest of the row does the same once
-  the mask itself is chosen.
+  Click the arrow to fold or unfold its shapes. Once the mask itself is
+  selected, clicking the rest of the row does the same.
 - **⋯** on a row, or a right-click on it (Ctrl+click on a Mac), opens
   the mask's menu:
   - **Rename** puts the name in a field in the row, selected, so you
     can type a name at once. **Enter**, **Esc**, or a click elsewhere
     ends the naming.
-  - **Invert mask** (**Ctrl+I**) flips the mask, and **Duplicate and invert** puts
-    an inverted copy just below it.
+  - **Invert mask** (**Ctrl+I**) flips the mask, and **Duplicate and
+    invert** puts an inverted copy just below it.
   - **Intersect with** adds a shape that limits the mask to where the
     two overlap.
   - **Duplicate mask** puts a copy just below it with the same shapes
@@ -57,13 +56,13 @@ you want to edit.
     frames then opens with each mask checked and nothing else, so you
     can uncheck one before pressing **Paste**. **Paste shape** adds a
     shape copied from a shape's menu.
-  - **Remove empty masks** deletes the masks with no shape, and
-    **Remove all masks** every mask. Each is one step of the history.
+  - **Remove empty masks** deletes masks with no shapes, and **Remove
+    all masks** deletes every mask. Each is one history step.
 
 The list stays put while the sections scroll under it, so another
-mask is one click away from any slider. It shows up to six masks, and
-the chosen mask's shapes, fewer in a short window, and scrolls inside
-itself past them. Drag its bottom edge to show more or fewer rows, a
+mask is one click away from any slider. It shows up to six masks plus
+the selected mask's shapes (fewer in a short window) and scrolls past
+that. Drag its bottom edge to show more or fewer rows, a
 row at a time, and double-click it to leave that to the window again.
 Click its title to fold it to one line, which names the chosen mask.
 **Show overlay** is under the list.
@@ -146,15 +145,19 @@ kind, such as "Radial 1".
   with no shape, it deletes the mask. With no mask, it does nothing. On
   a Mac, so does the key marked delete.
 - Drag a row up or down the list to move the shape. The first shape
-  always adds.
+  always adds, also one that becomes first when the shape above it is
+  removed.
 - **⋯** on a row, or a right-click on it, opens the shape's menu:
-  **Convert to subtract** or **Convert to add** turns over how it
-  joins (not on the first shape, which always adds), **Invert**
-  (**Ctrl+I**) inverts that shape alone, **Intersect with** adds a
-  shape to the mask as the mask's own menu does, **Duplicate** puts a copy below it, **Hide** switches
-  it off, **Remove** deletes it, **Copy** and **Paste** take a shape to
-  another place or another mask, and **Move up** and **Move down** move
-  it a row.
+  - **Convert to subtract** / **Convert to add** changes how it joins
+    (disabled on the first shape, which always adds).
+  - **Invert** (**Ctrl+I**) inverts that shape alone.
+  - **Intersect with** adds an intersecting shape, matching the mask
+    menu.
+  - **Duplicate** puts a copy below it, **Hide** switches it off, and
+    **Remove** deletes it.
+  - **Copy** and **Paste** copy a shape within a mask or to another
+    mask.
+  - **Move up** and **Move down** move it one row.
 - A small turning ring on a row means a model is still finding that
   shape. Until it is done the shape covers nothing and the mask's
   sliders show nothing for it. While its shapes are folded away or
@@ -162,9 +165,9 @@ kind, such as "Radial 1".
   The status line's bar runs with its words ("finding the sky...").
 - A warning sign on a row means a learned shape could not be made. Click
   it to try again.
-- A learned shape just added that finds nothing in the picture is
-  taken out again, and its mask with it when it was the mask's only
-  shape. The status line says what was not found.
+- A newly added learned shape that finds nothing is removed
+  automatically, along with its mask if it was the only shape. The
+  status line says what was not found.
 
 Each shape in the selected mask displays a round pin with its icon over
 the picture: at a radial's center, a linear gradient's midpoint, the start
@@ -179,7 +182,9 @@ fade out when it moves to a panel. Pins hide while placing a new shape.
 A new mask starts with the shape you chose for it. To add another,
 click **Add** or **Subtract** under the chosen mask's shapes and choose
 the shape. **Subtract** appears once the mask has a shape, since the
-first shape always adds.
+first shape always adds. With a Brush, Object, or Sky shape selected,
+adding the same kind continues that shape, while **Subtract** and
+**Intersect with** always start a new one.
 
 | Join | The mask becomes |
 |---|---|
@@ -187,10 +192,10 @@ first shape always adds.
 | **Subtract** | the mask with this shape taken out |
 | **Intersect** | only where the mask and this shape overlap |
 
-**Intersect with**, in the mask's menu and each shape's, is how you limit the mask to
-a place, such as a **Luminance** shape that only reaches the top of
-the frame: make a mask with a **Luminance**, then intersect it with a
-**Linear**.
+**Intersect with**, in the mask's menu and each shape's, is how you
+limit the mask to a place, such as a **Luminance** shape that only
+reaches the top of the frame: make a mask with a **Luminance**, then
+intersect it with a **Linear**.
 
 Press **Esc** to put a drawing tool down. With no tool in hand,
 **Esc** hides a Linear or Radial shape's handles so you can see the
@@ -308,7 +313,7 @@ another shape.
 
 Choose **Object**, then click the thing you want, right-click to
 exclude something, or drag a box around it. With an Object shape
-chosen, the button reads **Pick** and adds more clicks to it.
+selected, **Add** > **Object** adds more clicks to it.
 
 ### People
 
@@ -624,10 +629,10 @@ it by name. **Replace masks** takes each frame's own away; **Add to
 masks** keeps them and puts the copied ones after. See
 [Presets and history](presets-and-history.md).
 
-To take one mask across without the Sync settings menu, choose **Copy mask** in
-its menu in the **MASKS** list, then on another frame choose **Paste
-mask** in any mask's menu, or the **Paste mask** button on a frame with
-no mask. It goes onto the open
+To copy one mask to another frame without Sync settings, choose **Copy
+mask** from its menu in **MASKS**. On the other frame, choose **Paste
+mask** from any mask's menu, or click **Paste mask** if the frame has no
+masks. It goes onto the open
 frame and every other selected frame, after their own masks,
 as **Add to masks** does; a frame that has it already is left as it
 is. Each frame takes it as one step of its history, "Paste from" the

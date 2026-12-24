@@ -518,9 +518,7 @@ pub(crate) const TABLE: &[Group] = &[
             ),
             line(
                 &["Delete", "Backspace"],
-                marked::tr!(
-                    "On the Masks tab, remove the selected shape, or the mask selected itself"
-                ),
+                marked::tr!("On the Masks tab, remove the selected shape or mask"),
             ),
             act(
                 "invert-mask",

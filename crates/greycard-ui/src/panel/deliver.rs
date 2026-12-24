@@ -1572,6 +1572,8 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 if st.develop.asked.get(&key) == Some(&shape) {
                     st.develop.asked.remove(&key);
                     st.develop.quiet.remove(&key);
+                    st.develop.sent_from.remove(&key);
+                    st.develop.retries.remove(&key);
                 }
                 return;
             }
@@ -1748,10 +1750,9 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 tracing::debug!("mask: a depth map of another copy of the frame");
                 return;
             }
-            // The one map answers every Depth shape's ask, also one whose
-            // shape has changed rows since, and no other shape's that is
-            // at `key` now. Said only when the user asked for it in this
-            // open, as a learned mask's find is.
+            // One depth map resolves all pending Depth shapes (including
+            // moved ones) without touching non-Depth shapes at `key`. Report
+            // on the status line only when requested by the user.
             let answered: Vec<crate::ai::Key> = st
                 .develop
                 .asked
@@ -1822,13 +1823,13 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
         } => {
             let mut st = state.borrow_mut();
             tracing::error!("mask: {message}");
-            // Another frame's ask, or one whose shape is gone from its
-            // row: nothing here failed.
+            // Ignore failures for other frames.
             if !masks_file(&st, file.as_deref()) {
                 return;
             }
             let key = crate::panel::mask::answer_row(&mut st, key, &shape);
-            // Asked from another row: its own answer is still to come.
+            // The shape at `key` was requested from a different row, so
+            // ignore this failure.
             if st.develop.sent_from.contains_key(&key) {
                 return;
             }

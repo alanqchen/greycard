@@ -1281,7 +1281,7 @@ impl Shape {
                 }
                 // Turn handles (9..=12): rotate the ellipse while keeping its radii fixed.
                 if handles::RADIAL_TURNS.contains(&handle) {
-                    // Pointer at center has no direction; preserve the current angle.
+                    // Pointer at center has no direction, so keep the current angle.
                     if dx * dx + dy * dy <= f32::EPSILON * f32::EPSILON {
                         return self.clone();
                     }

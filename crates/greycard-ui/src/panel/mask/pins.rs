@@ -172,7 +172,7 @@ pub(crate) fn show_pins(st: &State, app: &App, edit: &Edit) {
                 x,
                 y,
                 icon: icon_of(&part.shape),
-                label: crate::i18n::text(part.shape.name()).into(),
+                label: super::kind_said(&part.shape).into(),
                 chosen: Some(c) == chosen,
             }
         })

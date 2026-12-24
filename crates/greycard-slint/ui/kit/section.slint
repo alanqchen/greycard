@@ -74,10 +74,9 @@ export component Section inherits VerticalLayout {
     // The action opens a menu: a chevron after its words says so.
     in property <bool> action-menu: false;
     callback action-clicked();
-    // A toggle button at the header's right, after the action, for a
-    // state of the whole section. It works with the section folded too.
-    // `toggle-label` names it to a screen reader. None without a
-    // `toggle-text`.
+    // Optional toggle button on the right of the header (hidden
+    // when `toggle-text` is empty). Works while collapsed.
+    // `toggle-label` overrides `toggle-text` for screen readers.
     in property <string> toggle-text;
     in property <string> toggle-label;
     in property <string> toggle-tip;
@@ -500,7 +499,8 @@ export component Section inherits VerticalLayout {
                     padding-right: Theme.space-1;
                     spacing: 3px;
                     action-text := Text {
-                        // Said by its button, which it names.
+                        // Hidden from screen readers since the button
+                        // already has this name.
                         accessible-role: none;
                         text: root.action;
                         color: action-area.has-hover ? Theme.text : Theme.text-secondary;

@@ -4778,8 +4778,8 @@ fn a_shape_still_waiting_lands_after_the_one_above_is_taken_out() {
     assert!(!app.get_show_mask(), "turned off, it stays off");
 }
 
-/// The frame's one depth map ends the wait of every Depth shape, also
-/// one that changed rows after it was asked for.
+/// A single depth map resolves every pending Depth shape, including one that
+/// moved rows.
 #[test]
 fn a_depth_map_answers_every_depth_shapes_ask() {
     let app = crate::testing::window(1);
@@ -4860,7 +4860,8 @@ fn a_depth_map_leaves_another_shapes_failure_at_its_row() {
     assert!(!finding(&st), "nothing waits");
 }
 
-/// A failure is its own shape's, where it is now, and its own frame's.
+/// A MaskFailed outcome only marks the matching shape (at its current row) on
+/// the matching frame.
 #[test]
 fn a_failure_marks_the_shape_and_the_frame_it_was_asked_for() {
     let app = crate::testing::window(1);

@@ -37,16 +37,14 @@ export global MasksState {
     /// Whether the pointer is over the viewport (driven by winit window
     /// events, defaulting to true on headless backends).
     in property <bool> pointer-in: true;
-    /// How each shape of the chosen mask joins the ones above it: "Add",
-    /// "Subtract" or "Intersect", by row.
+    /// Join mode ("Add", "Subtract", or "Intersect") for each shape in the
+    /// selected mask.
     in property <[string]> modes;
-    /// Whether the shape clipboard holds a shape, which a shape's menu
-    /// and a mask's then offer to paste.
+    /// True when a shape is on the clipboard.
     in property <bool> shape-held;
-    /// The chosen shape's kind, in the window's language.
+    /// Localized name of the selected shape's kind.
     in property <string> shape-kind;
-    /// The key bound to Invert, as the menus and the Invert buttons
-    /// show it.
+    /// Formatted shortcut bound to Invert (empty if unbound).
     in property <string> invert-key;
     /// A shape's menu, by name ("convert", "invert", "duplicate",
     /// "hide", "delete", "copy", "paste", "up", "down"), on the shape at

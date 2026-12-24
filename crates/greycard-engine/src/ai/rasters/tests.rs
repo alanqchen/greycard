@@ -577,8 +577,8 @@ fn an_empty_sky_says_no_sky_was_found_and_the_cache_follows_sam() {
     assert_eq!(again.note, made.note);
     let some = Raster::from_data(1.0, RASTER_WIDTH, vec![7u8; RASTER_WIDTH * RASTER_WIDTH]);
     assert_eq!(ai.empty_note(&shape, &some), None);
-    // A subject, a background and a person's part the model found
-    // none of say so too. An object, pointed at by hand, does not.
+    // Empty Subject, Background, and People part mattes return a note. Object
+    // does not.
     let none = Raster::from_data(1.0, 4, vec![0; 16]);
     let said = |shape: &Shape| ai.empty_note(shape, &none).unwrap_or_default();
     assert!(said(&Shape::Subject {}).starts_with("no subject found in "));

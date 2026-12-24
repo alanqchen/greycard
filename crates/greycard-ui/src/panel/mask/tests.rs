@@ -201,7 +201,7 @@ fn a_masks_opacity_reads_into_the_mask_and_leaves_the_overlay() {
     assert!(app.get_show_mask(), "an edit too: Opacity leaves it");
 }
 
-/// With an edit in the mask and Show mask on, every way of moving the
+/// With an edit in the mask and Show overlay on, every way of moving the
 /// Opacity (a drag, the keys, a typed number, and the double-click's
 /// reset) leaves the overlay up, and the mask the frame loop paints
 /// carries the new Opacity, which the red is mixed in by; a look
@@ -3919,7 +3919,7 @@ fn the_adjustments_list_stays_in_reach_from_far_down_the_tab() {
 }
 
 /// A long list holds at most six rows and scrolls inside itself,
-/// so Show mask and the sections under it keep their place. The
+/// so Show overlay and the sections under it keep their place. The
 /// chosen row is kept in sight, at the list's foot after a new mask
 /// and back at its head with the first chosen.
 #[test]
@@ -3934,7 +3934,7 @@ fn a_long_adjustments_list_scrolls_inside_itself() {
     app.set_panel_tab("Masks".into());
     app.invoke_new_mask();
     settle_layout(&app);
-    // One mask: the list's top, and how far below it Show mask is.
+    // One mask: the list's top, and how far below it Show overlay is.
     let top = mask_row(&app, 1)[0].0.y;
     let alone = placed_id(&app, "AdjustmentsList::show-mask-toggle")[0].0.y - top;
     app.invoke_new_mask();
@@ -4054,7 +4054,7 @@ fn a_short_panel_keeps_its_footer_with_a_long_list() {
             let rows = shown(&app);
             // The vectorscope is as tall as the panel is wide:
             // under it, below about 780 px, even one row, its block
-            // and Show mask are more than the panel has.
+            // and Show overlay are more than the panel has.
             if scope != "Vector" || height >= 800.0 {
                 assert!(
                     (footer_y(&app) - develop).abs() < 0.5,
@@ -4162,18 +4162,18 @@ fn the_masks_sections_keep_their_room_under_the_list() {
             };
 
             // At the top, and through the section by Tab from Show
-            // mask, the list's last control, which a click flips and
+            // overlay, the list's last control, which a click flips and
             // gives the keys.
             in_view("Section::header-toggle");
             let shown = app.get_show_mask();
             crate::testing::click_switch_by_id(&app, "AdjustmentsList::show-mask-toggle");
             settle_layout(&app);
-            assert_ne!(app.get_show_mask(), shown, "{what}: Show mask flipped");
+            assert_ne!(app.get_show_mask(), shown, "{what}: Show overlay flipped");
             press(&app, " ");
             assert_eq!(
                 app.get_show_mask(),
                 shown,
-                "{what}: Show mask took the keys"
+                "{what}: Show overlay took the keys"
             );
             let keys = app.global::<crate::SliderKeys>();
             for (id, slider) in [
@@ -4887,9 +4887,8 @@ fn esc_puts_a_shapes_handles_down_and_its_row_brings_them_back() {
 }
 
 /// With no tool in hand and the handles already down (or on a shape
-/// with no handles), Esc steps out of the Masks tab to Develop, which
-/// edits Global: the Masks tab always has a mask chosen. A held repeat
-/// is ignored so putting a tool or the handles down does not skip
+/// with no handles), Esc switches from Masks to the Edit tab. A held
+/// repeat is ignored so putting a tool or the handles down does not skip
 /// straight out.
 #[test]
 fn esc_steps_out_of_a_mask_to_develop() {
@@ -5053,9 +5052,9 @@ fn a_tool_taken_up_brings_the_handles_back() {
 }
 
 /// A mask's row under the pointer lights that mask over the
-/// picture in the overlay's red, whatever Show mask says, and the
+/// picture in the overlay's red, whatever Show overlay says, and the
 /// pointer leaving the row puts back what was shown; the chosen
-/// mask and Show mask are as they were. The pixels are checked
+/// mask and Show overlay are as they were. The pixels are checked
 /// where there is a GPU to draw them.
 #[test]
 fn a_hovered_masks_row_lights_its_mask() {
@@ -5148,7 +5147,7 @@ fn a_hovered_masks_row_lights_its_mask() {
     assert_eq!(shown(), None);
     to(right);
     assert_eq!(app.get_mask_lit(), 1, "the row under the pointer");
-    assert_eq!(shown(), Some(1), "lit with Show mask off");
+    assert_eq!(shown(), Some(1), "lit with Show overlay off");
     if let Some(lit) = reds(shown()) {
         assert_eq!(lit, (false, true), "the right disc painted, the left not");
     }
@@ -5183,7 +5182,7 @@ fn a_hovered_masks_row_lights_its_mask() {
     assert_eq!(app.get_mask_lit(), 0, "on the bin");
     to(away);
 
-    // With Show mask on, another row lights its own mask and the
+    // With Show overlay on, another row lights its own mask and the
     // chosen one's row its own; leaving puts the chosen back.
     app.set_show_mask(true);
     assert_eq!(shown(), Some(0));
@@ -5200,7 +5199,7 @@ fn a_hovered_masks_row_lights_its_mask() {
     app.set_panel_tab("Masks".into());
     to(away);
 
-    assert!(app.get_show_mask(), "Show mask as it was");
+    assert!(app.get_show_mask(), "Show overlay as it was");
     assert_eq!(app.get_target(), 1, "the chosen row as it was");
     assert_eq!(state.borrow().develop.target, Some(0));
 }
@@ -6415,7 +6414,7 @@ fn a_tool_put_down_with_nothing_drawn_puts_show_mask_back() {
 }
 
 /// A shape's row under the pointer shows that shape alone, added
-/// and whole, whether Show mask is on or off; the pointer gone, the
+/// and whole, whether Show overlay is on or off; the pointer gone, the
 /// view shows what it showed before.
 #[test]
 fn pointing_at_a_shapes_row_shows_that_shape_alone() {
@@ -6457,7 +6456,7 @@ fn pointing_at_a_shapes_row_shows_that_shape_alone() {
         app.set_show_mask(show);
         app.set_shape_lit(1);
         let mut locals = baked();
-        assert_eq!(painted(&mut locals), Some(1), "Show mask {show}");
+        assert_eq!(painted(&mut locals), Some(1), "Show overlay {show}");
         let alone = &locals[1];
         assert_eq!(alone.mask.components.len(), 1);
         assert_eq!(alone.mask.components[0].shape, shapes[1].shape);
@@ -6468,7 +6467,7 @@ fn pointing_at_a_shapes_row_shows_that_shape_alone() {
         assert_eq!(
             painted(&mut locals),
             show.then_some(0),
-            "left, Show mask {show}"
+            "left, Show overlay {show}"
         );
         assert_eq!(locals.len(), 1, "nothing added once left");
     }
@@ -7102,13 +7101,17 @@ fn delete_on_the_masks_tab_takes_out_the_chosen_shape() {
     app.invoke_component_changed(0);
     crate::testing::settle(&app);
     crate::testing::press(&app, Key::Delete);
-    assert_eq!(modes(&state), [Mode::Subtract], "the chosen one alone");
+    assert_eq!(
+        modes(&state),
+        [Mode::Add],
+        "the chosen one alone, and the shape now first adds"
+    );
     assert!(!app.get_delete_open());
     crate::testing::settle(&app);
     // Backspace is the Mac's delete key, and nobody's elsewhere.
     crate::testing::press(&app, Key::Backspace);
     if !cfg!(target_os = "macos") {
-        assert_eq!(modes(&state), [Mode::Subtract], "Backspace off a Mac");
+        assert_eq!(modes(&state), [Mode::Add], "Backspace off a Mac");
         crate::testing::press(&app, Key::Delete);
     }
     {
@@ -7148,10 +7151,9 @@ fn delete_asks(app: &App) -> Rc<std::cell::RefCell<Vec<String>>> {
     asks
 }
 
-/// Delete on the Masks tab takes out the chosen shape, then the mask
-/// once it is empty, the next one then chosen, and with none
-/// left does nothing: the frames' delete is not asked, as it was once
-/// Delete had taken out the last mask.
+/// Delete on the Masks tab removes the selected shape, then the empty mask,
+/// and selects the next mask. With no masks left, it does nothing and never
+/// triggers frame deletion.
 #[test]
 fn delete_on_the_masks_tab_takes_its_masks_and_then_nothing() {
     use slint::platform::Key;
@@ -7243,7 +7245,7 @@ fn delete_off_the_masks_tab_asks_for_the_frames() {
     assert_eq!(*asks.borrow(), ["selection"], "the frames' delete asks");
 }
 
-/// Four masks, the last chosen and holding a shape, Show mask on: its
+/// Four masks, the last chosen and holding a shape, Show overlay on: its
 /// switch turns that mask off, and its overlay goes with it. A hover
 /// on its row still lights it, and switching it back on brings both
 /// back.
@@ -7896,7 +7898,8 @@ fn a_waiting_shapes_ask_follows_it_to_its_new_row() {
         d.masks_failed.insert((id, 2), (sky.clone(), None));
         d.part_dismissed = [(id, 1)].into();
     }
-    // The radial from the top to the foot: both go up a row, twice.
+    // Move the radial from row 0 to row 2, shifting both learned shapes up
+    // one row.
     let moved = |from, to| {
         app.global::<crate::MasksState>()
             .invoke_part_moved(from, to)
@@ -8026,9 +8029,9 @@ fn inverts(state: &Rc<Shared>) -> (Vec<bool>, Vec<bool>) {
     )
 }
 
-/// A click on a mask's row chooses the mask itself: no shape's row,
-/// settings or handles are up, and Ctrl+I and Delete act on the mask.
-/// With a shape chosen they act on the shape.
+/// Clicking a mask's row selects the mask itself (hiding shape settings and
+/// handles), so Ctrl+I and Delete act on the mask. With a shape selected,
+/// they act on the shape.
 #[test]
 fn a_mask_is_chosen_apart_from_its_shapes() {
     let (app, state, _worker) = three_shapes();
@@ -8057,7 +8060,7 @@ fn a_mask_is_chosen_apart_from_its_shapes() {
     assert_eq!(listed(), 3, "still open");
     crate::testing::press_ctrl(&app, "i");
     assert_eq!(inverts(&state), (vec![true], vec![false; 3]));
-    assert!(app.get_mask_invert(), "and its switch says so");
+    assert!(app.get_mask_invert(), "mask invert state updated");
     app.invoke_undo();
     rest();
     assert_eq!(inverts(&state).0, [false], "one step");
@@ -8078,10 +8081,9 @@ fn a_mask_is_chosen_apart_from_its_shapes() {
     crate::testing::press_ctrl(&app, "i");
 }
 
-/// Invert in the MASK header is the mask's and the one in the shape's
-/// card is that shape's, also for a kind with no other setting. Each
-/// shows what Ctrl+I and the menus did, and a click on the header's
-/// leaves the section open.
+/// The MASK header Invert button toggles the mask and the shape card button
+/// toggles the shape (including shapes with no other settings). Both reflect
+/// Ctrl+I, and clicking the header button does not fold the section.
 #[test]
 fn the_mask_and_its_shape_each_have_an_invert_button() {
     let (app, state, _worker) = three_shapes();
@@ -8136,11 +8138,182 @@ fn the_mask_and_its_shape_each_have_an_invert_button() {
     assert_eq!(inverts(&state), (vec![false], vec![true]));
 }
 
-/// The Invert buttons' tips give the key as bound now, and none when it
-/// has none.
+/// An Invert button that disappears while it has the keys gives them back
+/// to the window, by a click on the mask's row, by Delete, and with the
+/// mask itself.
+#[test]
+fn an_invert_button_taken_away_gives_the_keys_back() {
+    let (app, state, _worker) = three_shapes();
+    let click = |id: &str| {
+        let (at, size) = crate::testing::by_id(&app, id);
+        crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        crate::testing::settle(&app);
+    };
+    let keys_answer = |what: &str| {
+        crate::testing::settle(&app);
+        let shown = app.get_show_mask();
+        crate::testing::press(&app, "o");
+        assert_ne!(app.get_show_mask(), shown, "{what}");
+        crate::testing::press(&app, "o");
+    };
+    click("AdjustmentsSection::shape-invert");
+    let (at, size) = mask_row(&app, 1)[0];
+    crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    assert_eq!(app.get_component(), -1);
+    keys_answer("the mask chosen");
+
+    app.invoke_component_changed(2);
+    click("AdjustmentsSection::shape-invert");
+    crate::testing::press(&app, slint::platform::Key::Delete);
+    assert_eq!(joins(&state).len(), 2);
+    keys_answer("a shape deleted");
+
+    app.invoke_target_changed(1);
+    click("Section::header-toggle");
+    crate::testing::press(&app, slint::platform::Key::Delete);
+    assert!(state.borrow().develop.edit.adjustments.is_empty());
+    crate::testing::settle(&app);
+    // With no mask left O has nothing to show, so ask for another mask.
+    app.invoke_mask_with("Luminance".into());
+    keys_answer("the mask deleted");
+}
+
+/// Space and Return press an Invert button that has the keys, and a click
+/// works with the section folded.
+#[test]
+fn an_invert_button_answers_the_keys_and_with_its_section_folded() {
+    let (app, _state, _worker) = three_shapes();
+    let click = || {
+        let (at, size) = crate::testing::by_id(&app, "Section::header-toggle");
+        crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    };
+    app.set_collapsed_mask(true);
+    crate::testing::settle(&app);
+    click();
+    assert!(app.get_mask_invert());
+    assert!(app.get_collapsed_mask(), "still folded");
+    crate::testing::press(&app, " ");
+    assert!(!app.get_mask_invert());
+    crate::testing::press(&app, slint::platform::Key::Return);
+    assert!(app.get_mask_invert());
+}
+
+/// Subtract always adds a new shape, also with a Brush, an Object, or a
+/// Sky selected, which Add continues.
+#[test]
+fn subtract_starts_a_new_shape_over_one_of_its_kind() {
+    for shape in [
+        Shape::Brush {
+            strokes: Vec::new(),
+        },
+        Shape::of_kind("Object"),
+        Shape::Sky { picks: Vec::new() },
+    ] {
+        let kind = shape.name();
+        let (app, state, _worker) = three_shapes();
+        {
+            let shapes = &mut state.borrow_mut().develop.edit.adjustments[0]
+                .mask
+                .components;
+            shapes.truncate(1);
+            shapes[0].shape = shape;
+        }
+        app.invoke_target_changed(1);
+        app.invoke_add_shape(kind.into(), "Subtract".into());
+        let st = state.borrow();
+        if kind == "Sky" {
+            let shapes = &st.develop.edit.adjustments[0].mask.components;
+            assert_eq!(shapes.len(), 2);
+            assert_eq!(shapes[1].mode, Mode::Subtract);
+            continue;
+        }
+        let placing = st.develop.placing.as_ref().expect("a tool in hand");
+        assert_eq!(placing.component, None, "{kind}: a new shape");
+        if kind == "Brush" {
+            // A brush takes away by its own strokes.
+            assert_eq!(app.get_brush_op(), "Subtract");
+        } else {
+            assert_eq!(placing.mode, Mode::Subtract, "{kind}");
+        }
+    }
+}
+
+/// A mask deleted while its shape waits on a model leaves nothing waiting,
+/// however it is deleted.
+#[test]
+fn a_mask_deleted_while_it_waits_leaves_nothing_waiting() {
+    type Way = (&'static str, fn(&App));
+    let ways: [Way; 3] = [
+        ("Remove mask", |app| {
+            app.invoke_mask_action("delete".into(), 0)
+        }),
+        ("Remove all masks", |app| {
+            app.invoke_mask_action("delete-all".into(), 0)
+        }),
+        ("Delete", |app| app.invoke_delete_adjustment()),
+    ];
+    for (what, delete) in ways {
+        let (app, state, _worker) = three_shapes();
+        {
+            let d = &mut state.borrow_mut().develop;
+            let id = d.edit.adjustments[0].id;
+            d.asked.insert((id, 1), Shape::Subject {});
+            d.sent_from.insert((id, 1), (id, 0));
+            assert!(d.edit.adjustments.len() == 1);
+        }
+        assert!(finding(&state.borrow()));
+        delete(&app);
+        let st = state.borrow();
+        assert!(st.develop.edit.adjustments.is_empty(), "{what}");
+        assert!(!finding(&st), "{what}");
+        assert!(st.develop.sent_from.is_empty(), "{what}");
+    }
+}
+
+/// A shape found to be nothing comes out, and the one after it adds, since
+/// a first shape has nothing to subtract from.
+#[test]
+fn a_first_shape_taken_back_leaves_the_next_adding() {
+    let (app, state, _worker) = three_shapes();
+    let key = {
+        let d = &mut state.borrow_mut().develop;
+        let a = &mut d.edit.adjustments[0];
+        a.mask.components[0].shape = Shape::Subject {};
+        a.mask.components[1].mode = Mode::Intersect;
+        let key = (a.id, 0);
+        d.tried.insert(key);
+        key
+    };
+    app.invoke_target_changed(1);
+    assert!(retract(
+        &mut state.borrow_mut(),
+        &app,
+        key,
+        &Shape::Subject {}
+    ));
+    assert_eq!(joins(&state)[0].1, Mode::Add);
+}
+
+/// The clothing Top is translated as clothing, not as a place in the frame.
+#[test]
+fn a_shapes_kind_is_said_in_the_windows_language() {
+    // The catalogs are bundled with the first window made.
+    let _app = window(1);
+    let _language = crate::testing::in_language("de");
+    let top = Shape::of_kind("Part:upper body clothing");
+    assert_eq!(top.name(), "Top");
+    assert_eq!(
+        kind_said(&top),
+        crate::i18n::text_in("clothing", "Top", &[])
+    );
+    assert_ne!(kind_said(&top), "Top");
+}
+
+/// Both Invert button tooltips show the bound shortcut and omit it when
+/// unbound. The rebound shortcut inverts the selected shape.
 #[test]
 fn the_invert_buttons_tips_follow_the_key() {
-    let (app, _state, _worker) = three_shapes();
+    let (app, state, _worker) = three_shapes();
     let tip = |id: &str| {
         crate::testing::settle(&app);
         let (at, size) = crate::testing::by_id(&app, id);
@@ -8174,6 +8347,10 @@ fn the_invert_buttons_tips_follow_the_key() {
         for id in ["Section::header-toggle", "AdjustmentsSection::shape-invert"] {
             assert_eq!(tip(id), want, "{id}");
         }
+        if chord == "Ctrl+J" {
+            crate::testing::press_ctrl(&app, "j");
+            assert_eq!(inverts(&state).1, [false, false, true], "the key moved to");
+        }
     }
     crate::keys::load(&app, &Default::default());
 }
@@ -8200,10 +8377,10 @@ fn a_masks_only_shape_is_in_hand_with_its_mask() {
     ));
 }
 
-/// Intersect with is in a shape's menu as in its mask's, and adds the
-/// shape as the mask's last either way, also a brush with a brush in
-/// hand. A right-click on the mask's row with a shape chosen chooses the
-/// mask and opens its menu. Both menus say the key for Invert.
+/// Intersect with appears in both mask and shape menus and appends a new
+/// Intersect shape (even when a brush is active). Right-clicking a mask row
+/// with a shape selected selects the mask first. Both menus show the Invert
+/// shortcut.
 #[test]
 fn intersect_with_is_in_both_menus() {
     let (app, state, _worker) = three_shapes();
@@ -8301,10 +8478,9 @@ fn a_waiting_shape_says_so_on_its_row_or_on_its_masks() {
     );
 }
 
-/// The Masks tab always has a mask chosen while there is one: Global
-/// asked for there, as an undo or a delete leaves it, gives way to the
-/// mask last chosen, and with none the tab is its picker. Develop keeps
-/// Global.
+/// The Masks tab keeps a mask selected whenever one exists, re-selecting the
+/// mask last selected after undo or delete clears target, and shows the
+/// picker when none exist. The Edit tab keeps Global.
 #[test]
 fn the_masks_tab_always_has_a_mask_chosen() {
     let app = window(1);

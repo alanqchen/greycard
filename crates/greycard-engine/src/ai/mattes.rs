@@ -180,18 +180,11 @@ impl Ai {
         ))
     }
 
-    /// What the status line says of a found shape's raster with
-    /// nothing in it: the model found none. For a Sky or a Landscape
-    /// from a cache, in memory or on disk, the raster is the only
-    /// record kept, and an empty one means exactly that. Once a gate
-    /// passes, a share of the frame is labeled the shape (half a
-    /// percent for a sky, a core of a quarter of one for a landscape
-    /// group), the outline is never empty (the labels are its fallback,
-    /// or are it), and so neither is the matte made from it. One made
-    /// just now carries the gate's own word (`sky_matte`,
-    /// `landscape_matte`). A Subject, a Background and a settled
-    /// person's part say it made or kept. Nothing for a shape the
-    /// model is pointed at (an Object) or that no model makes.
+    /// Status note for an empty learned raster. Sky and Landscape caches
+    /// store only the raster, so an empty raster means the gate found none
+    /// (fresh runs carry the gate's note from `sky_matte` or
+    /// `landscape_matte`). Subject, Background, and settled People parts also
+    /// report empty mattes. Returns `None` for Object and non-learned shapes.
     pub(super) fn empty_note(&self, shape: &Shape, raster: &Raster) -> Option<String> {
         if raster.data().iter().any(|&v| v > 0) {
             return None;
