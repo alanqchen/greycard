@@ -1,27 +1,29 @@
-//! Themes from files: a proof of concept of the custom themes RFC.
+//! Themes from files (the custom themes RFC).
 //!
-//! A theme is `<config dir>/themes/<id>.toml`: a name, a background
-//! (the panel's surface) and an accent, from which [`derive`] makes
-//! the whole palette, and `[colors]` to set single ones. The settings'
-//! `theme` holds a built-in theme's name or such a file's id.
+//! A theme is `<config dir>/themes/<id>.toml`: a name, whether it is
+//! dark or light, a background (the panel's surface) and an accent,
+//! from which [`derive`] makes the whole palette, and `[colors]` to
+//! set single ones. The settings' `theme` holds a built-in theme's
+//! name or such a file's id.
 //!
-//! Not here yet: the Appearance page and its cards, Import, the
-//! editor. A theme is chosen by its id typed into `settings.json`,
-//! and its file is read when it is chosen.
+//! greycard owns the folder. [`Library`] reads it once, and after
+//! that only its own import, save and delete change it.
+//!
+//! Not here yet: the Appearance page and its cards, and the editor.
 
 pub(crate) mod color;
 mod derive;
+mod library;
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use color::Rgba;
 pub(crate) use derive::Seeds;
+pub(crate) use library::Library;
 
 /// The file format's version this build reads.
 const VERSION: i64 = 1;
-/// The most of a theme file that is read.
-const LARGEST: u64 = 64 * 1024;
 
 /// A whole palette: `Tones` in `theme.slint`, the two seeds, and the
 /// inks a table there does not carry.
@@ -113,17 +115,138 @@ const COLORS: [&str; 31] = [
 ];
 
 /// The veils and rings, which alone keep an opacity.
-const SHEER: [&str; 4] = [
+const WITH_OPACITY: [&str; 4] = [
     "grid_hover",
     "selection_background",
     "selection_border",
     "focus_ring",
 ];
 
-/// A theme read from a file.
+/// The keys a theme file has outside `[colors]`.
+const TOP_LEVEL_KEYS: [&str; 7] = [
+    "version",
+    "name",
+    "appearance",
+    "background",
+    "accent",
+    "author",
+    "colors",
+];
+
+/// The most characters of a name or an author that are kept.
+const MAX_NAME_CHARS: usize = 60;
+
+/// File names Windows keeps for devices, whatever their extension. An
+/// id is a file name, and the folder may be shared with Windows.
+const WINDOWS_DEVICE_NAMES: [&str; 22] = [
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// What a theme file says, and enough to write the file again.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Custom {
+pub(crate) struct Theme {
     pub(crate) name: String,
+    pub(crate) author: Option<String>,
+    pub(crate) seeds: Seeds,
+    /// The colors set under `[colors]`, by their names there.
+    pub(crate) colors: BTreeMap<String, Rgba>,
+}
+
+impl Theme {
+    /// The theme's palette, and a line for each color that had to be
+    /// moved to hold its contrast floor.
+    pub(crate) fn palette(&self) -> (Palette, Vec<String>) {
+        let mut palette = derive::derive(&self.seeds, &self.colors);
+        let moved = derive::hold_floors(&mut palette);
+        (palette, moved)
+    }
+
+    /// The theme as the text of its file. [`parse`] reads it back as
+    /// the same theme.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "called by the library's import and save, which wait for the Appearance page"
+        )
+    )]
+    pub(crate) fn to_toml(&self) -> String {
+        let quoted = |text: &str| toml::Value::String(text.into()).to_string();
+        let mut out = format!("version = {VERSION}\nname = {}\n", quoted(&self.name));
+        if let Some(author) = &self.author {
+            out += &format!("author = {}\n", quoted(author));
+        }
+        let appearance = if self.seeds.light { "light" } else { "dark" };
+        out += &format!(
+            "appearance = \"{appearance}\"\n\nbackground = \"{}\"\naccent = \"{}\"\n",
+            color::hex(color::with_alpha(self.seeds.background, 255)),
+            color::hex(color::with_alpha(self.seeds.accent, 255)),
+        );
+        // In the order of `COLORS`, which groups them as the editor does.
+        let set: Vec<_> = COLORS
+            .iter()
+            .filter_map(|name| Some((name, self.colors.get(*name)?)))
+            .collect();
+        if !set.is_empty() {
+            out += "\n[colors]\n";
+            for (name, c) in set {
+                let c = if WITH_OPACITY.contains(name) {
+                    *c
+                } else {
+                    color::with_alpha(*c, 255)
+                };
+                out += &format!("{name} = \"{}\"\n", color::hex(c));
+            }
+        }
+        out
+    }
+}
+
+/// Why a file is no theme, or why a theme could not be kept.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Refusal {
+    /// Not a regular file, too large, or the disk refused: the reason.
+    File(String),
+    /// Not TOML: the parser's reason.
+    Syntax(String),
+    /// `version` is absent (`None`) or not one this build reads.
+    Version(Option<i64>),
+    /// A required key is absent.
+    Missing(&'static str),
+    /// A required key's value is not one the key takes.
+    Invalid(&'static str),
+    /// The folder already holds as many themes as are read.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "made by an import or a save, which wait for the Appearance page"
+        )
+    )]
+    Full,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::File(why) | Self::Syntax(why) => write!(f, "{why}"),
+            Self::Version(None) => write!(f, "no version"),
+            Self::Version(Some(v)) if *v > VERSION => {
+                write!(f, "version {v} is newer than {VERSION}")
+            }
+            Self::Version(Some(v)) => write!(f, "version {v} is not {VERSION}"),
+            Self::Missing(key) => write!(f, "no {key}"),
+            Self::Invalid(key) => write!(f, "{key} is not valid"),
+            Self::Full => write!(f, "there are already {} themes", library::MAX_THEMES),
+        }
+    }
+}
+
+/// A theme file as read.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Parsed {
+    pub(crate) theme: Theme,
     pub(crate) palette: Palette,
     /// What the file asked for and did not get, for the log.
     pub(crate) notes: Vec<String>,
@@ -135,87 +258,116 @@ pub(crate) fn derived(seeds: &Seeds) -> Palette {
     derive::derive(seeds, &BTreeMap::new())
 }
 
-/// A theme file's text as a theme, or why it is none.
-pub(crate) fn parse(text: &str) -> Result<Custom, String> {
-    let table: toml::Table = text.parse().map_err(|e| format!("{e}"))?;
-    let mut notes = Vec::new();
-    match table.get("version").and_then(toml::Value::as_integer) {
-        Some(v) if v == VERSION => {}
-        Some(v) if v > VERSION => return Err(format!("version {v} is newer than {VERSION}")),
-        Some(v) => return Err(format!("version {v} is not one")),
-        None => return Err("no version".into()),
-    }
-    let text_of = |key: &str| table.get(key).and_then(toml::Value::as_str);
-    let name = text_of("name").ok_or("no name")?;
-    let name: String = name
+/// A name or an author as it is safe to show and to log: no control
+/// characters, none that turn the direction of the text around it,
+/// no space at either end, and no longer than [`MAX_NAME_CHARS`].
+pub(crate) fn sanitized(text: &str) -> String {
+    let kept: String = text
         .chars()
-        .filter(|c| !c.is_control() && !('\u{202a}'..='\u{202e}').contains(c))
-        .filter(|c| !('\u{2066}'..='\u{2069}').contains(c))
-        .take(60)
+        .filter(|c| !c.is_control())
+        .filter(|c| {
+            !('\u{202a}'..='\u{202e}').contains(c) && !('\u{2066}'..='\u{2069}').contains(c)
+        })
         .collect();
-    let seed = |key: &str| -> Result<Rgba, String> {
-        let text = text_of(key).ok_or(format!("no {key}"))?;
-        let (c, _) = color::parse_hex(text).ok_or(format!("{key} {text:?} is not a color"))?;
-        Ok(color::with_alpha(c, 255))
+    kept.trim()
+        .chars()
+        .take(MAX_NAME_CHARS)
+        .collect::<String>()
+        .trim_end()
+        .into()
+}
+
+/// A theme file's text as a theme, or why it is none.
+pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
+    let table: toml::Table = text.parse().map_err(|e| Refusal::Syntax(format!("{e}")))?;
+    let mut notes = Vec::new();
+    match table.get("version") {
+        None => return Err(Refusal::Version(None)),
+        Some(v) => match v.as_integer() {
+            Some(VERSION) => {}
+            Some(other) => return Err(Refusal::Version(Some(other))),
+            None => return Err(Refusal::Invalid("version")),
+        },
+    }
+    // A required key's text: absent and of the wrong kind are told apart.
+    let text_of = |key: &'static str| -> Result<&str, Refusal> {
+        table
+            .get(key)
+            .ok_or(Refusal::Missing(key))?
+            .as_str()
+            .ok_or(Refusal::Invalid(key))
     };
-    let light = match text_of("appearance") {
-        Some("light") => true,
-        Some("dark") => false,
-        Some(other) => return Err(format!("appearance {other:?} is neither dark nor light")),
-        None => return Err("no appearance".into()),
+    let name = sanitized(text_of("name")?);
+    if name.is_empty() {
+        return Err(Refusal::Invalid("name"));
+    }
+    let author = table
+        .get("author")
+        .and_then(toml::Value::as_str)
+        .map(sanitized)
+        .filter(|a| !a.is_empty());
+    let light = match text_of("appearance")? {
+        "light" => true,
+        "dark" => false,
+        _ => return Err(Refusal::Invalid("appearance")),
+    };
+    let seed = |key: &'static str| -> Result<Rgba, Refusal> {
+        let (c, _) = color::parse_hex(text_of(key)?).ok_or(Refusal::Invalid(key))?;
+        Ok(color::with_alpha(c, 255))
     };
     let seeds = Seeds {
         background: seed("background")?,
         accent: seed("accent")?,
         light,
     };
-    let mut set = BTreeMap::new();
-    if let Some(colors) = table.get("colors").and_then(toml::Value::as_table) {
-        for (key, value) in colors {
-            if !COLORS.contains(&key.as_str()) {
-                notes.push(format!("{key} is no color here"));
-                continue;
+    let mut colors = BTreeMap::new();
+    match table.get("colors") {
+        None => {}
+        Some(toml::Value::Table(set)) => {
+            for (key, value) in set {
+                if !COLORS.contains(&key.as_str()) {
+                    notes.push(format!("{key} is no color here"));
+                    continue;
+                }
+                let Some((c, sheer)) = value.as_str().and_then(color::parse_hex) else {
+                    notes.push(format!("{key} = {value} is not a color"));
+                    continue;
+                };
+                let keeps = WITH_OPACITY.contains(&key.as_str());
+                if sheer && !keeps {
+                    notes.push(format!("{key} takes no opacity; it is dropped"));
+                }
+                colors.insert(
+                    key.clone(),
+                    if keeps { c } else { color::with_alpha(c, 255) },
+                );
             }
-            let Some((c, sheer)) = value.as_str().and_then(color::parse_hex) else {
-                notes.push(format!("{key} = {value} is not a color"));
-                continue;
-            };
-            let keeps = SHEER.contains(&key.as_str());
-            if sheer && !keeps {
-                notes.push(format!("{key} takes no opacity; it is dropped"));
-            }
-            set.insert(
-                key.clone(),
-                if keeps { c } else { color::with_alpha(c, 255) },
-            );
         }
+        Some(_) => notes.push("colors is not a table".into()),
     }
     for key in table.keys() {
-        if ![
-            "version",
-            "name",
-            "background",
-            "accent",
-            "appearance",
-            "author",
-            "colors",
-        ]
-        .contains(&key.as_str())
-        {
+        if !TOP_LEVEL_KEYS.contains(&key.as_str()) {
             notes.push(format!("{key} is no key here"));
         }
     }
-    let mut palette = derive::derive(&seeds, &set);
-    notes.extend(derive::hold_floors(&mut palette));
-    Ok(Custom {
+    let theme = Theme {
         name,
+        author,
+        seeds,
+        colors,
+    };
+    let (palette, moved) = theme.palette();
+    notes.extend(moved);
+    Ok(Parsed {
+        theme,
         palette,
         notes,
     })
 }
 
 /// Whether `id` can name a theme file: ASCII letters, digits, hyphens
-/// and underscores, and no built-in theme's name in any case.
+/// and underscores, no built-in theme's name in any case, and no name
+/// Windows keeps for a device.
 pub(crate) fn is_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64
@@ -225,56 +377,40 @@ pub(crate) fn is_id(id: &str) -> bool {
         && !crate::settings::THEMES
             .iter()
             .any(|t| t.eq_ignore_ascii_case(id))
+        && !WINDOWS_DEVICE_NAMES
+            .iter()
+            .any(|d| d.eq_ignore_ascii_case(id))
+}
+
+/// `text` (a theme's name, or a file's) as the start of an id: lower
+/// case, each run of anything an id cannot hold as one hyphen, and
+/// short enough to take a number after it. Empty where nothing of
+/// `text` can be kept.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "called by the library's import and save, which wait for the Appearance page"
+    )
+)]
+pub(crate) fn slug(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if out.len() == 48 {
+            break;
+        }
+        if c.is_ascii_alphanumeric() || c == '_' {
+            out.push(c.to_ascii_lowercase());
+        } else if !out.is_empty() && !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.trim_end_matches('-').into()
 }
 
 /// The themes folder, beside the settings file.
 pub(crate) fn dir() -> Option<PathBuf> {
     Some(crate::settings::path()?.parent()?.join("themes"))
-}
-
-/// The file of the theme `id` in `dir`, its case not counted: found
-/// by listing the folder, never by joining the id onto a path. Of two
-/// files that differ only in case, the first by byte order.
-pub(crate) fn find(dir: &Path, id: &str) -> Option<PathBuf> {
-    if !is_id(id) {
-        return None;
-    }
-    let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
-        .ok()?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("toml"))
-                && p.file_stem()
-                    .and_then(|s| s.to_str())
-                    .is_some_and(|s| s.eq_ignore_ascii_case(id))
-        })
-        .collect();
-    found.sort();
-    if found.len() > 1 {
-        tracing::warn!("themes: {found:?} differ only in case; the first");
-    }
-    found.into_iter().next()
-}
-
-/// A theme file's bytes: a regular file of no more than [`LARGEST`].
-pub(crate) fn read(path: &Path) -> Result<Vec<u8>, String> {
-    use std::io::Read;
-    let meta = std::fs::metadata(path).map_err(|e| format!("{e}"))?;
-    if !meta.is_file() {
-        return Err("not a regular file".into());
-    }
-    if meta.len() > LARGEST {
-        return Err(format!("{} bytes, over {LARGEST}", meta.len()));
-    }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)
-        .map_err(|e| format!("{e}"))?
-        .take(LARGEST)
-        .read_to_end(&mut bytes)
-        .map_err(|e| format!("{e}"))?;
-    Ok(bytes)
 }
 
 #[cfg(test)]

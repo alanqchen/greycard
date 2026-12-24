@@ -107,7 +107,7 @@ fn a_black_background_keeps_its_steps_apart() {
          [colors]\nsection_header = \"#000000\"\ntext = \"#e0e0e0\"\n",
     )
     .unwrap();
-    let p = zone.palette;
+    let p = zone.palette.clone();
     assert!(zone.notes.is_empty(), "{:?}", zone.notes);
     assert_eq!(p.head, BLACK);
     assert_eq!(hex(p.text), "#e0e0e0");
@@ -137,8 +137,11 @@ fn the_appearance_is_the_files_word() {
     };
     assert!(file("appearance = \"light\"\n").unwrap().palette.light);
     assert!(!file("appearance = \"dark\"\n").unwrap().palette.light);
-    assert_eq!(file("").unwrap_err(), "no appearance");
-    assert!(file("appearance = \"auto\"\n").is_err());
+    assert_eq!(file("").unwrap_err(), Refusal::Missing("appearance"));
+    assert_eq!(
+        file("appearance = \"auto\"\n").unwrap_err(),
+        Refusal::Invalid("appearance")
+    );
 }
 
 /// A dark accent takes white ink, and a pale one a dark knob.
@@ -162,7 +165,7 @@ fn every_color_name_is_read() {
         let set = BTreeMap::from([(name.to_string(), rgb("#ff00ff"))]);
         assert_ne!(derive::derive(&seeds, &set), plain, "{name}");
     }
-    for name in SHEER {
+    for name in WITH_OPACITY {
         assert!(COLORS.contains(&name), "{name}");
     }
 }
@@ -218,11 +221,13 @@ fn a_color_under_its_floor_is_moved_and_named() {
 fn a_file_is_read_leniently_past_its_required_keys() {
     let head =
         "name = \"T\"\nappearance = \"dark\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n";
-    assert!(parse(head).unwrap_err().contains("no version"));
-    assert!(
-        parse(&format!("version = 2\n{head}"))
-            .unwrap_err()
-            .contains("newer")
+    assert_eq!(parse(head).unwrap_err(), Refusal::Version(None));
+    let newer = parse(&format!("version = 2\n{head}")).unwrap_err();
+    assert_eq!(newer, Refusal::Version(Some(2)));
+    assert!(newer.to_string().contains("newer"));
+    assert_eq!(
+        parse(&format!("version = \"1\"\n{head}")).unwrap_err(),
+        Refusal::Invalid("version")
     );
     assert!(
         parse("version = 1\nname = \"T\"\nappearance = \"dark\"\naccent = \"#6ea8ff\"\n").is_err()
@@ -244,31 +249,75 @@ fn a_file_is_read_leniently_past_its_required_keys() {
         "version = 1\nname = \"A\\u202eB\\nC\"\nappearance = \"dark\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n",
     )
     .unwrap();
-    assert_eq!(read.name, "ABC");
+    assert_eq!(read.theme.name, "ABC");
 }
 
-/// An id's case does not count, a built-in theme's name is none in
-/// any case, and a file is found by listing its folder.
+/// An id is a file's name: a few ASCII characters, no built-in
+/// theme's name in any case, and no name Windows keeps for a device.
 #[test]
-fn an_id_is_found_whatever_its_case() {
-    for id in ["zone-0", "Zone_0", "a"] {
+fn an_id_is_a_safe_file_name() {
+    for id in ["zone-0", "Zone_0", "a", "console", "light-2"] {
         assert!(is_id(id), "{id}");
     }
     for id in [
-        "", "charcoal", "LIGHT", "Lambda", "../x", "a b", "a.toml", "é",
+        "", "charcoal", "LIGHT", "Lambda", "../x", "a b", "a.toml", "é", "con", "NUL", "Com1",
     ] {
         assert!(!is_id(id), "{id}");
     }
-    let dir = greycard_core::testing::Scratch::new("themes-find");
-    std::fs::write(dir.join("Zone-0.TOML"), "x").unwrap();
-    std::fs::write(dir.join("other.toml"), "x").unwrap();
-    std::fs::write(dir.join("zone-0.txt"), "x").unwrap();
-    assert_eq!(find(&dir, "zone-0"), Some(dir.join("Zone-0.TOML")));
-    assert_eq!(find(&dir, "ZONE-0"), Some(dir.join("Zone-0.TOML")));
-    assert_eq!(find(&dir, "zone"), None);
-    assert_eq!(find(&dir, "../other"), None);
-    assert_eq!(read(&dir.join("other.toml")).unwrap(), b"x");
-    std::fs::write(dir.join("big.toml"), vec![b'#'; 70_000]).unwrap();
-    assert!(read(&dir.join("big.toml")).is_err());
-    assert!(read(&dir).is_err());
+    assert!(!is_id(&"a".repeat(65)));
+}
+
+/// A slug is what of a name an id can hold, and is an id or empty.
+#[test]
+fn a_slug_is_an_id_or_nothing() {
+    for (text, slug_of) in [
+        ("Zone 0", "zone-0"),
+        ("  Ember (1).final ", "ember-1-final"),
+        ("snake_case", "snake_case"),
+        ("../../etc/passwd", "etc-passwd"),
+        ("主题", ""),
+        ("---", ""),
+        ("Light", "light"),
+    ] {
+        assert_eq!(slug(text), slug_of, "{text}");
+    }
+    let long = slug(&"ab ".repeat(40));
+    assert!(long.len() <= 48 && !long.ends_with('-'), "{long}");
+    assert!(is_id(&format!("{long}-257")));
+}
+
+/// A theme written as a file reads back as the same theme: its name
+/// with quotes and a backslash in it, its author, and its colors,
+/// with an opacity only where one is kept.
+#[test]
+fn a_theme_written_reads_back_the_same() {
+    let theme = Theme {
+        name: "Zone \"0\" \\ é".into(),
+        author: Some("A. Person".into()),
+        seeds: seeds("#000000", "#6ea8ff"),
+        colors: BTreeMap::from([
+            ("text".into(), rgb("#e0e0e0")),
+            ("section_header".into(), rgb("#000000")),
+            ("focus_ring".into(), [0xff, 0x00, 0x00, 0x80]),
+        ]),
+    };
+    let text = theme.to_toml();
+    let read = parse(&text).unwrap();
+    assert_eq!(read.theme, theme);
+    assert!(read.notes.is_empty(), "{:?}", read.notes);
+    assert!(text.contains("focus_ring = \"#ff000080\""), "{text}");
+    // Section header before text, as the names are listed.
+    assert!(text.find("section_header").unwrap() < text.find("text =").unwrap());
+    // Nothing set: no `[colors]` at all, and no author.
+    let plain = Theme {
+        author: None,
+        colors: BTreeMap::new(),
+        ..theme
+    };
+    let text = plain.to_toml();
+    assert!(
+        !text.contains("[colors]") && !text.contains("author"),
+        "{text}"
+    );
+    assert_eq!(parse(&text).unwrap().theme, plain);
 }

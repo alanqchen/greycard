@@ -1,9 +1,27 @@
 //! A theme file's palette put in force on the window (`crate::themes`).
 
+use std::cell::RefCell;
+
 use slint::ComponentHandle;
 
 use crate::App;
-use crate::themes::{self, Palette};
+use crate::themes::{self, Library, Palette};
+
+thread_local! {
+    /// The themes folder as it was read the first time it was asked
+    /// for, which is as the window starts.
+    static LIBRARY: RefCell<Option<Library>> = const { RefCell::new(None) };
+}
+
+/// Runs `f` on the themes folder's list, reading the folder first if
+/// it has not been read. `f` must not come back here: the list is
+/// borrowed while it runs.
+pub(crate) fn with_library<R>(f: impl FnOnce(&mut Library) -> R) -> R {
+    LIBRARY.with(|library| {
+        let mut library = library.borrow_mut();
+        f(library.get_or_insert_with(|| Library::load(themes::dir())))
+    })
+}
 
 fn tones(p: &Palette) -> crate::Tones {
     let c = |c: [u8; 4]| slint::Color::from_argb_u8(c[3], c[0], c[1], c[2]);
@@ -63,34 +81,30 @@ pub(crate) fn apply(app: &App, palette: &Palette) {
     theme.set_custom(true);
 }
 
-/// The theme `name` in force: a built-in one by its name, or a file's
-/// by its id, read now. The name the settings keep: `name` for a
-/// built-in theme, the id in lower case for a file that read, and none
-/// for anything else, which the caller reads as the first theme.
+/// The theme `name` in force: a built-in one by its name, or one of
+/// the themes folder's by its id. The name the settings keep: `name`
+/// for a built-in theme, the id in lower case for one in the folder,
+/// and none for anything else, which the caller reads as the first
+/// theme.
 pub(crate) fn choose(app: &App, name: &str) -> Option<String> {
     let theme = app.global::<crate::Theme>();
-    theme.set_custom(false);
     if crate::settings::THEMES.contains(&name) {
+        theme.set_custom(false);
         return Some(name.into());
     }
-    let id = name.to_ascii_lowercase();
-    let custom = themes::dir()
-        .and_then(|dir| themes::find(&dir, &id))
-        .ok_or_else(|| "no such file".to_string())
-        .and_then(|path| themes::read(&path))
-        .and_then(|bytes| String::from_utf8(bytes).map_err(|e| format!("{e}")))
-        .and_then(|text| themes::parse(&text));
-    match custom {
-        Ok(custom) => {
-            for note in &custom.notes {
-                tracing::warn!("theme {id}: {note}");
-            }
-            apply(app, &custom.palette);
-            tracing::info!("theme {id}: {:?} loaded", custom.name);
+    let listed = with_library(|library| {
+        library
+            .get(name)
+            .map(|entry| (entry.id.clone(), entry.palette.clone()))
+    });
+    match listed {
+        Some((id, palette)) => {
+            apply(app, &palette);
             Some(id)
         }
-        Err(why) => {
-            tracing::warn!("theme {id}: {why}");
+        None => {
+            tracing::warn!("theme {name:?}: no such theme");
+            theme.set_custom(false);
             None
         }
     }
@@ -141,11 +155,11 @@ mod tests {
         assert!(!theme.get_light());
     }
 
-    /// A theme file is chosen by its id in any case and read then,
-    /// not again when it changes on disk. One that will not read, or
-    /// an id with no file, is no theme.
+    /// A theme in the folder is chosen by its id in any case. Its
+    /// file changed on the disk afterwards changes nothing, and a
+    /// save through the library does. An id with no theme is none.
     #[test]
-    fn a_theme_file_is_read_when_it_is_chosen() {
+    fn a_theme_in_the_folder_is_chosen_by_its_id() {
         let dir = greycard_core::testing::Scratch::new("panel-themes");
         crate::settings::use_file(Some(dir.join("settings.json")));
         std::fs::create_dir_all(dir.join("themes")).unwrap();
@@ -163,17 +177,20 @@ mod tests {
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "zone-0");
         assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
-        // Changed on disk: nothing until it is chosen again.
+        // Changed on the disk: not read again, even when chosen again.
         std::fs::write(&file, text("#d4d4d4", "light")).unwrap();
+        app.invoke_theme_changed();
         assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
+        // Saved through the library: in force when chosen.
+        with_library(|library| {
+            let mut pale = library.get("zone-0").unwrap().theme.clone();
+            pale.seeds.background = [0xd4, 0xd4, 0xd4, 255];
+            pale.seeds.light = true;
+            library.save(Some("zone-0"), pale).unwrap();
+        });
         app.invoke_theme_changed();
         assert!(theme.get_light());
-        // A file that will not read: the first theme.
-        std::fs::write(&file, "version = 1\nname = ").unwrap();
-        app.invoke_theme_changed();
-        assert_eq!(app.get_theme(), "Charcoal");
-        assert!(!theme.get_light());
-        // No such file: the first theme, as any unknown name.
+        // No such theme: the first, as any unknown name.
         app.set_theme("mauve".into());
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "Charcoal");
