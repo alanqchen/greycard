@@ -1693,7 +1693,9 @@ fn a_click_back_keeps_the_rows_above_it_through_what_follows() {
     app.invoke_new_mask();
     app.invoke_target_changed(1);
     save(&app, &state);
-    // Four global steps, each saved as the save timer saves it.
+    // Four global steps, each saved as the save timer saves it, on
+    // the Develop tab, where Global is chosen.
+    app.set_panel_tab("Develop".into());
     app.invoke_target_changed(0);
     for ev in [0.2, 0.4, 0.6, 0.8] {
         app.set_exposure(ev);
@@ -1703,6 +1705,7 @@ fn a_click_back_keeps_the_rows_above_it_through_what_follows() {
     let steps = vec![0.0, 0.0, 0.2, 0.4, 0.6, 0.8];
     assert_eq!(walk(&state), (steps.clone(), 5));
     // The mask chosen again, as it was when the rows were clicked.
+    app.set_panel_tab("Masks".into());
     app.invoke_target_changed(1);
 
     // Two back, and the panel reads as that state.

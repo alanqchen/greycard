@@ -1636,7 +1636,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             }
             let name = shape.name().to_lowercase();
             // The find's red is up already where its mask has no edit
-            // (`mask::shape_landed`, at the ask). Show mask turned off
+            // (`mask::shape_landed`, at the ask). Show overlay turned off
             // since, by a slider or by hand, stays off as it lands.
             st.develop.learned.insert(key, (shape, raster));
             // A sky the gate did not find is said every time, cached or

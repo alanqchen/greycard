@@ -1376,8 +1376,7 @@ fn deleting_a_shape_puts_the_brush_down() {
         app.invoke_stop_placing();
     }
     assert_eq!(strokes(), [None, Some(1), Some(1)]);
-    app.set_component(1);
-    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_component_changed(1);
     assert_eq!(app.get_placing(), "Brush");
     app.invoke_delete_shape_at(0);
     assert_eq!(app.get_placing(), "", "put down");
@@ -1520,8 +1519,7 @@ fn a_shift_click_with_a_brush_draws_straight_on_from_the_last_end() {
 
     // Put down and taken again: no end of this brush's own.
     app.invoke_stop_placing();
-    app.set_component(0);
-    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_component_changed(0);
     assert_eq!(app.get_placing(), "Brush");
     let n = strokes().len();
     shift_click(400.0, 500.0);
@@ -1595,8 +1593,7 @@ fn a_shift_click_draws_on_from_no_stroke_a_redo_put_back() {
     state.borrow_mut().develop.zoom = 1.0;
     let strokes = || brush_strokes(&state);
     let take_brush = || {
-        app.set_component(0);
-        app.invoke_add_shape("Brush".into(), "Add".into());
+        app.invoke_component_changed(0);
         assert_eq!(app.get_placing(), "Brush");
     };
     app.set_panel_tab("Masks".into());
@@ -4464,7 +4461,7 @@ fn the_presets_menu_hands_the_keys_back() {
     assert_eq!(sliders(&app), (false, 5500.0, 0.003));
 }
 
-/// The masks panel's People and Landscape menus keep the keys as
+/// The masks list's Add menu, its People, and the Landscape menu keep the keys as
 /// Fit's does: the keys take the focus before either opens, and
 /// after a pick, or Escape, Space is not the button's again and an
 /// arrow steps the frame.
@@ -4485,8 +4482,11 @@ fn the_masks_menus_hand_the_keys_back() {
         });
         st.develop.target = Some(0);
     }
+    {
+        let st = state.borrow();
+        crate::panel::edit::show_edit(&st, &st.develop.edit, &app, Some(0));
+    }
     app.set_panel_tab("Masks".into());
-    app.set_target(1);
     let steps = Rc::new(Cell::new(0));
     let counted = steps.clone();
     app.on_step(move |by, _| counted.set(counted.get() + by));
@@ -4504,20 +4504,19 @@ fn the_masks_menus_hand_the_keys_back() {
         slint::platform::update_timers_and_animations();
         assert!(!app.get_menu_up(), "the menu is away");
     };
-    let at = |id: &str| {
-        let (p, size) = crate::testing::by_id(&app, id);
-        (p.x + size.width / 2.0, p.y + size.height / 2.0)
-    };
-    let people = at("AdjustmentsSection::parts-button");
-    let landscape = at("AdjustmentsSection::landscape-button");
     let people_up = || crate::testing::count_menu_entries(&app, "Whole person");
+    // People, from Add's menu under the mask's shapes.
+    let open_people = || {
+        crate::testing::click_id(&app, "AdjustmentsList::add-op-button");
+        assert!(app.get_menu_up(), "the menu took the keys' focus");
+        crate::testing::open_submenu(&app, &crate::i18n::text("People"));
+        crate::testing::settle(&app);
+    };
 
-    // People, from a click on its button: Whole person picked from
-    // the keys; then Space presses no People and Right steps.
-    click(&app, people.0, people.1);
+    // People: Whole person picked from the keys, then Space presses
+    // no People and Right steps.
+    open_people();
     assert_eq!(people_up(), 1, "the menu is up");
-    assert!(app.get_menu_up(), "the menu took the keys' focus");
-    crate::testing::press(&app, Key::DownArrow);
     crate::testing::press(&app, Key::Return);
     after_the_menu();
     assert_eq!(*parts.borrow(), ["Whole person"]);
@@ -4527,19 +4526,19 @@ fn the_masks_menus_hand_the_keys_back() {
     assert_eq!(steps.get(), 1, "Right is the window's");
 
     // People put away with Escape: the same.
-    click(&app, people.0, people.1);
-    assert!(app.get_menu_up(), "the menu took the keys' focus");
+    open_people();
     crate::testing::press(&app, Key::Escape);
     after_the_menu();
+    assert_eq!(app.get_panel_tab(), "Masks", "Esc only put the menu away");
     crate::testing::press(&app, " ");
     assert_eq!(people_up(), 0, "Space is not People's");
     crate::testing::press(&app, Key::RightArrow);
     assert_eq!(steps.get(), 2, "Right is the window's");
     assert_eq!(parts.borrow().len(), 1);
 
-    // Landscape: its button pressed, then the menu raised from
+    // Landscape: picked from Add's menu, then the menu raised from
     // Rust once the answer is in, as `landscape::found` does.
-    click(&app, landscape.0, landscape.1);
+    crate::testing::add_shape_from_list(&app, "Landscape");
     assert_eq!(finds.get(), 1);
     let offers = |words: &[&str]| {
         let words: Vec<slint::SharedString> = words.iter().map(|&w| w.into()).collect();
@@ -7333,7 +7332,6 @@ fn strokes(app: &App, state: &Rc<Shared>) -> usize {
 }
 
 const CURVE_PICK: &str = "CurvesSection::pick-button";
-const BRUSH: &str = "AdjustmentsSection::brush-button";
 
 /// Issue 363: the curve's dropper taken up, then the brush, and the
 /// brush painted nothing, the dropper still in hand and given the
@@ -7348,7 +7346,7 @@ fn the_brush_taken_after_the_curves_dropper_paints() {
     assert_eq!(app.get_picking(), "Curve");
     crate::testing::click_panel_tab(&app, "Masks");
     app.invoke_target_changed(1);
-    crate::testing::click_id(&app, BRUSH);
+    crate::testing::add_shape_from_list(&app, "Brush");
     assert_eq!(app.get_placing(), "Brush");
     assert_eq!(app.get_picking(), "", "the dropper still in hand");
     drag_on_picture(&app);
@@ -7358,7 +7356,7 @@ fn the_brush_taken_after_the_curves_dropper_paints() {
     let (app, state, _worker) = a_frame_with_a_mask();
     crate::testing::click_id(&app, CURVE_PICK);
     assert_eq!(app.get_picking(), "Curve");
-    crate::testing::click_id(&app, BRUSH);
+    crate::testing::add_shape_from_list(&app, "Brush");
     assert_eq!(app.get_placing(), "Brush");
     assert_eq!(app.get_picking(), "", "the dropper still in hand");
     drag_on_picture(&app);
@@ -7371,7 +7369,7 @@ fn the_brush_taken_after_the_curves_dropper_paints() {
 #[test]
 fn the_curves_dropper_taken_after_the_brush_puts_it_down() {
     let (app, state, _worker) = a_frame_with_a_mask();
-    crate::testing::click_id(&app, BRUSH);
+    crate::testing::add_shape_from_list(&app, "Brush");
     assert_eq!(app.get_placing(), "Brush");
     crate::testing::click_id(&app, CURVE_PICK);
     assert_eq!(app.get_picking(), "Curve");
@@ -7383,7 +7381,7 @@ fn the_curves_dropper_taken_after_the_brush_puts_it_down() {
         "the brush painted under the dropper"
     );
     assert_eq!(app.get_picking(), "Curve", "a curve pick leaves it in hand");
-    crate::testing::click_id(&app, BRUSH);
+    crate::testing::add_shape_from_list(&app, "Brush");
     assert_eq!(app.get_placing(), "Brush");
     assert_eq!(app.get_picking(), "", "the dropper still in hand");
     drag_on_picture(&app);
@@ -7475,12 +7473,12 @@ fn the_curves_dropper_is_one_button_on_either_tab() {
 /// How the sweep takes a tool up: as its button does, given the state.
 type Arm = fn(&App, &Rc<Shared>);
 
-/// The Sky's picks: a sky shape chosen, then the Sky again.
+/// The Sky's picks: a sky shape selected, then Pick in its settings.
 fn sky(a: &App, _: &Rc<Shared>) {
     if a.get_component_kind() != "Sky" {
         a.invoke_add_shape("Sky".into(), "Add".into());
     }
-    a.invoke_add_shape("Sky".into(), "Add".into());
+    a.global::<crate::MasksState>().invoke_pick_toggled();
 }
 
 /// A part from the People menu, and its people back: two on the
@@ -7517,7 +7515,7 @@ const TOOLS: [(&str, &str, bool, Arm); 21] = [
         a.invoke_pick_started("Defringe".into())
     }),
     ("Brush", "Masks", true, |a, _| {
-        crate::testing::click_id(a, BRUSH)
+        crate::testing::add_shape_from_list(a, "Brush")
     }),
     ("Curve", "Masks", true, |a, _| {
         crate::testing::click_id(a, CURVE_PICK)
