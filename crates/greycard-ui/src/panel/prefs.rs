@@ -1097,7 +1097,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // applies the newest cap, so the last one typed wins.
             let caps = worker.thumb_caps_shared();
             on_the_cache(&app, &worker, move |c| {
-                if let Some((cap, _)) = *caps.lock().expect("thumbnail caps") {
+                // Let go of the caps before trimming: Compare reads them on
+                // every draw.
+                let cap = caps.lock().expect("thumbnail caps").map(|(cap, _)| cap);
+                if let Some(cap) = cap {
                     c.set_cap(cap);
                 }
                 // Cache was off, so Compare tiles need their develops requested again.
@@ -1144,7 +1147,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             apply_thumb_cache(&app, CacheShown::Counting);
             let caps = worker.thumb_caps_shared();
             on_the_cache(&app, &worker, move |c| {
-                if let Some((_, cap)) = *caps.lock().expect("thumbnail caps") {
+                // Let go of the caps before trimming: Compare reads them on
+                // every draw.
+                let cap = caps.lock().expect("thumbnail caps").map(|(_, cap)| cap);
+                if let Some(cap) = cap {
                     c.set_preview_cap(cap);
                 }
             });
