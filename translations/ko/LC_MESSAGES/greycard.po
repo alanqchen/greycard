@@ -4362,6 +4362,10 @@ msgstr "상대"
 msgid "Theme"
 msgstr "테마"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Delete {}?"
+msgstr "{}을(를) 삭제하시겠습니까?"
+
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Window"
@@ -8464,12 +8468,6 @@ msgstr "컬렉션 이름 바꾸기"
 msgid "Use slashes to nest collections (e.g., Clients/2026/Cover)."
 msgstr "슬래시로 세트에 넣습니다: 고객/2026/표지"
 
-#. The frame by its whole path, which says where it is too.
-#: crates/greycard-ui/src/panel/collections.rs
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "Delete {}?"
-msgstr "{}을(를) 삭제하시겠습니까?"
-
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "Deletes the collection only. Your photos will not be affected."
 msgstr ""
@@ -11325,7 +11323,8 @@ msgstr[0] "조정은 최대 {n}개"
 msgid "nothing placed"
 msgstr "배치된 것이 없습니다"
 
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/panel/themes.rs
+#: crates/greycard-ui/src/tree.rs
 msgid "could not show {}: {e}"
 msgstr "{}을(를) 표시할 수 없습니다: {e}"
 
@@ -12339,6 +12338,12 @@ msgstr ""
 #: crates/greycard-ui/src/panel/themes.rs
 msgid "Could not import \"{file}\". See the log."
 msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not delete \"{name}\". See the log."
+msgstr "사이드카를 이동할 수 없습니다. 로그를 확인하십시오."
 
 #: crates/greycard-ui/src/panel/themes.rs
 #, fuzzy

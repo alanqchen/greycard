@@ -4399,6 +4399,10 @@ msgstr "Relativa"
 msgid "Theme"
 msgstr "Tema"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Delete {}?"
+msgstr "Excluir {}?"
+
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Window"
@@ -8605,12 +8609,6 @@ msgstr "Renomear a coleção"
 msgid "Use slashes to nest collections (e.g., Clients/2026/Cover)."
 msgstr "Uma barra a põe em conjuntos: Clientes/2026/Capa"
 
-#. The frame by its whole path, which says where it is too.
-#: crates/greycard-ui/src/panel/collections.rs
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "Delete {}?"
-msgstr "Excluir {}?"
-
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "Deletes the collection only. Your photos will not be affected."
 msgstr ""
@@ -11574,7 +11572,8 @@ msgstr[1] "no máximo {n} ajustes"
 msgid "nothing placed"
 msgstr "nada posicionado"
 
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/panel/themes.rs
+#: crates/greycard-ui/src/tree.rs
 msgid "could not show {}: {e}"
 msgstr "não foi possível mostrar {}: {e}"
 
@@ -12629,6 +12628,12 @@ msgstr ""
 #: crates/greycard-ui/src/panel/themes.rs
 msgid "Could not import \"{file}\". See the log."
 msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not delete \"{name}\". See the log."
+msgstr "Os arquivos auxiliares não puderam ser movidos; veja o log."
 
 #: crates/greycard-ui/src/panel/themes.rs
 #, fuzzy

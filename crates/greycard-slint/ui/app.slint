@@ -4089,6 +4089,8 @@ export component App inherits Window {
     /// The line under the Settings sheet's Theme heading, or empty.
     in property <string> theme-note;
     callback theme-import();
+    callback theme-reveal(string);
+    callback theme-delete(string);
     in-out property <int> language-index;
     callback language-changed();
     in property <int> sidecars-elsewhere: 0;
@@ -10562,6 +10564,8 @@ export component App inherits Window {
         custom-themes: root.custom-themes;
         theme-note: root.theme-note;
         theme-import => { root.theme-import(); }
+        theme-reveal(id) => { root.theme-reveal(id); }
+        theme-delete(id) => { root.theme-delete(id); }
         language-index <=> root.language-index;
         language-changed => { root.language-changed(); }
         one-section <=> root.one-section;

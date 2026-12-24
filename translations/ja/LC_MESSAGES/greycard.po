@@ -4364,6 +4364,10 @@ msgstr "相対的"
 msgid "Theme"
 msgstr "テーマ"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Delete {}?"
+msgstr "{}を削除しますか？"
+
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Window"
@@ -8469,12 +8473,6 @@ msgstr "コレクションの名前を変更"
 msgid "Use slashes to nest collections (e.g., Clients/2026/Cover)."
 msgstr "スラッシュでセットに入れます：顧客/2026/表紙"
 
-#. The frame by its whole path, which says where it is too.
-#: crates/greycard-ui/src/panel/collections.rs
-#: crates/greycard-ui/src/panel/delete.rs
-msgid "Delete {}?"
-msgstr "{}を削除しますか？"
-
 #: crates/greycard-ui/src/panel/collections.rs
 msgid "Deletes the collection only. Your photos will not be affected."
 msgstr ""
@@ -11330,7 +11328,8 @@ msgstr[0] "補正は最大{n}個まで"
 msgid "nothing placed"
 msgstr "何も配置されていません"
 
-#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/tree.rs
+#: crates/greycard-ui/src/panel/menu.rs crates/greycard-ui/src/panel/themes.rs
+#: crates/greycard-ui/src/tree.rs
 msgid "could not show {}: {e}"
 msgstr "{}を表示できませんでした：{e}"
 
@@ -12347,6 +12346,12 @@ msgstr ""
 #: crates/greycard-ui/src/panel/themes.rs
 msgid "Could not import \"{file}\". See the log."
 msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not delete \"{name}\". See the log."
+msgstr "サイドカーを移動できませんでした。ログを参照してください。"
 
 #: crates/greycard-ui/src/panel/themes.rs
 #, fuzzy

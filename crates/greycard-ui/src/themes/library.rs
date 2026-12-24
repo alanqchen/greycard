@@ -268,10 +268,6 @@ impl Library {
 
     /// Removes the theme `id` and its file. A file already gone is
     /// no failure, and an id that is not listed is nothing to do.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "waits for the theme card's menu")
-    )]
     pub(crate) fn delete(&mut self, id: &str) -> Result<(), Refusal> {
         let Some(at) = self
             .entries

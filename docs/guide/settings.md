@@ -118,6 +118,13 @@ not change the theme in use. A file that is not a theme is not
 copied, and a line under the heading says so. Importing the same
 file twice makes a second theme.
 
+A theme from the `themes` folder has a **More** button on its card,
+and a right-click on the card opens the same menu. **Reveal in file
+manager** shows the theme's file, which is the file to send to share
+the theme. **Delete...** asks first, then removes the card and the
+file. If the deleted theme was in use, the window goes back to
+Charcoal. The built-in themes have no menu.
+
 ### Window
 
 #### Canvas

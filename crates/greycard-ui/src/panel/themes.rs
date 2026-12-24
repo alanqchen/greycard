@@ -144,9 +144,62 @@ pub(crate) fn import_file(app: &App, from: &Path) {
     }
 }
 
-/// The Appearance page's Import...: a file asked for, and imported.
+/// The file of the theme `id` shown in the file manager.
+fn reveal(app: &App, id: &str) {
+    let Some(file) = with_library(|library| library.get(id).map(|entry| entry.file.clone())) else {
+        return;
+    };
+    if let Err(e) = crate::panel::menu::reveal(&file) {
+        tracing::warn!(
+            "reveal {}: could not start the file manager: {e}",
+            file.display()
+        );
+        app.set_status(tr!("could not show {}: {e}", file.display(), e = e).into());
+    }
+}
+
+/// Deletes the theme `id` and its file, and takes its card away. The
+/// theme in force is the first built-in one if it was this one. A
+/// file that could not be removed keeps its card, and the page says
+/// so.
+pub(crate) fn delete(app: &App, id: &str) {
+    let Some(name) = with_library(|library| library.get(id).map(|entry| entry.theme.name.clone()))
+    else {
+        return;
+    };
+    if let Err(why) = with_library(|library| library.delete(id)) {
+        tracing::warn!("theme {id} not deleted: {why}");
+        app.set_theme_note(tr!("Could not delete \"{name}\". See the log.", name = name).into());
+        return;
+    }
+    tracing::info!("theme {id}: deleted");
+    app.set_theme_note("".into());
+    show_cards(app);
+    if app.get_theme().eq_ignore_ascii_case(id) {
+        app.set_theme(crate::settings::THEMES[0].into());
+        app.invoke_theme_changed();
+    }
+}
+
+/// The Appearance page's Import... and the menu of a theme's card.
 pub(crate) fn install(app: &App) {
     let weak = app.as_weak();
+    app.on_theme_reveal({
+        let weak = weak.clone();
+        move |id| {
+            if let Some(app) = weak.upgrade() {
+                reveal(&app, &id);
+            }
+        }
+    });
+    app.on_theme_delete({
+        let weak = weak.clone();
+        move |id| {
+            if let Some(app) = weak.upgrade() {
+                delete(&app, &id);
+            }
+        }
+    });
     app.on_theme_import(move || {
         let start = dirs::download_dir()
             .or_else(dirs::home_dir)
@@ -384,6 +437,69 @@ mod tests {
         assert_eq!(app.get_theme_note(), "");
         assert_eq!(crate::testing::count_id(&app, CARD), 2);
         assert!(crate::testing::keyed(&app, CARD, "dusk-theme-2").is_some());
+        crate::settings::use_file(None);
+    }
+
+    /// A card's More button opens its menu, whose Delete... asks
+    /// first. Cancel keeps the theme. Delete removes the card and the
+    /// file, and puts the first theme in force when the deleted one
+    /// was. A built-in card has no menu.
+    #[test]
+    fn a_cards_menu_deletes_its_theme_after_asking() {
+        let dir = greycard_core::testing::Scratch::new("panel-themes-delete");
+        crate::settings::use_file(Some(dir.join("settings.json")));
+        std::fs::create_dir_all(dir.join("themes")).unwrap();
+        let file = dir.join("themes").join("dusk.toml");
+        std::fs::write(
+            &file,
+            "version = 1\nname = \"Dusk\"\nappearance = \"dark\"\nbackground = \"#1a2230\"\naccent = \"#e8a15c\"\n",
+        )
+        .unwrap();
+        let app = crate::testing::window(0);
+        let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+        start(&app);
+        app.set_theme("dusk".into());
+        app.invoke_theme_changed();
+        app.set_settings_category("Appearance".into());
+        app.invoke_settings_asked();
+        const CARD: &str = "SettingsSheet::custom-card";
+        const MORE: &str = "ThemeCard::more";
+        const ASK: &str = "SettingsSheet::theme-delete-words";
+        assert_eq!(crate::testing::count_id(&app, MORE), 1);
+        let ask_delete = || {
+            crate::testing::click_key(&app, MORE, "dusk");
+            let titles: Vec<String> = crate::testing::menu_entries(&app)
+                .iter()
+                .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
+                .collect();
+            assert_eq!(titles, ["Reveal in file manager", "Delete..."]);
+            // By the keys: the testing backend places a menu's
+            // entries where a pointer would miss them.
+            crate::testing::press(&app, slint::platform::Key::DownArrow);
+            crate::testing::press(&app, slint::platform::Key::DownArrow);
+            crate::testing::press(&app, slint::platform::Key::Return);
+        };
+        ask_delete();
+        assert_eq!(crate::testing::label_of(&app, ASK), "Delete Dusk?");
+        crate::testing::click_id(&app, "SettingsSheet::theme-delete-cancel");
+        assert_eq!(crate::testing::count_id(&app, ASK), 0);
+        assert_eq!(crate::testing::count_id(&app, CARD), 1);
+        assert!(file.exists());
+
+        // Closed with the question up: not asked again when opened.
+        ask_delete();
+        app.set_settings_open(false);
+        crate::testing::settle(&app);
+        app.invoke_settings_asked();
+        assert_eq!(crate::testing::count_id(&app, ASK), 0);
+
+        ask_delete();
+        crate::testing::click_id(&app, "SettingsSheet::theme-delete-button");
+        assert_eq!(crate::testing::count_id(&app, ASK), 0);
+        assert_eq!(crate::testing::count_id(&app, CARD), 0);
+        assert!(!file.exists());
+        assert_eq!(app.get_theme(), "Charcoal");
+        assert!(!app.global::<crate::Theme>().get_custom());
         crate::settings::use_file(None);
     }
 
