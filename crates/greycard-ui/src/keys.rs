@@ -519,8 +519,13 @@ pub(crate) const TABLE: &[Group] = &[
             line(
                 &["Delete", "Backspace"],
                 marked::tr!(
-                    "On the Masks tab, remove the selected shape, or a mask with no shapes"
+                    "On the Masks tab, remove the selected shape, or the mask selected itself"
                 ),
+            ),
+            act(
+                "invert-mask",
+                &["Ctrl+I"],
+                marked::tr!("On the Masks tab, invert the selected shape or mask"),
             ),
             // The brush in hand's, as its sliders: the brackets size
             // Lightroom's brush, and Shift and one feather it. The

@@ -1326,8 +1326,8 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
         if !name.trim().is_empty() {
             a.name = name.trim().to_string();
         }
-        let which = app.get_component().max(0) as usize;
-        if let Some(c) = a.mask.components.get_mut(which) {
+        let which = crate::panel::mask::chosen_row(app, &a.mask);
+        if let Some(c) = which.and_then(|which| a.mask.components.get_mut(which)) {
             match &mut c.shape {
                 Shape::Radial { feather, .. } => {
                     *feather = app.get_mask_feather().clamp(0.0, 1.0);

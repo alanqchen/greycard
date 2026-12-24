@@ -28,6 +28,7 @@ import { CurvesSection } from "panel/curve.slint";
 import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, SharpenSection, VignetteSection, GrainSection, BloomSection, HalationSection, DiffusionSection, LensBlurSection, FilmSection, DemosaicSection, NegativeSection } from "panel/edit.slint";
 export { DetailWords, NoiseWords } from "panel/edit.slint";
 export { StripMarks } from "stores/marks.slint";
+import { MasksState } from "stores/masks.slint";
 export { MaskHandles, MaskPin, MasksState, PinIcon } from "stores/masks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { ExportMenuState } from "stores/export-menu.slint";
@@ -2445,6 +2446,7 @@ export component App inherits Window {
     in-out property <[string]> component-names: [];
     // One per shape: whether it counts towards the mask.
     in-out property <[bool]> component-on: [];
+    // The chosen shape's row, -1 with the chosen mask itself chosen.
     in-out property <int> component: 0;
     // One per shape: whether it is inverted, beside it in its row.
     in-out property <[bool]> shape-invert: [];
@@ -5962,18 +5964,30 @@ export component App inherits Window {
             // so Backspace there too; elsewhere the table binds no
             // Backspace and its chord is empty.
             // On the Masks tab, shown (`tool-lit`), Delete/Backspace removes
-            // the chosen mask's selected shape, or the mask itself if it has
-            // no shapes. With no mask it does nothing, never the
+            // the chosen mask's selected shape, or the mask when it is
+            // chosen itself or has no shapes. With no mask it does nothing, never the
             // frames' delete. With the panel away the tab is out of sight,
             // so the key is the frames' delete, which asks first, as
             // elsewhere: nothing is removed that cannot be seen.
             if ((chord == "Delete" || chord == "Backspace") && !repeat && !root.sheet-open()
                 && root.tool-lit == "masks") {
                 if (root.target > 0) {
-                    if (root.component-names.length > 0) {
+                    if (root.component-names.length > 0 && root.component >= 0) {
                         root.delete-shape-at(root.component);
                     } else {
                         root.delete-adjustment();
+                    }
+                }
+                return EventResult.accept;
+            }
+            // Ctrl+I on the Masks tab: the chosen shape's Invert, or the
+            // mask's when it is chosen itself, as in their menus.
+            if (chord == "Ctrl+I" && !root.sheet-open() && root.tool-lit == "masks") {
+                if (!repeat && root.target > 0) {
+                    if (root.component-names.length > 0 && root.component >= 0) {
+                        MasksState.part-action("invert", root.component);
+                    } else {
+                        root.mask-action("invert", root.target - 1);
                     }
                 }
                 return EventResult.accept;

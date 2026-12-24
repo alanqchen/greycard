@@ -25,11 +25,11 @@ fn list_rows(app: &App) -> i32 {
     ((frame.size().height - 2.0 - block(n)) / 30.0).round() as i32
 }
 
-/// The chosen mask's shapes folded away by a click on its row, so
-/// the list is its masks' rows alone.
+/// The chosen mask's shapes folded away by a click on its row's arrow,
+/// so the list is its masks' rows alone.
 fn fold_shapes(app: &App) {
     let (at, size) = mask_row(app, app.get_target() as usize)[0];
-    click(app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    click(app, at.x + 12.0, at.y + size.height / 2.0);
     settle_layout(app);
 }
 
@@ -7148,8 +7148,8 @@ fn delete_asks(app: &App) -> Rc<std::cell::RefCell<Vec<String>>> {
     asks
 }
 
-/// Delete on the Masks tab takes out the chosen mask's shape, then
-/// the mask once it is empty, the next one then chosen, and with none
+/// Delete on the Masks tab takes out the chosen shape, then the mask
+/// once it is empty, the next one then chosen, and with none
 /// left does nothing: the frames' delete is not asked, as it was once
 /// Delete had taken out the last mask.
 #[test]
@@ -7169,7 +7169,8 @@ fn delete_on_the_masks_tab_takes_its_masks_and_then_nothing() {
     crate::testing::settle(&app);
     assert_eq!(state.borrow().develop.edit.adjustments.len(), 1);
     assert_eq!(state.borrow().develop.target, Some(0), "the other mask");
-    // Its shape, then the mask, empty now.
+    // Its shape, chosen, then the mask, empty now.
+    app.invoke_component_changed(0);
     crate::testing::press(&app, Key::Delete);
     crate::testing::settle(&app);
     assert!(
@@ -8011,6 +8012,143 @@ fn a_shape_is_lit_while_the_pointer_is_on_its_row() {
     slint::platform::update_timers_and_animations();
     assert_eq!(app.get_shape_lit(), -1, "the panel put away");
     assert_eq!(app.get_mask_lit(), -1);
+}
+
+/// Whether each mask and each shape of the first is inverted.
+fn inverts(state: &Rc<Shared>) -> (Vec<bool>, Vec<bool>) {
+    let st = state.borrow();
+    let masks = &st.develop.edit.adjustments;
+    (
+        masks.iter().map(|a| a.mask.invert).collect(),
+        masks.first().map_or(Vec::new(), |a| {
+            a.mask.components.iter().map(|c| c.invert).collect()
+        }),
+    )
+}
+
+/// A click on a mask's row chooses the mask itself: no shape's row,
+/// settings or handles are up, and Ctrl+I and Delete act on the mask.
+/// With a shape chosen they act on the shape.
+#[test]
+fn a_mask_is_chosen_apart_from_its_shapes() {
+    let (app, state, _worker) = three_shapes();
+    let click_row = |x: Option<f32>| {
+        let (at, size) = mask_row(&app, 1)[0];
+        click(
+            &app,
+            at.x + x.unwrap_or(size.width / 2.0),
+            at.y + size.height / 2.0,
+        );
+        settle_layout(&app);
+    };
+    let listed = || crate::testing::count_id(&app, "AdjustmentsList::shape-row");
+    assert_eq!(app.get_component(), 2);
+    assert_eq!(app.get_component_kind(), "Color");
+    crate::testing::press_ctrl(&app, "i");
+    assert_eq!(inverts(&state), (vec![false], vec![false, false, true]));
+    assert_eq!(app.get_component(), 2, "still chosen");
+    crate::testing::press_ctrl(&app, "i");
+    assert_eq!(inverts(&state).1, [false; 3]);
+
+    click_row(None);
+    assert_eq!(app.get_component(), -1);
+    assert_eq!(app.get_component_kind(), "", "no shape's settings");
+    assert!(chosen_shape(&state.borrow(), &app, &state.borrow().develop.edit).is_none());
+    assert_eq!(listed(), 3, "still open");
+    crate::testing::press_ctrl(&app, "i");
+    assert_eq!(inverts(&state), (vec![true], vec![false; 3]));
+    assert!(app.get_mask_invert(), "and its switch says so");
+    app.invoke_undo();
+    rest();
+    assert_eq!(inverts(&state).0, [false], "one step");
+
+    // Chosen already, a click folds its shapes away.
+    click_row(None);
+    assert_eq!(listed(), 0);
+    click_row(None);
+    assert_eq!(listed(), 3);
+    // By the arrow, with a shape chosen too.
+    app.invoke_component_changed(1);
+    click_row(Some(12.0));
+    assert_eq!((listed(), app.get_component()), (0, -1));
+
+    crate::testing::press(&app, slint::platform::Key::Delete);
+    assert!(state.borrow().develop.edit.adjustments.is_empty());
+    // With no mask, Ctrl+I does nothing.
+    crate::testing::press_ctrl(&app, "i");
+}
+
+/// A mask's only shape keeps its settings and its handles with the mask
+/// itself chosen, and a change to them is the shape's.
+#[test]
+fn a_masks_only_shape_is_in_hand_with_its_mask() {
+    let (app, state, _worker) = three_shapes();
+    state.borrow_mut().develop.edit.adjustments[0]
+        .mask
+        .components
+        .truncate(1);
+    app.invoke_target_changed(1);
+    assert_eq!(app.get_component(), -1);
+    assert_eq!(app.get_component_kind(), "Radial");
+    assert!(chosen_shape(&state.borrow(), &app, &state.borrow().develop.edit).is_some());
+    app.set_mask_feather(0.9);
+    let st = state.borrow();
+    let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+    assert!(matches!(
+        edit.adjustments[0].mask.components[0].shape,
+        Shape::Radial { feather, .. } if feather == 0.9
+    ));
+}
+
+/// Intersect with is in a shape's menu as in its mask's, and adds the
+/// shape as the mask's last either way, also a brush with a brush in
+/// hand. A right-click on the mask's row with a shape chosen chooses the
+/// mask and opens its menu. Both menus say the key for Invert.
+#[test]
+fn intersect_with_is_in_both_menus() {
+    let (app, state, _worker) = three_shapes();
+    let pick = |kind: &str| {
+        crate::testing::open_submenu(&app, "Intersect with");
+        crate::testing::menu_entries(&app)
+            .into_iter()
+            .find(|e| e.accessible_label().as_deref() == Some(kind))
+            .expect("the submenu's entry")
+            .invoke_accessible_default_action();
+        crate::testing::settle(&app);
+    };
+    crate::testing::all_by_id(&app, "AdjustmentsList::shape-more")[0]
+        .invoke_accessible_default_action();
+    let key = app.global::<crate::MasksState>().get_invert_key();
+    assert_eq!(
+        key,
+        crate::keys::platform("Ctrl+I", cfg!(target_os = "macos"))
+    );
+    pick("Luminance");
+    assert_eq!(joins(&state).len(), 4);
+    assert_eq!(joins(&state)[3], ("Luminance", Mode::Intersect));
+
+    let (at, size) = mask_row(&app, 1)[0];
+    crate::testing::click_with(
+        &app,
+        slint::platform::PointerEventButton::Right,
+        at.x + size.width / 2.0,
+        at.y + size.height / 2.0,
+    );
+    assert_eq!(app.get_component(), -1);
+    pick("Color");
+    assert_eq!(joins(&state)[4], ("Color", Mode::Intersect));
+
+    // A brush in hand is put down for the new one.
+    state.borrow_mut().develop.edit.adjustments[0]
+        .mask
+        .components[4]
+        .shape = Shape::of_kind("Brush");
+    app.invoke_component_changed(4);
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_add_shape("Brush".into(), "Intersect".into());
+    let st = state.borrow();
+    let placing = st.develop.placing.as_ref().expect("a brush in hand");
+    assert_eq!((placing.mode, placing.component), (Mode::Intersect, None));
 }
 
 /// The masks list's rows that say their mask is being made, by name.

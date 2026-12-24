@@ -3,11 +3,11 @@
 // the chosen mask's own controls and its chosen shape's settings, the
 // first of those sections.
 
-import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, TextField, MaskModels, DragEdge } from "../controls.slint";
 import { Eye, IconButton } from "../kit/mod.slint";
-import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
+import { IntersectSub, PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
 
 // A model at work on a mask or a shape, in its row: a throbber where
@@ -270,7 +270,9 @@ export component AdjustmentsList inherits Section {
     in-out property <[string]> component-names;
     in-out property <[bool]> component-on;
     in-out property <[bool]> shape-invert;
+    // The chosen shape's row, -1 with the mask itself chosen.
     in-out property <int> component;
+    property <bool> mask-itself: root.component < 0 || root.component-names.length == 0;
     in-out property <bool> show-mask;
     callback show-mask-toggled();
     callback view-changed();
@@ -317,6 +319,7 @@ export component AdjustmentsList inherits Section {
         root.focus-keys();
         // The menu's shape is the chosen one, as a mask's menu's is.
         if (si != root.component) { root.component-changed(si); }
+        root.mask-action("menu", root.target - 1);
         root.menu-shape = si;
         shape-menu.open(x - frame.absolute-position.x, y - frame.absolute-position.y);
     }
@@ -324,8 +327,8 @@ export component AdjustmentsList inherits Section {
         if (i == 0) { return; }
         root.focus-keys();
         // The menu works on the chosen mask, so a right-click on
-        // another row chooses it first.
-        if (i != root.target) { root.target-changed(i); }
+        // another row, or with a shape chosen, chooses it first.
+        if (i != root.target || !root.mask-itself) { root.target-changed(i); }
         // Brings the menu's words up to date (`empty-masks`).
         root.mask-action("menu", i - 1);
         root.menu-row = i;
@@ -524,6 +527,7 @@ export component AdjustmentsList inherits Section {
                 // Masks list: a mask's menu, checked while it is inverted
                 text: @tr("Invert mask");
                 checked: root.menu-inverted;
+                hint: MasksState.invert-key;
                 activated => { root.mask-action("invert", root.menu-row - 1); root.menu-done(); }
             }
             PopItem {
@@ -531,46 +535,12 @@ export component AdjustmentsList inherits Section {
                 text: @tr("Duplicate and invert");
                 activated => { root.mask-action("duplicate-invert", root.menu-row - 1); root.menu-done(); }
             }
-            PopSub {
-                // Masks list: a mask's menu, a shape kept only where the mask is
-                text: @tr("Intersect with");
+            IntersectSub {
                 enabled: root.component-names.length > 0;
-                PopItem { text: @tr("Subject"); activated => { root.add-shape("Subject", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Sky"); activated => { root.add-shape("Sky", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Background"); activated => { root.add-shape("Background", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Landscape"); activated => { root.find-landscape("Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Object"); activated => { root.add-shape("Object", "Intersect"); root.menu-done(); } }
-                if root.depth-offered: PopItem { text: @tr("Depth"); activated => { root.add-shape("Depth", "Intersect"); root.menu-done(); } }
-                PopSub {
-                    text: @tr("People");
-                    for part in [
-                        { said: @tr("Whole person"), key: "Whole person" },
-                        { said: @tr("Face"), key: "Face" },
-                        { said: @tr("Facial skin"), key: "Facial skin" },
-                        { said: @tr("Eyebrows"), key: "Eyebrows" },
-                        { said: @tr("Eyes"), key: "Eyes" },
-                        { said: @tr("Iris"), key: "Iris" },
-                        { said: @tr("Lips"), key: "Lips" },
-                        { said: @tr("Teeth"), key: "Teeth" },
-                        { said: @tr("Skin"), key: "Skin" },
-                        { said: @tr("Hair"), key: "Hair" },
-                        { said: @tr("Hands"), key: "Hands" },
-                        { said: @tr("clothing" => "Top"), key: "Top" },
-                        { said: @tr("Bottoms"), key: "Bottoms" },
-                        { said: @tr("Shoes"), key: "Shoes" },
-                        { said: @tr("All clothing"), key: "All clothing" },
-                    ]: PopItem {
-                        text: part.said;
-                        activated => { root.add-part(part.key, "Intersect"); root.menu-done(); }
-                    }
-                }
-                PopLine { }
-                PopItem { text: @tr("Brush"); activated => { root.add-shape("Brush", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Linear"); activated => { root.add-shape("Linear", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Radial"); activated => { root.add-shape("Radial", "Intersect"); root.menu-done(); } }
-                PopLine { }
-                PopItem { text: @tr("Luminance"); activated => { root.add-shape("Luminance", "Intersect"); root.menu-done(); } }
-                PopItem { text: @tr("Color"); activated => { root.add-shape("Color", "Intersect"); root.menu-done(); } }
+                depth-offered: root.depth-offered;
+                shape-picked(s) => { root.add-shape(s, "Intersect"); root.menu-done(); }
+                part-picked(p) => { root.add-part(p, "Intersect"); root.menu-done(); }
+                landscape-picked => { root.find-landscape("Intersect"); root.menu-done(); }
             }
             PopLine { }
             PopItem {
@@ -634,7 +604,15 @@ export component AdjustmentsList inherits Section {
                 // Masks list: a shape's menu, checked while it is inverted
                 text: @tr("Invert");
                 checked: root.shape-invert[root.menu-shape];
+                hint: MasksState.invert-key;
                 activated => { MasksState.part-action("invert", root.menu-shape); root.menu-done(); }
+            }
+            IntersectSub {
+                enabled: root.component-names.length > 0;
+                depth-offered: root.depth-offered;
+                shape-picked(s) => { root.add-shape(s, "Intersect"); root.menu-done(); }
+                part-picked(p) => { root.add-part(p, "Intersect"); root.menu-done(); }
+                landscape-picked => { root.find-landscape("Intersect"); root.menu-done(); }
             }
             PopLine { }
             PopItem {
@@ -722,6 +700,8 @@ export component AdjustmentsList inherits Section {
                     mask-item := Rectangle {
                         accessible-role: button;
                         accessible-label: name;
+                        accessible-item-selectable: true;
+                        accessible-item-selected: on && root.mask-itself;
                         // Masks list: a mask's row while a shape of it is found, to a screen reader
                         accessible-description: finding ? @tr("This mask is being made.") : "";
                         // Its key, for automation: its place, 0 Global.
@@ -734,7 +714,9 @@ export component AdjustmentsList inherits Section {
                         }
                         height: i == 0 ? 0px : Theme.control-height;
                         border-radius: Theme.radius-sm;
-                        background: on ? Theme.raised : (row.has-hover ? Theme.hover : transparent);
+                        // Chosen itself, as a shape's row is below; with a
+                        // shape of it chosen, the raise alone.
+                        background: on && root.mask-itself ? Theme.selection : on ? Theme.raised : (row.has-hover ? Theme.hover : transparent);
                         animate background { duration: Theme.quick; }
                         row := TouchArea {
                             property <bool> skip;
@@ -768,9 +750,11 @@ export component AdjustmentsList inherits Section {
                             }
                             clicked => {
                                 if (self.skip) { return; }
-                                // The chosen mask's row folds its shapes
-                                // away, and opens them again.
-                                if (on) { root.shapes-folded = !root.shapes-folded; }
+                                // Chosen itself, or by its arrow at any time,
+                                // the mask folds its shapes away and opens
+                                // them again. With a shape chosen, a click
+                                // on the rest of the row chooses the mask.
+                                if (on && (root.mask-itself || self.mouse-x < fold-arrow.x + fold-arrow.width + Theme.space-1)) { root.shapes-folded = !root.shapes-folded; }
                                 root.target-changed(i);
                             }
                             HorizontalLayout {
@@ -779,7 +763,7 @@ export component AdjustmentsList inherits Section {
                                 // over the rows, so the eye stays clickable.
                                 padding-right: Theme.space-1 + Theme.scrollbar-band;
                                 spacing: Theme.space-1 + 2px;
-                                Image {
+                                fold-arrow := Image {
                                     source: @image-url("../icons/chevron-down.svg");
                                     colorize: on ? Theme.text-secondary : Theme.text-muted;
                                     width: 9px;
@@ -885,7 +869,7 @@ export component AdjustmentsList inherits Section {
                     }
                     // The chosen mask's shapes, each with its menu and its
                     // eye, and Add and Subtract under them. Intersect is
-                    // in the mask's menu.
+                    // in the mask's menu and each shape's.
                     if on && i > 0 && !root.shapes-folded: VerticalLayout {
                         padding-left: Theme.space-2;
                         padding-right: Theme.space-1 + Theme.scrollbar-band;
@@ -1045,6 +1029,7 @@ export component AdjustmentsList inherits Section {
                                 height: Theme.control-height - 6px;
                                 // Masks list: a shape added to the mask
                                 text: @tr("Add");
+                                icon: @image-url("../icons/plus.svg");
                                 clicked => {
                                     root.open-op-menu("Add", self.absolute-position.x,
                                         self.absolute-position.y + self.height);
@@ -1056,6 +1041,7 @@ export component AdjustmentsList inherits Section {
                                 height: Theme.control-height - 6px;
                                 // Masks list: a shape taken from the mask
                                 text: @tr("Subtract");
+                                icon: @image-url("../icons/minus.svg");
                                 clicked => {
                                     root.open-op-menu("Subtract", self.absolute-position.x,
                                         self.absolute-position.y + self.height);

@@ -494,9 +494,10 @@ pub(crate) fn rearm(st: &mut State, app: &App) {
     else {
         return;
     };
-    let chosen = app.get_component().max(0) as usize;
+    let chosen = crate::panel::mask::chosen_row(app, &a.mask);
     // The chosen shape first, then any of the mask's that asks.
-    let key = std::iter::once(chosen)
+    let key = chosen
+        .into_iter()
         .chain(0..a.mask.components.len())
         .map(|c| (a.id, c))
         .find(|k| st.develop.part_asks.contains_key(k));

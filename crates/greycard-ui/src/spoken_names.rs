@@ -779,6 +779,8 @@ fn every_menu_item_has_a_name() {
             Box::new(move |app: &App| {
                 app.set_panel_tab("Masks".into());
                 app.set_collapsed_adjustments(false);
+                // The mask itself chosen, so the press chooses nothing.
+                app.set_component(-1);
                 // Global has no row: Mask 1's is the first.
                 right_click(app, by_id(app, "AdjustmentsList::row", 0));
             }),

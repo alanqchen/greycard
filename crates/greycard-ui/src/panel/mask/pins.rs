@@ -149,7 +149,7 @@ pub(crate) fn show_pins(st: &State, app: &App, edit: &Edit) {
         });
     });
     let map = ViewMap::of(st, app);
-    let chosen = usize::try_from(app.get_component()).ok();
+    let chosen = super::chosen_row(app, &a.mask);
     let aspect = st.develop.source_size.1 as f32 / st.develop.source_size.0.max(1) as f32;
     let mut loose = 0;
     let pins: Vec<MaskPin> = a

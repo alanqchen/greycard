@@ -6,7 +6,9 @@ Previously, the Masks tab split each mask across two places: the list at the top
 
 Each mask row shows its name, and reveals remove, More (ellipsis icon), and visibility eye buttons when the mask is selected or hovered. When a mask is hidden, its eye-off icon stays visible even without selection or hover so its disabled state remains clear. Clicking More or right-clicking a row opens the mask context menu.
 
-Under the selected mask are its shapes, each with a More menu button and an eye toggle, followed by **Add** and **Subtract**. Clicking the selected mask's row folds or unfolds its shapes. **Show overlay** sits below the list.
+Under the selected mask are its shapes, each with a More menu button and an eye toggle, followed by **Add** and **Subtract**. **Show overlay** sits below the list.
+
+A mask can be selected apart from its shapes. Clicking its row selects the mask itself, with no shape selected (`component` is -1). Clicking the row again, or its arrow at any time, folds or unfolds its shapes. **Ctrl+I** inverts and **Delete** removes whichever is selected, the mask or the shape. A mask with only one shape still shows that shape's settings and handles while the mask is selected, so the common case takes no extra click.
 
 That toggle was previously **Show mask** (and matched the View menu entry). Both are now **Show overlay** to avoid colliding with **Hide mask** / **Show mask** in the mask context menu, which toggle whether the mask is enabled rather than whether the red overlay is displayed.
 
@@ -32,7 +34,7 @@ Global was previously the first row of the masks list, showing the global edit's
 
 ## Joining shapes
 
-The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** lives in the mask context menu as a submenu because intersection applies to the whole mask.
+The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** is a submenu of the mask's menu and of each shape's. Both do the same thing: the picked shape is added last and limits the whole mask. It is always a new shape, also when a brush, an Object, or a Sky is selected, which **Add** would continue.
 
 Each shape's context menu provides **Convert to subtract** / **Convert to add** (omitted on the first shape, which always adds), **Invert**, **Duplicate**, **Hide**, **Remove**, **Copy**, **Paste**, **Move up**, and **Move down**. Shape rows can also be reordered by dragging, and whichever shape ends up first is forced to Add. Reordering, duplicating, pasting, and removing remap per-shape cached state (learned rasters, retry counts, and failure flags) so models do not rerun. A shape that changes rows while its model still runs keeps its ask, with the row it was sent from, since the worker answers to that row. A failure says which shape and frame it was for, so it never marks the shape that took the row.
 

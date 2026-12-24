@@ -314,7 +314,7 @@ pub(crate) fn chosen_shape(st: &State, app: &App, edit: &Edit) -> Option<Compone
         .target
         .filter(|_| !app.get_crop_mode() && !placing_hides)
         .and_then(|i| edit.adjustments.get(i))
-        .and_then(|a| a.mask.components.get(app.get_component().max(0) as usize))
+        .and_then(|a| a.mask.components.get(chosen_row(app, &a.mask)?))
         .cloned()
 }
 
@@ -512,12 +512,23 @@ pub(crate) fn component_invert(mask: &Mask) -> ModelRc<bool> {
     ))
 }
 
-/// Put the chosen shape's own controls on the panel.
+/// The row of the shape whose settings and handles are up: the chosen
+/// one, or a mask's only shape when the mask itself is chosen.
+pub(crate) fn chosen_row(app: &App, mask: &Mask) -> Option<usize> {
+    let n = mask.components.len();
+    match usize::try_from(app.get_component()) {
+        Ok(c) => (c < n).then_some(c),
+        Err(_) => (n == 1).then_some(0),
+    }
+}
+
+/// Put the chosen shape's own controls on the panel: none with the mask
+/// itself chosen, unless it has just the one shape.
 pub(crate) fn show_component(mask: &Mask, app: &App) {
-    let i = (app.get_component().max(0) as usize).min(mask.components.len().saturating_sub(1));
-    app.set_component(i as i32);
-    match mask.components.get(i) {
-        Some(c) => {
+    let last = mask.components.len() as i32 - 1;
+    app.set_component(app.get_component().clamp(-1, last.max(0)));
+    match chosen_row(app, mask).map(|i| (i, &mask.components[i])) {
+        Some((i, c)) => {
             let feather = match c.shape {
                 Shape::Radial { feather, .. } => Some(feather),
                 _ => None,
@@ -2214,12 +2225,13 @@ pub(crate) fn lit_shape(
 /// tab, and disarm it when switching away to another shape or mask.
 fn brush_follows_choice(state: &Shared, app: &App) {
     let mut st = state.borrow_mut();
-    let chosen = usize::try_from(app.get_component()).ok();
+    let mask = st
+        .develop
+        .target
+        .and_then(|i| st.develop.edit.adjustments.get(i));
+    let chosen = mask.and_then(|a| chosen_row(app, &a.mask));
     let on_brush = app.get_panel_tab() == "Masks"
-        && st
-            .develop
-            .target
-            .and_then(|i| st.develop.edit.adjustments.get(i))
+        && mask
             .zip(chosen)
             .and_then(|(a, c)| a.mask.components.get(c))
             .is_some_and(|c| c.shape.is_brush());
@@ -2300,7 +2312,7 @@ fn duplicate_at(st: &mut State, app: &App, i: usize) -> Option<usize> {
     st.develop.learned.extend(carried);
     st.develop.fresh_mask = None;
     st.develop.target = Some(at);
-    app.set_component(0);
+    app.set_component(-1);
     Some(at)
 }
 
@@ -2316,6 +2328,9 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
                 .iter()
                 .filter(|a| a.mask.components.is_empty());
             app.set_empty_masks(empty.count() as i32);
+            let key = crate::keys::bound_now("invert-mask");
+            let key = crate::keys::platform(&key, cfg!(target_os = "macos"));
+            app.global::<crate::MasksState>().set_invert_key(key.into());
             false
         }
         "invert" => {
@@ -2420,7 +2435,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let target = (i > 0).then(|| i as usize - 1);
             st.develop.target = target.filter(|&t| t < st.develop.edit.adjustments.len());
             let develop = dropper_retargeted(&mut st, &app, was);
-            app.set_component(0);
+            // The mask itself, and none of its shapes.
+            app.set_component(-1);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
             let chosen = st.develop.target != was;
             if chosen {
@@ -2566,20 +2582,29 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             offer_again(&mut st, kind.as_str());
-            if app.get_placing() == kind && app.get_placing_into() {
+            // An intersection is always a shape of its own, never more
+            // strokes or picks for the chosen one.
+            let intersects = mode == Mode::Intersect.name();
+            if app.get_placing() == kind && app.get_placing_into() && !intersects {
                 st.develop.placing = None;
                 app.set_placing("".into());
                 crate::panel::deliver::drop_hint(&app, &mut st);
                 return;
             }
-            let chosen = app.get_component().max(0) as usize;
+            let chosen = st
+                .develop
+                .edit
+                .adjustments
+                .get(index)
+                .filter(|_| !intersects)
+                .and_then(|a| chosen_row(&app, &a.mask));
             let sky_chosen = kind == "Sky"
                 && st
                     .develop
                     .edit
                     .adjustments
                     .get(index)
-                    .and_then(|a| a.mask.components.get(chosen))
+                    .and_then(|a| a.mask.components.get(chosen?))
                     .is_some_and(|c| matches!(c.shape, Shape::Sky { .. }));
             // A mask's first shape is always Add: there is nothing
             // before it to join, take from or intersect with, and the
@@ -2642,13 +2667,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .edit
                 .adjustments
                 .get(index)
-                .and_then(|a| a.mask.components.get(chosen))
+                .and_then(|a| a.mask.components.get(chosen?))
                 .filter(|c| {
                     (kind == "Brush" && c.shape.is_brush())
                         || (kind == "Object" && matches!(c.shape, Shape::Object { .. }))
                         || (kind == "Sky" && matches!(c.shape, Shape::Sky { .. }))
                 })
-                .map(|_| chosen);
+                .and(chosen);
             // Picks on a sky: none on a frame the gate found no sky in,
             // and only negative ones without SAM; the status line says
             // which rather than leaving clicks to do nothing.
@@ -3426,7 +3451,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .develop
                 .target
                 .and_then(|i| st.develop.edit.adjustments.get(i))
-                .and_then(|a| a.mask.components.get(app.get_component().max(0) as usize))
+                .and_then(|a| a.mask.components.get(chosen_row(&app, &a.mask)?))
                 .map(|c| c.shape.clone())
             else {
                 return;
@@ -3483,12 +3508,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             } else {
                 shape.dragged(handle, p)
             };
-            let which = app.get_component().max(0) as usize;
             if let Some(c) = st
                 .develop
                 .target
                 .and_then(|i| st.develop.edit.adjustments.get_mut(i))
-                .and_then(|a| a.mask.components.get_mut(which))
+                .and_then(|a| {
+                    let which = chosen_row(&app, &a.mask)?;
+                    a.mask.components.get_mut(which)
+                })
             {
                 // Keep the Feather slider synced with feather handle drags so
                 // `read_edit` on the next frame does not revert the drag.
@@ -3521,7 +3548,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .develop
                 .target
                 .and_then(|i| st.develop.edit.adjustments.get(i))
-                .and_then(|a| a.mask.components.get(app.get_component().max(0) as usize))
+                .and_then(|a| a.mask.components.get(chosen_row(&app, &a.mask)?))
                 .map(|c| &c.shape)
             else {
                 return false;

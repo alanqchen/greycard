@@ -20,6 +20,11 @@ your masks, and one of them is always chosen. Click a row to choose
 it. The sections below edit what you chose. The global edit is on the
 **Edit** tab.
 
+You can choose a mask or one of its shapes. **Ctrl+I** inverts the one
+you chose, and **Delete** deletes it. A mask with a single shape shows
+that shape's settings and handles too. With more shapes, click the one
+you want to edit.
+
 - The eye at the end of a mask's row switches it on and off. An off
   mask's name is dimmed, and **Show overlay** does not paint it. A hover
   on its row still does.
@@ -31,14 +36,15 @@ it. The sections below edit what you chose. The global edit is on the
   frame can hold up to 16.
 - The chosen mask's shapes are listed under its row, with **Add** and
   **Subtract** under them: see [The shapes list](#the-shapes-list).
-  Click the chosen row to fold its shapes away, and again to bring
-  them back.
+  Click the arrow on the row to fold its shapes away, and again to
+  bring them back. A click on the rest of the row does the same once
+  the mask itself is chosen.
 - **⋯** on a row, or a right-click on it (Ctrl+click on a Mac), opens
   the mask's menu:
   - **Rename** puts the name in a field in the row, selected, so you
     can type a name at once. **Enter**, **Esc**, or a click elsewhere
     ends the naming.
-  - **Invert mask** flips the mask, and **Duplicate and invert** puts
+  - **Invert mask** (**Ctrl+I**) flips the mask, and **Duplicate and invert** puts
     an inverted copy just below it.
   - **Intersect with** adds a shape that limits the mask to where the
     two overlap.
@@ -134,15 +140,16 @@ kind, such as "Radial 1".
 - The eye at the end of a shape's row switches it on and off without
   deleting it.
 - Click a row to choose it and see its settings. **Delete** then
-  deletes that shape alone. On a mask with no shape, it deletes the
-  mask. With no mask, it does nothing. On a Mac, so does the key
-  marked delete.
+  deletes that shape alone. With the mask itself chosen, or on a mask
+  with no shape, it deletes the mask. With no mask, it does nothing. On
+  a Mac, so does the key marked delete.
 - Drag a row up or down the list to move the shape. The first shape
   always adds.
 - **⋯** on a row, or a right-click on it, opens the shape's menu:
   **Convert to subtract** or **Convert to add** turns over how it
-  joins (not on the first shape, which always adds), **Invert** inverts
-  that shape alone, **Duplicate** puts a copy below it, **Hide** switches
+  joins (not on the first shape, which always adds), **Invert**
+  (**Ctrl+I**) inverts that shape alone, **Intersect with** adds a
+  shape to the mask as the mask's own menu does, **Duplicate** puts a copy below it, **Hide** switches
   it off, **Remove** deletes it, **Copy** and **Paste** take a shape to
   another place or another mask, and **Move up** and **Move down** move
   it a row.
@@ -178,7 +185,7 @@ first shape always adds.
 | **Subtract** | the mask with this shape taken out |
 | **Intersect** | only where the mask and this shape overlap |
 
-**Intersect with**, in the mask's menu, is how you limit the mask to
+**Intersect with**, in the mask's menu and each shape's, is how you limit the mask to
 a place, such as a **Luminance** shape that only reaches the top of
 the frame: make a mask with a **Luminance**, then intersect it with a
 **Linear**.

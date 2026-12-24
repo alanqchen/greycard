@@ -95,3 +95,50 @@ export component ShapePickerMenu inherits Rectangle {
             PopItem { text: @tr("Color"); activated => { root.shape-picked("Color"); } }
     }
 }
+
+// Every kind of shape, as a submenu of a mask's menu and a shape's: the
+// one picked keeps the mask only where it is too.
+export component IntersectSub inherits PopSub {
+    in property <bool> depth-offered;
+    callback shape-picked(string);
+    callback part-picked(string);
+    callback landscape-picked();
+    // Masks list: a mask's or a shape's menu, a shape kept only where the mask is
+    text: @tr("Intersect with");
+    PopItem { text: @tr("Subject"); activated => { root.shape-picked("Subject"); } }
+    PopItem { text: @tr("Sky"); activated => { root.shape-picked("Sky"); } }
+    PopItem { text: @tr("Background"); activated => { root.shape-picked("Background"); } }
+    PopItem { text: @tr("Landscape"); activated => { root.landscape-picked(); } }
+    PopItem { text: @tr("Object"); activated => { root.shape-picked("Object"); } }
+    if root.depth-offered: PopItem { text: @tr("Depth"); activated => { root.shape-picked("Depth"); } }
+    PopSub {
+        text: @tr("People");
+        for part in [
+            { said: @tr("Whole person"), key: "Whole person" },
+            { said: @tr("Face"), key: "Face" },
+            { said: @tr("Facial skin"), key: "Facial skin" },
+            { said: @tr("Eyebrows"), key: "Eyebrows" },
+            { said: @tr("Eyes"), key: "Eyes" },
+            { said: @tr("Iris"), key: "Iris" },
+            { said: @tr("Lips"), key: "Lips" },
+            { said: @tr("Teeth"), key: "Teeth" },
+            { said: @tr("Skin"), key: "Skin" },
+            { said: @tr("Hair"), key: "Hair" },
+            { said: @tr("Hands"), key: "Hands" },
+            { said: @tr("clothing" => "Top"), key: "Top" },
+            { said: @tr("Bottoms"), key: "Bottoms" },
+            { said: @tr("Shoes"), key: "Shoes" },
+            { said: @tr("All clothing"), key: "All clothing" },
+        ]: PopItem {
+            text: part.said;
+            activated => { root.part-picked(part.key); }
+        }
+    }
+    PopLine { }
+    PopItem { text: @tr("Brush"); activated => { root.shape-picked("Brush"); } }
+    PopItem { text: @tr("Linear"); activated => { root.shape-picked("Linear"); } }
+    PopItem { text: @tr("Radial"); activated => { root.shape-picked("Radial"); } }
+    PopLine { }
+    PopItem { text: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
+    PopItem { text: @tr("Color"); activated => { root.shape-picked("Color"); } }
+}
