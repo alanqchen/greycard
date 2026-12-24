@@ -251,9 +251,14 @@ export global BrushFeather {
 }
 
 // The keys as the window's own last saw them, counted up at each that
-// goes down or up: for a held press (`CurveEditor`) that follows them,
-// which the window's keys cannot reach otherwise.
+// goes down or up: for a held press (`CurveEditor`) or a cursor
+// (`Viewport`) that follows them, which the window's keys cannot reach
+// otherwise.
 export global HeldKeys {
     in-out property <int> count: 0;
     in-out property <KeyboardModifiers> modifiers;
+    public function heard(modifiers: KeyboardModifiers) {
+        self.modifiers = modifiers;
+        self.count += 1;
+    }
 }

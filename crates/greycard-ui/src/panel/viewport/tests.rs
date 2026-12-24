@@ -1436,6 +1436,126 @@ fn brush_strokes(state: &Rc<Shared>) -> Vec<greycard_edit::brush::Stroke> {
     })
 }
 
+/// Alt at a brush stroke's press makes that stroke an Erase and leaves
+/// the brush row alone. The key taken or let go mid-stroke changes only
+/// the next one. Ctrl with it does the same, and Shift draws straight.
+#[test]
+fn alt_with_the_brush_erases_and_leaves_the_row_as_it_was() {
+    use greycard_edit::brush::Op;
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+    let (app, state, _worker) = hover_frame(1.0);
+    let key = |key: Key, down: bool| {
+        let text: slint::SharedString = key.into();
+        app.window().dispatch_event(if down {
+            WindowEvent::KeyPressed { text }
+        } else {
+            WindowEvent::KeyReleased { text }
+        });
+        slint::platform::update_timers_and_animations();
+    };
+    let at = |x: f32, y: f32| slint::LogicalPosition::new(x, y);
+    let button = PointerEventButton::Left;
+    let send = |event: WindowEvent| app.window().dispatch_event(event);
+    let last = || brush_strokes(&state).last().expect("a stroke").op;
+    let path = [(600.0, 400.0), (620.0, 400.0), (680.0, 420.0)];
+
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    crate::testing::drag(&app, &path);
+    settle_save();
+    assert_eq!(last(), Op::Add);
+
+    for row in [Op::Add, Op::Subtract] {
+        app.set_brush_op(row.name().into());
+        // The cursor follows the key with the pointer still.
+        key(Key::Alt, true);
+        assert!(app.get_brush_alt_erase());
+        crate::testing::drag(&app, &path);
+        key(Key::Alt, false);
+        settle_save();
+        assert!(!app.get_brush_alt_erase());
+        assert_eq!(last(), Op::Erase);
+        assert_eq!(app.get_brush_op(), row.name(), "the row is left alone");
+        crate::testing::drag(&app, &path);
+        settle_save();
+        assert_eq!(last(), row, "the next stroke is the row's");
+    }
+
+    // Let go partway: an Erase to its end. Taken partway: not one, until
+    // the next stroke.
+    let row = Op::Subtract;
+    for (held_first, now, next) in [(true, Op::Erase, row), (false, row, Op::Erase)] {
+        key(Key::Alt, held_first);
+        send(WindowEvent::PointerMoved {
+            position: at(600.0, 400.0),
+        });
+        send(WindowEvent::PointerPressed {
+            position: at(600.0, 400.0),
+            button,
+        });
+        send(WindowEvent::PointerMoved {
+            position: at(620.0, 410.0),
+        });
+        key(Key::Alt, !held_first);
+        send(WindowEvent::PointerMoved {
+            position: at(660.0, 420.0),
+        });
+        assert_eq!(
+            app.get_brush_alt_erase(),
+            held_first,
+            "the cursor is the stroke's"
+        );
+        send(WindowEvent::PointerReleased {
+            position: at(660.0, 420.0),
+            button,
+        });
+        settle_save();
+        assert_eq!(last(), now);
+        assert_eq!(app.get_brush_alt_erase(), !held_first);
+        crate::testing::drag(&app, &path);
+        settle_save();
+        assert_eq!(last(), next);
+        key(Key::Alt, false);
+    }
+
+    // Let go of in another window, where its release is not heard.
+    key(Key::Alt, true);
+    send(WindowEvent::WindowActiveChanged(false));
+    slint::platform::update_timers_and_animations();
+    assert!(!app.get_brush_alt_erase(), "the window left");
+    send(WindowEvent::WindowActiveChanged(true));
+    key(Key::Alt, false);
+
+    // And with a slider holding the keys, as after a drag of Size.
+    let (p, s) = crate::testing::by_id(&app, "AdjustmentsSection::brush-size-slider");
+    crate::testing::click(&app, p.x + s.width * 0.6, p.y + s.height * 0.75);
+    key(Key::Alt, true);
+    assert!(app.get_brush_alt_erase());
+    key(Key::Alt, false);
+    assert!(!app.get_brush_alt_erase(), "a slider has the focus");
+
+    key(Key::Control, true);
+    key(Key::Alt, true);
+    crate::testing::drag(&app, &path);
+    key(Key::Alt, false);
+    key(Key::Control, false);
+    settle_save();
+    assert_eq!(last(), Op::Erase, "Ctrl+Alt");
+
+    let n = brush_strokes(&state).len();
+    key(Key::Alt, true);
+    shift_click(&app, 800.0, 600.0);
+    key(Key::Alt, false);
+    let strokes = brush_strokes(&state);
+    assert_eq!(strokes.len(), n + 1);
+    assert_eq!((strokes[n].op, strokes[n].points.len()), (Op::Erase, 2));
+    assert!(near(
+        &strokes[n].points[1..],
+        &[window_to_source(&app, &state, (800.0, 600.0))]
+    ));
+}
+
 /// Shift's click with a brush in hand (issue 177): with no stroke yet
 /// since the brush was taken a dab; after one, a straight stroke of
 /// two points from its end to the click, with the brush as it is now;
