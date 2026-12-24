@@ -155,6 +155,13 @@ opacity as it is. Text is kept readable on the
 surfaces it sits on. A color typed that would not be is moved until
 it is, and the row says so.
 
+**Pick from the window**, the pipette in the editor's title, finds
+which color something in the window uses. The pointer shows the name
+of the color under it. Click, and the editor marks that color and
+scrolls to it, opening **More colors** if it is there. Esc leaves
+without picking, and so does resizing the window. The picture, the colors every theme shares, and
+hover and pressed colors have no name to show.
+
 **Save** writes the theme to the `themes` folder and uses it.
 **Cancel**, Esc and the close button drop the changes and put back
 the theme that was in use. Two themes cannot have the same name.

@@ -321,3 +321,103 @@ fn a_picked_color_keeps_its_opacity_and_a_typed_one_its_value() {
     assert_ne!(row(&app, "text").shown, rgb(0x20, 0x20, 0x20));
     crate::settings::use_file(None);
 }
+
+/// Pick from the window names the color drawn at a point and goes to
+/// it in the editor: a panel is the background, the editor's Save is
+/// the accent, a section's header is its row under More colors, which
+/// opens. The window's colors are as they were afterwards. Esc and a
+/// press where there is no theme color leave with nothing found.
+#[test]
+fn a_color_is_picked_from_the_window() {
+    let dir = greycard_core::testing::Scratch::new("theme-editor-window-pick");
+    crate::settings::use_file(Some(dir.join("settings.json")));
+    crate::testing::drawing_backend();
+    let app = window(3);
+    let (_state, _worker) = state_for(&app, Vec::new());
+    app.window()
+        .set_size(slint::LogicalSize::new(1440.0, 900.0));
+    let theme = app.global::<crate::Theme>();
+    let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_asked_new();
+    state.set_name("Zone 0".into());
+    crate::testing::settle(&app);
+    let before = (theme.get_surface(), theme.get_head(), theme.get_text());
+    let middle = |id: &str| {
+        let e = i_slint_backend_testing::ElementHandle::find_by_element_id(&app, id)
+            .next()
+            .unwrap_or_else(|| panic!("no {id}"));
+        let (at, size) = (e.absolute_position(), e.size());
+        (at.x + size.width / 2.0, at.y + size.height / 2.0)
+    };
+    // In the fill of Save, clear of its words.
+    let save = i_slint_backend_testing::ElementHandle::find_by_element_id(
+        &app,
+        "ThemeEditor::editor-save",
+    )
+    .next()
+    .unwrap();
+    let on_save = (
+        save.absolute_position().x + 5.0,
+        save.absolute_position().y + save.size().height / 2.0,
+    );
+    // In the editor's card, under its title and left of everything.
+    let title = middle("ThemeEditorFloat::editor-title");
+    let on_card = (title.0, title.1 + 200.0);
+
+    click_id(&app, "ThemeEditorFloat::editor-window-pick");
+    assert!(state.get_window_picking());
+    assert_eq!(
+        (theme.get_surface(), theme.get_head(), theme.get_text()),
+        before
+    );
+    state.invoke_window_pick_moved(on_save.0, on_save.1);
+    assert_eq!(state.get_window_pick_words(), crate::tr!("Accent"));
+    state.invoke_window_pick_moved(on_card.0, on_card.1);
+    assert_eq!(state.get_window_pick_words(), crate::tr!("Background"));
+    state.invoke_window_pick_pressed(on_save.0, on_save.1);
+    assert!(!state.get_window_picking());
+    assert_eq!(state.get_found(), "accent");
+    assert!(!state.get_more_open());
+
+    // A color of More colors, set first so that it is drawn somewhere
+    // known: the editor's own card is the background, so the header
+    // color is looked for along a section's header in the panel.
+    state.invoke_window_pick_asked();
+    let mut header = None;
+    for y in (40..880).step_by(4) {
+        state.invoke_window_pick_moved(1200.0, y as f32);
+        if state.get_window_pick_words() == crate::tr!("Header") {
+            header = Some(y as f32);
+            break;
+        }
+    }
+    let header = header.expect("a section's header in the right panel");
+    state.invoke_window_pick_pressed(1200.0, header);
+    assert_eq!(state.get_found(), "section_header");
+    assert!(state.get_more_open());
+
+    // Where the pointer is off the drawing there is no theme color.
+    state.invoke_window_pick_asked();
+    state.invoke_window_pick_moved(-10.0, -10.0);
+    assert_eq!(
+        state.get_window_pick_words(),
+        crate::tr!("No theme color here")
+    );
+    state.invoke_window_pick_pressed(-10.0, -10.0);
+    assert!(!state.get_window_picking());
+    assert_eq!(state.get_found(), "section_header");
+
+    // The window resized while picking: the drawing is stale, so it ends.
+    state.invoke_window_pick_asked();
+    crate::testing::settle(&app);
+    app.window()
+        .set_size(slint::LogicalSize::new(1200.0, 800.0));
+    crate::testing::settle(&app);
+    assert!(!state.get_window_picking());
+
+    state.invoke_window_pick_asked();
+    state.invoke_cancel_asked();
+    assert!(!state.get_window_picking());
+    assert_eq!(state.get_found(), "");
+    crate::settings::use_file(None);
+}

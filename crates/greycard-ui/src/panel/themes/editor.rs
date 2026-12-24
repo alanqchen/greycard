@@ -20,6 +20,77 @@ struct Editing {
 
 thread_local! {
     static EDITING: RefCell<Option<Editing>> = const { RefCell::new(None) };
+    /// The window drawn in markers, while it is picked from.
+    static SHOT: RefCell<Option<window_pick::Shot>> = const { RefCell::new(None) };
+}
+
+/// The words for the editor's key of a color: one of the two colors,
+/// or a color of More colors.
+fn key_words(key: &str) -> String {
+    match key {
+        "background" => tr!("Background"),
+        "accent" => tr!("Accent"),
+        name => color_words(name),
+    }
+}
+
+/// Pick from the window, on: the window drawn once in markers, off
+/// screen. The palette is put back before anything is drawn on
+/// screen, so the window does not change. Nothing where the editor is
+/// not open or the window cannot be drawn.
+fn window_pick_asked(app: &App) {
+    let state = app.global::<crate::ThemeEditorState>();
+    let Some(palette) = EDITING.with(|e| e.borrow().as_ref().map(|e| e.theme.palette().0)) else {
+        return;
+    };
+    state.set_picking("".into());
+    apply(app, &window_pick::marked(&palette));
+    let drawn = app.window().take_snapshot();
+    apply(app, &palette);
+    let pixels = match drawn {
+        Ok(pixels) => pixels,
+        Err(e) => {
+            tracing::warn!("pick from the window: the window could not be drawn: {e}");
+            return;
+        }
+    };
+    let points = app.window().size().to_logical(app.window().scale_factor());
+    if pixels.width() == 0 || points.width <= 0.0 {
+        return;
+    }
+    SHOT.with(|s| {
+        *s.borrow_mut() = Some(window_pick::Shot {
+            width: pixels.width(),
+            height: pixels.height(),
+            rgba: pixels.as_bytes().to_vec(),
+            scale: pixels.width() as f32 / points.width,
+        });
+    });
+    state.set_window_pick_words("".into());
+    state.set_window_picking(true);
+}
+
+fn key_at(x: f32, y: f32) -> Option<&'static str> {
+    SHOT.with(|s| s.borrow().as_ref().and_then(|shot| shot.key_at(x, y)))
+}
+
+/// A press while picking from the window: picking ends, and the color
+/// there, if it is a theme color, is marked in the editor, under More
+/// colors unless it is one of the two.
+fn window_pick_pressed(app: &App, x: f32, y: f32) {
+    let state = app.global::<crate::ThemeEditorState>();
+    let key = key_at(x, y);
+    state.set_window_picking(false);
+    SHOT.with(|s| *s.borrow_mut() = None);
+    let Some(key) = key else {
+        return;
+    };
+    if key != "background" && key != "accent" {
+        state.set_more_open(true);
+    }
+    // Emptied first, so the same color picked twice is found twice.
+    state.set_found("".into());
+    state.set_found(key.into());
 }
 
 /// A group's heading under More colors, by its key in [`themes::GROUPS`].
@@ -165,6 +236,8 @@ fn open(app: &App, title: String, editing: Editing, more_open: bool) {
     );
     state.set_more_open(more_open);
     state.set_picking("".into());
+    state.set_window_picking(false);
+    state.set_found("".into());
     show(app, &editing);
     EDITING.with(|e| *e.borrow_mut() = Some(editing));
     app.set_settings_open(false);
@@ -328,6 +401,9 @@ pub(crate) fn close(app: &App) {
     EDITING.with(|e| *e.borrow_mut() = None);
     let state = app.global::<crate::ThemeEditorState>();
     state.set_picking("".into());
+    state.set_window_picking(false);
+    state.set_found("".into());
+    SHOT.with(|s| *s.borrow_mut() = None);
     state.set_open(false);
 }
 
@@ -383,6 +459,24 @@ pub(crate) fn install(app: &App) {
             _ => editing.theme.seeds.accent = color,
         });
     });
+    state.on_window_pick_asked(with_app(window_pick_asked));
+    let weak = app.as_weak();
+    state.on_window_pick_moved(move |x, y| {
+        if let Some(app) = weak.upgrade() {
+            let words = match key_at(x, y) {
+                Some(key) => key_words(key),
+                None => tr!("No theme color here"),
+            };
+            app.global::<crate::ThemeEditorState>()
+                .set_window_pick_words(words.into());
+        }
+    });
+    let weak = app.as_weak();
+    state.on_window_pick_pressed(move |x, y| {
+        if let Some(app) = weak.upgrade() {
+            window_pick_pressed(&app, x, y);
+        }
+    });
     state.on_pick_asked(with_key(|app, key| {
         let state = app.global::<crate::ThemeEditorState>();
         let before = EDITING.with(|e| {
@@ -430,6 +524,8 @@ pub(crate) fn install(app: &App) {
         }
     });
 }
+
+mod window_pick;
 
 #[cfg(test)]
 mod tests;

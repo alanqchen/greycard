@@ -647,6 +647,17 @@ mod tests {
                 .unwrap();
             editor.invoke_cancel_asked();
         }
+        // A color found by a pick from the window: its row marked.
+        editor.invoke_asked_duplicate("zone-0".into());
+        editor.set_more_open(true);
+        editor.set_found("section_header".into());
+        crate::testing::settle(&app);
+        let shot = app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(out.join("editor-found.png"))
+            .unwrap();
+        editor.invoke_cancel_asked();
         // The picker, open on the accent of a new theme.
         editor.invoke_asked_new();
         editor.set_name("Zone 0".into());

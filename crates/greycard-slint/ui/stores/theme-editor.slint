@@ -66,6 +66,20 @@ export global ThemeEditorState {
     /// Put back to follow the background and accent: a color by its
     /// key, a group by its key, or every color for an empty key.
     callback follow-asked(string);
+    /// Pick from the window is on: the pointer names the color under
+    /// it, and a press goes to that color's row. Turned off to leave.
+    in-out property <bool> window-picking;
+    /// The words for the color under the pointer.
+    in property <string> window-pick-words;
+    /// The color a pick from the window went to, by the key `picking`
+    /// takes, or empty. Its row is marked and scrolled into view.
+    in-out property <string> found;
+    callback window-pick-asked();
+    /// The pointer at a point of the window while picking from it,
+    /// and a press there.
+    callback window-pick-moved(length, length);
+    callback window-pick-pressed(length, length);
+
     /// The picker asked for on a color, by the key `picking` takes.
     callback pick-asked(string);
     /// The picker moved to a color, for the key it is open on. The

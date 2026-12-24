@@ -26,9 +26,10 @@ component HexField inherits HorizontalLayout {
             width: 20px;
             height: 20px;
             border-radius: Theme.radius-sm;
-            border-width: ThemeEditorState.picking == root.key || swatch-keys.has-focus ? 2px : 1px;
+            property <bool> marked: ThemeEditorState.picking == root.key || ThemeEditorState.found == root.key;
+            border-width: self.marked || swatch-keys.has-focus ? 2px : 1px;
             border-color: swatch-keys.has-focus ? Theme.focus-ring
-                : ThemeEditorState.picking == root.key ? Theme.accent : Theme.border-strong;
+                : self.marked ? Theme.accent : Theme.border-strong;
             background: root.shown;
             accessible-role: button;
             // Spoken by a screen reader: a swatch, with its color's name
@@ -75,7 +76,15 @@ export component ThemeEditor inherits VerticalLayout {
     /// The height that shows every field without a scroll.
     out property <length> wanted-height: fields.preferred-height + foot.preferred-height;
     property <length> label-w: 96px;
-    ScrollPane {
+    // A pick from the window that went to one of the two colors:
+    // they are at the top.
+    property <string> found: ThemeEditorState.found;
+    changed found => {
+        if (self.found == "background" || self.found == "accent") {
+            pane.content-y = 0px;
+        }
+    }
+    pane := ScrollPane {
         fields := VerticalLayout {
     padding: root.inset;
     padding-top: Theme.space-1;
@@ -152,8 +161,23 @@ export component ThemeEditor inherits VerticalLayout {
     }
     if ThemeEditorState.more-open: VerticalLayout {
         spacing: Theme.space-1;
-        for row in ThemeEditorState.colors: VerticalLayout {
+        for row in ThemeEditorState.colors: color-row := VerticalLayout {
             spacing: Theme.space-1;
+            // A pick from the window that went to this row brings it
+            // into view, a moment later, once it has its place.
+            property <bool> found: ThemeEditorState.found == row.key;
+            init => { if (self.found) { bring.running = true; } }
+            changed found => { if (self.found) { bring.running = true; } }
+            bring := Timer {
+                interval: 30ms;
+                running: false;
+                triggered => {
+                    self.running = false;
+                    let top = color-row.absolute-position.y - pane.absolute-position.y;
+                    let wanted = pane.content-y - (top - pane.visible-height / 3);
+                    pane.content-y = max(min(0px, pane.visible-height - pane.content-height), min(0px, wanted));
+                }
+            }
             // As tall with the group's Reset as without it.
             if row.heading != "": HorizontalLayout {
                 padding-top: Theme.space-2;
@@ -179,7 +203,7 @@ export component ThemeEditor inherits VerticalLayout {
                     accessible-role: none;
                     text: row.label;
                     width: root.label-w;
-                    color: row.set ? Theme.text : Theme.text-secondary;
+                    color: color-row.found ? Theme.accent-text : row.set ? Theme.text : Theme.text-secondary;
                     font-size: Theme.font-sm;
                     vertical-alignment: center;
                     overflow: elide;
@@ -299,6 +323,15 @@ export component ThemeEditorFloat inherits Rectangle {
                     vertical-alignment: center;
                     horizontal-stretch: 1;
                     overflow: elide;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    editor-window-pick := IconButton {
+                        icon: @image-url("../icons/pipette.svg");
+                        label: @tr("Pick from the window");
+                        focusable: true;
+                        clicked => { ThemeEditorState.window-pick-asked(); }
+                    }
                 }
                 VerticalLayout {
                     alignment: center;
@@ -512,6 +545,55 @@ export component ThemeColorPicker inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Pick from the window: over the whole window while it is on. The
+/// words for the color under the pointer follow the pointer, a press
+/// goes to that color in the editor, and Esc or a change of the
+/// window's size leaves.
+export component ThemeWindowPick inherits Rectangle {
+    forward-focus: keys;
+    // The drawing the colors are read from was made at the window's
+    // size. At another size it names the wrong places, so picking ends.
+    changed width => { ThemeEditorState.window-picking = false; }
+    changed height => { ThemeEditorState.window-picking = false; }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                ThemeEditorState.window-picking = false;
+            }
+            // No other key reaches the window while it is picked from.
+            return accept;
+        }
+    }
+    over := TouchArea {
+        mouse-cursor: MouseCursor.crosshair;
+        moved => { ThemeEditorState.window-pick-moved(self.mouse-x, self.mouse-y); }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.move) {
+                ThemeEditorState.window-pick-moved(self.mouse-x, self.mouse-y);
+            }
+        }
+        clicked => { ThemeEditorState.window-pick-pressed(self.mouse-x, self.mouse-y); }
+    }
+    if over.has-hover && ThemeEditorState.window-pick-words != "": Rectangle {
+        // Beside the pointer, on the side that has the room.
+        x: over.mouse-x + 16px + self.width <= root.width ? over.mouse-x + 16px : over.mouse-x - 16px - self.width;
+        y: over.mouse-y + 16px + self.height <= root.height ? over.mouse-y + 16px : over.mouse-y - 16px - self.height;
+        width: pick-words.preferred-width + 2 * Theme.space-2;
+        height: pick-words.preferred-height + 2 * Theme.space-1;
+        background: Theme.surface;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: Theme.shadow-md;
+        pick-words := Text {
+            text: ThemeEditorState.window-pick-words;
+            color: Theme.text;
+            font-size: Theme.font-xs;
         }
     }
 }

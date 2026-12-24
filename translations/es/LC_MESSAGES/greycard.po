@@ -5218,6 +5218,10 @@ msgid "Adjusted to stay readable."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/theme-editor.slint
+msgid "Pick from the window"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
 #, fuzzy
 msgid "Fold the editor"
 msgstr "Mostrar la barra de filtros"
@@ -12798,6 +12802,7 @@ msgid "Slider fill"
 msgstr "Deslizadores"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
+#: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
 msgstr ""
 
@@ -12920,6 +12925,12 @@ msgstr ""
 #| msgid "The sidecars couldn't be moved; see the log."
 msgid "Could not save the theme. See the log."
 msgstr "No se pudieron mover los archivos auxiliares; consulte el registro."
+
+#: crates/greycard-ui/src/panel/themes/editor.rs
+#: crates/greycard-ui/src/panel/themes/editor/tests.rs
+#, fuzzy
+msgid "No theme color here"
+msgstr "¿Mover las rechazadas?"
 
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{} earlier"

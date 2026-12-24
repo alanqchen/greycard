@@ -195,45 +195,63 @@ const WINDOWS_DEVICE_NAMES: [&str; 22] = [
     "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
 
-impl Palette {
-    /// The color a file calls `name`, or none where it is no name of
-    /// [`COLORS`].
-    pub(crate) fn color(&self, name: &str) -> Option<Rgba> {
-        Some(match name {
-            "window_background" => self.canvas,
-            "surface_sunken" => self.base,
-            "grid_background" => self.sheet,
-            "grid_hover" => self.hover_veil,
-            "control_background" => self.raised,
-            "control_hover" => self.hover,
-            "control_pressed" => self.pressed,
-            "slider_fill" => self.fill,
-            "section_header" => self.head,
-            "section_header_hover" => self.head_hover,
-            "section_header_control" => self.head_control,
-            "section_background" => self.section_body,
-            "section_divider" => self.section_divider,
-            "border" => self.border,
-            "border_strong" => self.border_strong,
-            "text" => self.text,
-            "text_secondary" => self.text_secondary,
-            "text_muted" => self.text_muted,
-            "text_active" => self.text_strong,
-            "accent_hover" => self.accent_hover,
-            "accent_pressed" => self.accent_pressed,
-            "accent_text" => self.accent_text,
-            "selection_background" => self.selection,
-            "selection_border" => self.selection_ring,
-            "focus_ring" => self.focus_ring,
-            "error_text" => self.warn_red,
-            "warning_text" => self.warn_yellow,
-            "success_text" => self.ok_green,
-            "scrollbar_thumb" => self.scrollbar_thumb,
-            "scrollbar_thumb_hover" => self.scrollbar_thumb_hover,
-            "scrollbar_track" => self.scrollbar_track,
-            _ => return None,
-        })
-    }
+/// The colors of [`COLORS`] by the names a file calls them, each with
+/// its field in [`Palette`].
+macro_rules! named_colors {
+    ($($name:literal => $field:ident),* $(,)?) => {
+        impl Palette {
+            /// The color a file calls `name`, or none where it is no
+            /// name of [`COLORS`].
+            pub(crate) fn color(&self, name: &str) -> Option<Rgba> {
+                match name {
+                    $($name => Some(self.$field),)*
+                    _ => None,
+                }
+            }
+
+            /// [`Self::color`], to set it.
+            pub(crate) fn color_mut(&mut self, name: &str) -> Option<&mut Rgba> {
+                match name {
+                    $($name => Some(&mut self.$field),)*
+                    _ => None,
+                }
+            }
+        }
+    };
+}
+
+named_colors! {
+    "window_background" => canvas,
+    "surface_sunken" => base,
+    "grid_background" => sheet,
+    "grid_hover" => hover_veil,
+    "control_background" => raised,
+    "control_hover" => hover,
+    "control_pressed" => pressed,
+    "slider_fill" => fill,
+    "section_header" => head,
+    "section_header_hover" => head_hover,
+    "section_header_control" => head_control,
+    "section_background" => section_body,
+    "section_divider" => section_divider,
+    "border" => border,
+    "border_strong" => border_strong,
+    "text" => text,
+    "text_secondary" => text_secondary,
+    "text_muted" => text_muted,
+    "text_active" => text_strong,
+    "accent_hover" => accent_hover,
+    "accent_pressed" => accent_pressed,
+    "accent_text" => accent_text,
+    "selection_background" => selection,
+    "selection_border" => selection_ring,
+    "focus_ring" => focus_ring,
+    "error_text" => warn_red,
+    "warning_text" => warn_yellow,
+    "success_text" => ok_green,
+    "scrollbar_thumb" => scrollbar_thumb,
+    "scrollbar_thumb_hover" => scrollbar_thumb_hover,
+    "scrollbar_track" => scrollbar_track,
 }
 
 /// What a theme file says, and enough to write the file again.
