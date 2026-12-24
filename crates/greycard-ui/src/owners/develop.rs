@@ -440,6 +440,10 @@ pub(crate) struct Develop {
     /// Original row key for each pending entry in `asked` whose shape moved
     /// (`panel::mask::answer_row`).
     pub(crate) sent_from: HashMap<Key, Key>,
+    /// Newly added learned shapes awaiting their first result, mapped to the
+    /// auto-assigned mask name (if the mask was named for this shape). Empty
+    /// first results are removed by `mask::retract`.
+    pub(crate) tried: HashMap<Key, Option<String>>,
     /// The shapes the worker answered by failing (no runtime here, a
     /// provider that would not run it), with the file they were asked
     /// of. They stay in `asked`, so the same shape is not asked again

@@ -4732,6 +4732,138 @@ fn a_mask_asked_again_from_its_row_that_fails_is_flagged_at_once() {
     assert_eq!(rows(&state), vec![false, true]);
 }
 
+/// Of two learned shapes just added, the first finds nothing and is
+/// taken out while the second is still being made. The answer to the row
+/// the second was asked from finds it a row up, and ends its wait.
+#[test]
+fn a_shape_still_waiting_lands_after_the_one_above_is_taken_out() {
+    use crate::panel::mask::finding;
+    use greycard_edit::brush::Raster;
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    let generation = state.borrow().develop.generation;
+    deliver(&app, opened_raw(generation, "Zero", 2, (5000.0, 0.0)));
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    let (id, sky) = {
+        let st = state.borrow();
+        let a = &st.develop.edit.adjustments[0];
+        (a.id, a.mask.components[0].shape.clone())
+    };
+    let subject = Shape::Subject {};
+    {
+        let mut st = state.borrow_mut();
+        st.develop.asked = [((id, 0), sky.clone()), ((id, 1), subject.clone())].into();
+    }
+    let made = |row: usize, shape: &Shape, v: u8, note: Option<&str>| Outcome::Mask {
+        key: (id, row),
+        shape: shape.clone(),
+        file: state.borrow().develop.learned_of.clone(),
+        raster: Arc::new(Raster::from_data(1.5, 16, vec![v; 16 * 11])),
+        provider: Some("CPU"),
+        seconds: 0.1,
+        note: note.map(str::to_string),
+        part: None,
+    };
+    let answer = made(0, &sky, 0, Some("no sky found"));
+    deliver(&app, answer);
+    {
+        let st = state.borrow();
+        let shapes = &st.develop.edit.adjustments[0].mask.components;
+        assert_eq!(shapes.len(), 1, "the sky taken out");
+        assert!(finding(&st), "the Subject still waits");
+    }
+    app.set_show_mask(false);
+    let answer = made(1, &subject, 9, None);
+    deliver(&app, answer);
+    let st = state.borrow();
+    assert!(st.develop.learned.contains_key(&(id, 0)));
+    assert!(!finding(&st));
+    assert!(!app.get_show_mask(), "turned off, it stays off");
+}
+
+/// A new shape that finds nothing goes without a change of view: the
+/// Original on show stays, and so does a shape found once, whatever a
+/// later answer finds.
+#[test]
+fn an_empty_answer_takes_out_only_a_shape_not_yet_found() {
+    use greycard_edit::brush::Raster;
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    let generation = state.borrow().develop.generation;
+    deliver(&app, opened_raw(generation, "Zero", 2, (5000.0, 0.0)));
+    app.set_panel_tab("Masks".into());
+    app.invoke_new_mask();
+    let views = std::rc::Rc::new(std::cell::Cell::new(0));
+    let answer = |v: u8| {
+        let (id, file) = {
+            let st = state.borrow();
+            let id = st.develop.edit.adjustments[0].id;
+            (id, st.develop.learned_of.clone())
+        };
+        deliver(
+            &app,
+            Outcome::Mask {
+                key: (id, 0),
+                shape: Shape::Subject {},
+                file,
+                raster: Arc::new(Raster::from_data(1.5, 16, vec![v; 16 * 11])),
+                provider: Some("CPU"),
+                seconds: 0.1,
+                note: (v == 0).then(|| "no subject found".to_string()),
+                part: None,
+            },
+        );
+        state.borrow().develop.edit.adjustments.len()
+    };
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    assert_eq!(answer(9), 1);
+    let ask_again = || {
+        let mut st = state.borrow_mut();
+        let key = (st.develop.edit.adjustments[0].id, 0);
+        st.develop.asked.insert(key, Shape::Subject {});
+        key
+    };
+    ask_again();
+    assert_eq!(answer(0), 1, "found once, it stays");
+    assert_eq!(crate::testing::toast(&app), "no subject found");
+    let newest = |state: &crate::Shared| state.borrow().window.toasts.texts();
+    // The same shape as the frame's own, not asked for since it opened.
+    let key = ask_again();
+    {
+        let mut st = state.borrow_mut();
+        st.develop.opened_shapes = [(key, Shape::Subject {})].into();
+        st.develop.sought.clear();
+        st.window.toasts = Default::default();
+    }
+    assert_eq!(answer(0), 1);
+    assert_eq!(newest(&state), [""; 0], "no toast as a frame opens");
+    assert_eq!(app.get_status(), "no subject found");
+
+    app.invoke_new_mask();
+    app.invoke_delete_adjustment();
+    app.invoke_target_changed(1);
+    app.invoke_delete_adjustment();
+    app.invoke_new_mask();
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    {
+        let views = views.clone();
+        app.on_view_changed(move || views.set(views.get() + 1));
+    }
+    assert_eq!(answer(0), 0, "taken out with its mask");
+    assert_eq!(newest(&state), ["no subject found"]);
+    assert_eq!(
+        crate::testing::toast_kind(&app),
+        Some(crate::ToastKind::Warning)
+    );
+    assert_eq!(app.get_status(), "", "the finding line goes");
+    assert_eq!(views.get(), 0);
+}
+
 /// A single depth map resolves every pending Depth shape, including one that
 /// moved rows.
 #[test]

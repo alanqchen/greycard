@@ -1,9 +1,21 @@
-# A model's answer finds its shape
+# Routing mask model results to the requesting shape
 
-A learned shape is asked for by its mask and its row in that mask, and the worker answers to the same pair ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). While a model ran, the row could stop meaning that shape. Deleting the shape above a waiting one moved it up a row, and its answer then came to a row it was no longer at. The shape kept waiting, or a failure put a warning on another shape. Deleting a whole mask left its asks behind, so the status line stayed busy for a mask that was gone.
+Learned mask shapes are requested by `(mask_id, row_index)`, and the worker replies with the same key ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). While a model runs, deleting a shape above a pending one shifts it up a row, so the reply arrived at a stale index. That left the moved shape waiting indefinitely or attached a failure warning to the wrong shape. Deleting an entire mask also left its pending requests in `asked`, keeping the status line busy.
 
-A waiting shape that changes rows now keeps its ask together with the row it was sent from (`sent_from`), and an answer to that row is taken to where the shape is now (`answer_row`). A failure carries the shape and the file it was for, so it marks only that shape on that frame. Deleting a mask drops what was kept for it.
+When shapes are renumbered, each moved pending entry in `asked` records its original request key in `sent_from`. When a reply arrives, `answer_row` resolves it to the shape's current row. `Outcome::MaskFailed` now carries `shape` and `file` so failures only mark the matching shape on the matching frame. Deleting a mask clears its pending entries via `masks_removed`.
 
-The worker's queue holds one ask a row, and a new one replaces the old. A second shape asked for from the row a waiting shape has left therefore takes its place in the queue, so the waiting shape is asked for again from its new row.
+Because the worker queue coalesces requests by row key, issuing a new request at a row vacated by a moved pending shape replaces the older queued job. `mask_sent` detects that collision, clears the moved shape's pending state, and lets the next draw re-request it from its current row.
 
-One depth map serves every Depth shape. Its answer now ends the wait of all of them and touches no other kind of shape at that row, and a second Depth shape does not ask while the first is still waiting.
+A single depth map serves every Depth shape. `Outcome::Depth` resolves all pending Depth shapes (including moved ones) without touching other shape kinds at that key, and `ask_for` skips queueing a duplicate depth request while one is already in flight.
+
+## Removing newly added empty shapes
+
+When a newly added Subject, Background, Sky, Landscape, or People part returns an empty matte on its first result (`tried`), `mask::retract` removes the shape. If that shape was the only content in the mask and the user has not edited or renamed the mask, the mask is removed too. A warning toast reports what was not found.
+
+Only shapes tracked in `tried` are removed. Shapes that previously succeeded, shapes restored via undo, presets, or paste, and shapes that failed with an error remain in the mask. Object shapes are never auto-removed because the user can add or adjust sample clicks.
+
+Other user-triggered "nothing found" paths use the same warning toast (`plate::say_not_found`): the Landscape menu, Sky **Pick** on a frame with no sky, and retrying an empty shape. Pre-existing empty shapes encountered when opening a frame stay on the status line so stepping through photos does not raise repeated toasts.
+
+Because a mask's first shape has nothing above it to subtract from or intersect with, `first_adds` resets the new first shape's mode to `Mode::Add` whenever row 0 is deleted or retracted.
+
+Retracting an empty shape records its own history step so a single Undo brings the empty shape back if needed.
