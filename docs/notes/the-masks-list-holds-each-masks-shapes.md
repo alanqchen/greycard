@@ -44,6 +44,12 @@ More strokes or clicks go into an existing shape through the shape itself. Selec
 
 Each shape's context menu provides **Invert**, **Intersect with**, **Hide**, and **Remove**.
 
+## Shape actions
+
+Each shape's context menu also provides **Convert to subtract** / **Convert to add** (disabled on the first shape, which always adds), **Duplicate**, **Copy**, **Paste**, **Move up**, and **Move down**. Shape rows can also be reordered by dragging. Whichever shape ends up first is forced to Add. What is kept for each shape by its row (learned rasters, retry counts, and failure flags) follows it, so a move or a duplicate does not run a model again, and a shape that moves while its model is running still gets its answer ([a model's answer finds its shape](a-models-answer-finds-its-shape.md)).
+
+The shape clipboard is separate from the mask clipboard. It lasts for the session, so a shape copied on one frame can be pasted into a mask on another with **Paste shape** in the mask menu. A pasted learned shape is found again by its model, since it may be on another picture.
+
 ## Shapes still being made
 
 A learned shape's row shows a turning ring while its model runs ([a mask that is not made yet](1020-a-mask-that-is-not-made-yet.md)). The mask's own row shows the ring only when its shapes are folded or another mask is selected, avoiding two rings stacked together.

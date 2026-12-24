@@ -2744,6 +2744,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 sync_source: _,
                 clipboard: _,
                 mask_clipboard: _,
+                shape_clipboard: _,
                 // No path.
                 look_remove_generation: _,
                 look_removing: _,

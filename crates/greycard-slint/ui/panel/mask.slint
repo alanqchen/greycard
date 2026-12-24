@@ -8,7 +8,7 @@ import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, TextField, MaskModels, DragEdge } from "../controls.slint";
 import { Eye, IconButton, ToggleButton } from "../kit/mod.slint";
 import { IntersectSub, PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
-import { MaskAction, MasksState, ShapeAction } from "../stores/masks.slint";
+import { MaskAction, MasksState, ShapeAction, ShapeMode } from "../stores/masks.slint";
 
 // A model at work on a mask or a shape, in its row: a throbber where
 // a row's icons are, a quarter of a ring in the accent turning once a
@@ -304,6 +304,13 @@ export component AdjustmentsList inherits Section {
     // The chosen mask's shapes folded away under its row, by a click on
     // the row: open again with every mask chosen.
     property <bool> shapes-folded;
+    // A shape's row in hand, and the row it would drop at, -1 for none.
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    function let-go() {
+        root.drag-from = -1;
+        root.drag-to = -1;
+    }
     property <length> shape-pitch: Theme.control-height - 4px + 2px;
     // The shape its menu was asked on.
     property <int> menu-shape;
@@ -338,6 +345,7 @@ export component AdjustmentsList inherits Section {
     changed mask-count => { root.rows-moved(); }
     changed shape-count => { root.rows-moved(); }
     function rows-moved() {
+        root.let-go();
         if (menu.shown || shape-menu.shown) {
             menu.shut-it();
             shape-menu.shut-it();
@@ -395,7 +403,10 @@ export component AdjustmentsList inherits Section {
     }
     changed room => { root.fit-rows(); }
     changed rows-set => { root.fit-rows(); }
-    changed shapes-folded => { root.fit-rows(); }
+    changed shapes-folded => {
+        root.let-go();
+        root.fit-rows();
+    }
     // The rows on show when the foot was pressed, and the count set
     // then (0 for the window's).
     property <int> rows-from;
@@ -476,6 +487,7 @@ export component AdjustmentsList inherits Section {
     property <length> rows-height: rows.preferred-height;
     property <length> view-height: list.height;
     changed target => {
+        root.let-go();
         root.shapes-folded = false;
         root.naming = false;
         root.reveal-target();
@@ -580,6 +592,15 @@ export component AdjustmentsList inherits Section {
                 text: @tr("Paste mask");
                 activated => { root.paste-mask(); root.menu-done(); }
             }
+            if MasksState.shape-held: PopItem {
+                // Masks list: a mask's menu, the copied shape, as the mask's last
+                text: @tr("Paste shape");
+                activated => {
+                    root.shapes-folded = false;
+                    root.mask-action(MaskAction.paste-shape, root.menu-row - 1);
+                    root.menu-done();
+                }
+            }
             PopLine { }
             PopItem {
                 // Masks list: a mask's menu, for masks with no shape
@@ -600,6 +621,12 @@ export component AdjustmentsList inherits Section {
             width: 0px;
             height: 0px;
             PopItem {
+                // Masks list: a shape's menu, how it joins the shapes above it
+                text: root.menu-shape < MasksState.modes.length && MasksState.modes[root.menu-shape] == ShapeMode.add ? @tr("Convert to subtract") : @tr("Convert to add");
+                enabled: root.menu-shape > 0;
+                activated => { MasksState.part-action(ShapeAction.convert, root.menu-shape); root.menu-done(); }
+            }
+            PopItem {
                 // Masks list: a shape's menu, checked while it is inverted
                 text: @tr("Invert");
                 checked: root.shape-invert[root.menu-shape];
@@ -615,6 +642,11 @@ export component AdjustmentsList inherits Section {
             }
             PopLine { }
             PopItem {
+                // Masks list: a shape's menu
+                text: @tr("Duplicate");
+                activated => { MasksState.part-action(ShapeAction.duplicate, root.menu-shape); root.menu-done(); }
+            }
+            PopItem {
                 // Masks list: a shape's menu, its eye, as words
                 text: root.component-on[root.menu-shape] ? @tr("Hide") : @tr("Show");
                 activated => { MasksState.part-action(ShapeAction.hide, root.menu-shape); root.menu-done(); }
@@ -623,6 +655,31 @@ export component AdjustmentsList inherits Section {
                 // Masks list: a shape's menu
                 text: @tr("Remove");
                 activated => { MasksState.part-action(ShapeAction.delete, root.menu-shape); root.menu-done(); }
+            }
+            PopLine { }
+            PopItem {
+                // Masks list: a shape's menu
+                text: @tr("Copy");
+                activated => { MasksState.part-action(ShapeAction.copy, root.menu-shape); root.menu-done(); }
+            }
+            PopItem {
+                // Masks list: a shape's menu, the copied shape, under this one
+                text: @tr("Paste");
+                enabled: MasksState.shape-held;
+                activated => { MasksState.part-action(ShapeAction.paste, root.menu-shape); root.menu-done(); }
+            }
+            PopLine { }
+            PopItem {
+                // Masks list: a shape's menu
+                text: @tr("Move up");
+                enabled: root.menu-shape > 0;
+                activated => { MasksState.part-action(ShapeAction.up, root.menu-shape); root.menu-done(); }
+            }
+            PopItem {
+                // Masks list: a shape's menu
+                text: @tr("Move down");
+                enabled: root.menu-shape < root.component-names.length - 1;
+                activated => { MasksState.part-action(ShapeAction.down, root.menu-shape); root.menu-done(); }
             }
         }
         list := ScrollPane {
@@ -851,8 +908,21 @@ export component AdjustmentsList inherits Section {
                             // are in the MASK section.
                             background: s-on ? Theme.selection : (shape-row.has-hover ? Theme.hover : transparent);
                             animate background { duration: Theme.quick; }
+                            opacity: root.drag-from == si ? 0.5 : 1.0;
+                            // Where the row in hand would drop: a line in
+                            // the gap below this row on the way down, and
+                            // above it on the way up.
+                            if root.drag-from >= 0 && root.drag-from != si && root.drag-to == si: Rectangle {
+                                x: 0;
+                                y: root.drag-to > root.drag-from ? parent.height : -2px;
+                                width: parent.width;
+                                height: 2px;
+                                border-radius: 1px;
+                                background: Theme.accent;
+                            }
                             shape-row := TouchArea {
-                                // A press that is no choice: the menu's.
+                                // A press that is no choice: the menu's,
+                                // or one that ended a drag.
                                 property <bool> skip;
                                 // To a screen reader a button, named by
                                 // the shape, chosen or not.
@@ -876,6 +946,30 @@ export component AdjustmentsList inherits Section {
                                             root.open-shape-menu(si, self.absolute-position.x + self.mouse-x,
                                                 self.absolute-position.y + self.mouse-y);
                                         }
+                                        // Another button in the middle of a
+                                        // drag takes the drag back.
+                                        root.let-go();
+                                    } else if (root.drag-from == si
+                                        && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                                        let to = root.drag-to;
+                                        root.let-go();
+                                        self.skip = true;
+                                        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && to != si) {
+                                            MasksState.part-moved(si, to);
+                                        }
+                                    }
+                                }
+                                // A drag up or down the list moves the
+                                // shape: past a click's wobble, the row
+                                // is in hand, and drops at the row the
+                                // pointer has come to.
+                                moved => {
+                                    if (!self.pressed || self.skip) { return; }
+                                    let dy = self.mouse-y - self.pressed-y;
+                                    if (root.drag-from != si && abs(dy) > 6px) { root.drag-from = si; }
+                                    if (root.drag-from == si) {
+                                        root.drag-to = clamp(si + round(dy / root.shape-pitch), 0,
+                                            root.component-names.length - 1);
                                     }
                                 }
                                 clicked => {

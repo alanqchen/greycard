@@ -1655,9 +1655,10 @@ fn masks_removed(st: &mut State, ids: &[u64]) {
     }
 }
 
-/// Remap per-shape tracking entries for mask `id` after rows move or are
-/// deleted. Pending entries in `asked` record their original request key in
-/// `sent_from` so worker replies route to the new row ([`answer_row`]).
+/// Remap per-shape tracking entries for mask `id` after rows are moved,
+/// inserted, or deleted. Pending entries in `asked` record their original
+/// request key in `sent_from` so worker replies route to the new row
+/// ([`answer_row`]).
 pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> Option<usize>) {
     let row = |(a, i): Key| {
         if a == id {
@@ -2514,6 +2515,7 @@ fn mask_action(st: &mut State, app: &App, action: crate::MaskAction, i: usize) -
             shown_as_one_step(st, app);
             true
         }
+        MaskAction::PasteShape => shapes::paste_into(st, app, i),
         MaskAction::Delete | MaskAction::DeleteEmpty | MaskAction::DeleteAll => {
             // Disarm any active tool before removing masks, since `placing.index`
             // would otherwise shift onto a different mask.
@@ -2550,7 +2552,7 @@ fn mask_action(st: &mut State, app: &App, action: crate::MaskAction, i: usize) -
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     pins::install(app);
-    shapes::install(app);
+    shapes::install(app, state);
     // A mask's or a patch's row under the pointer or left: the view
     // drawn again with it lit or not.
     {
@@ -3674,7 +3676,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 }
 
 pub(crate) mod pins;
-mod shapes;
+pub(crate) mod shapes;
 
 #[cfg(test)]
 mod tests;

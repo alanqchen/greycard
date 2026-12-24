@@ -8168,6 +8168,48 @@ fn a_waiting_shapes_ask_follows_it_up_a_row() {
     assert!(st.develop.sent_from.is_empty(), "answered once");
 }
 
+/// A shape still waiting that changes rows keeps its ask, and the answer
+/// sent to the row it was asked from finds it. One that failed is not
+/// waiting.
+#[test]
+fn a_waiting_shapes_ask_follows_it_to_its_new_row() {
+    let (app, state, _worker) = three_shapes();
+    let (subject, sky) = (Shape::Subject {}, Shape::Sky { picks: Vec::new() });
+    let id = {
+        let mut st = state.borrow_mut();
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = subject.clone();
+        a.mask.components[2].shape = sky.clone();
+        a.id
+    };
+    {
+        let mut st = state.borrow_mut();
+        let d = &mut st.develop;
+        d.asked = [((id, 1), subject.clone()), ((id, 2), sky.clone())].into();
+        d.masks_failed.insert((id, 2), (sky.clone(), None));
+        d.part_dismissed = [(id, 1)].into();
+    }
+    // Move the radial from row 0 to row 2, shifting both learned shapes up
+    // one row.
+    let moved = |from, to| {
+        app.global::<crate::MasksState>()
+            .invoke_part_moved(from, to)
+    };
+    moved(0, 2);
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    assert_eq!(
+        st.develop.asked,
+        [((id, 0), subject.clone()), ((id, 1), sky.clone())].into()
+    );
+    assert_eq!(st.develop.sent_from, [((id, 0), (id, 1))].into());
+    assert!(st.develop.masks_failed.contains_key(&(id, 1)));
+    assert_eq!(st.develop.part_dismissed, [(id, 0)].into());
+    assert_eq!(answer_row(st, (id, 1), &sky), (id, 1), "not the Sky's");
+    assert_eq!(answer_row(st, (id, 1), &subject), (id, 0));
+    assert!(st.develop.sent_from.is_empty(), "answered once");
+}
+
 /// The worker's queue holds one ask a row: another sent from the row a
 /// waiting shape has left takes its place, so the shape is asked for
 /// again from the row it is at, quietly if it was quiet.
@@ -9054,6 +9096,275 @@ fn no_mask_is_chosen_for_the_masks_tab_under_the_grid() {
     app.set_grid_open(false);
     crate::testing::settle(&app);
     assert_eq!(app.get_target(), 1);
+}
+
+/// A shape's menu: its join turned over, but never the first's, which
+/// has nothing above it to take from, and its place in the order, up
+/// and down, each one step, the moved shape still the chosen one, and a
+/// shape moved first adding.
+#[test]
+fn a_shapes_menu_converts_it_and_moves_it() {
+    let (app, state, _worker) = three_shapes();
+    let masks = app.global::<crate::MasksState>();
+    let before = joins(&state);
+    assert_eq!(
+        before,
+        [
+            ("Radial", Mode::Add),
+            ("Luminance", Mode::Add),
+            ("Color", Mode::Add)
+        ]
+    );
+    masks.invoke_part_action(crate::ShapeAction::Convert, 0);
+    assert_eq!(joins(&state), before, "the first adds");
+    masks.invoke_part_action(crate::ShapeAction::Convert, 2);
+    rest();
+    assert_eq!(joins(&state)[2], ("Color", Mode::Subtract));
+    assert_eq!(
+        masks.get_modes().iter().collect::<Vec<_>>(),
+        [
+            crate::ShapeMode::Add,
+            crate::ShapeMode::Add,
+            crate::ShapeMode::Subtract,
+        ],
+        "and the list's menu reads it"
+    );
+    masks.invoke_part_action(crate::ShapeAction::Up, 2);
+    rest();
+    assert_eq!(
+        joins(&state),
+        [
+            ("Radial", Mode::Add),
+            ("Color", Mode::Subtract),
+            ("Luminance", Mode::Add)
+        ]
+    );
+    assert_eq!(app.get_component(), 1, "the moved shape stays chosen");
+    masks.invoke_part_action(crate::ShapeAction::Down, 2);
+    assert_eq!(joins(&state).len(), 3, "the last has nowhere down to go");
+    app.invoke_undo();
+    assert_eq!(joins(&state)[2], ("Color", Mode::Subtract), "one step back");
+    // Moved to the top, a subtracted shape adds.
+    rest();
+    masks.invoke_part_action(crate::ShapeAction::Up, 2);
+    rest();
+    masks.invoke_part_action(crate::ShapeAction::Up, 1);
+    assert_eq!(joins(&state)[0], ("Color", Mode::Add));
+}
+
+/// A learned shape's raster goes with it when the order changes, so
+/// no model runs again for a move.
+#[test]
+fn a_moved_shapes_raster_moves_with_it() {
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    let raster = Arc::new(greycard_edit::brush::Raster::from_data(1.0, 2, vec![9; 4]));
+    state
+        .borrow_mut()
+        .develop
+        .learned
+        .insert((id, 0), (Shape::Subject {}, raster.clone()));
+    app.global::<crate::MasksState>().invoke_part_moved(0, 2);
+    let st = state.borrow();
+    assert_eq!(
+        st.develop.edit.adjustments[0].mask.components[2]
+            .shape
+            .name(),
+        "Radial"
+    );
+    assert!(!st.develop.learned.contains_key(&(id, 0)));
+    assert!(Arc::ptr_eq(&st.develop.learned[&(id, 2)].1, &raster));
+}
+
+/// The words of a shape's menu, top first, and whether each can be
+/// pressed.
+fn shape_menu(app: &App, row: usize) -> Vec<(String, bool)> {
+    crate::testing::all_by_id(app, "AdjustmentsList::shape-more")[row]
+        .invoke_accessible_default_action();
+    crate::testing::settle(app);
+    let said = crate::testing::menu_entries(app)
+        .iter()
+        .filter_map(|e| {
+            let label = e.accessible_label()?.to_string();
+            Some((label, e.accessible_enabled().unwrap_or(true)))
+        })
+        .collect();
+    crate::testing::press(app, slint::platform::Key::Escape);
+    crate::testing::settle(app);
+    said
+}
+
+/// The first shape has nothing above it and the last nothing below it,
+/// and their menus say so. Paste waits for a copy.
+#[test]
+fn a_shapes_menu_offers_what_its_row_can_do() {
+    let (app, _state, _worker) = three_shapes();
+    let can = |row: usize, entry: &str| {
+        let found = shape_menu(&app, row).into_iter().find(|(l, _)| l == entry);
+        found.map(|(_, on)| on)
+    };
+    for (row, convert, up, down) in [
+        (0, false, false, true),
+        (1, true, true, true),
+        (2, true, true, false),
+    ] {
+        assert_eq!(can(row, "Convert to subtract"), Some(convert), "row {row}");
+        assert_eq!(can(row, "Move up"), Some(up), "row {row}");
+        assert_eq!(can(row, "Move down"), Some(down), "row {row}");
+    }
+    let masks = app.global::<crate::MasksState>();
+    masks.invoke_part_action(crate::ShapeAction::Convert, 2);
+    assert_eq!(can(2, "Convert to add"), Some(true));
+    assert_eq!(can(1, "Paste"), Some(false));
+    masks.invoke_part_action(crate::ShapeAction::Copy, 1);
+    assert_eq!(can(1, "Paste"), Some(true));
+}
+
+/// A shape's row dragged down the list drops where the pointer has come
+/// to, in one step. Another button's release puts it back, and so does
+/// the list changing under the drag.
+#[test]
+fn a_shapes_row_is_dragged_to_reorder_it() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let (app, state, _worker) = three_shapes();
+    let order = || -> Vec<&'static str> { joins(&state).iter().map(|j| j.0).collect() };
+    let middle = |row: usize| {
+        let row = &crate::testing::all_by_id(&app, "AdjustmentsList::shape-row")[row];
+        let (at, size) = crate::testing::bounds_of(row);
+        (at.x + size.width / 2.0, at.y + size.height / 2.0)
+    };
+    let between = |a: (f32, f32), b: (f32, f32)| (a.0, (a.1 + b.1) / 2.0);
+    let (first, last) = (middle(0), middle(2));
+    crate::testing::drag(&app, &[first, between(first, last), last]);
+    assert_eq!(order(), ["Luminance", "Color", "Radial"]);
+    assert_eq!(app.get_component(), 2, "chosen where it dropped");
+    rest();
+    app.invoke_undo();
+    assert_eq!(order(), ["Radial", "Luminance", "Color"], "one step");
+    crate::testing::settle(&app);
+
+    let send = |e: WindowEvent| {
+        app.window().dispatch_event(e);
+        slint::platform::update_timers_and_animations();
+    };
+    let at = |p: (f32, f32)| slint::LogicalPosition::new(p.0, p.1);
+    let button = PointerEventButton::Left;
+    let take = |from: (f32, f32), to: (f32, f32)| {
+        send(WindowEvent::PointerMoved { position: at(from) });
+        send(WindowEvent::PointerPressed {
+            position: at(from),
+            button,
+        });
+        send(WindowEvent::PointerMoved {
+            position: at(between(from, to)),
+        });
+        send(WindowEvent::PointerMoved { position: at(to) });
+    };
+    let drop = |to: (f32, f32)| {
+        send(WindowEvent::PointerReleased {
+            position: at(to),
+            button,
+        })
+    };
+    take(first, last);
+    send(WindowEvent::PointerPressed {
+        position: at(last),
+        button: PointerEventButton::Right,
+    });
+    send(WindowEvent::PointerReleased {
+        position: at(last),
+        button: PointerEventButton::Right,
+    });
+    drop(last);
+    assert_eq!(order(), ["Radial", "Luminance", "Color"], "taken back");
+    crate::testing::settle(&app);
+
+    take(first, last);
+    app.invoke_delete_shape_at(1);
+    crate::testing::settle(&app);
+    drop(last);
+    assert_eq!(order(), ["Radial", "Color"]);
+}
+
+/// Moving or converting a shape leaves the selected Brush in hand, and
+/// moving a Brush off another shape's place does not leave strokes going
+/// into that one.
+#[test]
+fn a_brush_stays_in_hand_as_its_shape_moves() {
+    let (app, state, _worker) = three_shapes();
+    state.borrow_mut().develop.edit.adjustments[0]
+        .mask
+        .components[1]
+        .shape = Shape::of_kind("Brush");
+    let held = || {
+        let st = state.borrow();
+        let p = st.develop.placing.as_ref()?;
+        Some((p.kind.name(), p.component))
+    };
+    app.invoke_component_changed(1);
+    assert_eq!(held(), Some(("Brush", Some(1))));
+    let masks = app.global::<crate::MasksState>();
+    masks.invoke_part_action(crate::ShapeAction::Down, 1);
+    assert_eq!(held(), Some(("Brush", Some(2))));
+    masks.invoke_part_action(crate::ShapeAction::Convert, 2);
+    assert_eq!(held(), Some(("Brush", Some(2))));
+    masks.invoke_part_action(crate::ShapeAction::Duplicate, 2);
+    assert_eq!(held(), Some(("Brush", Some(3))), "the copy, chosen");
+    masks.invoke_part_moved(0, 1);
+    assert_eq!(held(), None, "the Radial chosen");
+}
+
+/// A shape copied from its menu pastes under another, here or in
+/// another mask from that mask's Paste shape. Duplicated, it lands
+/// under itself. A mask's first shape adds, whatever it was copied as.
+#[test]
+fn a_shape_is_copied_pasted_and_duplicated() {
+    let (app, state, _worker) = three_shapes();
+    let masks = app.global::<crate::MasksState>();
+    assert!(!masks.get_shape_held());
+    masks.invoke_part_action(crate::ShapeAction::Convert, 1);
+    masks.invoke_part_action(crate::ShapeAction::Copy, 1);
+    assert!(masks.get_shape_held(), "a shape is held");
+    assert_eq!(joins(&state).len(), 3, "a copy changes nothing");
+    masks.invoke_part_action(crate::ShapeAction::Paste, 2);
+    assert_eq!(joins(&state).len(), 4);
+    assert_eq!(joins(&state)[3], ("Luminance", Mode::Subtract));
+    assert_eq!(app.get_component(), 3);
+    // A duplicate has its shape's raster, so no model runs for it.
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    let raster = Arc::new(greycard_edit::brush::Raster::from_data(1.0, 2, vec![9; 4]));
+    state
+        .borrow_mut()
+        .develop
+        .learned
+        .insert((id, 0), (Shape::Subject {}, raster.clone()));
+    masks.invoke_part_action(crate::ShapeAction::Duplicate, 0);
+    assert_eq!(joins(&state)[1].0, "Radial");
+    assert_eq!(joins(&state).len(), 5);
+    for row in [0, 1] {
+        let st = state.borrow();
+        assert!(Arc::ptr_eq(&st.develop.learned[&(id, row)].1, &raster));
+    }
+    // Into a new, empty mask, by the mask's own Paste shape.
+    rest();
+    app.invoke_new_mask();
+    assert_eq!(state.borrow().develop.target, Some(1));
+    app.invoke_mask_action(crate::MaskAction::PasteShape, 1);
+    {
+        let st = state.borrow();
+        let mask = &st.develop.edit.adjustments[1];
+        assert_eq!(mask.mask.components.len(), 1);
+        assert_eq!(mask.mask.components[0].shape.name(), "Luminance");
+        assert_eq!(mask.mask.components[0].mode, Mode::Add, "a first one adds");
+        assert_eq!(mask.name, format!("Luminance {}", mask.id));
+        assert_eq!(st.develop.fresh_mask, None, "no longer a new mask");
+    }
+    // And onto another frame.
+    rest();
+    app.invoke_select(1);
+    app.invoke_new_mask();
+    app.invoke_mask_action(crate::MaskAction::PasteShape, 0);
+    assert_eq!(joins(&state), [("Luminance", Mode::Add)]);
 }
 
 /// A learned shape just added that comes to nothing is taken out
