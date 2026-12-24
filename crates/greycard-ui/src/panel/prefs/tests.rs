@@ -715,18 +715,22 @@ fn the_scale_row_takes_any_percentage_for_the_next_start() {
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     show_ui_scale(&app, 150);
     app.set_ui_scale_started(150);
+    app.set_settings_category("Appearance".into());
     app.invoke_settings_asked();
     assert!(app.get_settings_open());
     assert_eq!(
-        crate::testing::count_id(&app, "SettingsSheet::interface-heading"),
+        crate::testing::count_id(&app, "SettingsSheet::window-heading"),
         1
     );
     assert_eq!(app.get_ui_scale(), "150");
-    // The Language row says the same under it, always.
+    // The Language row, on General, says the same under it, always.
+    app.set_settings_category("General".into());
     assert_eq!(
         crate::testing::count_id(&app, "SettingsSheet::language-next-start"),
         1
     );
+    let language_note = crate::testing::label_of(&app, "SettingsSheet::language-next-start");
+    app.set_settings_category("Appearance".into());
     let base = crate::testing::count_id(&app, NEXT);
     assert_eq!(base, 0);
     let typed = |text: &str| {
@@ -738,7 +742,7 @@ fn the_scale_row_takes_any_percentage_for_the_next_start() {
     assert_eq!(crate::testing::count_id(&app, NEXT), base + 1);
     assert_eq!(
         crate::testing::label_of(&app, NEXT),
-        crate::testing::label_of(&app, "SettingsSheet::language-next-start"),
+        language_note,
         "the Language row's words"
     );
     assert_eq!(typed("20"), ("50".into(), 50));
@@ -1004,6 +1008,7 @@ fn the_first_themes_keep_the_blue_on_the_curve_and_the_picture() {
 fn the_theme_row_sets_the_palette() {
     let app = crate::testing::window(0);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_settings_category("Appearance".into());
     app.invoke_settings_asked();
     assert_eq!(app.global::<crate::Theme>().get_name(), "Charcoal");
     let charcoal = app.global::<crate::Theme>().get_surface();
@@ -1180,6 +1185,7 @@ fn the_scroll_bar_rows_set_every_bar() {
             .expect("a bar that scrolls")
     };
     assert_eq!(thickness(), 2.0, "Thin at the start");
+    app.set_settings_category("Appearance".into());
     app.invoke_settings_asked();
     let bars = || app.global::<crate::ScrollBars>();
     assert_eq!(
@@ -1555,10 +1561,15 @@ fn open_page(app: &App, category: &str) {
     assert!(app.get_settings_open());
 }
 
-/// The sheet open at Interface, where the canvas, the monitor, and the
-/// soft proof are.
-fn open_interface(app: &App) {
-    open_page(app, "Interface");
+/// The sheet open at General, where the monitor and the soft proof
+/// are.
+fn open_general(app: &App) {
+    open_page(app, "General");
+}
+
+/// The sheet open at Appearance, where the theme and the canvas are.
+fn open_appearance(app: &App) {
+    open_page(app, "Appearance");
 }
 
 /// The sheet open at Export, where the export's format and color, Edit
@@ -1596,12 +1607,13 @@ fn the_editing_rows_keep_the_display_choices() {
     }
     let kept = || crate::panel::startup::remember(&app);
     // The sheet's rows, read back from the settings kept.
-    open_interface(&app);
+    open_appearance(&app);
     for (name, shown) in crate::render::CANVAS_NAMES.iter().zip(&shown) {
         click_row(&app, "canvas-row", shown);
         assert_eq!(kept().canvas_color, *name);
         assert_eq!(row_shows(&app, "canvas-row"), *shown);
     }
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     assert_eq!(app.get_display_profile(), "Adobe RGB");
     assert_eq!(kept().display_profile, "Adobe RGB");
@@ -1630,10 +1642,11 @@ fn the_editing_rows_keep_the_display_choices() {
     app.set_canvas_choice(0);
     app.invoke_canvas_changed();
     assert_eq!(kept().canvas_color, crate::render::CANVAS_NAMES[0]);
-    open_interface(&app);
     // A row says its option's label, in the window's language: the
     // option is what the settings keep.
+    open_appearance(&app);
     assert_eq!(row_shows(&app, "canvas-row"), shown[0]);
+    open_general(&app);
     assert_eq!(row_shows(&app, "monitor-row"), crate::tr!("System"));
     assert_eq!(row_shows(&app, "proof-row"), "Rec.2020");
     assert_eq!(row_shows(&app, "intent-row"), crate::tr!("Perceptual"));
@@ -1701,12 +1714,13 @@ fn the_tick_lets_an_idle_pooled_buffer_go() {
 #[test]
 fn the_editing_choices_are_in_the_file_before_any_close() {
     let (app, _state, _worker, _timer, dir) = kept_window();
-    open_interface(&app);
+    open_appearance(&app);
     let canvas = crate::render::CANVAS_NAMES[1];
     // The row's options are the canvases' names in the window's
     // language; the file keeps the name.
     let shown = app.get_canvas_names().row_data(1).expect("a second canvas");
     click_row(&app, "canvas-row", &shown);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     click_row(&app, "proof-row", "Display P3");
     click_row(&app, "intent-row", "Relative");
@@ -1730,7 +1744,7 @@ fn a_kept_field_outlives_the_next_write_of_the_choices() {
     let mut file = crate::settings::Settings::load();
     file.shared.xmp_sidecars = true;
     file.save();
-    open_interface(&app);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     let file = file_after_a_tick();
     assert_eq!(file.display_profile, "Adobe RGB");
@@ -1750,7 +1764,7 @@ fn a_broken_file_is_kept_aside_and_written_only_after_a_change() {
     assert!(!file.exists());
     choices.write(&app, &state.borrow(), true);
     assert!(!file.exists(), "the close wrote the defaults");
-    open_interface(&app);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     assert_eq!(file_after_a_tick().display_profile, "Adobe RGB");
     assert_eq!(std::fs::read_to_string(&aside).unwrap(), "{ not json");
@@ -1780,7 +1794,7 @@ fn a_file_unread_at_the_start_is_not_written_at_the_close() {
     })
     .unwrap();
     std::fs::write(&file, &text).unwrap();
-    open_interface(&app);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     file_after_a_tick();
     assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
@@ -1823,7 +1837,7 @@ fn a_file_broken_mid_run_is_kept_aside_by_the_next_change() {
     let (app, _state, _worker, _timer, dir) = kept_window();
     let file = dir.join("settings.json");
     std::fs::write(&file, "{ not json").unwrap();
-    open_interface(&app);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     assert_eq!(file_after_a_tick().display_profile, "Adobe RGB");
     assert_eq!(
@@ -1871,7 +1885,7 @@ fn the_window_is_written_at_the_close_alone() {
     };
     let normal = kept::normal_of((1300, 850), 1.0, Some((40, 30)), Some(&screen));
     kept::observe_as(kept::State::default(), normal);
-    open_interface(&app);
+    open_general(&app);
     click_row(&app, "monitor-row", "Adobe RGB");
     let file = file_after_a_tick();
     assert_eq!(file.display_profile, "Adobe RGB");

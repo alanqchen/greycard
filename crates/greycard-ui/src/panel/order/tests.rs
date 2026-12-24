@@ -982,7 +982,7 @@ fn reset_section_order_in_the_settings() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1000.0));
     install(&app);
-    app.set_settings_category("Interface".into());
+    app.set_settings_category("General".into());
     app.set_settings_open(true);
     settle(&app);
     let button = || {

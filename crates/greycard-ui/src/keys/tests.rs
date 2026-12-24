@@ -1667,11 +1667,11 @@ fn the_settings_categories_step_by_the_keys() {
         });
     };
     ctrl(Key::Tab);
-    assert_eq!(app.get_settings_category(), "Interface", "round to the top");
+    assert_eq!(app.get_settings_category(), "General", "round to the top");
     press(&app, Key::UpArrow);
-    assert_eq!(app.get_settings_category(), "Interface", "held at the top");
+    assert_eq!(app.get_settings_category(), "General", "held at the top");
     assert_eq!(
-        crate::testing::count_id(&app, "SettingsSheet::interface-heading"),
+        crate::testing::count_id(&app, "SettingsSheet::general-heading"),
         1
     );
     // A click on a name shows its category.

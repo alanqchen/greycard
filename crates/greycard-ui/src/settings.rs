@@ -544,8 +544,9 @@ pub(crate) struct Settings {
 
 /// The Settings sheet's categories, top to bottom, by the names the
 /// sheet shows.
-pub(crate) const CATEGORIES: [&str; 9] = [
-    "Interface",
+pub(crate) const CATEGORIES: [&str; 10] = [
+    "General",
+    "Appearance",
     "Library",
     "Filmstrip",
     "Editing",
@@ -557,6 +558,8 @@ pub(crate) const CATEGORIES: [&str; 9] = [
 ];
 
 /// The category `name` names, or the first for a name that is none.
+/// "Interface" is none now: it was the first until its rows were
+/// split between General and Appearance, so it reads as General.
 pub(crate) fn category_named(name: &str) -> &'static str {
     CATEGORIES
         .iter()
@@ -2428,7 +2431,7 @@ mod tests {
     #[test]
     fn the_settings_category_is_read_leniently() {
         let read: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(read.settings_category, "Interface");
+        assert_eq!(read.settings_category, "General");
         let read: Settings = serde_json::from_str(r#"{"settings_category": "About"}"#).unwrap();
         assert_eq!(read.settings_category, "About");
         for text in [
@@ -2438,10 +2441,11 @@ mod tests {
         ] {
             let read: Settings = serde_json::from_str(text).expect(text);
             assert_eq!(read.ui_scale, 150, "{text}");
-            assert_eq!(read.settings_category, "Interface", "{text}");
+            assert_eq!(read.settings_category, "General", "{text}");
         }
         assert_eq!(category_named("Editing"), "Editing");
-        assert_eq!(category_named("keys"), "Interface");
+        assert_eq!(category_named("keys"), "General");
+        assert_eq!(category_named("Interface"), "General");
     }
 
     /// The start folder and the filter bar's switch: a file without

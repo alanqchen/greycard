@@ -4291,13 +4291,20 @@ msgstr "Acerca de"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Appearance"
+msgstr ""
+
+#. Settings: the category names on the sheet's left
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Editing"
 msgstr "Edición"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Interface"
-msgstr "Interfaz"
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Generar"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -4305,89 +4312,16 @@ msgid "Models"
 msgstr "Modelos"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "APPEARANCE"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Scales text and controls on top of your system display scale."
-msgstr "Texto y controles, además de la escala del propio sistema."
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Overridden by the SLINT_SCALE_FACTOR environment variable."
-msgstr ""
+msgid "Language"
+msgstr "Idioma"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Takes effect after restarting."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Theme"
-msgstr "Tema"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "Carbón"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "Gris"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "Claro"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Scroll bars"
-msgstr "Barras"
-
-#. Scroll bars: fade when idle, or stay
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Fade"
-msgstr "Desvanecer"
-
-#. Scroll bars: fade when idle, or stay
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Stay"
-msgstr "Fijas"
-
-#. Settings: the controls drawn over the photo in the Loupe and Compare
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Photo controls"
-msgstr "Título de la foto"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Scroll bar size"
-msgstr "Ancho de barra"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Medium"
-msgstr "Media"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Thin"
-msgstr "Fina"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Wide"
-msgstr "Ancha"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Language"
-msgstr "Idioma"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "WORKSPACE"
 msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Canvas"
-msgstr "Lienzo"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show actual pixels at 200% and above"
@@ -4399,7 +4333,7 @@ msgstr "Mostrar píxeles reales a partir del 200 %"
 msgid "Keep the zoom between frames"
 msgstr "Nueva versión de la foto"
 
-#. Interface: the develop panel's sections
+#. General: the develop panel's sections
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
 msgstr "Una sección abierta a la vez"
@@ -4449,6 +4383,80 @@ msgstr "Perceptual"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Relative"
 msgstr "Relativo"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Theme"
+msgstr "Tema"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "Carbón"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "Gris"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "Claro"
+
+#. Appearance: the heading over the rows that are not the theme
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Window"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Canvas"
+msgstr "Lienzo"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Scales text and controls on top of your system display scale."
+msgstr "Texto y controles, además de la escala del propio sistema."
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Overridden by the SLINT_SCALE_FACTOR environment variable."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Scroll bars"
+msgstr "Barras"
+
+#. Scroll bars: fade when idle, or stay
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Fade"
+msgstr "Desvanecer"
+
+#. Scroll bars: fade when idle, or stay
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Stay"
+msgstr "Fijas"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Scroll bar size"
+msgstr "Ancho de barra"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Medium"
+msgstr "Media"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Thin"
+msgstr "Fina"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Wide"
+msgstr "Ancha"
+
+#. Settings: the controls drawn over the photo in the Loupe and Compare
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Photo controls"
+msgstr "Título de la foto"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "STARTUP"
@@ -14133,6 +14141,9 @@ msgstr "Comprobando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#~ msgid "Interface"
+#~ msgstr "Interfaz"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

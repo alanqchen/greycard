@@ -4248,13 +4248,20 @@ msgstr "關於"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Appearance"
+msgstr ""
+
+#. Settings: the category names on the sheet's left
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Editing"
 msgstr "編輯"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Interface"
-msgstr "介面"
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "產生"
 
 #. Settings: the category names on the sheet's left
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -4262,89 +4269,16 @@ msgid "Models"
 msgstr "模型"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "APPEARANCE"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Scales text and controls on top of your system display scale."
-msgstr "文字和控制項的大小，疊加於系統本身的縮放比例之上。"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Overridden by the SLINT_SCALE_FACTOR environment variable."
-msgstr ""
+msgid "Language"
+msgstr "語言"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Takes effect after restarting."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Theme"
-msgstr "主題"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "炭黑"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "灰色"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "淺色"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Scroll bars"
-msgstr "捲軸"
-
-#. Scroll bars: fade when idle, or stay
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Fade"
-msgstr "淡出"
-
-#. Scroll bars: fade when idle, or stay
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Stay"
-msgstr "常駐"
-
-#. Settings: the controls drawn over the photo in the Loupe and Compare
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Photo controls"
-msgstr "相片標題"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Scroll bar size"
-msgstr "捲軸大小"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Medium"
-msgstr "中"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Thin"
-msgstr "細"
-
-#. Scroll bar size
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Wide"
-msgstr "寬"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Language"
-msgstr "語言"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "WORKSPACE"
 msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Canvas"
-msgstr "畫布"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Show actual pixels at 200% and above"
@@ -4356,7 +4290,7 @@ msgstr "在 200% 以上顯示實際像素"
 msgid "Keep the zoom between frames"
 msgstr "為相片新增版本"
 
-#. Interface: the develop panel's sections
+#. General: the develop panel's sections
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "One section open at a time"
 msgstr "一次只展開一個區段"
@@ -4406,6 +4340,80 @@ msgstr "感應式"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Relative"
 msgstr "相對"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Theme"
+msgstr "主題"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "炭黑"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "灰色"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "淺色"
+
+#. Appearance: the heading over the rows that are not the theme
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Window"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Canvas"
+msgstr "畫布"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Scales text and controls on top of your system display scale."
+msgstr "文字和控制項的大小，疊加於系統本身的縮放比例之上。"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Overridden by the SLINT_SCALE_FACTOR environment variable."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Scroll bars"
+msgstr "捲軸"
+
+#. Scroll bars: fade when idle, or stay
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Fade"
+msgstr "淡出"
+
+#. Scroll bars: fade when idle, or stay
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Stay"
+msgstr "常駐"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Scroll bar size"
+msgstr "捲軸大小"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Medium"
+msgstr "中"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Thin"
+msgstr "細"
+
+#. Scroll bar size
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Wide"
+msgstr "寬"
+
+#. Settings: the controls drawn over the photo in the Loupe and Compare
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+msgid "Photo controls"
+msgstr "相片標題"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "STARTUP"
@@ -13608,6 +13616,9 @@ msgstr "正在檢查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#~ msgid "Interface"
+#~ msgstr "介面"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"

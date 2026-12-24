@@ -1,8 +1,9 @@
 # Settings
 
 The Settings sheet holds the choices that belong to your computer
-rather than to a picture, in eight categories down its left side:
-Interface, Library, Editing, Export, Models, Map, Keys, and About. Click
+rather than to a picture, in categories down its left side:
+General, Appearance, Library, Filmstrip, Editing, Export, Models, Map,
+Keys, and About. Click
 one, or press the up and down arrows or Ctrl+Tab, to show it; Tab goes
 on into its rows. Each category is a few groups, each under a heading
 in capitals. It opens at the category you left it at. It also
@@ -17,59 +18,7 @@ menu bar's **Edit** menu (on a Mac, the **greycard** menu), or press
 you typed is taken when you press Enter or close the menu; anything
 but a whole number puts the field back as it was.
 
-## Interface
-
-### Scale
-
-How large greycard draws its type and controls, as a percentage of
-the scaling your system already applies: 100 (the default) is the
-size your system's own display scaling gives, 150 is half again as
-large, and 75 is smaller. Type a whole number from 50 to 300; it is
-taken on Enter or when the menu closes, and anything else puts the
-field back.
-
-The change applies the next time greycard starts, and the menu says
-so until then. The whole window scales, panels and menus alike;
-a picture at 1:1 still shows one pixel of the image on one pixel of the
-screen. With the `SLINT_SCALE_FACTOR` environment variable set,
-greycard draws at that factor instead, and the menu says so. A
-capture taken with `--snapshot` or `--screenshot` is drawn at the
-system's scale whatever the setting, so it looks the same on every
-machine; set `SLINT_SCALE_FACTOR` for one at another size.
-
-### Theme
-
-The window's panels and text in **Charcoal** (default), a mid
-**Grey**, or **Light**, changed at once; the blue accent is the same
-in all three. **Lambda** is Charcoal with an orange accent and grey for
-a slider or a switch at rest; the marks drawn on the picture stay
-blue. The picture's
-surround keeps its own **Canvas** setting, so the theme never changes
-what a picture is judged against.
-
-### Scroll bars
-
-**Fade** (default) draws a list's or a panel's bar as a thin thumb
-and lets the grid's and the filmstrip's fade away a moment after you
-stop scrolling. **Stay** keeps every bar drawn, its track too, so a
-panel that holds more below always shows it. Either way a bar widens
-under the pointer.
-
-### Photo controls
-
-The controls drawn over the picture in the Loupe and Compare:
-the **Camera JPEG** or **Developed** pill, compare's count, and the
-frame's stars, flag and label. **Fade** (default)
-shows them while the pointer moves over the picture and for two
-seconds after, and again on a rating, flag or label key. **Stay**
-keeps them drawn.
-
-### Scroll bar size
-
-How thick every scroll bar is: **Thin** (default), **Medium**, or
-**Wide**, changed at once. A wider bar is easier to see and to grab;
-the filmstrip grows a few pixels taller to keep its bar off the
-frames.
+## General
 
 ### Language
 
@@ -84,12 +33,6 @@ Arch, `fonts-noto-cjk` on Debian and Ubuntu,
 as boxes.
 
 ### Workspace
-
-#### Canvas
-
-The surround behind the picture, **Black**, **Dark grey**, **Mid
-grey**, **Light grey**, or **White**. **Shift+L**, **Ctrl+B**, and
-**Ctrl+Shift+B** set it too.
 
 #### Show actual pixels at 200% and above
 
@@ -152,6 +95,68 @@ The monitor's color profile, with a chosen file's path and
 The profile and, on the row under it, the intent, **Perceptual** or
 **Relative**, the soft proof shows the picture through. **Proof** in
 the scopes' row, and **S**, turn the proof on and off.
+
+## Appearance
+
+### Theme
+
+The window's panels and text in **Charcoal** (default), a mid
+**Grey**, or **Light**, changed at once; the blue accent is the same
+in all three. **Lambda** is Charcoal with an orange accent and grey for
+a slider or a switch at rest; the marks drawn on the picture stay
+blue. The picture's
+surround keeps its own **Canvas** setting, so the theme never changes
+what a picture is judged against.
+
+### Window
+
+#### Canvas
+
+The surround behind the picture, **Black**, **Dark grey**, **Mid
+grey**, **Light grey**, or **White**. **Shift+L**, **Ctrl+B**, and
+**Ctrl+Shift+B** set it too.
+
+#### Scale
+
+How large greycard draws its type and controls, as a percentage of
+the scaling your system already applies: 100 (the default) is the
+size your system's own display scaling gives, 150 is half again as
+large, and 75 is smaller. Type a whole number from 50 to 300; it is
+taken on Enter or when the menu closes, and anything else puts the
+field back.
+
+The change applies the next time greycard starts, and the menu says
+so until then. The whole window scales, panels and menus alike;
+a picture at 1:1 still shows one pixel of the image on one pixel of the
+screen. With the `SLINT_SCALE_FACTOR` environment variable set,
+greycard draws at that factor instead, and the menu says so. A
+capture taken with `--snapshot` or `--screenshot` is drawn at the
+system's scale whatever the setting, so it looks the same on every
+machine; set `SLINT_SCALE_FACTOR` for one at another size.
+
+#### Scroll bars
+
+**Fade** (default) draws a list's or a panel's bar as a thin thumb
+and lets the grid's and the filmstrip's fade away a moment after you
+stop scrolling. **Stay** keeps every bar drawn, its track too, so a
+panel that holds more below always shows it. Either way a bar widens
+under the pointer.
+
+#### Scroll bar size
+
+How thick every scroll bar is: **Thin** (default), **Medium**, or
+**Wide**, changed at once. A wider bar is easier to see and to grab;
+the filmstrip grows a few pixels taller to keep its bar off the
+frames.
+
+#### Photo controls
+
+The controls drawn over the picture in the Loupe and Compare:
+the **Camera JPEG** or **Developed** pill, compare's count, and the
+frame's stars, flag and label. **Fade** (default)
+shows them while the pointer moves over the picture and for two
+seconds after, and again on a rating, flag or label key. **Stay**
+keeps them drawn.
 
 ## Library
 

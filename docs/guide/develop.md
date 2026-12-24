@@ -44,7 +44,7 @@ pan and zoom straight away.
   second click after the one that zoomed in only moves the view.
   **Full screen** (**F11**) is in the **View** menu. Past 100% the
   picture is magnified smoothly. To see each pixel as a crisp block, as
-  an export writes it, turn on **Settings > Interface > Show actual
+  an export writes it, turn on **Settings > General > Show actual
   pixels at 200% and above**: the blocks show at whole zooms (200%,
   300%, 400%, and so on), and zooms in between, such as 250%, stay
   smooth, since blocks there would come out uneven. While it is on, the
@@ -61,7 +61,7 @@ pan and zoom straight away.
 - A frame you move to opens at fit or fill, whichever you chose last.
   To keep the zoom from frame to
   frame, as when checking a burst for focus, turn on **Settings >
-  Interface > Keep the zoom between frames**: each frame opens at the
+  General > Keep the zoom between frames**: each frame opens at the
   zoom of the one you left, on the same spot, or where you left it if
   you zoomed or panned on it earlier.
 - A click on the picture, **Space**, **Z**, and the Navigator's zooms
@@ -131,7 +131,7 @@ on it: "Remove", "Hide panel". Undo and redo are **Ctrl+Z** and
   where it will land, and Esc while dragging puts it back. Develop and
   Masks share one order, the Effects and Film tabs keep their own, and the left
   pane's lists move the same way.
-  **Reset section order**, in Settings under Interface, puts every
+  **Reset section order**, in Settings under General, puts every
   section back where it started.
 - Most sections have an **eye**, last in the header, the eyes in one
   column down the panel. Click it to turn the section off: the eye

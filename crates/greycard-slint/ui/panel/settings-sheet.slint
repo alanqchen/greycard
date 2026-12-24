@@ -1,14 +1,15 @@
 // The settings sheet: what belongs to the installation rather than to a
-// picture, over everything until closed, in eight categories down its
+// picture, over everything until closed, in categories down its
 // left side, one shown at a time. Each is headings with their rows
 // stood in under them, a rule before every heading but the first.
-// Interface: the scale, which applies at the next start, the theme
-// and the scroll bars; the language; the canvas, the monitor's
-// profile and the soft proof's, the same choices the panel's MONITOR
-// and SOFT PROOF sections make, bound to the window's own properties
-// so a change in either place shows in both, with whether opening a
-// panel section folds the rest, and whether a frame chosen keeps the zoom of
-// the frame left, beside the canvas. Library: the folder a launch opens
+// General: the language; the monitor's profile and the soft
+// proof's, the same choices the panel's MONITOR and SOFT PROOF
+// sections make, bound to the window's own properties so a change in
+// either place shows in both, with whether opening a panel section
+// folds the rest, and whether a frame chosen keeps the zoom of the
+// frame left. Appearance: the theme; the canvas, the scale, which
+// applies at the next start, and the scroll bars. Library: the
+// folder a launch opens
 // (the view is where the last session left off); the grid's filter
 // bar and cell size; culling's Move on; what a metadata preset goes
 // onto with several photos chosen;
@@ -128,8 +129,8 @@ export component SettingsSheet inherits Rectangle {
     in property <[string]> languages;
     in-out property <int> language-index;
     callback language-changed();
-    // The Interface rows' labels, wide enough for "Scroll bar size".
-    property <length> interface-label-w: 96px;
+    // The Appearance rows' labels, wide enough for "Scroll bar size".
+    property <length> appearance-label-w: 96px;
     // The room between a category's rows, and the height its segmented
     // rows, fields, and boxes share.
     property <length> row-gap: Theme.space-3;
@@ -403,7 +404,7 @@ export component SettingsSheet inherits Rectangle {
         : @tr("the {n} open photo" | "the {n} open photos" % root.open-frames);
     /// The category shown, one of `categories`; kept between runs by
     /// the host, which hears of a change.
-    in-out property <string> category: "Interface";
+    in-out property <string> category: "General";
     // MapTiler usage's detail card, pinned or not, goes with its category.
     changed category => {
         MapSettings.usage-card = false;
@@ -424,12 +425,17 @@ export component SettingsSheet inherits Rectangle {
     callback dir-clicked(int);
     /// A web page asked for: the host opens it in the browser.
     callback link-clicked(string);
-    property <[string]> categories: ["Interface", "Library", "Filmstrip", "Editing", "Export", "Models", "Map", "Keys", "About"];
+    property <[string]> categories: ["General", "Appearance", "Library", "Filmstrip", "Editing", "Export", "Models", "Map", "Keys", "About"];
     /// The categories in words, by index: the names above are what is
     /// kept and compared.
     // Settings: the category names on the sheet's left
-    property <[string]> category-words: [@tr("Interface"), @tr("Library"), @tr("Filmstrip"), @tr("Editing"), @tr("Export"), @tr("Models"), @tr("Map"), @tr("Keys"), @tr("About")];
+    property <[string]> category-words: [@tr("General"), @tr("Appearance"), @tr("Library"), @tr("Filmstrip"), @tr("Editing"), @tr("Export"), @tr("Models"), @tr("Map"), @tr("Keys"), @tr("About")];
     property <length> column-w: 132px;
+    // A category's row in the column. Ten of them at the usual height,
+    // with Done under them, need a window 480px tall, and the window
+    // can be shorter: there they take the small height, so the last
+    // one and the pane's foot stay inside the sheet.
+    property <length> category-h: root.height < 480px ? Theme.control-height-sm : Theme.control-height;
     property <length> pane-w: 456px;
     /// The focus goes to the column: a row left focused in the category
     /// hidden would take the next key and do nothing with it.
@@ -444,14 +450,15 @@ export component SettingsSheet inherits Rectangle {
     /// or round them with `wrap`.
     function step(by: int, wrap: bool) {
         let n = root.categories.length;
-        let at = root.category == "Library" ? 1
-            : root.category == "Filmstrip" ? 2
-            : root.category == "Editing" ? 3
-            : root.category == "Export" ? 4
-            : root.category == "Models" ? 5
-            : root.category == "Map" ? 6
-            : root.category == "Keys" ? 7
-            : root.category == "About" ? 8
+        let at = root.category == "Appearance" ? 1
+            : root.category == "Library" ? 2
+            : root.category == "Filmstrip" ? 3
+            : root.category == "Editing" ? 4
+            : root.category == "Export" ? 5
+            : root.category == "Models" ? 6
+            : root.category == "Map" ? 7
+            : root.category == "Keys" ? 8
+            : root.category == "About" ? 9
             : 0;
         let next = wrap ? Math.mod(at + by + n, n) : Math.clamp(at + by, 0, n - 1);
         root.choose(root.categories[next]);
@@ -469,14 +476,16 @@ export component SettingsSheet inherits Rectangle {
         // category's sheet would be centered, so a switch moves the
         // bottom edge only and the column stays under the pointer.
         property <length> tallest: min(
-            max(column.preferred-height, interface.preferred-height, library.preferred-height,
+            max(column.preferred-height, general.preferred-height, appearance.preferred-height,
+                library.preferred-height,
                 filmstrip.preferred-height, editing.preferred-height, export.preferred-height,
                 models.preferred-height, map.preferred-height, keys.preferred-height,
                 about.preferred-height)
                 + done-row.preferred-height,
             root.height - 2 * Theme.space-5);
         height: min(
-            max(column.preferred-height, root.category == "Library" ? library.preferred-height
+            max(column.preferred-height, root.category == "Appearance" ? appearance.preferred-height
+                : root.category == "Library" ? library.preferred-height
                 : root.category == "Filmstrip" ? filmstrip.preferred-height
                 : root.category == "Editing" ? editing.preferred-height
                 : root.category == "Export" ? export.preferred-height
@@ -484,7 +493,7 @@ export component SettingsSheet inherits Rectangle {
                 : root.category == "Map" ? map.preferred-height
                 : root.category == "Keys" ? keys.preferred-height
                 : root.category == "About" ? about.preferred-height
-                : interface.preferred-height)
+                : general.preferred-height)
                 + done-row.preferred-height,
             self.tallest);
         y: (root.height - self.tallest) / 2;
@@ -593,7 +602,7 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: 2px;
                                     for name[i] in root.categories: category-tab := Rectangle {
                                         property <bool> on: name == root.category;
-                                        height: Theme.control-height;
+                                        height: root.category-h;
                                         border-radius: Theme.radius-sm;
                                         background: self.on ? Theme.raised : (pick.has-hover ? Theme.hover : transparent);
                                         animate background { duration: Theme.quick; }
@@ -630,7 +639,8 @@ export component SettingsSheet inherits Rectangle {
                         width: root.pane-w;
                         min-height: 80px;
                         content-width: root.pane-w;
-                        content-height: root.category == "Library" ? library.preferred-height
+                        content-height: root.category == "Appearance" ? appearance.preferred-height
+                            : root.category == "Library" ? library.preferred-height
                             : root.category == "Filmstrip" ? filmstrip.preferred-height
                             : root.category == "Editing" ? editing.preferred-height
                             : root.category == "Export" ? export.preferred-height
@@ -638,9 +648,9 @@ export component SettingsSheet inherits Rectangle {
                             : root.category == "Map" ? map.preferred-height
                             : root.category == "Keys" ? keys.preferred-height
                             : root.category == "About" ? about.preferred-height
-                            : interface.preferred-height;
-                        interface := VerticalLayout {
-                            visible: root.category == "Interface";
+                            : general.preferred-height;
+                        general := VerticalLayout {
+                            visible: root.category == "General";
                             x: 0;
                             y: 0;
                             width: root.pane-w;
@@ -649,7 +659,7 @@ export component SettingsSheet inherits Rectangle {
                             padding-right: Theme.space-5 + Theme.scrollbar-band;
                             padding-bottom: Theme.space-2;
                             spacing: root.section-gap;
-                            interface-heading := Heading { text: @tr("APPEARANCE"); }
+                            general-heading := Heading { text: @tr("Language").to-uppercase(); }
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
@@ -657,98 +667,7 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: Theme.space-1;
                                     HorizontalLayout {
                                         spacing: Theme.space-2;
-                                        scale-words := Text { accessible-role: none; text: @tr("Scale"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                        TextField {
-                                            height: Theme.input-height;
-                                            name: scale-words.text;
-                                            width: root.field-w;
-                                            text <=> root.ui-scale;
-                                            input-type: number;
-                                            accepted => { root.ui-scale-changed(); }
-                                        }
-                                        Text { text: "%"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
-                                    }
-                                    Text {
-                                        text: @tr("Scales text and controls on top of your system display scale.");
-                                        font-size: Theme.font-xs;
-                                        color: Theme.text-muted;
-                                        wrap: word-wrap;
-                                    }
-                                    if root.ui-scale-by-hand: scale-by-hand-note := Text {
-                                        text: @tr("Overridden by the SLINT_SCALE_FACTOR environment variable.");
-                                        font-size: Theme.font-xs;
-                                        color: Theme.text-secondary;
-                                        wrap: word-wrap;
-                                    }
-                                    if !root.ui-scale-by-hand && root.ui-scale-percent != root.ui-scale-started: scale-next-start := Text {
-                                        text: @tr("Takes effect after restarting.");
-                                        font-size: Theme.font-xs;
-                                        color: Theme.text-secondary;
-                                        wrap: word-wrap;
-                                    }
-                                }
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    theme-words := Text { accessible-role: none; text: @tr("Theme"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    theme-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: theme-words.text;
-                                        options: ["Charcoal", "Grey", "Light", "Lambda"];
-                                        labels: [@tr("Charcoal"), @tr("Grey"), @tr("theme" => "Light"), "Lambda"];
-                                        current <=> root.theme;
-                                        selected => { root.theme-changed(); }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    scroll-bars-words := Text { accessible-role: none; text: @tr("Scroll bars"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    scroll-bars-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: scroll-bars-words.text;
-                                        options: ["Fade", "Stay"];
-                                        // Scroll bars: fade when idle, or stay
-                                        labels: [@tr("Fade"), @tr("Stay")];
-                                        current <=> root.scroll-bars;
-                                        selected => { root.scroll-bars-changed(); }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    // Settings: the controls drawn over the photo in the Loupe and Compare
-                                    photo-controls-words := Text { accessible-role: none; text: @tr("Photo controls"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    photo-controls-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: photo-controls-words.text;
-                                        options: ["Fade", "Stay"];
-                                        labels: [@tr("Fade"), @tr("Stay")];
-                                        current <=> root.photo-controls;
-                                        selected => { root.photo-controls-changed(); }
-                                    }
-                                }
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    scroll-bar-size-words := Text { accessible-role: none; text: @tr("Scroll bar size"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    scroll-bar-size-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: scroll-bar-size-words.text;
-                                        options: ["Thin", "Medium", "Wide"];
-                                        // Scroll bar size
-                                        labels: [@tr("Thin"), @tr("Medium"), @tr("Wide")];
-                                        current <=> root.scroll-bar-size;
-                                        selected => { root.scroll-bar-size-changed(); }
-                                    }
-                                }
-                            }
-                            Rule { }
-                            Heading { text: @tr("Language").to-uppercase(); }
-                            VerticalLayout {
-                                padding-left: root.indent;
-                                spacing: root.row-gap;
-                                VerticalLayout {
-                                    spacing: Theme.space-1;
-                                    HorizontalLayout {
-                                        spacing: Theme.space-2;
-                                        language-words := Text { accessible-role: none; text: @tr("Language"); width: root.interface-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        language-words := Text { accessible-role: none; text: @tr("Language"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                                         language-box := IconChoice {
                                             width: 160px;
                                             name: language-words.text;
@@ -772,25 +691,6 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
-                                HorizontalLayout {
-                                    spacing: Theme.space-2;
-                                    canvas-words := Text { accessible-role: none; text: @tr("Canvas"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
-                                    canvas-row := Segmented {
-                                        height: Theme.input-height;
-                                        name: canvas-words.text;
-                                        options: root.canvas-names;
-                                        current: root.canvas-names[root.canvas-choice];
-                                        picks: false;
-                                        selected(c) => {
-                                            root.canvas-choice = c == root.canvas-names[4] ? 4
-                                                : c == root.canvas-names[3] ? 3
-                                                : c == root.canvas-names[2] ? 2
-                                                : c == root.canvas-names[1] ? 1
-                                                : 0;
-                                            root.canvas-changed();
-                                        }
-                                    }
-                                }
                                 actual-pixels-toggle := Toggle {
                                     label: @tr("Show actual pixels at 200% and above");
                                     checked <=> root.actual-pixels;
@@ -804,7 +704,7 @@ export component SettingsSheet inherits Rectangle {
                                     toggled => { root.keep-zoom-changed(); }
                                 }
                                 Toggle {
-                                    // Interface: the develop panel's sections
+                                    // General: the develop panel's sections
                                     label: @tr("One section open at a time");
                                     checked <=> root.one-section;
                                     toggled => { root.one-section-changed(); }
@@ -816,7 +716,7 @@ export component SettingsSheet inherits Rectangle {
                                     toggled => { root.menu-bar-changed(); }
                                 }
                                 strip-centered-toggle := Toggle {
-                                    // Interface: the filmstrip scrolls so the
+                                    // General: the filmstrip scrolls so the
                                     // frame chosen sits at its middle, rather
                                     // than only far enough to show it and a
                                     // frame either side
@@ -826,7 +726,7 @@ export component SettingsSheet inherits Rectangle {
                                 }
                                 HorizontalLayout {
                                     reset-order-button := PanelButton {
-                                        // Interface: every view's sections back in
+                                        // General: every view's sections back in
                                         // their first order, after dragging them
                                         text: @tr("Reset section order");
                                         enabled: root.section-order-moved;
@@ -921,6 +821,133 @@ export component SettingsSheet inherits Rectangle {
                                         labels: [@tr("Perceptual"), @tr("Relative")];
                                         current <=> root.proof-intent;
                                         selected(i) => { root.proof-changed(); }
+                                    }
+                                }
+                            }
+                        }
+                        appearance := VerticalLayout {
+                            visible: root.category == "Appearance";
+                            x: 0;
+                            y: 0;
+                            width: root.pane-w;
+                            height: self.preferred-height;
+                            padding: Theme.space-5;
+                            padding-right: Theme.space-5 + Theme.scrollbar-band;
+                            padding-bottom: Theme.space-2;
+                            spacing: root.section-gap;
+                            Heading { text: @tr("Theme").to-uppercase(); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    theme-words := Text { accessible-role: none; text: @tr("Theme"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    theme-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: theme-words.text;
+                                        options: ["Charcoal", "Grey", "Light", "Lambda"];
+                                        labels: [@tr("Charcoal"), @tr("Grey"), @tr("theme" => "Light"), "Lambda"];
+                                        current <=> root.theme;
+                                        selected => { root.theme-changed(); }
+                                    }
+                                }
+                            }
+                            Rule { }
+                            // Appearance: the heading over the rows that are not the theme
+                            window-heading := Heading { text: @tr("Window").to-uppercase(); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: root.row-gap;
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    canvas-words := Text { accessible-role: none; text: @tr("Canvas"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    canvas-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: canvas-words.text;
+                                        options: root.canvas-names;
+                                        current: root.canvas-names[root.canvas-choice];
+                                        picks: false;
+                                        selected(c) => {
+                                            root.canvas-choice = c == root.canvas-names[4] ? 4
+                                                : c == root.canvas-names[3] ? 3
+                                                : c == root.canvas-names[2] ? 2
+                                                : c == root.canvas-names[1] ? 1
+                                                : 0;
+                                            root.canvas-changed();
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        scale-words := Text { accessible-role: none; text: @tr("Scale"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        TextField {
+                                            height: Theme.input-height;
+                                            name: scale-words.text;
+                                            width: root.field-w;
+                                            text <=> root.ui-scale;
+                                            input-type: number;
+                                            accepted => { root.ui-scale-changed(); }
+                                        }
+                                        Text { text: "%"; color: Theme.text-secondary; font-size: Theme.font-sm; vertical-alignment: center; horizontal-stretch: 1; }
+                                    }
+                                    Text {
+                                        text: @tr("Scales text and controls on top of your system display scale.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.ui-scale-by-hand: scale-by-hand-note := Text {
+                                        text: @tr("Overridden by the SLINT_SCALE_FACTOR environment variable.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                    }
+                                    if !root.ui-scale-by-hand && root.ui-scale-percent != root.ui-scale-started: scale-next-start := Text {
+                                        text: @tr("Takes effect after restarting.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    scroll-bars-words := Text { accessible-role: none; text: @tr("Scroll bars"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    scroll-bars-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: scroll-bars-words.text;
+                                        options: ["Fade", "Stay"];
+                                        // Scroll bars: fade when idle, or stay
+                                        labels: [@tr("Fade"), @tr("Stay")];
+                                        current <=> root.scroll-bars;
+                                        selected => { root.scroll-bars-changed(); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    scroll-bar-size-words := Text { accessible-role: none; text: @tr("Scroll bar size"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    scroll-bar-size-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: scroll-bar-size-words.text;
+                                        options: ["Thin", "Medium", "Wide"];
+                                        // Scroll bar size
+                                        labels: [@tr("Thin"), @tr("Medium"), @tr("Wide")];
+                                        current <=> root.scroll-bar-size;
+                                        selected => { root.scroll-bar-size-changed(); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    // Settings: the controls drawn over the photo in the Loupe and Compare
+                                    photo-controls-words := Text { accessible-role: none; text: @tr("Photo controls"); width: root.appearance-label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    photo-controls-row := Segmented {
+                                        height: Theme.input-height;
+                                        name: photo-controls-words.text;
+                                        options: ["Fade", "Stay"];
+                                        labels: [@tr("Fade"), @tr("Stay")];
+                                        current <=> root.photo-controls;
+                                        selected => { root.photo-controls-changed(); }
                                     }
                                 }
                             }

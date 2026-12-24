@@ -856,7 +856,7 @@ mod tests {
         click(&app, mid.0, mid.1);
         move_to(&app, away);
         assert!(card());
-        app.set_settings_category("Interface".into());
+        app.set_settings_category("General".into());
         slint::platform::update_timers_and_animations();
         app.set_settings_category("Map".into());
         slint::platform::update_timers_and_animations();
