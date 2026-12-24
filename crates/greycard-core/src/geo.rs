@@ -29,8 +29,8 @@ impl Gps {
     }
 
     /// The largest difference, in degrees, at which two points are the
-    /// same stored point: a ten-millionth, the precision an XMP packet
-    /// and a sidecar keep.
+    /// same stored point: a ten-millionth, which is coarser than what
+    /// an XMP packet (a millionth of a minute) and a sidecar keep.
     pub const SAME: f64 = 1e-7;
 
     /// The largest difference, in degrees, at which a point another

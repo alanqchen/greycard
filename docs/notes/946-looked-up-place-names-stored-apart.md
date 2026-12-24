@@ -94,7 +94,11 @@ joined to the position's undo step while it is the latest (§924).
 Keeping them out of the undo stack was considered and dropped, because
 a redo would then restore the position without its names. Undoing a
 clear, a reset or a lookup gets its own word over the picture rather
-than a bare "Undone".
+than a bare "Undone". A placement undone before its lookup answered has
+no names in its step, so a redo of it looks them up again and joins
+them to the step. That is done only when nothing is left to redo,
+since the names are a change and a change drops what was undone. With
+more to redo, the names come from LOCATION's Fill in from position.
 
 **Other photos.** Looked-up names never copy between photos. Copying a
 position to the chosen photos looks each one up, as a placement does.
@@ -114,10 +118,26 @@ geotagger's does. A position removed in greycard also stays removed
 when the camera's point comes back in an XMP. If the photo is not opened
 (for example, when reading ahead or exporting a photo that was never
 opened) or cannot be read, the camera's GPS is unknown. The point is
-then taken as a hand-set position, as it was before this change, unless
-the photo already has names looked up for the camera's position. Those
-names mean the camera has a GPS, so the point is most likely a copy of
-it, and the position and names are kept.
+then taken as a hand-set position, as it was before this change, with
+two exceptions. If the photo already has names looked up for the
+camera's position, the camera has a GPS, so the point is most likely a
+copy of it, and the position and names are kept. And a removed position
+is never brought back on an unknown: a read that would not open the
+photo reads its GPS for this one case, and if that fails the position
+stays removed. Bringing back a place the user took off a photo is the
+worse mistake of the two.
+
+**A hand-set point another tool wrote again.** A tool that rewrites the
+XMP may round the point or leave out its altitude. A point within about
+a metre of the hand-set one is the same place: the tool's numbers are
+taken, the altitude held stays when the tool gives none, and the names
+looked up for the point stay with it. Before, any difference past the
+packet's own rounding dropped the names and turned the packet's copies
+of them into typed text.
+
+**A point of 0,0 in an XMP.** It is a receiver with no fix that another
+tool copied from the file, as in a file's own EXIF, and is read as no
+point at all.
 
 **Lookups for photos with every field typed.** A photo whose four place
 fields are all typed or cleared shows none of a lookup's answer, so

@@ -670,6 +670,8 @@ impl Packet {
         // moves the photo drops the old looked-up names, and the packet's
         // own names then count as typed. A point we wrote reads back
         // slightly off after rounding, so a near match is not a move.
+        // A point set by hand that another tool rounded further is still
+        // the same place, and keeps its names (`Meta::set_position_said`).
         // The camera's own point is not a move either. Other tools such
         // as Lightroom copy it into the XMP. The position then stays the
         // camera's, and the names looked up for it are kept. A position
@@ -684,7 +686,7 @@ impl Packet {
                 Position::Set(at) => out.position_from(at, camera),
                 silent => silent,
             };
-            out.set_position(to);
+            out.set_position_said(to);
         }
         // The looked-up name we wrote, read back, stays automatic
         // (`Meta::put_text`).
@@ -917,11 +919,16 @@ fn read_doc(doc: &roxmltree::Document<'_>) -> Packet {
             }
         }
     }
-    // The point, once both its coordinates were read and it is on the
-    // earth; else neither counts as said.
+    // The point, once both its coordinates were read, it is on the
+    // earth and it is not a receiver's 0,0 for no fix, which other
+    // tools copy from the file. Otherwise neither counts as said.
     let GpsRead(lat, lon, alt, below) = packet.gps;
     let alt = alt.map(|a| if below { -a } else { a });
-    match lat.zip(lon).and_then(|(lat, lon)| Gps::new(lat, lon, alt)) {
+    match lat
+        .zip(lon)
+        .filter(|&(lat, lon)| !Gps::is_no_fix(lat, lon))
+        .and_then(|(lat, lon)| Gps::new(lat, lon, alt))
+    {
         Some(at) => packet.meta.position = Position::Set(at),
         None => packet.present &= !(Prop::GpsLatitude.bit() | Prop::GpsLongitude.bit()),
     }
@@ -4528,6 +4535,33 @@ mod tests {
         assert_eq!(back.position, Position::Removed);
         let back = packet.over_camera(&removed, || CameraPoint::Nowhere);
         assert_eq!(back.position, copied.position);
+        // A point set by hand here, rounded by the other tool and its
+        // altitude left out: the same place, its names still looked up.
+        let hand = Position::Set(own);
+        let mut set = Meta {
+            position: hand,
+            ..Meta::default()
+        };
+        assert!(set.set_found(Found {
+            of: hand,
+            names: greycard_edit::meta::PlaceNames {
+                city: "Lisbon".into(),
+                country: "Portugal".into(),
+                ..Default::default()
+            },
+            ..Found::default()
+        }));
+        let back = packet.over_camera(&set, || panic!("the camera was asked"));
+        let Position::Set(now) = back.position else {
+            panic!("a point: {back:?}");
+        };
+        assert!(now.is_near(own) && now.alt == own.alt, "{now:?}");
+        assert!(back.is_automatic(Text::City) && back.city.is_empty());
+        assert_eq!(back.shown(Text::City), "Lisbon");
+
+        // Unknown, a removed position is not brought back.
+        let back = packet.over_camera(&removed, || CameraPoint::Unread);
+        assert_eq!(back.position, Position::Removed);
 
         // Either side of the date line is still the same point.
         let east = Gps::new(10.0, 179.999_999, None).unwrap();
@@ -4555,7 +4589,15 @@ mod tests {
             ..Meta::default()
         };
         let back = packet.over_camera(&set, || panic!("not asked"));
-        assert_eq!(back.position, copied.position);
+        // The tool's numbers, and the altitude held where it gave none.
+        let Position::Set(theirs) = copied.position else {
+            panic!("a point");
+        };
+        let kept = Gps {
+            alt: own.alt,
+            ..theirs
+        };
+        assert_eq!(back.position, Position::Set(kept));
     }
 
     /// Another tool's GPS, in either of XMP's forms (minutes with a
@@ -4579,6 +4621,14 @@ mod tests {
         let half = xml.replace(r#"exif:GPSLongitude="151,12.5E""#, "");
         assert_eq!(
             read(&half).unwrap().over(&Meta::default()).position,
+            Position::Camera
+        );
+        // Nor is a receiver's 0,0 for no fix.
+        let no_fix = xml
+            .replace("33,51,0S", "0,0,0N")
+            .replace("151,12.5E", "0,0.0E");
+        assert_eq!(
+            read(&no_fix).unwrap().over(&Meta::default()).position,
             Position::Camera
         );
     }

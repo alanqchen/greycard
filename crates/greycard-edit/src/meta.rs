@@ -1092,7 +1092,7 @@ impl Meta {
         field.is_place() && self.text(field).is_empty() && !self.place_blank.has(field)
     }
 
-    /// The text shown, searched and exported for a field (§946): the
+    /// The text shown and exported for a field (§946): the
     /// typed text, or for an automatic place field the looked-up name.
     /// Every reader of the place fields should use this.
     pub fn shown(&self, field: Text) -> &str {
@@ -1814,9 +1814,11 @@ impl Change {
             }
             Change::RemoveKeyword(word) => meta.remove_keyword(word),
             Change::Text(field, text) => {
-                let was = meta.text(*field).to_string();
+                // Clearing a field that shows a looked-up name changes
+                // only its cleared mark.
+                let was = (meta.text(*field).to_string(), meta.place_blank.has(*field));
                 meta.set_text(*field, text);
-                meta.text(*field) != was
+                (meta.text(*field), meta.place_blank.has(*field)) != (was.0.as_str(), was.1)
             }
             Change::TimeShift(by) => {
                 let was = meta.time_shift;
@@ -2157,7 +2159,11 @@ mod tests {
         // Removing the position also drops the cleared marks, so no
         // Reset is offered with nothing to bring back.
         let mut m = start();
-        m.set_text(Text::City, "");
+        assert!(
+            Change::Text(Text::City, String::new()).apply(&mut m),
+            "clearing a looked-up name is a change"
+        );
+        assert!(!Change::Text(Text::City, String::new()).apply(&mut m));
         assert!(m.place_blank.city && m.can_reset(Text::City));
         m.set_position(Position::Set(Gps::new(59.91, 10.75, None).unwrap()));
         assert!(m.place_blank.city, "a move keeps it");

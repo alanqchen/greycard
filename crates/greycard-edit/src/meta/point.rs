@@ -38,15 +38,18 @@ impl Meta {
     /// hand, so a caller can read the file there. A position removed
     /// here stays removed when `at` is only the camera's point. When
     /// the camera's GPS is unknown, `at` is taken as set by hand,
-    /// unless names are already looked up for the camera's position.
-    /// Those names mean the camera has a GPS, so `at` is most likely a
-    /// copy of it.
+    /// with two exceptions. Names already looked up for the camera's
+    /// position mean the camera has a GPS, so `at` is most likely a
+    /// copy of it. And a removed position stays removed, since
+    /// bringing back a point the user took off is worse than missing
+    /// one another tool set. A caller that can read the file for a
+    /// removed position should, so that such a point is not missed.
     pub fn position_from(&self, at: Gps, camera: impl FnOnce() -> CameraPoint) -> Position {
         let moves = match self.position {
             Position::Camera | Position::Removed => match camera() {
                 CameraPoint::At(own) => !own.is_near(at),
                 CameraPoint::Nowhere => true,
-                CameraPoint::Unread => self.found().is_none(),
+                CameraPoint::Unread => self.position != Position::Removed && self.found().is_none(),
             },
             Position::Set(own) => !own.is_same(at),
         };
@@ -55,6 +58,35 @@ impl Meta {
         } else {
             self.position
         }
+    }
+
+    /// Sets the position another tool gave, as [`Meta::position_from`]
+    /// or [`Meta::position_taken_from`] decided it. Returns whether
+    /// anything changed.
+    ///
+    /// A point set by hand here that the tool only wrote again in its
+    /// own notation, within [`Gps::NEAR`] of the one held, is the same
+    /// place: the tool's numbers are taken, and the names looked up for
+    /// the point stay with it. The altitude held stays when the tool
+    /// gives none. Any other change is [`Meta::set_position`]'s, which
+    /// drops the names.
+    pub fn set_position_said(&mut self, to: Position) -> bool {
+        let (Position::Set(own), Position::Set(at)) = (self.position, to) else {
+            return self.set_position(to);
+        };
+        if !own.is_near(at) {
+            return self.set_position(to);
+        }
+        let to = Position::Set(Gps {
+            alt: at.alt.or(own.alt),
+            ..at
+        });
+        if let Some(found) = &mut self.place_found
+            && found.of == self.position
+        {
+            found.of = to;
+        }
+        std::mem::replace(&mut self.position, to) != to
     }
 
     /// [`Meta::position_from`] for a source that takes the photo's
@@ -119,12 +151,34 @@ mod tests {
         removed.set_position(Position::Removed);
         assert_eq!(from(&removed, CameraPoint::At(near)), Position::Removed);
         assert_eq!(from(&removed, CameraPoint::Nowhere), Position::Set(point));
+        assert_eq!(from(&removed, CameraPoint::Unread), Position::Removed);
         // A position set by hand: the camera is not asked.
         let mut held = Meta::default();
         held.set_position(Position::Set(point));
         let unasked = || -> CameraPoint { panic!("the camera was asked") };
         assert_eq!(held.position_from(point, unasked), Position::Set(point));
         assert_eq!(held.position_from(far, unasked), Position::Set(far));
+    }
+
+    #[test]
+    fn a_point_set_by_hand_and_written_again_keeps_its_names() {
+        let own = at(60.39, 5.32, Some(12.0));
+        let mut m = named(Position::Set(own));
+        // Rounded and without its altitude, as another tool wrote it.
+        let rounded = at(60.390004, 5.319997, None);
+        let to = m.position_from(rounded, || panic!("the camera was asked"));
+        assert!(m.set_position_said(to));
+        let now = Position::Set(at(60.390004, 5.319997, Some(12.0)));
+        assert_eq!(m.position, now, "the tool's numbers, our altitude");
+        assert_eq!(m.found().map(|f| f.names.city.as_str()), Some("Bergen"));
+        assert!(!m.set_position_said(now), "nothing to change");
+        // Moved further than a rewrite would: the names go.
+        assert!(m.set_position_said(Position::Set(at(60.40, 5.32, None))));
+        assert_eq!(m.place_found, None);
+        // And any other change is `set_position`'s.
+        let mut m = named(Position::Set(own));
+        assert!(m.set_position_said(Position::Camera));
+        assert_eq!((m.position, &m.place_found), (Position::Camera, &None));
     }
 
     #[test]

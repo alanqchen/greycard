@@ -3714,6 +3714,7 @@ pub(crate) fn step_tags_at(
     back: bool,
     at: Option<tags::Reach>,
 ) -> (Option<usize>, Option<String>) {
+    let latest = at.is_none();
     let step = match (back, at) {
         (true, None) => st.culling.tags.undo(),
         (false, None) => st.culling.tags.redo(),
@@ -3742,12 +3743,30 @@ pub(crate) fn step_tags_at(
         .filter(|(f, tags)| st.sidecars[*f].meta.time_shift != tags.time_shift)
         .map(|(f, _)| *f)
         .collect();
+    // The files a redo puts at a position set by hand.
+    let placed: Vec<usize> = landing
+        .iter()
+        .filter(|(f, tags)| {
+            !back
+                && matches!(tags.position, meta::Position::Set(_))
+                && st.sidecars[*f].meta.position != tags.position
+        })
+        .map(|(f, _)| *f)
+        .collect();
     for (f, tags) in landing {
         if st.sidecars[f].read_only() {
             say_newer(st);
             continue;
         }
         tags.put(&mut st.sidecars[f].meta);
+    }
+    // A position made again comes back without names when its step was
+    // undone before the lookup answered. They are looked up now and
+    // joined to the step. Only for the latest step with nothing left to
+    // redo: the names are a change, and a change drops what was undone.
+    if !placed.is_empty() && latest && st.culling.tags.redo_order().is_none() {
+        let placed: Vec<usize> = placed.iter().flat_map(|&f| st.cells_of_file(f)).collect();
+        crate::panel::map::names_follow(st, app, &placed, st.culling.tags.last_id());
     }
     let next = tags_shown(st, app, &cells, &was_shown, &files);
     if !shifted.is_empty() {

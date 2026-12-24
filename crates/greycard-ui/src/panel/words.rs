@@ -82,11 +82,44 @@ struct Word {
 /// and nothing when none has one or the index could not be asked.
 fn gps_shared(st: &State, files: &[usize]) -> (String, bool) {
     use crate::panel::map::{Reach, file_position};
+    use greycard_edit::meta::Position;
+    // The sidecar in hand first (§759): a position set or removed
+    // there is the frame's, whatever the index has caught up with.
+    let known: Vec<Option<greycard_map::Gps>> = files
+        .iter()
+        .map(|&file| file_position(st, file, Reach::Known))
+        .collect();
+    // The index asked now for the camera's position of the files memory
+    // has none for. Its positions in memory are as last read, and the
+    // index may have read a file since.
+    let id_of = |file: usize| {
+        let camera_s = st
+            .sidecars
+            .get(file)
+            .is_none_or(|s| s.meta.position == Position::Camera);
+        st.views
+            .index_ids
+            .get(file)
+            .copied()
+            .flatten()
+            .filter(|_| camera_s)
+    };
+    let unknown: Vec<i64> = files
+        .iter()
+        .zip(&known)
+        .filter(|(_, at)| at.is_none())
+        .filter_map(|(&file, _)| id_of(file))
+        .collect();
+    let found = st
+        .views
+        .index_reader
+        .as_ref()
+        .filter(|_| !unknown.is_empty())
+        .and_then(|r| r.gps_of(&unknown).ok())
+        .unwrap_or_default();
     let mut said: Option<String> = None;
-    for &file in files {
-        // The sidecar in hand first (§759): a position set or removed
-        // there is the frame's, whatever the index has caught up with.
-        let at = file_position(st, file, Reach::Known);
+    for (&file, at) in files.iter().zip(known) {
+        let at = at.or_else(|| found.get(&id_of(file)?).copied());
         let words = at.map(gps_words).unwrap_or_default();
         match &said {
             None => said = Some(words),
