@@ -12341,22 +12341,10 @@ msgid "Sunken surface"
 msgstr "介面"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Grid hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
 #| msgid "Contrast"
 msgid "Control"
 msgstr "對比"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control pressed"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
@@ -12367,14 +12355,6 @@ msgstr "滑桿"
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header button"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -12405,17 +12385,6 @@ msgstr ""
 #, fuzzy
 msgid "Active text"
 msgstr "開啟的相片"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-msgid "Accent hover"
-msgstr "{n} 個資料夾"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-#| msgid "Recently opened"
-msgid "Accent pressed"
-msgstr "最近開啟"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Accent text"
@@ -12452,10 +12421,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Thumb"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Thumb hover"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -13915,6 +13880,15 @@ msgstr "正在檢查..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "已在瀏覽器中開啟發佈頁面：{url}"
+
+#, fuzzy
+#~ msgid "Accent hover"
+#~ msgstr "{n} 個資料夾"
+
+#, fuzzy
+#~| msgid "Recently opened"
+#~ msgid "Accent pressed"
+#~ msgstr "最近開啟"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr "已排入匯出佇列，顯示的是匯出後的樣子。請到它所在的資料夾中編輯。"

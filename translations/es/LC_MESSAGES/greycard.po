@@ -12778,22 +12778,10 @@ msgid "Sunken surface"
 msgstr "Interfaz"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Grid hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
 #| msgid "Contrast"
 msgid "Control"
 msgstr "Contraste"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control pressed"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
@@ -12804,14 +12792,6 @@ msgstr "Deslizadores"
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header button"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -12842,17 +12822,6 @@ msgstr ""
 #, fuzzy
 msgid "Active text"
 msgstr "la foto abierta"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-msgid "Accent hover"
-msgstr "{n} carpeta"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-#| msgid "Recently opened"
-msgid "Accent pressed"
-msgstr "Abiertas recientemente"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Accent text"
@@ -12889,10 +12858,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Thumb"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Thumb hover"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -14441,6 +14406,15 @@ msgstr "Comprobando..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "la página de la versión está abierta en el navegador: {url}"
+
+#, fuzzy
+#~ msgid "Accent hover"
+#~ msgstr "{n} carpeta"
+
+#, fuzzy
+#~| msgid "Recently opened"
+#~ msgid "Accent pressed"
+#~ msgstr "Abiertas recientemente"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

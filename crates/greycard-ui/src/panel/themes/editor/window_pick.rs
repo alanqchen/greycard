@@ -11,12 +11,19 @@ type Rgba = [u8; 4];
 
 /// The colors a table has that a file cannot name, each with the
 /// named color it is made from, whose marker it takes.
-const MADE_FROM: [(&str, &str); 6] = [
-    ("head_control_pressed", "section_header_control"),
+const MADE_FROM: [(&str, &str); 13] = [
+    ("hover", "control_background"),
+    ("pressed", "control_background"),
+    ("head_hover", "section_header"),
+    ("head_control", "section_header"),
+    ("head_control_pressed", "section_header"),
     ("border_on_tint", "border_strong"),
+    ("accent_hover", "accent"),
+    ("accent_pressed", "accent"),
     ("accent_muted", "accent"),
     ("accent_dark", "accent"),
     ("accent_dark_muted", "accent"),
+    ("scrollbar_thumb_hover", "scrollbar_thumb"),
     ("scrollbar_track_rest", "scrollbar_track"),
 ];
 
@@ -52,7 +59,7 @@ fn keys() -> impl Iterator<Item = &'static str> {
 /// The marker of the key at `at` of [`keys`]: opaque, never a grey,
 /// and different from every other.
 fn marker(at: usize) -> Rgba {
-    // In range for the 33 keys there are: the red alone tells them apart.
+    // In range for the 25 keys there are: the red alone tells them apart.
     let at = at as u32;
     [
         (16 + at * 7) as u8,
@@ -84,14 +91,22 @@ pub(crate) fn marked(palette: &Palette) -> Palette {
     }
     for (field, from) in MADE_FROM {
         let Some(m) = marker_of(from) else { continue };
-        match field {
-            "head_control_pressed" => p.head_control_pressed = m,
-            "border_on_tint" => p.border_on_tint = m,
-            "accent_muted" => p.accent_muted = m,
-            "accent_dark" => p.accent_dark = m,
-            "accent_dark_muted" => p.accent_dark_muted = m,
-            _ => p.scrollbar_track_rest = m,
-        }
+        let slot = match field {
+            "hover" => &mut p.hover,
+            "pressed" => &mut p.pressed,
+            "head_hover" => &mut p.head_hover,
+            "head_control" => &mut p.head_control,
+            "head_control_pressed" => &mut p.head_control_pressed,
+            "border_on_tint" => &mut p.border_on_tint,
+            "accent_hover" => &mut p.accent_hover,
+            "accent_pressed" => &mut p.accent_pressed,
+            "accent_muted" => &mut p.accent_muted,
+            "accent_dark" => &mut p.accent_dark,
+            "accent_dark_muted" => &mut p.accent_dark_muted,
+            "scrollbar_thumb_hover" => &mut p.scrollbar_thumb_hover,
+            _ => &mut p.scrollbar_track_rest,
+        };
+        *slot = m;
     }
     p
 }

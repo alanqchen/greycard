@@ -12462,22 +12462,10 @@ msgid "Sunken surface"
 msgstr "인터페이스"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Grid hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
 #| msgid "Contrast"
 msgid "Control"
 msgstr "대비"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Control pressed"
-msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #, fuzzy
@@ -12488,14 +12476,6 @@ msgstr "슬라이더"
 #: crates/greycard-ui/src/panel/themes/editor.rs
 #: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header hover"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Header button"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -12526,17 +12506,6 @@ msgstr ""
 #, fuzzy
 msgid "Active text"
 msgstr "열린 사진"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-msgid "Accent hover"
-msgstr "폴더 {n}개"
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-#, fuzzy
-#| msgid "Recently opened"
-msgid "Accent pressed"
-msgstr "최근에 연 항목"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Accent text"
@@ -12573,10 +12542,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Thumb"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/themes/editor.rs
-msgid "Thumb hover"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
@@ -14053,6 +14018,15 @@ msgstr "확인 중..."
 #, fuzzy
 msgid "Opened release page in your browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
+
+#, fuzzy
+#~ msgid "Accent hover"
+#~ msgstr "폴더 {n}개"
+
+#, fuzzy
+#~| msgid "Recently opened"
+#~ msgid "Accent pressed"
+#~ msgstr "최근에 연 항목"
 
 #~ msgid "Queued for export, shown as it will export. Edit it from its folder."
 #~ msgstr ""

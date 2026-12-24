@@ -76,22 +76,19 @@ pub(crate) struct Palette {
 }
 
 /// The colors a file can set under `[colors]`, by the names it uses.
-/// The names say where a color is, then what part, then its state, and
+/// The names say where a color is, then what part, and
 /// are not `theme.slint`'s tokens, which are free to change. A color
 /// that follows from another well enough (the ink on the accent, a
-/// switch's knob, the accent at a quarter) has no name here.
-const COLORS: [&str; 31] = [
+/// switch's knob, the accent at a quarter) has no name here, and
+/// neither has a color under the pointer or a press, which steps from
+/// the color at rest.
+const COLORS: [&str; 23] = [
     "window_background",
     "surface_sunken",
     "grid_background",
-    "grid_hover",
     "control_background",
-    "control_hover",
-    "control_pressed",
     "slider_fill",
     "section_header",
-    "section_header_hover",
-    "section_header_control",
     "section_background",
     "section_divider",
     "border",
@@ -100,8 +97,6 @@ const COLORS: [&str; 31] = [
     "text_secondary",
     "text_muted",
     "text_active",
-    "accent_hover",
-    "accent_pressed",
     "accent_text",
     "selection_background",
     "selection_border",
@@ -110,7 +105,6 @@ const COLORS: [&str; 31] = [
     "warning_text",
     "success_text",
     "scrollbar_thumb",
-    "scrollbar_thumb_hover",
     "scrollbar_track",
 ];
 
@@ -119,60 +113,29 @@ const COLORS: [&str; 31] = [
 pub(crate) const GROUPS: [(&str, &[&str]); 9] = [
     (
         "surfaces",
-        &[
-            "window_background",
-            "surface_sunken",
-            "grid_background",
-            "grid_hover",
-        ],
+        &["window_background", "surface_sunken", "grid_background"],
     ),
-    (
-        "controls",
-        &[
-            "control_background",
-            "control_hover",
-            "control_pressed",
-            "slider_fill",
-        ],
-    ),
+    ("controls", &["control_background", "slider_fill"]),
     (
         "sections",
-        &[
-            "section_header",
-            "section_header_hover",
-            "section_header_control",
-            "section_background",
-            "section_divider",
-        ],
+        &["section_header", "section_background", "section_divider"],
     ),
     ("borders", &["border", "border_strong"]),
     (
         "text",
         &["text", "text_secondary", "text_muted", "text_active"],
     ),
-    ("accent", &["accent_hover", "accent_pressed", "accent_text"]),
+    ("accent", &["accent_text"]),
     (
         "selection",
         &["selection_background", "selection_border", "focus_ring"],
     ),
     ("status", &["error_text", "warning_text", "success_text"]),
-    (
-        "scrollbars",
-        &[
-            "scrollbar_thumb",
-            "scrollbar_thumb_hover",
-            "scrollbar_track",
-        ],
-    ),
+    ("scrollbars", &["scrollbar_thumb", "scrollbar_track"]),
 ];
 
 /// The veils and rings, which alone keep an opacity.
-const WITH_OPACITY: [&str; 4] = [
-    "grid_hover",
-    "selection_background",
-    "selection_border",
-    "focus_ring",
-];
+const WITH_OPACITY: [&str; 3] = ["selection_background", "selection_border", "focus_ring"];
 
 /// The keys a theme file has outside `[colors]`.
 const TOP_LEVEL_KEYS: [&str; 7] = [
@@ -224,14 +187,9 @@ named_colors! {
     "window_background" => canvas,
     "surface_sunken" => base,
     "grid_background" => sheet,
-    "grid_hover" => hover_veil,
     "control_background" => raised,
-    "control_hover" => hover,
-    "control_pressed" => pressed,
     "slider_fill" => fill,
     "section_header" => head,
-    "section_header_hover" => head_hover,
-    "section_header_control" => head_control,
     "section_background" => section_body,
     "section_divider" => section_divider,
     "border" => border,
@@ -240,8 +198,6 @@ named_colors! {
     "text_secondary" => text_secondary,
     "text_muted" => text_muted,
     "text_active" => text_strong,
-    "accent_hover" => accent_hover,
-    "accent_pressed" => accent_pressed,
     "accent_text" => accent_text,
     "selection_background" => selection,
     "selection_border" => selection_ring,
@@ -250,7 +206,6 @@ named_colors! {
     "warning_text" => warn_yellow,
     "success_text" => ok_green,
     "scrollbar_thumb" => scrollbar_thumb,
-    "scrollbar_thumb_hover" => scrollbar_thumb_hover,
     "scrollbar_track" => scrollbar_track,
 }
 

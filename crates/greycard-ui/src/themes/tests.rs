@@ -326,7 +326,7 @@ fn a_file_is_read_leniently_past_its_required_keys() {
     assert!(parse("version = [").is_err());
     let read = parse(&format!(
         "version = 1\n{head}glow = true\n[colors]\nsidebar = \"#ff0000\"\n\
-         border = \"#40404080\"\nselection_border = \"#ff000080\"\ncontrol_hover = 3\n"
+         border = \"#40404080\"\nselection_border = \"#ff000080\"\ncontrol_background = 3\n"
     ))
     .unwrap();
     assert_eq!(read.notes.len(), 4, "{:?}", read.notes);
@@ -468,4 +468,56 @@ fn a_theme_matches_a_palette_and_takes_a_color_at_a_time() {
     assert_eq!(theme.palette().0, derived(&dusk));
     assert_eq!(seed_color("#102030"), Some([0x10, 0x20, 0x30, 255]));
     assert_eq!(seed_color("#10203040"), None);
+}
+
+/// A color under the pointer or a press has no name in a file, and
+/// steps from the color at rest: a control, a header, the accent and
+/// the scroll bar's thumb each carry to theirs.
+#[test]
+fn a_color_at_rest_carries_to_its_hover_and_pressed() {
+    let dusk = seeds("#1a2230", "#e8a15c");
+    let plain = derived(&dusk);
+    let mut theme = Theme {
+        name: "Dusk".into(),
+        author: None,
+        seeds: dusk,
+        colors: BTreeMap::new(),
+    };
+    assert!(!theme.set_color("control_hover", "#ff0000"));
+    assert!(!theme.set_color("grid_hover", "#ff000080"));
+    assert!(theme.set_color("control_background", "#204020"));
+    assert!(theme.set_color("section_header", "#402020"));
+    assert!(theme.set_color("scrollbar_thumb", "#8080c0"));
+    let p = theme.palette().0;
+    let lightness = |c: Rgba| color::oklab(c).l;
+    for (name, rest, states, plain_states) in [
+        (
+            "control",
+            p.raised,
+            [p.hover, p.pressed],
+            [plain.hover, plain.pressed],
+        ),
+        (
+            "header",
+            p.head,
+            [p.head_hover, p.head_control],
+            [plain.head_hover, plain.head_control],
+        ),
+        (
+            "thumb",
+            p.scrollbar_thumb,
+            [p.scrollbar_thumb_hover; 2],
+            [plain.scrollbar_thumb_hover; 2],
+        ),
+    ] {
+        for (state, plain_state) in states.into_iter().zip(plain_states) {
+            assert_ne!(state, plain_state, "{name}");
+            assert!(lightness(state) > lightness(rest), "{name}");
+            // The color at rest's own tint, not a grey.
+            assert!(state[0] != state[1] || state[1] != state[2], "{name}");
+        }
+    }
+    // The two colors' own: the accent's follow the accent.
+    assert_ne!(p.accent_hover, p.accent);
+    assert_eq!(p.accent_hover, plain.accent_hover);
 }

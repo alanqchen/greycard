@@ -167,15 +167,12 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let canvas = pick("window_background", step(surface, k.canvas));
     let base = pick("surface_sunken", step(surface, k.base));
     let raised = pick("control_background", step(surface, k.raised));
-    let hover = pick("control_hover", step(surface, k.hover));
-    let pressed = pick("control_pressed", step(surface, k.pressed));
+    let hover = step(raised, k.hover - k.raised);
+    let pressed = step(raised, k.pressed - k.raised);
     let section_body = pick("section_background", step(surface, k.section_body));
     let head = pick("section_header", step(surface, k.head));
-    let head_hover = pick("section_header_hover", step(head, k.head_hover - k.head));
-    let head_control = pick(
-        "section_header_control",
-        step(head, k.head_control - k.head),
-    );
+    let head_hover = step(head, k.head_hover - k.head);
+    let head_control = step(head, k.head_control - k.head);
     let head_control_pressed = step(head_control, k.head_control_pressed - k.head_control);
     // The line under a section is a groove, darker than the panel.
     // Where there is no room for one (a black panel) or the header is
@@ -216,8 +213,8 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let text_muted = pick("text_muted", grey_words(k.text_muted, SEEN));
     let text_strong = pick("text_active", if lighter { WHITE } else { BLACK });
 
-    let accent_hover = pick("accent_hover", step(accent, ACCENT_HOVER));
-    let accent_pressed = pick("accent_pressed", step(accent, ACCENT_PRESSED));
+    let accent_hover = step(accent, ACCENT_HOVER);
+    let accent_pressed = step(accent, ACCENT_PRESSED);
     let accent_muted = with_alpha(accent, 0x40);
     let accent_text = pick("accent_text", readable_on(accent, &resting, WORDS, toward));
     let accent_dark = reach(oklab(accent), 0.0, WHITE, 8.0);
@@ -257,20 +254,17 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let on_warn = ink_on(warn_fill);
 
     let scrollbar_thumb = pick("scrollbar_thumb", grey_at(surface, k.thumb, lighter));
-    let scrollbar_thumb_hover = pick(
-        "scrollbar_thumb_hover",
-        grey_at(surface, k.thumb_hover, lighter),
-    );
+    // As far past the thumb as it is where the thumb is not set.
+    let thumb_hover_by = oklab(grey_at(surface, k.thumb_hover, lighter)).l
+        - oklab(grey_at(surface, k.thumb, lighter)).l;
+    let scrollbar_thumb_hover = step(scrollbar_thumb, thumb_hover_by);
     let scrollbar_track = pick("scrollbar_track", step(surface, k.track));
     let scrollbar_track_rest = step(surface, k.track_rest);
-    let hover_veil = pick(
-        "grid_hover",
-        if light {
-            [0, 0, 0, 0x10]
-        } else {
-            [255, 255, 255, 0x0d]
-        },
-    );
+    let hover_veil = if light {
+        [0, 0, 0, 0x10]
+    } else {
+        [255, 255, 255, 0x0d]
+    };
 
     Palette {
         light,

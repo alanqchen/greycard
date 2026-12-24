@@ -95,7 +95,7 @@ fn a_theme_is_saved_with_the_colors_set() {
     assert!(row(&app, "section_header").set);
     assert!(row(&app, "section_header").group_set);
     assert!(!row(&app, "section_header").moved);
-    assert!(!row(&app, "section_header_hover").set);
+    assert!(!row(&app, "section_background").set);
     assert!(state.get_any_set());
     // Words the panel's own color cannot be read, and are moved.
     state.invoke_color_typed("text".into(), "#101418".into());

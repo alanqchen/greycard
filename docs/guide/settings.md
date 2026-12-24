@@ -150,7 +150,9 @@ outside the picker or press Esc to close it. The color stays.
 row sets that color alone, and it no longer follows the background
 and accent. The arrow beside a row puts it back, the arrow beside a
 group's heading puts the group back, and **Reset all** puts every
-color back. Selection, selection border, focus ring and grid hover
+color back. The color of a thing under the pointer or pressed is not
+listed. It follows the color the thing has at rest. Selection,
+selection border and focus ring
 also take an opacity as two more digits. The picker leaves the
 opacity as it is. Text is kept readable on the
 surfaces it sits on. A color typed that would not be is moved until
