@@ -402,7 +402,7 @@ export component AdjustmentsList inherits Section {
         // section's body, the menu in it, is parked off the window.
         new-shape-menu.open(
             root.absolute-position.x + max(0px, root.width - 170px) - new-shape-menu.absolute-position.x,
-            root.absolute-position.y + 28px - new-shape-menu.absolute-position.y);
+            root.absolute-position.y + Theme.section-head - new-shape-menu.absolute-position.y);
     }
     // The Landscape menu, raised from Rust when the answer is in, and
     // opened a turn later from a timer, not from a change handler:
@@ -415,7 +415,7 @@ export component AdjustmentsList inherits Section {
             root.landscape-menu-shown = false;
             if (root.landscape-menu-wanted()) {
                 root.menu-opening();
-                landscape-menu.open(Theme.space-2, 36px);
+                landscape-menu.open(Theme.space-2, Theme.section-head + Theme.space-2);
             }
         }
     }
@@ -441,7 +441,7 @@ export component AdjustmentsList inherits Section {
         if (self.parts-wanted) {
             root.parts-menu-shown = false;
             root.menu-opening();
-            parts-menu.open(Theme.space-2, 36px);
+            parts-menu.open(Theme.space-2, Theme.section-head + Theme.space-2);
         }
     }
     // The chosen row kept in sight, whether chosen here, from a shape
@@ -1020,9 +1020,9 @@ export component AdjustmentsList inherits Section {
                         }
                         HorizontalLayout {
                             padding-top: 2px;
-                            spacing: 4px;
+                            spacing: Theme.space-1;
                             add-op-button := PanelButton {
-                                height: Theme.control-height - 6px;
+                                height: Theme.control-height-sm;
                                 // Masks list: a shape added to the mask
                                 text: @tr("Add");
                                 icon: @image-url("../icons/plus.svg");
@@ -1034,7 +1034,7 @@ export component AdjustmentsList inherits Section {
                             // A mask with no shape yet has nothing to
                             // take from: its first shape is always Add.
                             if root.component-names.length > 0: subtract-op-button := PanelButton {
-                                height: Theme.control-height - 6px;
+                                height: Theme.control-height-sm;
                                 // Masks list: a shape taken from the mask
                                 text: @tr("Subtract");
                                 icon: @image-url("../icons/minus.svg");

@@ -273,7 +273,7 @@ export component ToggleButton inherits Rectangle {
 
     width: row.preferred-width;
     height: Theme.control-height - 8px;
-    border-radius: Theme.radius-md;
+    border-radius: Theme.radius-sm;
     background: root.checked ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
         : ta.pressed ? Theme.head-control-pressed
         : ta.has-hover ? Theme.head-control : transparent;
@@ -291,7 +291,7 @@ export component ToggleButton inherits Rectangle {
         y: -3px;
         width: root.width + 6px;
         height: root.height + 6px;
-        border-radius: Theme.radius-md + 3px;
+        border-radius: Theme.radius-sm + 3px;
         border-width: 2px;
         border-color: Theme.focus-ring;
     }
