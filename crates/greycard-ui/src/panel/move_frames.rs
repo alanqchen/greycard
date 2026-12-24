@@ -29,10 +29,10 @@ use crate::sort::View;
 use crate::worker::Worker;
 use crate::{App, Shared, State, chooser, tr};
 
-/// Snapshot of a moving frame's in-memory sidecar state, captured whenever
-/// the user edits or rates a frame while its move is in flight so the edit
-/// still reaches disk even if the user opens another folder before the move
-/// lands.
+/// Snapshot of a frame's in-memory sidecar state, captured whenever the
+/// user edits or rates a frame while its move or its delete is in flight so
+/// the edit still reaches disk even if the user opens another folder before
+/// that lands.
 pub(crate) struct PendingSave {
     sidecar: Sidecar,
     placement: Placement,
@@ -91,24 +91,30 @@ pub(crate) fn mark_dirty(st: &mut State, file: usize) {
     if !is_planned {
         return;
     }
-    let Some(sidecar) = st.sidecars.get(file).cloned() else {
+    let Some(snapshot) = snapshot(st, file) else {
         return;
     };
+    if let Some(m) = st.sheets.moving.as_mut() {
+        m.dirty.insert(path, snapshot);
+    }
+}
+
+/// File `file`'s sidecar as it is in memory, with what its write needs of
+/// the window, to be written later by [`flush_detached_save`].
+pub(crate) fn snapshot(st: &mut State, file: usize) -> Option<PendingSave> {
+    let sidecar = st.sidecars.get(file)?.clone();
     let turn = st
         .file_cell(file)
         .and_then(|c| camera_tag(st, c))
         .map(|o| xmp::Turn::new(o, sidecar.xmp_turn()));
     let taken = crate::panel::time_shift::camera_time(st, file);
-    let snapshot = PendingSave {
+    Some(PendingSave {
         sidecar,
         placement: st.window.placement,
         xmp_sidecars: st.window.xmp_sidecars,
         turn,
         taken,
-    };
-    if let Some(m) = st.sheets.moving.as_mut() {
-        m.dirty.insert(path, snapshot);
-    }
+    })
 }
 
 /// Called on window close: if a move is running, cancel remaining frames
@@ -631,9 +637,9 @@ fn send_off(_app: &App, job: Job) -> bool {
 }
 
 /// Flush a snapshotted sidecar directly to `target` when the user opened
-/// another folder while the move was running and the frame is no longer in
-/// `st.files`.
-fn flush_detached_save(st: &State, target: &Path, mut pending: PendingSave) {
+/// another folder while the move, or the delete, was running and the frame
+/// is no longer in `st.files`.
+pub(crate) fn flush_detached_save(st: &State, target: &Path, mut pending: PendingSave) {
     if pending.xmp_sidecars {
         let taken = pending.taken;
         match xmp::save_dated(
@@ -905,7 +911,7 @@ pub(crate) fn land(st: &mut State, app: &App, worker: &Worker, dest: PathBuf, re
 
 /// Whether `path` is surely not there: only a not-found answer counts,
 /// so a frame on a share that just dropped stays listed with its edits.
-fn gone(path: &Path) -> bool {
+pub(crate) fn gone(path: &Path) -> bool {
     matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
 }
 

@@ -445,6 +445,7 @@ pub(crate) fn open_row(st: &mut State, app: &App, worker: &Worker, row: i32, ext
 /// is chosen: the last one's are not this one's.
 fn clear_shot(app: &App) {
     app.set_shot_camera("".into());
+    app.set_shot_style("".into());
     app.set_shot_exposure("".into());
     app.set_shot_size("".into());
     app.set_shot_time("".into());
@@ -509,6 +510,7 @@ fn pick_pending(st: &mut State, app: &App, i: usize, row: i32) {
         // Culling has its lines from the index, so a step never
         // blinks them.
         crate::panel::cull::show_shot(st, app);
+        crate::panel::cull::show_style(st, app);
         crate::panel::time_shift::show_shot_time(st, app);
     }
     app.set_busy(true);

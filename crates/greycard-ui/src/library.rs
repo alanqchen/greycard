@@ -5016,6 +5016,7 @@ fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
     }
     // The frame under the loupe may be one this answer reached.
     crate::panel::cull::show_shot(&state.borrow(), app);
+    crate::panel::cull::show_style(&state.borrow(), app);
     crate::panel::position::show(&state.borrow(), app);
 }
 

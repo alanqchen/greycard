@@ -1268,6 +1268,17 @@ impl StyleTags {
         }
     }
 
+    /// The style without its maker, "Reala Ace" of "Fujifilm Reala
+    /// Ace", to show beside a camera that names the maker already.
+    /// None with no style, and for a maker whose one rendering has no
+    /// name of its own ("Hasselblad").
+    pub fn style_name(&self) -> Option<&str> {
+        self.style
+            .as_deref()?
+            .strip_prefix(self.maker.as_deref()?)?
+            .strip_prefix(' ')
+    }
+
     /// The camera's frame as its column holds it.
     pub fn camera_frame_text(&self) -> Option<String> {
         self.camera_frame.map(|c| c.to_text())
@@ -3848,6 +3859,24 @@ mod tests {
     /// A phone's frame at its start, its own render on, is no develop;
     /// with the own render turned off it is one, so the frame shows its
     /// edited mark and a picture of ours, not the phone's JPEG.
+    #[test]
+    fn a_style_is_named_without_its_maker() {
+        let tags = |maker: Option<&str>, style: Option<&str>| StyleTags {
+            maker: maker.map(Into::into),
+            style: style.map(Into::into),
+            ..Default::default()
+        };
+        let named = |maker, style| tags(maker, style).style_name().map(str::to_string);
+        assert_eq!(
+            named(Some("Fujifilm"), Some("Fujifilm Reala Ace")).as_deref(),
+            Some("Reala Ace")
+        );
+        // One rendering, which its maker gives no name; and none read.
+        assert_eq!(named(Some("Hasselblad"), Some("Hasselblad")), None);
+        assert_eq!(named(Some("Fujifilm"), None), None);
+        assert_eq!(named(None, None), None);
+    }
+
     #[test]
     fn turning_a_phones_own_render_off_is_an_edit() {
         let raw = Path::new("IMG_0001.DNG");

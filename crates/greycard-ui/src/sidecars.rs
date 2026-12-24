@@ -32,9 +32,7 @@ pub(crate) fn write_sidecar(st: &mut State, c: usize) {
 /// saves it.
 pub(crate) fn write_file(st: &mut State, file: usize) {
     if !file_writable(st, file) {
-        if crate::panel::move_frames::held_file(st, file) {
-            crate::panel::move_frames::mark_dirty(st, file);
-        }
+        mark_held(st, file);
         return;
     }
     if crate::sync::followed(st, file) {
@@ -54,9 +52,7 @@ pub(crate) fn write_file(st: &mut State, file: usize) {
 /// written either way.
 pub(crate) fn write_file_now(st: &mut State, file: usize) {
     if !file_writable(st, file) {
-        if crate::panel::move_frames::held_file(st, file) {
-            crate::panel::move_frames::mark_dirty(st, file);
-        }
+        mark_held(st, file);
         return;
     }
     // Saved here, it is no longer a batch's to save.
@@ -125,17 +121,23 @@ pub(crate) fn save_sidecar(st: &mut State, c: usize) -> bool {
     st.file_at(c).is_some_and(|file| save_file(st, file))
 }
 
-/// Save cell `c`'s sidecar when writable, or mark its file dirty when
-/// held by an in-flight move so [`crate::panel::move_frames::land`]
-/// flushes the edit once the file reaches its destination.
+/// File `file` was changed and may not be written now: where a move or a
+/// delete still out is what holds it, the change is kept for it to write
+/// when it lands, at the frame's new path or beside a frame that was not
+/// deleted after all.
+pub(crate) fn mark_held(st: &mut State, file: usize) {
+    crate::panel::move_frames::mark_dirty(st, file);
+    crate::panel::delete::mark_dirty(st, file);
+}
+
+/// Save cell `c`'s sidecar when writable, or keep the change for the
+/// move or the delete that holds its file ([`mark_held`]).
 pub(crate) fn save_sidecar_if_writable(st: &mut State, c: usize) -> bool {
     if writable(st, c) {
         save_sidecar(st, c)
     } else {
-        if let Some(file) = st.file_at(c)
-            && crate::panel::move_frames::held_file(st, file)
-        {
-            crate::panel::move_frames::mark_dirty(st, file);
+        if let Some(file) = st.file_at(c) {
+            mark_held(st, file);
         }
         false
     }
@@ -263,9 +265,14 @@ pub(crate) fn writable(st: &State, c: usize) -> bool {
 
 /// [`writable`] by the file.
 pub(crate) fn file_writable(st: &State, file: usize) -> bool {
-    st.window.write_sidecars
+    writable_but_for_holds(st, file)
         && !crate::panel::delete::held_file(st, file)
         && !crate::panel::move_frames::held_file(st, file)
+}
+
+/// [`file_writable`], a move or a delete that holds the file left out.
+pub(crate) fn writable_but_for_holds(st: &State, file: usize) -> bool {
+    st.window.write_sidecars
         && st.from_row.get(file).is_none_or(|r| r.read)
         && st.sidecars.get(file).is_none_or(|s| !s.read_only())
 }

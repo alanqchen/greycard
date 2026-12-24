@@ -256,6 +256,34 @@ fn develops_info_card_is_one_line_and_its_click_is_told() {
     assert_eq!(told.get(), 2);
 }
 
+/// The card opened shows the camera's style on a line of its own, and
+/// no line for a frame with none, in Develop's Info and in the Loupe.
+#[test]
+fn the_info_card_shows_the_cameras_style_where_there_is_one() {
+    let app = window(1);
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_file_name("A.RAF".into());
+    app.set_shot_camera("Fujifilm X-T5".into());
+    app.set_shot_exposure("1/250 s".into());
+    app.set_info_expanded(true);
+    app.set_culling(false);
+    let shown = || {
+        crate::testing::settle(&app);
+        crate::testing::count_id(&app, "PhotoCard::style-text")
+    };
+    for tab in ["Info", "Cull"] {
+        app.set_panel_tab(tab.into());
+        app.set_shot_style("".into());
+        assert_eq!(shown(), 0, "{tab}: no style, no line");
+        app.set_shot_style("Classic Chrome".into());
+        assert_eq!(shown(), 1, "{tab}");
+        assert_eq!(
+            crate::testing::label_of(&app, "PhotoCard::style-text"),
+            "Classic Chrome"
+        );
+    }
+}
+
 #[test]
 fn the_proof_badge_is_hidden_with_the_proof_off() {
     let app = window(1);

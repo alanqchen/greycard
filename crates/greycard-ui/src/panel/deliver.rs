@@ -832,6 +832,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             show_looks_again(&st, app);
             app.set_shot_camera(shot.camera.as_str().into());
             app.set_shot_exposure(shot.exposure.as_str().into());
+            crate::panel::cull::show_style(&st, app);
             // The camera's time from the decode, for a frame the index
             // does not hold (a folder outside the roots).
             if let (Some(taken), Some(c)) = (taken, st.current) {
