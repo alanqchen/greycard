@@ -1574,7 +1574,8 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     st.develop.quiet.remove(&key);
                     st.develop.sent_from.remove(&key);
                     st.develop.retries.remove(&key);
-                    // The status line's bar stops with the last ask.
+                    st.develop.tried.remove(&key);
+                    // Stop the status line progress bar when the last pending request clears.
                     app.window().request_redraw();
                 }
                 return;
@@ -1605,6 +1606,8 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // A Part asking which person it is of here: the picking,
             // with the people outlined; settled, it asks no more. An
             // ask made on a picture no longer open is that picture's.
+            // An unresolved person picker is not a final mask result yet.
+            let picking = matches!(part, Some(crate::ai::Unresolved::Ask(_)));
             match part {
                 Some(crate::ai::Unresolved::Ask(ask))
                     if file
@@ -1618,6 +1621,19 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     st.develop.part_asks.remove(&key);
                 }
             }
+            // Remove a newly added shape if the model found nothing and report why.
+            let nothing = !picking && note.is_some() && !raster.data().iter().any(|&v| v > 0);
+            if nothing {
+                if crate::panel::mask::retract(&mut st, app, key, &shape) {
+                    if let Some(note) = note {
+                        crate::panel::plate::say_not_found(&mut st, app, note);
+                    }
+                    app.window().request_redraw();
+                    return;
+                }
+            } else if !picking {
+                st.develop.tried.remove(&key);
+            }
             let name = shape.name().to_lowercase();
             // The find's red is up already where its mask has no edit
             // (`mask::shape_landed`, at the ask). Show mask turned off
@@ -1630,7 +1646,13 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     tracing::info!("mask: {note}");
                 }
             } else if let Some(note) = note {
-                app.set_status(note.into());
+                // Keep pre-existing empty shapes on the status line so stepping
+                // through frames does not raise toasts on every photo.
+                if nothing && sought {
+                    crate::panel::plate::say_not_found(&mut st, app, note);
+                } else {
+                    app.set_status(note.into());
+                }
             } else if let Some(p) = provider {
                 let of = file.as_deref().map(file_name).unwrap_or_default();
                 if sought {
@@ -1823,6 +1845,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                     st.develop.asked.remove(&key);
                     st.develop.quiet.remove(&key);
                     st.develop.retries.remove(&key);
+                    st.develop.tried.remove(&key);
                     app.window().request_redraw();
                     return;
                 }

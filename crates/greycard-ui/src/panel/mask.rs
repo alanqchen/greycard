@@ -1181,6 +1181,7 @@ pub(crate) fn learned_for(st: &mut State, file: &Path) {
         st.develop.focus_shown = None;
         st.develop.asked.clear();
         st.develop.sent_from.clear();
+        st.develop.tried.clear();
         st.develop.masks_failed.clear();
         tries_afresh(st);
         st.develop.fill_engines.clear();
@@ -1479,6 +1480,66 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
     }
 }
 
+/// Remove a newly added learned shape (`tried`) whose model returned an empty
+/// matte. Also deletes the parent mask if it has no remaining shapes and its
+/// name, adjustments, invert flag, refine edge, and opacity are untouched.
+/// Returns `true` if the edit changed, leaving the caller to trigger a redraw.
+///
+/// No-op in Cull mode, where the Develop mask panel is not active.
+pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> bool {
+    if st.culling.cull.is_some() {
+        return false;
+    }
+    let Some(named) = st.develop.tried.remove(&key) else {
+        return false;
+    };
+    let edit = read_edit(app, &st.develop.edit, st.develop.target);
+    st.develop.edit = edit;
+    let Some(i) = st.develop.edit.adjustments.iter().position(|a| {
+        a.id == key.0
+            && a.mask
+                .components
+                .get(key.1)
+                .is_some_and(|c| asked_as(&c.shape) == *shape)
+    }) else {
+        return false;
+    };
+    put_tool_down(st, app);
+    let a = &mut st.develop.edit.adjustments[i];
+    a.mask.components.remove(key.1);
+    first_adds(&mut a.mask);
+    let untouched = a.mask.components.is_empty()
+        && named.as_ref() == Some(&a.name)
+        && a.look == Look::default()
+        && !a.mask.invert
+        && a.mask.refine == 0.0
+        && a.opacity == 1.0;
+    shape_removed(st, key.0, key.1);
+    if untouched {
+        st.develop.edit.adjustments.remove(i);
+        if st.develop.fresh_mask == Some(key.0) {
+            st.develop.fresh_mask = None;
+        }
+        st.develop.target = match st.develop.target {
+            Some(t) if t == i => None,
+            Some(t) if t > i => Some(t - 1),
+            t => t,
+        };
+    } else if st.develop.target == Some(i) {
+        app.set_component(key.1.saturating_sub(1) as i32);
+    }
+    shown_as_one_step(st, app);
+    true
+}
+
+/// Ensure a mask's first shape uses `Mode::Add`, since there is no preceding
+/// shape to subtract from or intersect with.
+fn first_adds(mask: &mut Mask) {
+    if let Some(first) = mask.components.first_mut() {
+        first.mode = Mode::Add;
+    }
+}
+
 /// Shape `removed` of the mask `id` went: what is kept by its row (a
 /// [`Key`]) follows the shapes after it down a row, and its own goes, so
 /// a raster, an ask, or a failure is never another shape's.
@@ -1490,9 +1551,8 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
     });
 }
 
-/// Drop what is kept for the shapes of each mask in `ids` that is no
-/// longer in the edit, so nothing waits for a deleted mask and a new mask
-/// given its id starts clean.
+/// Clear per-shape tracking maps for any mask in `ids` that is no longer in
+/// the edit, so deleted masks do not leave pending requests behind.
 fn masks_removed(st: &mut State, ids: &[u64]) {
     for &id in ids {
         if !st.develop.edit.adjustments.iter().any(|a| a.id == id) {
@@ -1501,12 +1561,9 @@ fn masks_removed(st: &mut State, ids: &[u64]) {
     }
 }
 
-/// The shapes of mask `id` moved to new rows: what is kept by a row (a
-/// [`Key`]) goes to the row `to` gives for it, or goes with none, so a
-/// raster or a failure follows its own shape.
-///
-/// An ask still out goes with its shape too, and the row it was sent
-/// from is kept: its answer comes to that one ([`answer_row`]).
+/// Remap per-shape tracking entries for mask `id` after rows move or are
+/// deleted. Pending entries in `asked` record their original request key in
+/// `sent_from` so worker replies route to the new row ([`answer_row`]).
 pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> Option<usize>) {
     let row = |(a, i): Key| {
         if a == id {
@@ -1539,6 +1596,7 @@ pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> O
     shift(&mut d.retries, row);
     shift(&mut d.part_asks, row);
     shift(&mut d.opened_shapes, row);
+    shift(&mut d.tried, row);
     d.quiet = d.quiet.drain().filter_map(row).collect();
     d.part_dismissed = d.part_dismissed.drain().filter_map(row).collect();
     d.sought = d.sought.drain().filter_map(row).collect();
@@ -1706,8 +1764,7 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
         if st.develop.asked.get(&key) == Some(&shape) {
             continue;
         }
-        // The one map is every Depth shape's: one asked for at another
-        // row is not asked for again.
+        // One depth map serves all Depth shapes, so skip if another is already in flight.
         if shape.is_depth()
             && st
                 .develop
@@ -2004,10 +2061,11 @@ pub(crate) fn placing_hint(kind: &str) -> String {
     }
 }
 
-/// Whether Pick on a sky takes the tool in hand, and what the status
-/// line says: on a frame the gate found no sky in there is nothing to
-/// correct (a click cannot add a sky the model does not see: the gate
-/// is the rule that must never fail); without SAM a click that adds
+/// Whether Pick on a sky takes the tool in hand, and what is said: on
+/// the status line when it does, in a toast when it does not. On a
+/// frame the gate found no sky in there is nothing to correct (a click
+/// cannot add a sky the model does not see: the gate is the rule that
+/// must never fail); without SAM a click that adds
 /// sky does nothing, and a right click still takes what is not sky out.
 pub(crate) fn sky_pick(no_sky: bool, have_sam: bool) -> Result<String, String> {
     if no_sky {
@@ -2168,6 +2226,14 @@ fn put_tool_down(st: &mut State, app: &App) {
         crate::panel::deliver::drop_hint(app, st);
     }
     crate::panel::parts::stopped(st);
+}
+
+/// Refresh the panel from `st.develop.edit` and record it as one history step.
+fn shown_as_one_step(st: &mut State, app: &App) {
+    show_edit(st, &st.develop.edit, app, st.develop.target);
+    let edit = st.develop.edit.clone();
+    crate::panel::edit::save_edit(st, edit);
+    crate::panel::history::show_history(st, app);
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
@@ -2408,8 +2474,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     invert: false,
                     enabled: true,
                 });
-                name_first_shape(a, kind.as_str());
+                let named = name_first_shape(a, kind.as_str()).then(|| a.name.clone());
                 let which = a.mask.components.len() - 1;
+                if shape.is_learned() {
+                    st.develop.tried.insert((id, which), named);
+                }
                 // Its model still to be downloaded: declined, the shape
                 // goes again (`drop_fresh`).
                 st.develop.fresh_learned = (shape.is_learned()
@@ -2463,7 +2532,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 match sky_pick(no_sky, have_sam) {
                     Ok(h) => hint = h,
                     Err(why) => {
-                        app.set_status(why.into());
+                        crate::panel::plate::say_not_found(&mut st, &app, why);
                         return;
                     }
                 }
@@ -2541,6 +2610,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 && c < a.mask.components.len()
             {
                 a.mask.components.remove(c);
+                first_adds(&mut a.mask);
                 let id = a.id;
                 shape_removed(&mut st, id, c);
             }
