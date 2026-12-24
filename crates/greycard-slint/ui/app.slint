@@ -4086,6 +4086,9 @@ export component App inherits Window {
     in property <[string]> languages;
     /// The themes in the themes folder, for the Settings sheet's cards.
     in property <[ThemeEntry]> custom-themes;
+    /// The line under the Settings sheet's Theme heading, or empty.
+    in property <string> theme-note;
+    callback theme-import();
     in-out property <int> language-index;
     callback language-changed();
     in property <int> sidecars-elsewhere: 0;
@@ -10557,6 +10560,8 @@ export component App inherits Window {
         scroll-bar-size-changed => { root.scroll-bar-size-changed(); }
         languages: root.languages;
         custom-themes: root.custom-themes;
+        theme-note: root.theme-note;
+        theme-import => { root.theme-import(); }
         language-index <=> root.language-index;
         language-changed => { root.language-changed(); }
         one-section <=> root.one-section;

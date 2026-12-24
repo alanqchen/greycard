@@ -190,6 +190,12 @@ export component SettingsSheet inherits Rectangle {
     callback theme-changed();
     /// The themes in the themes folder, after the built-in ones.
     in property <[ThemeEntry]> custom-themes;
+    /// A line under the Theme heading, shown while it is not empty:
+    /// a file that could not be imported, or how many in the folder
+    /// could not be read.
+    in property <string> theme-note;
+    /// Import... clicked: the host asks for a theme file.
+    callback theme-import();
     // The built-in themes, by the names the settings keep and by the
     // words shown, in the order of `Theme.built-in-tones`.
     property <[string]> built-in-themes: ["Charcoal", "Grey", "Light", "Lambda"];
@@ -928,10 +934,26 @@ export component SettingsSheet inherits Rectangle {
                             padding-right: Theme.space-5 + Theme.scrollbar-band;
                             padding-bottom: Theme.space-2;
                             spacing: root.section-gap;
-                            Heading { text: @tr("Theme").to-uppercase(); }
+                            HorizontalLayout {
+                                VerticalLayout {
+                                    alignment: center;
+                                    Heading { text: @tr("Theme").to-uppercase(); }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                theme-import-button := PanelButton {
+                                    text: @tr("Import...");
+                                    clicked => { root.theme-import(); }
+                                }
+                            }
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
+                                if root.theme-note != "": theme-note-text := Text {
+                                    text: root.theme-note;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.warn-yellow;
+                                    wrap: word-wrap;
+                                }
                                 // The themes as cards in rows of `theme-columns`:
                                 // the built-in ones, then the folder's.
                                 theme-cards := Rectangle {

@@ -4212,6 +4212,19 @@ msgstr "시스템"
 msgid "Press a key"
 msgstr "키를 누르십시오"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "차콜"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "회색"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "밝게"
+
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4348,19 +4361,6 @@ msgstr "상대"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
 msgstr "테마"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "차콜"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "회색"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "밝게"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12317,6 +12317,41 @@ msgstr ""
 msgid "nothing to sync onto"
 msgstr "동기화할 대상이 없습니다"
 
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not read {n} theme file. See the log."
+msgid_plural "Could not read {n} theme files. See the log."
+msgstr[0] "사이드카를 이동할 수 없습니다. 로그를 확인하십시오."
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it does not say dark or light."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it is for a newer greycard."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": the themes folder is full."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\". See the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "Import to"
+msgid "Import a theme"
+msgstr "가져오기 대상"
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "These files go:"
+msgid "Theme files"
+msgstr "다음 파일이 제거됩니다:"
+
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{} earlier"
 msgstr "{} 앞으로"
@@ -15568,9 +15603,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Verify compares every byte (slower)."
 #~ msgstr "검증은 모든 바이트를 비교합니다(느림)."
-
-#~ msgid "These files go:"
-#~ msgstr "다음 파일이 제거됩니다:"
 
 #~ msgid "This file goes:"
 #~ msgstr "다음 파일이 제거됩니다:"

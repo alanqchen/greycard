@@ -108,6 +108,16 @@ blue. The picture's
 surround keeps its own **Canvas** setting, so the theme never changes
 what a picture is judged against.
 
+Each theme is a card that shows its panel, text and accent colors.
+Click a card to use that theme.
+
+**Import...** adds a theme from a `.toml` file someone shared. The
+file is copied into the `themes` folder beside `settings.json`, and
+the theme appears as a card after the built-in ones. Importing does
+not change the theme in use. A file that is not a theme is not
+copied, and a line under the heading says so. Importing the same
+file twice makes a second theme.
+
 ### Window
 
 #### Canvas

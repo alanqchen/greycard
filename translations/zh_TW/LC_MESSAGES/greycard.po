@@ -4208,6 +4208,19 @@ msgstr "系統"
 msgid "Press a key"
 msgstr "請按一個鍵"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "炭黑"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "灰色"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "淺色"
+
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4344,19 +4357,6 @@ msgstr "相對"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
 msgstr "主題"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "炭黑"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "灰色"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "淺色"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12196,6 +12196,41 @@ msgstr "面板開啟期間選取範圍已變更；未同步任何內容"
 msgid "nothing to sync onto"
 msgstr "沒有可同步到的相片"
 
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not read {n} theme file. See the log."
+msgid_plural "Could not read {n} theme files. See the log."
+msgstr[0] "無法移動附屬檔案；見記錄檔。"
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it does not say dark or light."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it is for a newer greycard."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": the themes folder is full."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\". See the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "Import to"
+msgid "Import a theme"
+msgstr "匯入到"
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "These files go:"
+msgid "Theme files"
+msgstr "以下檔案將被移除："
+
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{} earlier"
 msgstr "提前 {}"
@@ -15356,9 +15391,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Verify compares every byte (slower)."
 #~ msgstr "驗證會逐位元組比較（較慢）。"
-
-#~ msgid "These files go:"
-#~ msgstr "以下檔案將被移除："
 
 #~ msgid "This file goes:"
 #~ msgstr "此檔案將被移除："

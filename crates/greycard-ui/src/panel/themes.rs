@@ -1,11 +1,13 @@
 //! A theme file's palette put in force on the window (`crate::themes`).
 
 use std::cell::RefCell;
+use std::path::Path;
 
 use slint::ComponentHandle;
 
 use crate::App;
-use crate::themes::{self, Library, Palette};
+use crate::themes::{self, Library, Palette, Refusal};
+use crate::tr;
 
 thread_local! {
     /// The themes folder as it was read the first time it was asked
@@ -83,6 +85,90 @@ pub(crate) fn show_cards(app: &App) {
             .collect()
     });
     app.set_custom_themes(slint::ModelRc::new(slint::VecModel::from(cards)));
+}
+
+/// The Appearance page as the window starts: the folder's themes as
+/// cards, and a line for the files in it that could not be read.
+pub(crate) fn start(app: &App) {
+    show_cards(app);
+    let skipped = with_library(|library| library.skipped());
+    if skipped > 0 {
+        app.set_theme_note(
+            tr!("Could not read {n} theme file. See the log."
+                | "Could not read {n} theme files. See the log." % skipped)
+            .into(),
+        );
+    }
+}
+
+/// What the Appearance page says of the file named `file` that was
+/// not imported. The reasons a person can act on are said. The rest
+/// are in the log.
+fn refusal_words(file: &str, why: &Refusal) -> String {
+    match why {
+        Refusal::Missing("appearance") | Refusal::Invalid("appearance") => tr!(
+            "Could not import \"{file}\": it does not say dark or light.",
+            file = file
+        ),
+        Refusal::Version(Some(version)) if *version > themes::VERSION => tr!(
+            "Could not import \"{file}\": it is for a newer greycard.",
+            file = file
+        ),
+        Refusal::Full => tr!(
+            "Could not import \"{file}\": the themes folder is full.",
+            file = file
+        ),
+        _ => tr!("Could not import \"{file}\". See the log.", file = file),
+    }
+}
+
+/// Imports the theme file `from` into the themes folder and shows its
+/// card. The theme in force stays. A file that is no theme is said on
+/// the Appearance page, in place of whatever the line said before.
+pub(crate) fn import_file(app: &App, from: &Path) {
+    let imported = with_library(|library| library.import(from));
+    match imported {
+        Ok(entry) => {
+            tracing::info!("theme {}: imported from {}", entry.id, from.display());
+            app.set_theme_note("".into());
+            show_cards(app);
+        }
+        Err(why) => {
+            tracing::warn!("theme not imported from {}: {why}", from.display());
+            let file = from
+                .file_name()
+                .map(|name| themes::sanitized(&name.to_string_lossy()))
+                .unwrap_or_default();
+            app.set_theme_note(refusal_words(&file, &why).into());
+        }
+    }
+}
+
+/// The Appearance page's Import...: a file asked for, and imported.
+pub(crate) fn install(app: &App) {
+    let weak = app.as_weak();
+    app.on_theme_import(move || {
+        let start = dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_default();
+        let weak = weak.clone();
+        // A test opens no chooser: it answers as a cancel.
+        crate::chooser::choose_open(
+            tr!("Import a theme"),
+            start,
+            (tr!("Theme files"), vec!["*.toml".into(), "*.TOML".into()]),
+            move |chosen| {
+                let _ = weak.upgrade_in_event_loop(move |app| match chosen {
+                    Ok(Some(file)) => import_file(&app, &file),
+                    Ok(None) => {}
+                    Err(e) => {
+                        tracing::warn!("file chooser: {e:#}");
+                        app.set_status(crate::chooser::chooser_failed(&e).into());
+                    }
+                });
+            },
+        );
+    });
 }
 
 /// `palette` in force, in place of whichever built-in one was.
@@ -230,6 +316,74 @@ mod tests {
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "Charcoal");
         assert!(!theme.get_light());
+        crate::settings::use_file(None);
+    }
+
+    /// An imported theme file is a card on the Appearance page, and
+    /// the theme in force stays. The same file again is a second
+    /// theme. A file that is no theme is said under the heading, and
+    /// the next import that works takes the line away. A file in the
+    /// folder that could not be read is said as the window starts.
+    #[test]
+    fn an_imported_file_is_a_card() {
+        let dir = greycard_core::testing::Scratch::new("panel-themes-import");
+        crate::settings::use_file(Some(dir.join("settings.json")));
+        std::fs::create_dir_all(dir.join("themes")).unwrap();
+        std::fs::write(dir.join("themes").join("torn.toml"), "version = ").unwrap();
+        let dusk = dir.join("Dusk Theme.toml");
+        std::fs::write(
+            &dusk,
+            "version = 1\nname = \"Dusk\"\nappearance = \"dark\"\nbackground = \"#1a2230\"\naccent = \"#e8a15c\"\n",
+        )
+        .unwrap();
+        let unsaid = dir.join("unsaid.toml");
+        std::fs::write(
+            &unsaid,
+            "version = 1\nname = \"Unsaid\"\nbackground = \"#1a2230\"\naccent = \"#e8a15c\"\n",
+        )
+        .unwrap();
+        let app = crate::testing::window(0);
+        let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+        start(&app);
+        assert_eq!(
+            app.get_theme_note(),
+            "Could not read 1 theme file. See the log."
+        );
+        app.set_settings_category("Appearance".into());
+        app.invoke_settings_asked();
+        const CARD: &str = "SettingsSheet::custom-card";
+        const NOTE: &str = "SettingsSheet::theme-note-text";
+        assert_eq!(crate::testing::count_id(&app, CARD), 0);
+        assert_eq!(crate::testing::count_id(&app, NOTE), 1);
+
+        import_file(&app, &dusk);
+        assert_eq!(app.get_theme_note(), "");
+        assert_eq!(crate::testing::count_id(&app, NOTE), 0);
+        assert_eq!(app.get_theme(), "Charcoal");
+        assert_eq!(
+            crate::testing::keyed(&app, CARD, "dusk-theme")
+                .and_then(|card| card.accessible_label())
+                .unwrap_or_default(),
+            "Dusk"
+        );
+        assert!(dir.join("themes").join("dusk-theme.toml").exists());
+
+        import_file(&app, &unsaid);
+        assert_eq!(
+            app.get_theme_note(),
+            "Could not import \"unsaid.toml\": it does not say dark or light."
+        );
+        assert_eq!(crate::testing::count_id(&app, CARD), 1);
+        import_file(&app, &dir.join("gone.toml"));
+        assert_eq!(
+            app.get_theme_note(),
+            "Could not import \"gone.toml\". See the log."
+        );
+
+        import_file(&app, &dusk);
+        assert_eq!(app.get_theme_note(), "");
+        assert_eq!(crate::testing::count_id(&app, CARD), 2);
+        assert!(crate::testing::keyed(&app, CARD, "dusk-theme-2").is_some());
         crate::settings::use_file(None);
     }
 

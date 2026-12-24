@@ -4239,6 +4239,19 @@ msgstr "System"
 msgid "Press a key"
 msgstr "Taste drücken"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "Anthrazit"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "Grau"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "Hell"
+
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4374,19 +4387,6 @@ msgstr "Relativ"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
 msgstr "Design"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "Anthrazit"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "Grau"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "Hell"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12578,6 +12578,42 @@ msgstr "Auswahl bei geöffnetem Dialog geändert; nichts synchronisiert"
 msgid "nothing to sync onto"
 msgstr "nichts, worauf synchronisiert werden kann"
 
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not read {n} theme file. See the log."
+msgid_plural "Could not read {n} theme files. See the log."
+msgstr[0] "Die Filialdateien ließen sich nicht verschieben; siehe Log."
+msgstr[1] "Die Filialdateien ließen sich nicht verschieben; siehe Log."
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it does not say dark or light."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it is for a newer greycard."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": the themes folder is full."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\". See the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "Import to"
+msgid "Import a theme"
+msgstr "Importieren nach"
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "These files go:"
+msgid "Theme files"
+msgstr "Diese Dateien werden entfernt:"
+
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{} earlier"
 msgstr "{} früher"
@@ -16057,9 +16093,6 @@ msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
 #~ msgid "Verify compares every byte (slower)."
 #~ msgstr "Der Abgleich vergleicht jedes Byte (langsamer)."
-
-#~ msgid "These files go:"
-#~ msgstr "Diese Dateien werden entfernt:"
 
 #~ msgid "This file goes:"
 #~ msgstr "Diese Datei wird entfernt:"

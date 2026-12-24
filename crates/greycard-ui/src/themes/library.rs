@@ -69,13 +69,6 @@ fn log_notes(id: &str, notes: &[String]) {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "import, save and delete wait for the Appearance page"
-    )
-)]
 impl Library {
     /// The themes in `dir`, read now. A folder that is not there yet
     /// holds none. A file that is no theme is logged, counted in
@@ -251,6 +244,7 @@ impl Library {
     /// id from its name where `id` is none or is not listed. The file
     /// is written whole from the theme, so a comment in it is lost.
     /// Returns the theme as listed.
+    #[cfg_attr(not(test), expect(dead_code, reason = "waits for the theme editor"))]
     pub(crate) fn save(&mut self, id: Option<&str>, theme: Theme) -> Result<Entry, Refusal> {
         let theme = Theme {
             name: super::sanitized(&theme.name),
@@ -274,6 +268,10 @@ impl Library {
 
     /// Removes the theme `id` and its file. A file already gone is
     /// no failure, and an id that is not listed is nothing to do.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "waits for the theme card's menu")
+    )]
     pub(crate) fn delete(&mut self, id: &str) -> Result<(), Refusal> {
         let Some(at) = self
             .entries

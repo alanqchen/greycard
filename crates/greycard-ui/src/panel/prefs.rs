@@ -883,6 +883,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             keep(&state.borrow(), |s| s.settings_category = name.into());
         });
     }
+    crate::panel::themes::install(app);
     // The palette, in force as the row is clicked: the name put back
     // as the settings read it, and kept.
     {

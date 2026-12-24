@@ -23,7 +23,7 @@ pub(crate) use derive::Seeds;
 pub(crate) use library::Library;
 
 /// The file format's version this build reads.
-const VERSION: i64 = 1;
+pub(crate) const VERSION: i64 = 1;
 
 /// A whole palette: `Tones` in `theme.slint`, the two seeds, and the
 /// inks a table there does not carry.
@@ -168,7 +168,7 @@ impl Theme {
         not(test),
         expect(
             dead_code,
-            reason = "called by the library's import and save, which wait for the Appearance page"
+            reason = "called by the library's save, which waits for the theme editor"
         )
     )]
     pub(crate) fn to_toml(&self) -> String {
@@ -217,13 +217,6 @@ pub(crate) enum Refusal {
     /// A required key's value is not one the key takes.
     Invalid(&'static str),
     /// The folder already holds as many themes as are read.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "made by an import or a save, which wait for the Appearance page"
-        )
-    )]
     Full,
 }
 
@@ -386,13 +379,6 @@ pub(crate) fn is_id(id: &str) -> bool {
 /// case, each run of anything an id cannot hold as one hyphen, and
 /// short enough to take a number after it. Empty where nothing of
 /// `text` can be kept.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "called by the library's import and save, which wait for the Appearance page"
-    )
-)]
 pub(crate) fn slug(text: &str) -> String {
     let mut out = String::new();
     for c in text.chars() {

@@ -3988,6 +3988,19 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr ""
+
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4116,19 +4129,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
 msgstr ""
 
 #. Appearance: the heading over the rows that are not the theme
@@ -11469,6 +11469,36 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/sync.rs
 msgid "nothing to sync onto"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not read {n} theme file. See the log."
+msgid_plural "Could not read {n} theme files. See the log."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it does not say dark or light."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it is for a newer greycard."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": the themes folder is full."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\". See the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Import a theme"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Theme files"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/time_shift.rs

@@ -4247,6 +4247,19 @@ msgstr "Sistema"
 msgid "Press a key"
 msgstr "Pressione uma tecla"
 
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Charcoal"
+msgstr "Carvão"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Grey"
+msgstr "Cinza"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "Claro"
+
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4385,19 +4398,6 @@ msgstr "Relativa"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Theme"
 msgstr "Tema"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "Carvão"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "Cinza"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "Claro"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12606,6 +12606,42 @@ msgstr "a seleção mudou com a janela aberta; nada sincronizado"
 msgid "nothing to sync onto"
 msgstr "nada para sincronizar"
 
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "The sidecars couldn't be moved; see the log."
+msgid "Could not read {n} theme file. See the log."
+msgid_plural "Could not read {n} theme files. See the log."
+msgstr[0] "Os arquivos auxiliares não puderam ser movidos; veja o log."
+msgstr[1] "Os arquivos auxiliares não puderam ser movidos; veja o log."
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it does not say dark or light."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": it is for a newer greycard."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\": the themes folder is full."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+msgid "Could not import \"{file}\". See the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "Import to"
+msgid "Import a theme"
+msgstr "Importar para"
+
+#: crates/greycard-ui/src/panel/themes.rs
+#, fuzzy
+#| msgid "These files go:"
+msgid "Theme files"
+msgstr "Estes arquivos saem:"
+
 #: crates/greycard-ui/src/panel/time_shift.rs
 msgid "{} earlier"
 msgstr "{} antes"
@@ -16055,9 +16091,6 @@ msgstr "a página da versão está aberta no navegador: {url}"
 
 #~ msgid "Verify compares every byte (slower)."
 #~ msgstr "A verificação compara cada byte (mais lenta)."
-
-#~ msgid "These files go:"
-#~ msgstr "Estes arquivos saem:"
 
 #~ msgid "This file goes:"
 #~ msgstr "Este arquivo sai:"
