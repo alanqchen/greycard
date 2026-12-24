@@ -5187,6 +5187,13 @@ msgstr ""
 msgid "Apply"
 msgstr "Appliquer"
 
+#. Spoken by a screen reader: a swatch, with its color's name
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "Pick"
+msgid "Pick {}"
+msgstr "Retenir"
+
 #: crates/greycard-slint/ui/panel/theme-editor.slint
 #, fuzzy
 #| msgid "Darks"
@@ -5225,6 +5232,18 @@ msgstr "Afficher la barre de filtres"
 #, fuzzy
 msgid "Show the editor"
 msgstr "Afficher la barre de filtres"
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "Color mixer"
+msgid "Color before"
+msgstr "Mélangeur de couleurs"
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "{} value"
+msgid "Hex value"
+msgstr "Valeur de {}"
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Set this photo to"

@@ -76,6 +76,21 @@ fn color_words(name: &str) -> String {
     }
 }
 
+/// The color the editor holds under `key`: one of the two colors, or
+/// a color of More colors as it was set or as it follows.
+fn color_of(editing: &Editing, palette: &themes::Palette, key: &str) -> Option<[u8; 4]> {
+    match key {
+        "background" => Some(editing.theme.seeds.background),
+        "accent" => Some(editing.theme.seeds.accent),
+        name => editing
+            .theme
+            .colors
+            .get(name)
+            .copied()
+            .or_else(|| palette.color(name)),
+    }
+}
+
 /// The theme's palette on the window and its colors in the editor.
 /// The rows are changed in place, so a field being typed in keeps the
 /// keys.
@@ -107,12 +122,18 @@ fn show(app: &App, editing: &Editing) {
                     "".into()
                 },
                 group_set,
-                hex: themes::hex(shown).into(),
+                // What was typed, where it had to be moved to be read.
+                hex: themes::hex(set.copied().unwrap_or(shown)).into(),
                 shown: c(shown),
                 set: set.is_some(),
                 moved: set.is_some_and(|set| *set != shown),
             });
         }
+    }
+    let picking = state.get_picking();
+    if let Some(now) = color_of(editing, &palette, &picking) {
+        state.set_pick_now(c(now));
+        state.set_pick_hex(themes::hex(now).into());
     }
     let shown = state.get_colors();
     if shown.row_count() == rows.len() {
@@ -143,6 +164,7 @@ fn open(app: &App, title: String, editing: Editing, more_open: bool) {
         .into(),
     );
     state.set_more_open(more_open);
+    state.set_picking("".into());
     show(app, &editing);
     EDITING.with(|e| *e.borrow_mut() = Some(editing));
     app.set_settings_open(false);
@@ -304,7 +326,9 @@ fn save(app: &App) {
 /// colors it has until a theme is chosen.
 pub(crate) fn close(app: &App) {
     EDITING.with(|e| *e.borrow_mut() = None);
-    app.global::<crate::ThemeEditorState>().set_open(false);
+    let state = app.global::<crate::ThemeEditorState>();
+    state.set_picking("".into());
+    state.set_open(false);
 }
 
 /// Cancel, Esc and the close button: the changes dropped, and the
@@ -357,6 +381,44 @@ pub(crate) fn install(app: &App) {
         edit(&app, |editing| match which.as_str() {
             "background" => editing.theme.seeds.background = color,
             _ => editing.theme.seeds.accent = color,
+        });
+    });
+    state.on_pick_asked(with_key(|app, key| {
+        let state = app.global::<crate::ThemeEditorState>();
+        let before = EDITING.with(|e| {
+            let editing = e.borrow();
+            let editing = editing.as_ref()?;
+            color_of(editing, &editing.theme.palette().0, key)
+        });
+        let Some(before) = before else {
+            return;
+        };
+        let shown = slint::Color::from_argb_u8(before[3], before[0], before[1], before[2]);
+        state.set_pick_before(shown);
+        state.set_pick_now(shown);
+        state.set_pick_hex(themes::hex(before).into());
+        state.set_picking(key.into());
+    }));
+    let weak = app.as_weak();
+    state.on_color_picked(move |key, picked| {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let rgb = [picked.red(), picked.green(), picked.blue()];
+        edit(&app, |editing| match key.as_str() {
+            "background" => editing.theme.seeds.background = [rgb[0], rgb[1], rgb[2], 255],
+            "accent" => editing.theme.seeds.accent = [rgb[0], rgb[1], rgb[2], 255],
+            name => {
+                // The picker has no opacity: a veil or a ring keeps its own.
+                let alpha = if themes::takes_opacity(name) {
+                    color_of(editing, &editing.theme.palette().0, name).map_or(255, |c| c[3])
+                } else {
+                    255
+                };
+                editing
+                    .theme
+                    .set_color(name, &themes::hex([rgb[0], rgb[1], rgb[2], alpha]));
+            }
         });
     });
     let weak = app.as_weak();

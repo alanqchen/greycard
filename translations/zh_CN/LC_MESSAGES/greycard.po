@@ -5130,6 +5130,13 @@ msgstr ""
 msgid "Apply"
 msgstr "应用"
 
+#. Spoken by a screen reader: a swatch, with its color's name
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "Pick"
+msgid "Pick {}"
+msgstr "留用"
+
 #: crates/greycard-slint/ui/panel/theme-editor.slint
 #, fuzzy
 #| msgid "Darks"
@@ -5168,6 +5175,18 @@ msgstr "显示过滤栏"
 #, fuzzy
 msgid "Show the editor"
 msgstr "显示过滤栏"
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "Color mixer"
+msgid "Color before"
+msgstr "混色器"
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+#, fuzzy
+#| msgid "{} value"
+msgid "Hex value"
+msgstr "{}的数值"
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint
 msgid "Set this photo to"

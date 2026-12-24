@@ -231,3 +231,93 @@ fn a_copy_looks_like_its_source() {
     assert!(dir.join("themes").join("dusk.toml").exists());
     crate::settings::use_file(None);
 }
+
+/// A press on a swatch opens the picker on that color, with the
+/// color before kept. A press in the area and one on the strip change
+/// the color and the window at once. The color before puts it back.
+/// A press outside shuts the picker and keeps the color, and Cancel
+/// shuts it with the editor.
+#[test]
+fn the_picker_moves_a_color_on_the_window() {
+    let (_dir, app) = with_dusk("theme-editor-picker");
+    let (_state, _worker) = state_for(&app, Vec::new());
+    let theme = app.global::<crate::Theme>();
+    let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_asked_new();
+    let charcoal = theme.get_accent();
+    crate::testing::settle(&app);
+    click_key(&app, "HexField::swatch", "accent");
+    assert_eq!(state.get_picking(), "accent");
+    assert_eq!(state.get_pick_before(), charcoal);
+    assert_eq!(state.get_pick_hex(), "#6ea8ff");
+    crate::testing::settle(&app);
+
+    // The middle of the area: half the saturation, half the brightness.
+    let (at, size) = crate::testing::by_id(&app, "ThemeColorPicker::area");
+    crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    let picked = theme.get_accent();
+    assert_ne!(picked, charcoal);
+    let hsv = picked.to_hsva();
+    assert!((hsv.saturation - 0.5).abs() < 0.03, "{hsv:?}");
+    assert!((hsv.value - 0.5).abs() < 0.03, "{hsv:?}");
+    assert_eq!(state.get_pick_now(), picked);
+    assert_eq!(state.get_accent(), state.get_pick_hex());
+    assert_eq!(state.get_pick_before(), charcoal);
+
+    // A third along the strip: green, at the same place in the area.
+    let (at, size) = crate::testing::by_id(&app, "ThemeColorPicker::hues");
+    crate::testing::click(&app, at.x + size.width / 3.0, at.y + size.height / 2.0);
+    let green = theme.get_accent().to_hsva();
+    assert!((green.hue - 120.0).abs() < 4.0, "{green:?}");
+    assert!((green.saturation - 0.5).abs() < 0.03, "{green:?}");
+
+    click_id(&app, "ThemeColorPicker::before");
+    assert_eq!(theme.get_accent(), charcoal);
+
+    // Outside the card: shut, the color kept.
+    crate::testing::click(&app, at.x + size.width / 3.0, at.y + size.height / 2.0);
+    let kept = theme.get_accent();
+    let window = app.window().size().to_logical(app.window().scale_factor());
+    crate::testing::click(&app, window.width - 4.0, window.height - 4.0);
+    assert_eq!(state.get_picking(), "");
+    assert!(state.get_open());
+    assert_eq!(theme.get_accent(), kept);
+
+    state.invoke_pick_asked("background".into());
+    state.invoke_cancel_asked();
+    assert_eq!(state.get_picking(), "");
+    assert_eq!(theme.get_accent(), charcoal);
+    crate::settings::use_file(None);
+}
+
+/// A color under More colors picked is set, and one that keeps an
+/// opacity keeps the one it had. A value typed that has to be moved
+/// to be read stays in its field as typed.
+#[test]
+fn a_picked_color_keeps_its_opacity_and_a_typed_one_its_value() {
+    let (_dir, app) = with_dusk("theme-editor-picked");
+    let (_state, _worker) = state_for(&app, Vec::new());
+    let theme = app.global::<crate::Theme>();
+    let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_asked_new();
+    let ring = theme.get_focus_ring();
+    assert!(ring.alpha() < 255);
+    state.invoke_pick_asked("focus_ring".into());
+    state.invoke_color_picked("focus_ring".into(), rgb(0, 255, 0));
+    assert!(row(&app, "focus_ring").set);
+    assert_eq!(
+        theme.get_focus_ring(),
+        slint::Color::from_argb_u8(ring.alpha(), 0, 255, 0)
+    );
+    state.invoke_color_picked("border".into(), rgb(1, 2, 3));
+    assert_eq!(theme.get_border(), rgb(1, 2, 3));
+    // A color that is no color of a theme is nothing.
+    state.invoke_pick_asked("mauve".into());
+    assert_eq!(state.get_picking(), "focus_ring");
+
+    state.invoke_color_typed("text".into(), "#202020".into());
+    assert!(row(&app, "text").moved);
+    assert_eq!(row(&app, "text").hex, "#202020");
+    assert_ne!(row(&app, "text").shown, rgb(0x20, 0x20, 0x20));
+    crate::settings::use_file(None);
+}

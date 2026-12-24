@@ -38,7 +38,7 @@ export { StripMarks } from "stores/marks.slint";
 export { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
 export { ThemeEditorState, ThemeColorRow } from "stores/theme-editor.slint";
 import { ThemeEditorState } from "stores/theme-editor.slint";
-import { ThemeEditorFloat } from "panel/theme-editor.slint";
+import { ThemeEditorFloat, ThemeColorPicker } from "panel/theme-editor.slint";
 import { StripLook } from "stores/strip-look.slint";
 export { MenuState } from "kit/menu.slint";
 import { MenuState } from "kit/menu.slint";
@@ -10485,6 +10485,7 @@ export component App inherits Window {
         view-w: root.width;
         view-h: root.height;
     }
+    if ThemeEditorState.open && ThemeEditorState.picking != "": theme-color-picker := ThemeColorPicker { }
     if root.settings-open: SettingsSheet {
         settings-open <=> root.settings-open;
         category <=> root.settings-category;

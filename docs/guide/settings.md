@@ -136,14 +136,22 @@ Settings closes so the panels and the picture are in view.
 A theme has a **Name**, an **Appearance** of **Dark** or **Light**, a
 **Background** and an **Accent**. The background is the color of the
 panels. Every other color is worked out from these, and the window
-changes as a color is typed. Colors are hex values such as `#1a2230`.
+changes as a color moves. Each color has a swatch and a hex value
+such as `#1a2230`, and either sets it.
+
+Click a swatch to open the color picker. Drag in the square to set
+how strong and how bright the color is, and on the strip under it to
+set the hue. Under the strip are the color as the picker opened, the
+color now, and the hex value. Click the first to go back to it. Click
+outside the picker or press Esc to close it. The color stays.
 
 **More colors** lists the other colors in groups. Typing a value in a
 row sets that color alone, and it no longer follows the background
 and accent. The arrow beside a row puts it back, the arrow beside a
 group's heading puts the group back, and **Reset all** puts every
 color back. Selection, selection border, focus ring and grid hover
-also take an opacity as two more digits. Text is kept readable on the
+also take an opacity as two more digits. The picker leaves the
+opacity as it is. Text is kept readable on the
 surfaces it sits on. A color typed that would not be is moved until
 it is, and the row says so.
 

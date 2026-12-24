@@ -485,6 +485,11 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
     })
 }
 
+/// Whether the color `name` of [`COLORS`] keeps an opacity.
+pub(crate) fn takes_opacity(name: &str) -> bool {
+    WITH_OPACITY.contains(&name)
+}
+
 /// A background or an accent from the hex `text`, which takes no
 /// opacity.
 pub(crate) fn seed_color(text: &str) -> Option<Rgba> {

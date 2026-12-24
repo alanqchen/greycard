@@ -647,6 +647,19 @@ mod tests {
                 .unwrap();
             editor.invoke_cancel_asked();
         }
+        // The picker, open on the accent of a new theme.
+        editor.invoke_asked_new();
+        editor.set_name("Zone 0".into());
+        editor.invoke_seed_typed("background".into(), "#000000".into());
+        crate::testing::settle(&app);
+        crate::testing::click_key(&app, "HexField::swatch", "accent");
+        crate::testing::settle(&app);
+        let shot = app.window().take_snapshot().expect("a drawing backend");
+        image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+            .unwrap()
+            .save(out.join("picker.png"))
+            .unwrap();
+        editor.invoke_cancel_asked();
         crate::settings::use_file(None);
     }
 }

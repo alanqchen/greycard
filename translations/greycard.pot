@@ -4861,6 +4861,11 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+#. Spoken by a screen reader: a swatch, with its color's name
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+msgid "Pick {}"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/theme-editor.slint
 msgid "Dark"
 msgstr ""
@@ -4891,6 +4896,14 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/theme-editor.slint
 msgid "Show the editor"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+msgid "Color before"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/theme-editor.slint
+msgid "Hex value"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/time-shift-sheet.slint

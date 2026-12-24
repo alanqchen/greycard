@@ -40,6 +40,18 @@ export global ThemeEditorState {
     /// Why the last save failed, or empty.
     in property <string> note;
 
+    /// The color the picker is open on: "background", "accent", a
+    /// row's key, or empty while it is shut. Emptied to shut it.
+    in-out property <string> picking;
+    /// The swatch the picker opened from, in the window.
+    in-out property <length> pick-x;
+    in-out property <length> pick-y;
+    /// The color as the picker opened and as it is now, and the
+    /// second as a hex value.
+    in property <color> pick-before;
+    in property <color> pick-now;
+    in property <string> pick-hex;
+
     /// The editor asked for: on a new theme, on the theme of an id,
     /// and on a copy of a theme by its id or a built-in one's name.
     callback asked-new();
@@ -54,6 +66,11 @@ export global ThemeEditorState {
     /// Put back to follow the background and accent: a color by its
     /// key, a group by its key, or every color for an empty key.
     callback follow-asked(string);
+    /// The picker asked for on a color, by the key `picking` takes.
+    callback pick-asked(string);
+    /// The picker moved to a color, for the key it is open on. The
+    /// opacity of a color that has one is kept.
+    callback color-picked(string, color);
     callback save-asked();
     callback cancel-asked();
 }

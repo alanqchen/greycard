@@ -7,10 +7,13 @@ import { ThemeEditorState, ThemeColorRow } from "../stores/theme-editor.slint";
 import { PanelButton, Segmented, ScrollPane, Fold, TextField } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
 
-/// A swatch and the hex value beside it. A value typed that is no
-/// color is marked and is put back when the field is left.
+/// A swatch and the hex value beside it. A press on the swatch opens
+/// the color picker. A value typed that is no color is marked and is
+/// put back when the field is left.
 component HexField inherits HorizontalLayout {
     in property <string> name;
+    /// The key the picker and the state know the color by.
+    in property <string> key;
     /// The color in force, which the field shows until it is typed in.
     in property <string> hex;
     in property <color> shown;
@@ -19,13 +22,38 @@ component HexField inherits HorizontalLayout {
     changed hex => { field.text = root.hex; }
     Rectangle {
         width: 20px;
-        Rectangle {
+        swatch := Rectangle {
             width: 20px;
             height: 20px;
             border-radius: Theme.radius-sm;
-            border-width: 1px;
-            border-color: Theme.border-strong;
+            border-width: ThemeEditorState.picking == root.key || swatch-keys.has-focus ? 2px : 1px;
+            border-color: swatch-keys.has-focus ? Theme.focus-ring
+                : ThemeEditorState.picking == root.key ? Theme.accent : Theme.border-strong;
             background: root.shown;
+            accessible-role: button;
+            // Spoken by a screen reader: a swatch, with its color's name
+            accessible-label: @tr("Pick {}", root.name);
+            accessible-id: root.key;
+            accessible-action-default => { swatch.pick(); }
+            function pick() {
+                ThemeEditorState.pick-x = swatch.absolute-position.x;
+                ThemeEditorState.pick-y = swatch.absolute-position.y;
+                ThemeEditorState.pick-asked(root.key);
+            }
+            swatch-keys := FocusScope {
+                key-pressed(e) => {
+                    if (e.text == Key.Return || e.text == " ") {
+                        swatch.pick();
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+            // Over the focus scope, which would otherwise take the press.
+            TouchArea {
+                mouse-cursor: MouseCursor.pointer;
+                clicked => { swatch.pick(); }
+            }
         }
     }
     field := TextField {
@@ -89,6 +117,7 @@ export component ThemeEditor inherits VerticalLayout {
         background-words := Text { accessible-role: none; text: @tr("Background"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
         background-field := HexField {
             name: background-words.text;
+            key: "background";
             hex: ThemeEditorState.background;
             shown: Theme.surface;
             typed(text) => { ThemeEditorState.seed-typed("background", text); }
@@ -100,6 +129,7 @@ export component ThemeEditor inherits VerticalLayout {
         accent-words := Text { accessible-role: none; text: @tr("Accent"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
         accent-field := HexField {
             name: accent-words.text;
+            key: "accent";
             hex: ThemeEditorState.accent;
             shown: Theme.accent;
             typed(text) => { ThemeEditorState.seed-typed("accent", text); }
@@ -156,6 +186,7 @@ export component ThemeEditor inherits VerticalLayout {
                 }
                 color-field := HexField {
                     name: row.label;
+                    key: row.key;
                     hex: row.hex;
                     shown: row.shown;
                     typed(text) => { ThemeEditorState.color-typed(row.key, text); }
@@ -294,6 +325,193 @@ export component ThemeEditorFloat inherits Rectangle {
             height: root.height - root.title-h;
             visible: !root.folded;
             editor := ThemeEditor { }
+        }
+    }
+}
+
+/// The color picker: an area for saturation across and brightness
+/// up, a strip for hue under it, the color before beside the color
+/// now, and the hex value. It covers the window while it is open, so
+/// a press anywhere outside its card shuts it. Every move is sent to
+/// `ThemeEditorState`, and the window follows.
+export component ThemeColorPicker inherits Rectangle {
+    /// The color as hue in degrees, saturation and brightness. Kept
+    /// here and not read back from the color sent, so the hue stays
+    /// where it was put while the color is grey or black.
+    property <float> hue;
+    property <float> saturation;
+    property <float> brightness;
+    property <length> margin: Theme.space-3;
+    function read(c: color) {
+        let hsv = c.to-hsv();
+        if (hsv.saturation > 0 && hsv.value > 0) {
+            root.hue = hsv.hue;
+        }
+        root.saturation = hsv.saturation;
+        root.brightness = hsv.value;
+    }
+    function send() {
+        ThemeEditorState.color-picked(ThemeEditorState.picking,
+            hsv(root.hue, root.saturation, root.brightness));
+    }
+    init => { root.read(ThemeEditorState.pick-now); }
+    TouchArea {
+        clicked => { ThemeEditorState.picking = ""; }
+    }
+    card := Rectangle {
+        width: 232px;
+        height: col.preferred-height;
+        // Under the swatch, or over it where there is no room under,
+        // so the swatch and its field stay in view. Inside the window.
+        property <length> under: ThemeEditorState.pick-y + 20px + Theme.space-1;
+        property <length> over: ThemeEditorState.pick-y - Theme.space-1 - self.height;
+        x: max(root.margin, min(root.width - self.width - root.margin, ThemeEditorState.pick-x));
+        y: max(root.margin, self.under + self.height + root.margin <= root.height ? self.under : self.over);
+        background: Theme.surface;
+        border-radius: Theme.radius-md;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow-md;
+        TouchArea {
+            scroll-event(e) => { return accept; }
+        }
+        FocusScope {
+            key-pressed(e) => {
+                if (e.text == Key.Escape) {
+                    ThemeEditorState.picking = "";
+                    return accept;
+                }
+                return reject;
+            }
+            col := VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-2;
+                area := Rectangle {
+                    height: 148px;
+                    // Clipped to its corners apart from the marker,
+                    // which is whole at an edge.
+                    Rectangle {
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: Theme.border-strong;
+                        clip: true;
+                        background: hsv(root.hue, 1, 1);
+                        Rectangle { background: @linear-gradient(90deg, #ffffffff 0%, #ffffff00 100%); }
+                        Rectangle { background: @linear-gradient(180deg, #00000000 0%, #000000ff 100%); }
+                    }
+                    Rectangle {
+                        x: root.saturation * parent.width - self.width / 2;
+                        y: (1 - root.brightness) * parent.height - self.height / 2;
+                        width: 12px;
+                        height: 12px;
+                        border-radius: 6px;
+                        border-width: 2px;
+                        border-color: root.brightness > 0.6 && root.saturation < 0.5 ? #000000 : #ffffff;
+                        background: ThemeEditorState.pick-now.with-alpha(1);
+                    }
+                    area-touch := TouchArea {
+                        mouse-cursor: MouseCursor.crosshair;
+                        function take() {
+                            root.saturation = max(0, min(1, self.mouse-x / self.width));
+                            root.brightness = 1 - max(0, min(1, self.mouse-y / self.height));
+                            root.send();
+                        }
+                        pointer-event(e) => {
+                            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { self.take(); }
+                        }
+                        moved => {
+                            if (self.pressed) { self.take(); }
+                        }
+                    }
+                }
+                hues := Rectangle {
+                    height: 12px;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: Theme.border-strong;
+                    background: @linear-gradient(90deg, #ff0000 0%, #ffff00 16.67%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.67%, #ff00ff 83.33%, #ff0000 100%);
+                    Rectangle {
+                        x: root.hue / 360 * parent.width - self.width / 2;
+                        y: -2px;
+                        width: 8px;
+                        height: parent.height + 4px;
+                        border-radius: 4px;
+                        border-width: 2px;
+                        border-color: #ffffff;
+                        background: hsv(root.hue, 1, 1);
+                        drop-shadow-blur: 2px;
+                        drop-shadow-color: #00000080;
+                    }
+                    hues-touch := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        function take() {
+                            // Short of 360, which is 0 again.
+                            root.hue = max(0, min(359.9, self.mouse-x / self.width * 360));
+                            root.send();
+                        }
+                        pointer-event(e) => {
+                            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { self.take(); }
+                        }
+                        moved => {
+                            if (self.pressed) { self.take(); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    // The color as the picker opened, and a press puts it back.
+                    before := Rectangle {
+                        width: 28px;
+                        height: Theme.input-height;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: Theme.border-strong;
+                        background: ThemeEditorState.pick-before.with-alpha(1);
+                        accessible-role: button;
+                        accessible-label: @tr("Color before");
+                        accessible-action-default => { before.put-back(); }
+                        function put-back() {
+                            root.read(ThemeEditorState.pick-before);
+                            ThemeEditorState.color-picked(ThemeEditorState.picking, ThemeEditorState.pick-before);
+                        }
+                        TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => { before.put-back(); }
+                        }
+                    }
+                    now := Rectangle {
+                        width: 28px;
+                        height: Theme.input-height;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: Theme.border-strong;
+                        background: ThemeEditorState.pick-now.with-alpha(1);
+                    }
+                    pick-field := TextField {
+                        height: Theme.input-height;
+                        compact: true;
+                        name: @tr("Hex value");
+                        text: ThemeEditorState.pick-hex;
+                        invalid: self.text != ThemeEditorState.pick-hex;
+                        property <string> hex: ThemeEditorState.pick-hex;
+                        changed hex => { self.text = self.hex; }
+                        edited(text) => {
+                            if (ThemeEditorState.picking == "background" || ThemeEditorState.picking == "accent") {
+                                ThemeEditorState.seed-typed(ThemeEditorState.picking, text);
+                            } else {
+                                ThemeEditorState.color-typed(ThemeEditorState.picking, text);
+                            }
+                            // Taken: the area and the strip go to it.
+                            if (text == ThemeEditorState.pick-hex) {
+                                root.read(ThemeEditorState.pick-now);
+                            }
+                        }
+                        focus-left => { self.text = ThemeEditorState.pick-hex; }
+                    }
+                }
+            }
         }
     }
 }
