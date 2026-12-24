@@ -44,9 +44,18 @@ fn window_pick_asked(app: &App) {
         return;
     };
     state.set_picking("".into());
+    // A color that fades to a new value is still at the old one in a
+    // drawing made at once, so nothing fades for the two drawings. The
+    // second puts the theme's colors back with no fade from a marker.
+    let theme = app.global::<crate::Theme>();
+    theme.set_still(true);
     apply(app, &window_pick::marked(&palette));
     let drawn = app.window().take_snapshot();
     apply(app, &palette);
+    if let Err(e) = app.window().take_snapshot() {
+        tracing::warn!("pick from the window: the window could not be drawn again: {e}");
+    }
+    theme.set_still(false);
     let pixels = match drawn {
         Ok(pixels) => pixels,
         Err(e) => {

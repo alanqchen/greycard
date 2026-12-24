@@ -364,12 +364,23 @@ fn a_color_is_picked_from_the_window() {
     let title = middle("ThemeEditorFloat::editor-title");
     let on_card = (title.0, title.1 + 200.0);
 
+    // Drawn once first, as a window on screen has been: a color that
+    // fades to its new value is then at its old one until time passes.
+    let drawn_at = |(x, y): (f32, f32)| {
+        let drawn = app.window().take_snapshot().unwrap();
+        let scale = drawn.width() as f32 / 1440.0;
+        let at = (y * scale) as usize * drawn.width() as usize + (x * scale) as usize;
+        drawn.as_slice()[at]
+    };
+    let save_before = drawn_at(on_save);
     click_id(&app, "ThemeEditorFloat::editor-window-pick");
     assert!(state.get_window_picking());
     assert_eq!(
         (theme.get_surface(), theme.get_head(), theme.get_text()),
         before
     );
+    // The window itself is back in the theme's colors at once.
+    assert_eq!(drawn_at(on_save), save_before);
     state.invoke_window_pick_moved(on_save.0, on_save.1);
     assert_eq!(state.get_window_pick_words(), crate::tr!("Accent"));
     state.invoke_window_pick_moved(on_card.0, on_card.1);
