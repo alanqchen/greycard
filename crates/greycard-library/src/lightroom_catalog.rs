@@ -62,7 +62,9 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use greycard_core::geo::Gps;
-use greycard_edit::meta::{Blank, CameraPoint, Flag, Label, Meta, PlaceNames, Position, STARS};
+use greycard_edit::meta::{
+    Blank, CameraPoint, Flag, Label, Laid, Meta, PlaceNames, Position, STARS,
+};
 use greycard_edit::{Edit, Placement, Sidecar};
 use greycard_edit_io::lightroom::{self, PROCESS_2012, Value};
 use greycard_edit_io::on_disk::starting_of;
@@ -313,13 +315,16 @@ const LIGHTROOM_CREDIT: &str = "Adobe Lightroom";
 /// The catalog's meta `theirs` for a frame whose sidecar holds `ours`,
 /// with the location laid in (§947). Where the catalog says nothing of
 /// the position or of the names, `ours` stays, as a capture time's
-/// shift does.
+/// shift does, except for what an earlier import laid (`laid`) and the
+/// frame still holds as laid. That was Lightroom's, and the catalog
+/// having none now means it was deleted there: the position goes back
+/// to the camera's and the names go.
 ///
 /// The position is [`Meta::position_taken_from`]'s: a point that is
 /// the camera's own makes the position the camera's.
 /// Names Lightroom looked up are stored as looked-up names for that
 /// position, and typed ones as typed.
-fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Meta {
+fn located(theirs: Meta, ours: &Meta, laid: &Laid, place: &Place, camera: CameraPoint) -> Meta {
     let mut out = Meta {
         position: ours.position,
         place_blank: ours.place_blank,
@@ -330,10 +335,23 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
         country: ours.country.clone(),
         ..theirs
     };
-    if let Some(at) = place.at {
-        out.set_position(ours.position_taken_from(at, camera));
-    }
+    let position = match place.at {
+        Some(at) => ours.position_taken_from(at, camera),
+        None if laid.position == Some(ours.position) => Position::Camera,
+        None => ours.position,
+    };
+    out.set_position_said(position);
     if place.names.is_empty() {
+        for (name, was) in [
+            (&mut out.sublocation, &laid.sublocation),
+            (&mut out.city, &laid.city),
+            (&mut out.state, &laid.state),
+            (&mut out.country, &laid.country),
+        ] {
+            if was.as_ref() == Some(&*name) {
+                name.clear();
+            }
+        }
         return out;
     }
     // Emptied directly. `Meta::set_text` would mark a field cleared
@@ -362,6 +380,21 @@ fn located(theirs: Meta, ours: &Meta, place: &Place, camera: CameraPoint) -> Met
         });
     }
     out
+}
+
+/// Names Lightroom looked up, laid by an earlier import, taken off
+/// `meta` when the catalog no longer gives looked-up names for a point:
+/// they were deleted or typed over there. Our own lookups stay.
+fn without_old_names(meta: &mut Meta, place: &Place) {
+    let gives = place.looked_up && place.at.is_some();
+    if !gives
+        && meta
+            .place_found
+            .as_ref()
+            .is_some_and(|f| f.credit == LIGHTROOM_CREDIT)
+    {
+        meta.place_found = None;
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1164,7 +1197,12 @@ fn import_looked(
                     report.keyworded += 1;
                 }
                 report.positions += usize::from(image.place.at.is_some());
-                report.places += usize::from(!image.place.names.is_empty());
+                // Looked-up names with no point to belong to are not
+                // laid, so they are not promised.
+                report.places += usize::from(
+                    !image.place.names.is_empty()
+                        && (!image.place.looked_up || image.place.at.is_some()),
+                );
                 keywords.extend(image.meta.keywords.iter().map(|k| k.to_lowercase()));
             }
         }
@@ -2202,6 +2240,7 @@ fn write_frame(
             ..image.meta.clone()
         },
         &sidecar.meta,
+        &sidecar.lightroom,
         &image.place,
         point,
     );
@@ -2218,6 +2257,7 @@ fn write_frame(
             .then(&sidecar.lightroom);
         (catalog_meta, laid)
     };
+    without_old_names(&mut meta, &image.place);
     if let Some(by) = from_catalog {
         meta.set_time_shift(by);
     }
@@ -3463,8 +3503,8 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
              WHERE hasGPS = 1 AND image IS NOT NULL",
         )
         .and_then(|mut st| {
-            st.query_map([], |r| Ok((r.get::<_, i64>(0)?, real(r, 1)?, real(r, 2)?)))?
-                .collect::<Result<Vec<_>, _>>()
+            let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, real(r, 1)?, real(r, 2)?)))?;
+            Ok(readable(rows, "position"))
         }),
     )?;
     for (image, lat, lon) in harvested {
@@ -3495,15 +3535,15 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
              WHERE h.image IS NOT NULL",
         )
         .and_then(|mut st| {
-            st.query_map([], |r| {
+            let rows = st.query_map([], |r| {
                 let name = |i| text(r, i).map(|t| t.trim().to_string());
                 Ok((
                     r.get::<_, i64>(0)?,
                     [name(1)?, name(2)?, name(3)?, name(4)?],
                     text(r, 5)?,
                 ))
-            })?
-            .collect::<Result<Vec<_>, _>>()
+            })?;
+            Ok(readable(rows, "place names"))
         }),
     )?;
     for (image, [sublocation, city, state, country], origin) in named {
@@ -3517,6 +3557,16 @@ pub(crate) fn read(path: &Path) -> Result<Catalog, ImportError> {
             let into = places.entry(image).or_default();
             into.names = names;
             into.looked_up = origin.trim().eq_ignore_ascii_case("gps");
+        }
+    }
+    // Names looked up for a point the image has since left are not its
+    // names.
+    for image in stale_lookups(&db)? {
+        if let Some(place) = places.get_mut(&image)
+            && place.looked_up
+        {
+            place.names = PlaceNames::default();
+            place.looked_up = false;
         }
     }
     let mut images = Vec::new();
@@ -3756,13 +3806,60 @@ fn evenly(n: usize, m: usize) -> Vec<usize> {
 }
 
 /// A read of tables or columns a catalog may not have: none of them
-/// when the table or the column is not there, any other error as it is.
+/// when the table or the column is not there, which the log says, and
+/// any other error as it is.
 fn optional<T>(read: rusqlite::Result<Vec<T>>) -> Result<Vec<T>, ImportError> {
     match read {
         Ok(v) => Ok(v),
-        Err(e) if e.to_string().contains("no such") => Ok(Vec::new()),
+        Err(e) if e.to_string().contains("no such") => {
+            log::info!("the catalog has no such table or column, so none is read: {e}");
+            Ok(Vec::new())
+        }
         Err(e) => Err(e.into()),
     }
+}
+
+/// The images whose place names Lightroom looked up for a point other
+/// than the one the image now has (§947). Lightroom numbers an image's
+/// points (`gpsSequence`) and keeps the number its names were looked up
+/// for (`locationGPSSequence`). A pin moved there, with the new lookup
+/// not yet done, leaves the two apart. None for a catalog without the
+/// columns, whose names are then taken as they are. Asked apart from
+/// the names so that such a catalog still gives its names.
+fn stale_lookups(db: &Connection) -> Result<Vec<i64>, ImportError> {
+    optional(
+        db.prepare(
+            "SELECT h.image FROM AgHarvestedIptcMetadata h \
+             JOIN AgHarvestedExifMetadata e ON e.image = h.image \
+             WHERE h.locationDataOrigination = 'gps' \
+               AND h.locationGPSSequence IS NOT NULL AND e.gpsSequence IS NOT NULL \
+               AND h.locationGPSSequence <> e.gpsSequence",
+        )
+        .and_then(|mut st| {
+            let rows = st.query_map([], |r| r.get::<_, i64>(0))?;
+            Ok(readable(rows, "place names' points"))
+        }),
+    )
+}
+
+/// The rows of a read that could be read. Those that could not are
+/// left out and counted in the log as rows of `what`, so that an odd
+/// row does not stop the import of every photo's position or place
+/// names.
+fn readable<T>(rows: impl Iterator<Item = rusqlite::Result<T>>, what: &str) -> Vec<T> {
+    let mut first = None;
+    let mut skipped = 0usize;
+    let read = rows
+        .filter_map(|row| {
+            row.inspect_err(|_| skipped += 1)
+                .map_err(|e| first.get_or_insert(e).to_string())
+                .ok()
+        })
+        .collect();
+    if let Some(e) = first {
+        log::warn!("{skipped} rows of the catalog's {what} were not read, the first: {e}");
+    }
+    read
 }
 
 /// Whether the database at `path` is in write-ahead mode: its header's
@@ -5542,7 +5639,8 @@ pub(crate) mod tests {
             },
             looked_up: true,
         };
-        let lay = |ours: &Meta, camera| located(Meta::default(), ours, &place, camera);
+        let lay =
+            |ours: &Meta, camera| located(Meta::default(), ours, &Laid::default(), &place, camera);
         let fresh = Meta::default();
         // The camera's own, within a metre.
         let near = Gps::new(60.390001, 5.320001, Some(12.0)).unwrap();
@@ -5599,7 +5697,13 @@ pub(crate) mod tests {
             looked_up: false,
             ..place.clone()
         };
-        let m = located(Meta::default(), &named, &typed, CameraPoint::At(near));
+        let m = located(
+            Meta::default(),
+            &named,
+            &Laid::default(),
+            &typed,
+            CameraPoint::At(near),
+        );
         assert!(m.place_blank.is_none(), "{:?}", m.place_blank);
         assert_eq!(
             (m.city.as_str(), m.shown(Text::State)),
@@ -5613,15 +5717,84 @@ pub(crate) mod tests {
             at: Gps::new(10.0, -180.0, None),
             ..Place::default()
         };
-        let m = located(Meta::default(), &east, &west, CameraPoint::Nowhere);
+        let m = located(
+            Meta::default(),
+            &east,
+            &Laid::default(),
+            &west,
+            CameraPoint::Nowhere,
+        );
         assert_eq!(m.position, edge);
         // Looked-up names with no point are not laid as typed ones.
         let adrift = Place {
             at: None,
             ..place.clone()
         };
-        let m = located(Meta::default(), &fresh, &adrift, CameraPoint::Nowhere);
+        let m = located(
+            Meta::default(),
+            &fresh,
+            &Laid::default(),
+            &adrift,
+            CameraPoint::Nowhere,
+        );
         assert_eq!((m.shown(Text::City), &m.place_found), ("", &None));
+
+        // Deleted in Lightroom since an import laid them: the position
+        // goes back to the camera's and the typed name goes. What was
+        // set here since stays.
+        let gone = Place::default();
+        let mut was = Meta::default();
+        was.set_position(Position::Set(at));
+        was.set_text(Text::City, "Bergen");
+        was.set_text(Text::Country, "Norge");
+        let laid = Laid {
+            position: Some(Position::Set(at)),
+            city: Some("Bergen".into()),
+            country: Some("Norway".into()),
+            ..Laid::default()
+        };
+        let m = located(Meta::default(), &was, &laid, &gone, CameraPoint::Nowhere);
+        assert_eq!(m.position, Position::Camera);
+        assert_eq!((m.city.as_str(), m.country.as_str()), ("", "Norge"));
+        let mut here = was.clone();
+        here.set_position(Position::Set(far));
+        let m = located(Meta::default(), &here, &laid, &gone, CameraPoint::Nowhere);
+        assert_eq!(m.position, Position::Set(far), "moved here since");
+        // Lightroom's looked-up names go with them, and ours stay.
+        let mut theirs = lay(&fresh, CameraPoint::At(near));
+        assert!(theirs.place_found.is_some());
+        without_old_names(&mut theirs, &place);
+        assert!(theirs.place_found.is_some(), "the catalog still gives them");
+        without_old_names(&mut theirs, &gone);
+        assert_eq!(theirs.place_found, None);
+        let mut own = named.clone();
+        without_old_names(&mut own, &gone);
+        assert_eq!(own.place_found, named.place_found);
+    }
+
+    #[test]
+    fn names_looked_up_for_an_earlier_point_are_told_apart() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        // A catalog without the columns: none, and no error.
+        db.execute_batch(
+            "CREATE TABLE AgHarvestedExifMetadata (image, hasGPS);
+             CREATE TABLE AgHarvestedIptcMetadata (image, locationDataOrigination);",
+        )
+        .unwrap();
+        assert_eq!(stale_lookups(&db).unwrap(), Vec::<i64>::new());
+        // Image 2 moved since its names were looked up. Image 3's were
+        // typed, and image 4 has no number to compare.
+        db.execute_batch(
+            "DROP TABLE AgHarvestedExifMetadata; DROP TABLE AgHarvestedIptcMetadata;
+             CREATE TABLE AgHarvestedExifMetadata (image, gpsSequence);
+             CREATE TABLE AgHarvestedIptcMetadata (image, locationDataOrigination,
+                 locationGPSSequence);
+             INSERT INTO AgHarvestedExifMetadata VALUES (1, 1.0), (2, 2.0), (3, 2.0), (4, NULL);
+             INSERT INTO AgHarvestedIptcMetadata VALUES
+                 (1, 'gps', 1.0), (2, 'gps', 1.0), (3, 'user', 1.0), (4, 'gps', 1.0);",
+        )
+        .unwrap();
+        assert_eq!(stale_lookups(&db).unwrap(), [2]);
     }
 
     #[test]

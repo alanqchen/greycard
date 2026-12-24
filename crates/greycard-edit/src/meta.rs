@@ -785,11 +785,15 @@ impl Laid {
     /// The capture time's shift is `ours`, always: the import lays it
     /// itself, after this.
     ///
-    /// The location follows the same rule (§947). The position and each
-    /// typed place name are Lightroom's or ours as any other field is,
-    /// and a place field cleared here stays cleared. Looked-up names in
-    /// `theirs` are stored when they belong to the position that results
-    /// and no other provider's names are stored for it.
+    /// The location follows the same rule (§947), with one difference.
+    /// A position or a typed place name an import laid and that was
+    /// emptied here since (the position put back to the camera's, the
+    /// name deleted) stays empty, where another field emptied here takes
+    /// the catalog's again. The record of what was laid is kept for it,
+    /// which is how the next import knows. A place field cleared over a
+    /// looked-up name stays cleared too. Looked-up names in `theirs` are
+    /// stored when they belong to the position that results and no
+    /// other provider's names are stored for it.
     pub fn over(&self, ours: &Meta, theirs: &Meta) -> (Meta, Laid) {
         fn pick<T: PartialEq + Clone + Default>(
             laid: &Option<T>,
@@ -811,12 +815,26 @@ impl Laid {
         let (keywords, k) = pick(&self.keywords, &ours.keywords, &theirs.keywords);
         let (title, t) = pick(&self.title, &ours.title, &theirs.title);
         let (caption, c) = pick(&self.caption, &ours.caption, &theirs.caption);
-        let (position, p) = pick(&self.position, &ours.position, &theirs.position);
+        // Laid by an import and emptied here since: kept empty, and
+        // the record with it.
+        fn located<T: PartialEq + Clone + Default>(
+            laid: &Option<T>,
+            ours: &T,
+            theirs: &T,
+        ) -> (T, Option<T>) {
+            let emptied = *ours == T::default() && laid.as_ref().is_some_and(|l| l != ours);
+            if emptied {
+                (ours.clone(), laid.clone())
+            } else {
+                pick(laid, ours, theirs)
+            }
+        }
+        let (position, p) = located(&self.position, &ours.position, &theirs.position);
         let place = |field: Text, laid: &Option<String>| {
             if ours.place_blank.has(field) {
                 (String::new(), None)
             } else {
-                pick(
+                located(
                     laid,
                     &ours.text(field).to_string(),
                     &theirs.text(field).to_string(),
@@ -1955,6 +1973,18 @@ mod tests {
         let (kept, record) = laid.over(&ours, &second);
         assert_eq!((kept.position, kept.city.as_str()), (point(10.0), "Mine"));
         assert_eq!((record.position, record.city), (None, None));
+
+        // Emptied here since: kept empty through this import and the
+        // next, whatever the catalog says by then.
+        let mut emptied = laid_on.clone();
+        emptied.set_position(Position::Camera);
+        emptied.set_text(Text::City, "");
+        assert!(!emptied.place_blank.city, "no looked-up name under it");
+        let (kept, record) = laid.over(&emptied, &first);
+        assert_eq!((kept.position, kept.city.as_str()), (Position::Camera, ""));
+        assert_eq!(record, laid, "the record stays, for the next import");
+        let (kept, _) = record.over(&kept, &second);
+        assert_eq!((kept.position, kept.city.as_str()), (Position::Camera, ""));
 
         // A field cleared here stays cleared.
         let mut cleared = Meta::default();

@@ -20,6 +20,15 @@ schema 1504001.
   looked the names up from the position, and `unset` for a photo with
   no names. Every named photo in both catalogs was `gps`.
 
+- `locationGPSSequence` in that table and `gpsSequence` in
+  `AgHarvestedExifMetadata` number the image's points. In the one
+  catalog checked for it, all 27 images with looked-up names had the
+  two equal, and images with no names had -1 and 0. The import takes
+  unequal numbers to mean the names were looked up for a point the
+  image has since left, and does not carry them. That reading is
+  inferred from the names of the columns, since no catalog at hand had
+  such an image. A catalog without the columns keeps its names.
+
 A point of exactly 0,0 is skipped, as it is in a file's own EXIF.
 
 **The camera's point or one set by hand.** The catalog does not say
@@ -55,6 +64,17 @@ fields follow (`meta::Laid`).
   moved in greycard since, a place name typed here, and a field cleared
   here are kept. The record of what was laid gained the position and
   the four names for this.
+- A position or a name an import laid and that was emptied in greycard
+  since (the position put back to the camera's, the name deleted) stays
+  empty. The location differs from the other fields in this, where a
+  rating taken off here takes the catalog's again. The record of what
+  was laid is kept for the emptied field, which is how the next import
+  knows.
+- A position or names deleted in Lightroom since an import laid them
+  leave on the next import, where the photo still holds them as laid.
+  The position goes back to the camera's and the typed names go. Names
+  Lightroom looked up go when the catalog no longer gives looked-up
+  names for a point. This holds for a forced import too.
 - A forced import takes the catalog's location where the catalog has
   one. Where it has none, the position and names set in greycard stay.
   Before this change a forced import dropped them, since it replaced
@@ -74,9 +94,13 @@ position and how many have place names.
 
 **Not handled.**
 
-- A photo whose GPS was deleted in Lightroom. The catalog then has no
-  point, and the import reads that as nothing to say, so the camera's
-  position shows.
+- A photo whose camera GPS was deleted in Lightroom. The catalog then
+  has no point, and the import reads that as nothing to say, so the
+  camera's position shows.
+- A row of the position or place name tables that cannot be read is
+  left out and counted in the log, and the import goes on. A catalog
+  without one of those tables imports with no location, which the log
+  says.
 - The value `locationDataOrigination` takes for names typed in
   Lightroom. Neither catalog had one. Anything other than `gps` is
   taken as typed.
