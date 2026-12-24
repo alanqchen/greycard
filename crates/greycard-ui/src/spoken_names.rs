@@ -68,7 +68,7 @@ const LEAST: [(&str, [usize; 3]); 39] = [
     ("the Film tab", [44, 3, 1]),
     ("the Info tab", [35, 0, 0]),
     ("the Lightroom sheet", [79, 20, 16]),
-    ("the Masks tab", [82, 16, 4]),
+    ("the Masks tab", [83, 15, 4]),
     ("the RawTherapee sheet", [79, 20, 16]),
     ("the Retouch tab", [45, 1, 1]),
     ("the archive rejects sheet", [78, 20, 16]),

@@ -70,15 +70,15 @@ Click its title to fold it to one line, which names the chosen mask.
 
 With a mask chosen, you see, top to bottom:
 
-1. **MASK**, headed with the mask's name: **Invert mask**,
-   **Opacity**, and **Refine edge**, then the chosen shape's settings
-   when it has any.
+1. **MASK**, headed with the mask's name, with **Invert** at the right
+   of its header: **Opacity** and **Refine edge**, then the chosen
+   shape's settings.
 2. **The mask's own sliders:** **WHITE BALANCE**, **LIGHT**,
    **COLOR**, **CURVES**, **COLOR MIXER**, **COLOR GRADING**,
    **TINT**, **DETAIL**, and **GRAIN**, each headed with the mask's name
    as you typed it ("Sky 1 · LIGHT").
 
-### Naming, Show overlay, Invert mask, Refine edge, and Opacity
+### Naming, Show overlay, Invert, Refine edge, and Opacity
 
 A mask is named for its first shape ("Subject 1", "Linear 2"). Choose
 **Rename** in its menu to call it something you'll recognize. A name
@@ -95,11 +95,13 @@ even with the sliders back at zero, until you turn it on, take up a
 drawing tool, give a mask with no edit a shape, or choose another mask
 with no edit yet. A drawing tool put down with nothing drawn leaves
 it as it was before. A shape's settings, such as **Feather** or a
-range, **Invert mask**, **Refine edge**, and the brush leave it as it is,
+range, **Invert**, **Refine edge**, and the brush leave it as it is,
 since those are about the shape.
 
-**Invert mask** flips the whole mask: the adjustment then acts
-everywhere the shapes are not.
+**Invert**, at the right of the **MASK** header, flips the whole mask:
+the adjustment then acts everywhere the shapes are not. It is filled
+while the mask is inverted. The chosen shape has the same button at the
+top of its settings, which inverts that shape alone.
 
 **O** turns the chosen mask's **Show overlay** on or off.
 

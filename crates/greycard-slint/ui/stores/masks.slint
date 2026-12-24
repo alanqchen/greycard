@@ -43,7 +43,10 @@ export global MasksState {
     /// Whether the shape clipboard holds a shape, which a shape's menu
     /// and a mask's then offer to paste.
     in property <bool> shape-held;
-    /// The key bound to Invert, as the menus hint it.
+    /// The chosen shape's kind, in the window's language.
+    in property <string> shape-kind;
+    /// The key bound to Invert, as the menus and the Invert buttons
+    /// show it.
     in property <string> invert-key;
     /// A shape's menu, by name ("convert", "invert", "duplicate",
     /// "hide", "delete", "copy", "paste", "up", "down"), on the shape at

@@ -1,6 +1,6 @@
 # The masks list holds each mask's shapes
 
-Previously, the Masks tab split each mask across two places: the list at the top only showed mask names, while the MASK section below held the selected mask's name, toggles, shape rows, join-mode selector, and shape-creation buttons. That meant a mask's shapes could be scrolled far below the list that selected it. The list now holds both: each mask row and, directly underneath the selected mask, its shapes. The MASK section keeps mask-level controls (Invert mask, Opacity, Refine edge) and the selected shape's settings.
+Previously, the Masks tab split each mask across two places: the list at the top only showed mask names, while the MASK section below held the selected mask's name, toggles, shape rows, join-mode selector, and shape-creation buttons. That meant a mask's shapes could be scrolled far below the list that selected it. The list now holds both: each mask row and, directly underneath the selected mask, its shapes. The MASK section keeps mask-level controls (Invert, Opacity, Refine edge) and the selected shape's settings.
 
 ## The list
 
@@ -30,7 +30,7 @@ Global was previously the first row of the masks list, showing the global edit's
 - Opening the field's own context menu temporarily moves focus out of the field, so the field stays open while `menu-shown` is true.
 - Renaming updates the list model in place rather than rebuilding rows, which would recreate the field on every keystroke.
 
-**Invert mask** moves into the MASK section where the name field used to live, as a labeled toggle.
+**Invert** is a toggle button (`ToggleButton` in the kit) at the right of the MASK header, filled while the mask is inverted. The selected shape's settings have the same button in their heading, for that shape alone. Its tooltip gives the current key. A screen reader hears which one it is, as "Invert mask" or "Invert Linear mask". Shapes with no other setting, such as Subject and Brush, now have a settings card for it.
 
 ## Joining shapes
 

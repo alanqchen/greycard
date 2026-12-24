@@ -7243,6 +7243,10 @@ export component App inherits Window {
                                     placing <=> root.placing;
                                     component-kind <=> root.component-kind;
                                     component-heading: root.component-heading;
+                                    // A mask's only shape is up with the mask
+                                    // itself chosen (-1) too.
+                                    shape-inverted: root.shape-invert[max(0, root.component)];
+                                    shape-invert-toggled => { root.invert-shape-toggled(max(0, root.component)); }
                                     brush-size <=> root.brush-size;
                                     brush-feather <=> root.brush-feather;
                                     brush-flow <=> root.brush-flow;

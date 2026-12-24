@@ -4164,7 +4164,7 @@ fn the_masks_sections_keep_their_room_under_the_list() {
             // At the top, and through the section by Tab from Show
             // mask, the list's last control, which a click flips and
             // gives the keys.
-            in_view("AdjustmentsSection::invert-toggle");
+            in_view("Section::header-toggle");
             let shown = app.get_show_mask();
             crate::testing::click_switch_by_id(&app, "AdjustmentsList::show-mask-toggle");
             settle_layout(&app);
@@ -4177,7 +4177,7 @@ fn the_masks_sections_keep_their_room_under_the_list() {
             );
             let keys = app.global::<crate::SliderKeys>();
             for (id, slider) in [
-                ("AdjustmentsSection::invert-toggle", false),
+                ("Section::header-toggle", false),
                 ("AdjustmentsSection::opacity-slider", true),
                 ("AdjustmentsSection::refine-slider", true),
             ] {
@@ -8078,6 +8078,106 @@ fn a_mask_is_chosen_apart_from_its_shapes() {
     crate::testing::press_ctrl(&app, "i");
 }
 
+/// Invert in the MASK header is the mask's and the one in the shape's
+/// card is that shape's, also for a kind with no other setting. Each
+/// shows what Ctrl+I and the menus did, and a click on the header's
+/// leaves the section open.
+#[test]
+fn the_mask_and_its_shape_each_have_an_invert_button() {
+    let (app, state, _worker) = three_shapes();
+    const MASK: &str = "Section::header-toggle";
+    const SHAPE: &str = "AdjustmentsSection::shape-invert";
+    let button = |id: &str| {
+        crate::testing::settle(&app);
+        let e = crate::testing::all_by_id(&app, id).into_iter().next()?;
+        Some((e.accessible_label()?.to_string(), e.accessible_checked()?))
+    };
+    let click = |id: &str| {
+        let (at, size) = crate::testing::by_id(&app, id);
+        crate::testing::click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+    };
+    let said = |label: &str, on: bool| Some((label.to_string(), on));
+    assert_eq!(button(MASK), said("Invert mask", false));
+    assert_eq!(button(SHAPE), said("Invert Color mask", false));
+    click(SHAPE);
+    assert_eq!(inverts(&state), (vec![false], vec![false, false, true]));
+    assert_eq!(button(SHAPE), said("Invert Color mask", true));
+    assert_eq!(button(MASK), said("Invert mask", false));
+    crate::testing::press_ctrl(&app, "i");
+    assert_eq!(button(SHAPE), said("Invert Color mask", false));
+
+    let folded = app.get_collapsed_mask();
+    click(MASK);
+    let edit = {
+        let st = state.borrow();
+        crate::panel::edit::read_edit(&app, &st.develop.edit, st.develop.target)
+    };
+    let mask = &edit.adjustments[0].mask;
+    assert!(mask.invert);
+    assert!(mask.components.iter().all(|c| !c.invert), "no shape's");
+    assert_eq!(button(MASK), said("Invert mask", true));
+    assert_eq!(app.get_collapsed_mask(), folded);
+
+    // The mask itself chosen: no shape's card.
+    app.invoke_target_changed(1);
+    assert_eq!(button(SHAPE), None);
+    crate::testing::press_ctrl(&app, "i");
+    assert_eq!(button(MASK), said("Invert mask", false));
+    // Unless it has only the one, a kind with nothing else to set.
+    {
+        let mut st = state.borrow_mut();
+        let shapes = &mut st.develop.edit.adjustments[0].mask.components;
+        shapes.truncate(1);
+        shapes[0].shape = Shape::Subject {};
+    }
+    app.invoke_target_changed(1);
+    assert_eq!(button(SHAPE), said("Invert Subject mask", false));
+    click(SHAPE);
+    assert_eq!(inverts(&state), (vec![false], vec![true]));
+}
+
+/// The Invert buttons' tips give the key as bound now, and none when it
+/// has none.
+#[test]
+fn the_invert_buttons_tips_follow_the_key() {
+    let (app, _state, _worker) = three_shapes();
+    let tip = |id: &str| {
+        crate::testing::settle(&app);
+        let (at, size) = crate::testing::by_id(&app, id);
+        let point = |x, y| {
+            app.window()
+                .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(x, y),
+                });
+            slint::platform::update_timers_and_animations();
+        };
+        point(at.x + size.width / 2.0, at.y + size.height / 2.0);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(800));
+        slint::platform::update_timers_and_animations();
+        let tip = app.get_tip_text().to_string();
+        point(0.0, 0.0);
+        tip
+    };
+    for (bound, chord) in [(None, "Ctrl+I"), (Some("Ctrl+J"), "Ctrl+J"), (Some(""), "")] {
+        let saved = bound
+            .map(|b| ("invert-mask".to_string(), b.to_string()))
+            .into_iter()
+            .collect();
+        crate::keys::load(&app, &saved);
+        let want = match chord {
+            "" => "Invert".to_string(),
+            c => format!(
+                "Invert ({})",
+                crate::keys::platform(c, cfg!(target_os = "macos"))
+            ),
+        };
+        for id in ["Section::header-toggle", "AdjustmentsSection::shape-invert"] {
+            assert_eq!(tip(id), want, "{id}");
+        }
+    }
+    crate::keys::load(&app, &Default::default());
+}
+
 /// A mask's only shape keeps its settings and its handles with the mask
 /// itself chosen, and a change to them is the shape's.
 #[test]
@@ -8116,6 +8216,7 @@ fn intersect_with_is_in_both_menus() {
             .invoke_accessible_default_action();
         crate::testing::settle(&app);
     };
+    crate::keys::load(&app, &Default::default());
     crate::testing::all_by_id(&app, "AdjustmentsList::shape-more")[0]
         .invoke_accessible_default_action();
     let key = app.global::<crate::MasksState>().get_invert_key();

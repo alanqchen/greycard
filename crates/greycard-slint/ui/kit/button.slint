@@ -255,3 +255,92 @@ export component PanelButton inherits Rectangle {
         }
     }
 }
+
+/// A button that stays down: a picture and a word, bare while off and
+/// filled with the accent while on. A press only asks, through `toggled`, and
+/// the button shows what its owner's state comes to.
+export component ToggleButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    /// Its name to a screen reader, where `text` alone is not enough.
+    in property <string> label: root.text;
+    /// The words at the pointer.
+    in property <string> tip;
+    in property <bool> checked;
+    callback toggled();
+    // The focus came by a click, not the keys: no ring for it.
+    property <bool> clicked-in: false;
+    property <color> ink: root.checked ? Theme.on-accent : Theme.text;
+
+    width: row.preferred-width;
+    height: Theme.control-height - 8px;
+    border-radius: Theme.radius-md;
+    background: root.checked ? (ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent)
+        : ta.pressed ? Theme.head-control-pressed
+        : ta.has-hover ? Theme.head-control : transparent;
+    animate background { duration: Theme.quick; }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+
+    // Around it, as a primary button's: on the accent it would not show.
+    if fs.has-focus && !root.clicked-in: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: Theme.radius-md + 3px;
+        border-width: 2px;
+        border-color: Theme.focus-ring;
+    }
+    row := HorizontalLayout {
+        padding-left: Theme.space-2 - 2px;
+        padding-right: Theme.space-2 - 2px;
+        spacing: Theme.space-1;
+        Image {
+            accessible-role: none;
+            source: root.icon;
+            colorize: root.ink;
+            width: 12px;
+            height: 12px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            // Said by its button, which it names.
+            accessible-role: none;
+            text: root.text;
+            color: root.ink;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+        }
+    }
+    fs := FocusScope {
+        // The window or a popup taking the keys a moment is no new
+        // focus: the button keeps how it had them.
+        focus-lost(reason) => {
+            if (reason != FocusReason.window-activation && reason != FocusReason.popup-activation) {
+                root.clicked-in = false;
+            }
+        }
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) {
+                root.toggled();
+                return accept;
+            }
+            return ButtonKeys.pass(e) ? accept : reject;
+        }
+    }
+    ta := TipArea {
+        words: root.tip;
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            root.clicked-in = true;
+            fs.focus();
+            root.toggled();
+        }
+    }
+}

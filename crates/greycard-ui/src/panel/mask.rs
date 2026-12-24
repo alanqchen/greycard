@@ -541,6 +541,8 @@ pub(crate) fn show_component(mask: &Mask, app: &App) {
             });
             show_range(&c.shape, app);
             app.set_component_kind(c.shape.name().into());
+            app.global::<crate::MasksState>()
+                .set_shape_kind(crate::i18n::text(c.shape.name()).into());
             app.set_component_heading(component_heading(mask, i).into());
         }
         None => {
@@ -2316,6 +2318,13 @@ fn duplicate_at(st: &mut State, app: &App, i: usize) -> Option<usize> {
     Some(at)
 }
 
+/// The key bound to Invert, for the menus and the buttons that show it.
+pub(crate) fn show_invert_key(app: &App) {
+    let key = crate::keys::bound_now("invert-mask");
+    let key = crate::keys::platform(&key, cfg!(target_os = "macos"));
+    app.global::<crate::MasksState>().set_invert_key(key.into());
+}
+
 /// A mask's menu in the masks list, by its action's name, on mask
 /// `i`, and whether the edit changed.
 fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
@@ -2328,9 +2337,6 @@ fn mask_action(st: &mut State, app: &App, action: &str, i: usize) -> bool {
                 .iter()
                 .filter(|a| a.mask.components.is_empty());
             app.set_empty_masks(empty.count() as i32);
-            let key = crate::keys::bound_now("invert-mask");
-            let key = crate::keys::platform(&key, cfg!(target_os = "macos"));
-            app.global::<crate::MasksState>().set_invert_key(key.into());
             false
         }
         "invert" => {

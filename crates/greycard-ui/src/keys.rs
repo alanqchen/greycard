@@ -1580,6 +1580,7 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
     show(app, "");
     show_bindings(app);
     crate::sidebars::show(app);
+    crate::panel::mask::show_invert_key(app);
     app.set_keys_rev(app.get_keys_rev() + 1);
 }
 
@@ -1691,6 +1692,7 @@ fn changed(app: &App, state: &Rc<Shared>) {
     show(app, "");
     show_bindings(app);
     crate::sidebars::show(app);
+    crate::panel::mask::show_invert_key(app);
     app.set_keys_rev(app.get_keys_rev() + 1);
 }
 

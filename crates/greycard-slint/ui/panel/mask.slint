@@ -6,7 +6,7 @@
 import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, TextField, MaskModels, DragEdge } from "../controls.slint";
-import { Eye, IconButton } from "../kit/mod.slint";
+import { Eye, IconButton, ToggleButton } from "../kit/mod.slint";
 import { IntersectSub, PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
 
@@ -1084,7 +1084,7 @@ export component AdjustmentsList inherits Section {
     }
 }
 
-// The chosen mask: its invert, its opacity and edge, then the
+// The chosen mask: its invert in the header, its opacity and edge, then the
 // chosen shape's own settings, and the brush's while one is in hand.
 export component AdjustmentsSection inherits Section {
     in-out property <[string]> adjustment-names;
@@ -1118,6 +1118,9 @@ export component AdjustmentsSection inherits Section {
     in-out property <string> placing;
     in-out property <string> component-kind;
     in property <string> component-heading;
+    // Whether the chosen shape is inverted by itself.
+    in property <bool> shape-inverted;
+    callback shape-invert-toggled();
     in-out property <float> brush-size;
     in-out property <float> brush-feather;
     in-out property <float> brush-flow;
@@ -1135,13 +1138,21 @@ export component AdjustmentsSection inherits Section {
     title: @tr("MASK");
     owner: root.adjustment-names[root.target];
     collapsed <=> root.collapsed-mask;
+    // Mask: inverts it, in its section's header and its shape's settings
+    property <string> invert-word: @tr("Invert");
+    property <string> invert-tip: root.invert-word
+        + (MasksState.invert-key == "" ? "" : " (" + MasksState.invert-key + ")");
+    toggle-text: root.target > 0 ? root.invert-word : "";
+    toggle-label: @tr("Invert mask");
+    toggle-tip: root.invert-tip;
+    toggle-icon: @image-url("../icons/contrast.svg");
+    toggle-checked: root.mask-invert;
+    toggle-clicked => {
+        root.mask-invert = !root.mask-invert;
+        root.view-changed();
+    }
     if root.target > 0: VerticalLayout {
         spacing: Theme.space-2;
-        invert-toggle := Toggle {
-            label: @tr("Invert mask");
-            checked <=> root.mask-invert;
-            toggled => { root.view-changed(); }
-        }
         // How much of the mask's look goes on, the overlay as it is.
         opacity-slider := EditSlider {
             // Mask: the strength of its whole look
@@ -1210,13 +1221,8 @@ export component AdjustmentsSection inherits Section {
                 }
             }
             // The chosen shape's own settings, reached by choosing its
-            // row in the masks list. Its invert is in its menu, not
-            // repeated here. Nothing shown for a shape whose only setting is
-            // its own invert (Brush, Subject, Background, Sky,
-            // Object) — a card with nothing in it but the row's own
-            // name would say it twice.
-            if root.component-kind != ""
-                && (root.has-feather || root.component-kind == "Linear" || root.component-kind == "Luminance" || root.component-kind == "Color" || root.component-kind == "Depth"): Rectangle {
+            // row in the masks list: its invert, then what its kind has.
+            if root.component-kind != "": Rectangle {
                 border-radius: Theme.radius-md;
                 background: Theme.base;
                 border-width: 1px;
@@ -1224,13 +1230,27 @@ export component AdjustmentsSection inherits Section {
                 VerticalLayout {
                     padding: Theme.space-2;
                     spacing: Theme.space-2;
-                    Text {
-                        text: root.component-heading.to-uppercase();
-                        color: Theme.text-secondary;
-                        font-size: Theme.font-xs;
-                        font-weight: Theme.weight-semibold;
-                        letter-spacing: 0.8px;
-                        overflow: elide;
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.component-heading.to-uppercase();
+                            color: Theme.text-secondary;
+                            font-size: Theme.font-xs;
+                            font-weight: Theme.weight-semibold;
+                            letter-spacing: 0.8px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        shape-invert := ToggleButton {
+                            text: root.invert-word;
+                            // Spoken: inverts the chosen shape alone, by its kind ("Invert Linear mask")
+                            label: @tr("Invert {} mask", MasksState.shape-kind);
+                            tip: root.invert-tip;
+                            icon: @image-url("../icons/contrast.svg");
+                            checked: root.shape-inverted;
+                            toggled => { root.shape-invert-toggled(); }
+                        }
                     }
                     if root.has-feather: feather-slider := EditSlider {
                         label: @tr("Feather");

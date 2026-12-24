@@ -4,7 +4,7 @@ import { SectionAdd } from "../structs.slint";
 import { Folds, SectionDrag, SliderKeys, Typing } from "globals.slint";
 import { TipArea } from "tip.slint";
 import { Switch } from "toggle.slint";
-import { PanelButton } from "button.slint";
+import { PanelButton, ToggleButton } from "button.slint";
 
 // Sidebar header bar: 36 px tall with an uppercase title on the left,
 // action buttons on the right, and a bottom border.
@@ -74,6 +74,16 @@ export component Section inherits VerticalLayout {
     // The action opens a menu: a chevron after its words says so.
     in property <bool> action-menu: false;
     callback action-clicked();
+    // A toggle button at the header's right, after the action, for a
+    // state of the whole section. It works with the section folded too.
+    // `toggle-label` names it to a screen reader. None without a
+    // `toggle-text`.
+    in property <string> toggle-text;
+    in property <string> toggle-label;
+    in property <string> toggle-tip;
+    in property <image> toggle-icon;
+    in property <bool> toggle-checked;
+    callback toggle-clicked();
     // Entries for the header's + menu (add, import, or save actions).
     // Remains accessible while the section is collapsed. Hidden when empty.
     in property <[SectionAdd]> adds;
@@ -509,6 +519,15 @@ export component Section inherits VerticalLayout {
                     mouse-cursor: MouseCursor.pointer;
                     clicked => { root.action-clicked(); }
                 }
+            }
+            if root.toggle-text != "": header-toggle := ToggleButton {
+                text: root.toggle-text;
+                label: root.toggle-label;
+                tip: root.toggle-tip;
+                icon: root.toggle-icon;
+                checked: root.toggle-checked;
+                y: (parent.height - self.height) / 2;
+                toggled => { root.toggle-clicked(); }
             }
             // Its room is kept while there is nothing to reset, so
             // nothing moves as it comes and goes; a click on the empty
