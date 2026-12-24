@@ -5474,6 +5474,8 @@ fn the_depth_shape_comes_from_its_button_and_reads_the_frames_map() {
         &app,
         Outcome::MaskFailed {
             key: (id, 0),
+            shape: Shape::DEPTH,
+            file: None,
             message: "the Depth model is not downloaded".into(),
         },
     );
@@ -6609,10 +6611,18 @@ fn a_failed_depth_ask_is_sent_again_only_while_its_tries_last() {
             &app,
             Outcome::MaskFailed {
                 key,
+                shape: Shape::DEPTH,
+                file: None,
                 message: "the frame's picture for its depth: unreadable".into(),
             },
         );
     };
+    {
+        let mut st = state.borrow_mut();
+        let shapes = &mut st.develop.edit.adjustments[0].mask.components;
+        let other = shapes[0].clone();
+        shapes.push(other);
+    }
     let wants = || vec![(key, Shape::DEPTH)];
     assert_eq!(state.borrow().develop.asked.get(&key), Some(&Shape::DEPTH));
     for tried in 1..=MASK_TRIES {
@@ -6638,6 +6648,9 @@ fn a_failed_depth_ask_is_sent_again_only_while_its_tries_last() {
         assert!(st.develop.masks_failed.contains_key(&key), "not again");
         assert_eq!(st.develop.asked.get(&key), Some(&Shape::DEPTH));
         assert!(failed_for_good(st, key, &Shape::DEPTH));
+        // Nor from another Depth shape's row: the map is the same one.
+        ask_for(st, &app, vec![((key.0, 1), Shape::DEPTH)]);
+        assert_eq!(st.develop.asked.len(), 1);
     }
     crate::testing::remove_scratch(state, &dir);
 }
@@ -7832,4 +7845,108 @@ fn a_preset_with_a_far_brush_point_bakes_in_time() {
     });
     let weights = rx.recv_timeout(std::time::Duration::from_secs(60));
     assert_eq!(weights, Ok([1.0, 0.0]));
+}
+
+/// A shape still waiting when the one above it is removed keeps its ask,
+/// and the answer sent to the row it was asked from finds it. One that
+/// failed is not waiting.
+#[test]
+fn a_waiting_shapes_ask_follows_it_up_a_row() {
+    let (app, state, _worker) = three_shapes();
+    let (subject, sky) = (Shape::Subject {}, Shape::Sky { picks: Vec::new() });
+    let id = {
+        let mut st = state.borrow_mut();
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = subject.clone();
+        a.mask.components[2].shape = sky.clone();
+        a.id
+    };
+    {
+        let mut st = state.borrow_mut();
+        let d = &mut st.develop;
+        d.asked = [((id, 1), subject.clone()), ((id, 2), sky.clone())].into();
+        d.masks_failed.insert((id, 2), (sky.clone(), None));
+        d.part_dismissed = [(id, 1)].into();
+    }
+    // The radial above them removed.
+    app.invoke_delete_shape_at(0);
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    assert_eq!(
+        st.develop.asked,
+        [((id, 0), subject.clone()), ((id, 1), sky.clone())].into()
+    );
+    assert_eq!(st.develop.sent_from, [((id, 0), (id, 1))].into());
+    assert!(st.develop.masks_failed.contains_key(&(id, 1)));
+    assert_eq!(st.develop.part_dismissed, [(id, 0)].into());
+    assert_eq!(answer_row(st, (id, 1), &sky), (id, 1), "not the Sky's");
+    assert_eq!(answer_row(st, (id, 1), &subject), (id, 0));
+    assert!(st.develop.sent_from.is_empty(), "answered once");
+}
+
+/// The worker's queue holds one ask a row: another sent from the row a
+/// waiting shape has left takes its place, so the shape is asked for
+/// again from the row it is at, quietly if it was quiet.
+#[test]
+fn an_ask_from_the_row_a_waiting_shape_left_has_it_asked_for_again() {
+    let (_app, state, _worker) = three_shapes();
+    let (subject, sky) = (Shape::Subject {}, Shape::Sky { picks: Vec::new() });
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    let id = {
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = sky.clone();
+        a.mask.components[2].shape = subject.clone();
+        a.id
+    };
+    let raster = Arc::new(greycard_edit::brush::Raster::from_data(1.0, 2, vec![9; 4]));
+    let d = &mut st.develop;
+    d.learned.insert((id, 2), (subject.clone(), raster));
+    d.asked = [((id, 2), subject.clone())].into();
+    d.sent_from = [((id, 2), (id, 1))].into();
+    d.quiet = [(id, 2)].into();
+    assert!(!mask_sent(st, (id, 0), &sky), "of another row");
+    assert!(mask_sent(st, (id, 1), &sky));
+    assert!(st.develop.asked.is_empty() && st.develop.sent_from.is_empty());
+    assert!(st.develop.quiet.is_empty());
+    assert_eq!(reasks_due(st), [((id, 2), subject)]);
+}
+
+/// A waiting shape put back to its row by an undo is asked for there: the
+/// first ask's answer lands, and leaves nothing waiting at the row the
+/// shape is no longer at.
+#[test]
+fn an_answer_lets_go_an_ask_whose_shape_is_gone_from_its_row() {
+    let (_app, state, _worker) = three_shapes();
+    let subject = Shape::Subject {};
+    let mut st = state.borrow_mut();
+    let st = &mut *st;
+    let id = {
+        let a = &mut st.develop.edit.adjustments[0];
+        a.mask.components[1].shape = subject.clone();
+        a.id
+    };
+    let d = &mut st.develop;
+    d.asked = [((id, 0), subject.clone()), ((id, 1), subject.clone())].into();
+    d.sent_from = [((id, 0), (id, 1))].into();
+    assert_eq!(answer_row(st, (id, 1), &subject), (id, 1));
+    assert_eq!(st.develop.asked, [((id, 1), subject)].into());
+}
+
+/// A mask deleted while its shape waits on a model leaves nothing waiting.
+#[test]
+fn a_mask_deleted_while_it_waits_leaves_nothing_waiting() {
+    let (app, state, _worker) = three_shapes();
+    {
+        let d = &mut state.borrow_mut().develop;
+        let id = d.edit.adjustments[0].id;
+        d.asked.insert((id, 1), Shape::Subject {});
+        d.sent_from.insert((id, 1), (id, 0));
+    }
+    assert!(finding(&state.borrow()));
+    app.invoke_delete_adjustment();
+    let st = state.borrow();
+    assert!(st.develop.edit.adjustments.is_empty());
+    assert!(!finding(&st));
+    assert!(st.develop.sent_from.is_empty());
 }

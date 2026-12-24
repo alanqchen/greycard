@@ -1180,6 +1180,7 @@ pub(crate) fn learned_for(st: &mut State, file: &Path) {
         st.develop.lens_depth_pending = false;
         st.develop.focus_shown = None;
         st.develop.asked.clear();
+        st.develop.sent_from.clear();
         st.develop.masks_failed.clear();
         tries_afresh(st);
         st.develop.fill_engines.clear();
@@ -1264,6 +1265,7 @@ pub(crate) fn learned_anew(st: &mut State, version: Option<Arc<str>>) {
     st.develop.reasks = st.develop.learned.keys().copied().collect();
     st.develop.quiet.clear();
     st.develop.asked.clear();
+    st.develop.sent_from.clear();
     st.develop.masks_failed.clear();
     tries_afresh(st);
     st.develop.learned_version = Some(version);
@@ -1481,13 +1483,36 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
 /// [`Key`]) follows the shapes after it down a row, and its own goes, so
 /// a raster, an ask, or a failure is never another shape's.
 pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
+    shapes_renumbered(st, id, |i| match i.cmp(&removed) {
+        std::cmp::Ordering::Less => Some(i),
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(i - 1),
+    });
+}
+
+/// Drop what is kept for the shapes of each mask in `ids` that is no
+/// longer in the edit, so nothing waits for a deleted mask and a new mask
+/// given its id starts clean.
+fn masks_removed(st: &mut State, ids: &[u64]) {
+    for &id in ids {
+        if !st.develop.edit.adjustments.iter().any(|a| a.id == id) {
+            shapes_renumbered(st, id, |_| None);
+        }
+    }
+}
+
+/// The shapes of mask `id` moved to new rows: what is kept by a row (a
+/// [`Key`]) goes to the row `to` gives for it, or goes with none, so a
+/// raster or a failure follows its own shape.
+///
+/// An ask still out goes with its shape too, and the row it was sent
+/// from is kept: its answer comes to that one ([`answer_row`]).
+pub(crate) fn shapes_renumbered(st: &mut State, id: u64, to: impl Fn(usize) -> Option<usize>) {
     let row = |(a, i): Key| {
-        if a != id || i < removed {
-            Some((a, i))
-        } else if i == removed {
-            None
+        if a == id {
+            to(i).map(|i| (a, i))
         } else {
-            Some((a, i - 1))
+            Some((a, i))
         }
     };
     fn shift<V>(map: &mut HashMap<Key, V>, row: impl Fn(Key) -> Option<Key>) {
@@ -1497,6 +1522,15 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
             .collect();
     }
     let d = &mut st.develop;
+    d.sent_from = d
+        .asked
+        .keys()
+        .filter(|k| !d.masks_failed.contains_key(*k))
+        .filter_map(|&k| {
+            let from = d.sent_from.get(&k).copied().unwrap_or(k);
+            row(k).filter(|&now| now != from).map(|now| (now, from))
+        })
+        .collect();
     shift(&mut d.learned, row);
     shift(&mut d.rasters, row);
     shift(&mut d.asked, row);
@@ -1506,8 +1540,34 @@ pub(crate) fn shape_removed(st: &mut State, id: u64, removed: usize) {
     shift(&mut d.part_asks, row);
     shift(&mut d.opened_shapes, row);
     d.quiet = d.quiet.drain().filter_map(row).collect();
+    d.part_dismissed = d.part_dismissed.drain().filter_map(row).collect();
     d.sought = d.sought.drain().filter_map(row).collect();
     d.reasks = d.reasks.drain().filter_map(row).collect();
+}
+
+/// Resolve a worker reply sent for `sent` and `shape` to the shape's current
+/// row key, or `sent` if it has not moved. Drops stale pending entries whose
+/// shape is absent from the edit.
+pub(crate) fn answer_row(st: &mut State, sent: Key, shape: &Shape) -> Key {
+    let mut rows: Vec<Key> = st
+        .develop
+        .sent_from
+        .iter()
+        .filter(|(k, from)| **from == sent && st.develop.asked.get(*k) == Some(shape))
+        .map(|(k, _)| *k)
+        .collect();
+    rows.sort_unstable();
+    let (held, gone): (Vec<Key>, Vec<Key>) = rows.into_iter().partition(|&k| holds(st, k, shape));
+    for key in gone {
+        st.develop.sent_from.remove(&key);
+        st.develop.asked.remove(&key);
+        st.develop.quiet.remove(&key);
+    }
+    let Some(&key) = held.first() else {
+        return sent;
+    };
+    st.develop.sent_from.remove(&key);
+    key
 }
 
 /// The status line while the first Whole person of a session loads the
@@ -1546,18 +1606,39 @@ pub(crate) fn reasks_due(st: &State) -> Vec<(Key, Shape)> {
 /// reopen, asked for again as it is held, is answered quietly: its
 /// answer replaces it without showing the overlay. Any other ask, the
 /// user's own, is not, even for a key a quiet one was waiting on.
-pub(crate) fn mask_sent(st: &mut State, key: Key, shape: &Shape) {
+///
+/// Because the worker queue coalesces by row, sending a new request at `key`
+/// evicts any moved shape whose pending request came from `key`. Clears that
+/// moved request so the next frame re-requests it at its current row, and
+/// returns `true` if one was cleared.
+pub(crate) fn mask_sent(st: &mut State, key: Key, shape: &Shape) -> bool {
+    let d = &mut st.develop;
+    let replaced: Vec<Key> = d
+        .sent_from
+        .iter()
+        .filter(|(k, from)| **from == key && **k != key && d.asked.contains_key(*k))
+        .map(|(k, _)| *k)
+        .collect();
+    for k in &replaced {
+        d.asked.remove(k);
+        d.sent_from.remove(k);
+        if d.quiet.remove(k) && !d.retries.contains_key(k) {
+            d.reasks.insert(*k);
+        }
+    }
     let held = st
         .develop
         .learned
         .get(&key)
         .is_some_and(|(s, _)| s == shape);
     let retry = is_retry(st, key, shape);
+    st.develop.sent_from.remove(&key);
     if (st.develop.reasks.remove(&key) && held) || retry {
         st.develop.quiet.insert(key);
     } else {
         st.develop.quiet.remove(&key);
     }
+    !replaced.is_empty()
 }
 
 /// The step for `shape` as the window would take it now: what the
@@ -1625,6 +1706,17 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
         if st.develop.asked.get(&key) == Some(&shape) {
             continue;
         }
+        // The one map is every Depth shape's: one asked for at another
+        // row is not asked for again.
+        if shape.is_depth()
+            && st
+                .develop
+                .asked
+                .iter()
+                .any(|(k, s)| s.is_depth() && holds(st, *k, s))
+        {
+            continue;
+        }
         let store = st.develop.store.clone();
         let have = |m: &greycard_ai::Model| store.as_ref().is_some_and(|s| s.have(m));
         let providers = crate::ai::providers();
@@ -1666,7 +1758,9 @@ pub(crate) fn ask_for(st: &mut State, app: &App, mut wants: Vec<(Key, Shape)>) {
                     });
                 }
             });
-            mask_sent(st, key, &shape);
+            if mask_sent(st, key, &shape) {
+                app.window().request_redraw();
+            }
             // A Whole person goes ahead with SAM's edge; asked for from
             // the menu just now, the Subject model its finer edge runs
             // is offered beside it, once. The first with Subject in the
@@ -2627,7 +2721,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             if i < st.develop.edit.adjustments.len() {
-                st.develop.edit.adjustments.remove(i);
+                let id = st.develop.edit.adjustments.remove(i).id;
+                masks_removed(&mut st, &[id]);
             }
             st.develop.target = None;
             show_edit(&st, &st.develop.edit, &app, None);
