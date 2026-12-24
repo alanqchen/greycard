@@ -1,18 +1,9 @@
 //! A theme file's palette put in force on the window (`crate::themes`).
 
-use std::cell::RefCell;
-
 use slint::ComponentHandle;
 
 use crate::App;
 use crate::themes::{self, Palette};
-
-thread_local! {
-    /// The id and bytes of the theme file last put in force, to tell a
-    /// file that changed from one that did not and to keep its colors
-    /// while a later save of it will not read.
-    static LAST: RefCell<Option<(String, Vec<u8>)>> = const { RefCell::new(None) };
-}
 
 fn tones(p: &Palette) -> crate::Tones {
     let c = |c: [u8; 4]| slint::Color::from_argb_u8(c[3], c[0], c[1], c[2]);
@@ -73,78 +64,35 @@ pub(crate) fn apply(app: &App, palette: &Palette) {
 }
 
 /// The theme `name` in force: a built-in one by its name, or a file's
-/// by its id. The name the settings keep: `name` for a built-in theme,
-/// the id in lower case for a file that read (or read before and will
-/// not now, its colors kept), and none for anything else, which the
-/// caller reads as the first theme.
+/// by its id, read now. The name the settings keep: `name` for a
+/// built-in theme, the id in lower case for a file that read, and none
+/// for anything else, which the caller reads as the first theme.
 pub(crate) fn choose(app: &App, name: &str) -> Option<String> {
     let theme = app.global::<crate::Theme>();
+    theme.set_custom(false);
     if crate::settings::THEMES.contains(&name) {
-        theme.set_custom(false);
-        LAST.with(|l| *l.borrow_mut() = None);
         return Some(name.into());
     }
     let id = name.to_ascii_lowercase();
-    let kept = LAST.with(|l| l.borrow().as_ref().is_some_and(|(was, _)| *was == id));
-    let read = themes::dir()
+    let custom = themes::dir()
         .and_then(|dir| themes::find(&dir, &id))
         .ok_or_else(|| "no such file".to_string())
-        .and_then(|path| themes::read(&path));
-    let bytes = match read {
-        Ok(bytes) => bytes,
-        Err(why) if kept => {
-            tracing::warn!("theme {id}: {why}; its colors kept from the last time it loaded");
-            return Some(id);
-        }
-        Err(why) => {
-            tracing::warn!("theme {id}: {why}");
-            theme.set_custom(false);
-            return None;
-        }
-    };
-    if kept && LAST.with(|l| l.borrow().as_ref().is_some_and(|(_, was)| *was == bytes)) {
-        return Some(id);
-    }
-    match std::str::from_utf8(&bytes)
-        .map_err(|e| format!("{e}"))
-        .and_then(themes::parse)
-    {
+        .and_then(|path| themes::read(&path))
+        .and_then(|bytes| String::from_utf8(bytes).map_err(|e| format!("{e}")))
+        .and_then(|text| themes::parse(&text));
+    match custom {
         Ok(custom) => {
             for note in &custom.notes {
                 tracing::warn!("theme {id}: {note}");
             }
             apply(app, &custom.palette);
             tracing::info!("theme {id}: {:?} loaded", custom.name);
-            LAST.with(|l| *l.borrow_mut() = Some((id.clone(), bytes)));
-            Some(id)
-        }
-        Err(why) if kept => {
-            tracing::warn!("theme {id}: {why}; its colors kept from the last time it loaded");
-            // The bytes that would not read are kept too, so the same
-            // save is not read and refused again at every focus.
-            LAST.with(|l| *l.borrow_mut() = Some((id.clone(), bytes)));
             Some(id)
         }
         Err(why) => {
             tracing::warn!("theme {id}: {why}");
-            theme.set_custom(false);
             None
         }
-    }
-}
-
-/// The window has the focus again: a theme file in force is read
-/// again, and one that changed is put in force as the theme row's
-/// click would, the curve drawn again with it.
-pub(crate) fn refocused(app: &App) {
-    let Some((id, was)) = LAST.with(|l| l.borrow().clone()) else {
-        return;
-    };
-    let now = themes::dir()
-        .and_then(|dir| themes::find(&dir, &id))
-        .and_then(|path| themes::read(&path).ok());
-    if now.as_ref() != Some(&was) {
-        app.invoke_theme_changed();
     }
 }
 
@@ -156,7 +104,7 @@ mod tests {
         themes::Seeds {
             background,
             accent,
-            light: None,
+            light: background[0] > 0x80,
         }
     }
 
@@ -193,21 +141,21 @@ mod tests {
         assert!(!theme.get_light());
     }
 
-    /// A theme file is chosen by its id in any case, read again when
-    /// it changes, and keeps its colors through a save that will not
-    /// read. An id with no file is no theme.
+    /// A theme file is chosen by its id in any case and read then,
+    /// not again when it changes on disk. One that will not read, or
+    /// an id with no file, is no theme.
     #[test]
-    fn a_theme_file_is_chosen_and_read_again() {
+    fn a_theme_file_is_read_when_it_is_chosen() {
         let dir = greycard_core::testing::Scratch::new("panel-themes");
         crate::settings::use_file(Some(dir.join("settings.json")));
         std::fs::create_dir_all(dir.join("themes")).unwrap();
         let file = dir.join("themes").join("Zone-0.toml");
-        let text = |background: &str| {
+        let text = |background: &str, appearance: &str| {
             format!(
-                "version = 1\nname = \"Zone 0\"\nbackground = \"{background}\"\naccent = \"#6ea8ff\"\n"
+                "version = 1\nname = \"Zone 0\"\nappearance = \"{appearance}\"\nbackground = \"{background}\"\naccent = \"#6ea8ff\"\n"
             )
         };
-        std::fs::write(&file, text("#000000")).unwrap();
+        std::fs::write(&file, text("#000000", "dark")).unwrap();
         let app = crate::testing::window(0);
         let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
         let theme = app.global::<crate::Theme>();
@@ -215,25 +163,16 @@ mod tests {
         app.invoke_theme_changed();
         assert_eq!(app.get_theme(), "zone-0");
         assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
-        // Saved with another background: in force at the next focus.
-        std::fs::write(&file, text("#102030")).unwrap();
-        refocused(&app);
-        assert_eq!(
-            theme.get_surface(),
-            slint::Color::from_rgb_u8(0x10, 0x20, 0x30)
-        );
-        // Saved half finished: the colors stay, and so does the theme.
-        std::fs::write(&file, "version = 1\nname = ").unwrap();
-        refocused(&app);
-        assert_eq!(app.get_theme(), "zone-0");
-        assert_eq!(
-            theme.get_surface(),
-            slint::Color::from_rgb_u8(0x10, 0x20, 0x30)
-        );
-        // Mended: read again.
-        std::fs::write(&file, text("#d4d4d4")).unwrap();
-        refocused(&app);
+        // Changed on disk: nothing until it is chosen again.
+        std::fs::write(&file, text("#d4d4d4", "light")).unwrap();
+        assert_eq!(theme.get_surface(), slint::Color::from_rgb_u8(0, 0, 0));
+        app.invoke_theme_changed();
         assert!(theme.get_light());
+        // A file that will not read: the first theme.
+        std::fs::write(&file, "version = 1\nname = ").unwrap();
+        app.invoke_theme_changed();
+        assert_eq!(app.get_theme(), "Charcoal");
+        assert!(!theme.get_light());
         // No such file: the first theme, as any unknown name.
         app.set_theme("mauve".into());
         app.invoke_theme_changed();

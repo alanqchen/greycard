@@ -6,7 +6,8 @@
 //! `theme` holds a built-in theme's name or such a file's id.
 //!
 //! Not here yet: the Appearance page and its cards, Import, the
-//! editor. A theme is chosen by its id typed into `settings.json`.
+//! editor. A theme is chosen by its id typed into `settings.json`,
+//! and its file is read when it is chosen.
 
 pub(crate) mod color;
 mod derive;
@@ -74,39 +75,34 @@ pub(crate) struct Palette {
 
 /// The colors a file can set under `[colors]`, by the names it uses.
 /// The names say where a color is, then what part, then its state, and
-/// are not `theme.slint`'s tokens, which are free to change.
-const COLORS: [&str; 39] = [
-    "canvas",
-    "chrome",
-    "surface_raised",
-    "hover_background",
-    "pressed_background",
-    "thumbnail_hover",
+/// are not `theme.slint`'s tokens, which are free to change. A color
+/// that follows from another well enough (the ink on the accent, a
+/// switch's knob, the accent at a quarter) has no name here.
+const COLORS: [&str; 31] = [
+    "window_background",
+    "surface_sunken",
     "grid_background",
-    "header_background",
-    "header_hover_background",
-    "header_control_background",
-    "header_control_pressed_background",
+    "grid_hover",
+    "control_background",
+    "control_hover",
+    "control_pressed",
+    "slider_fill",
+    "section_header",
+    "section_header_hover",
+    "section_header_control",
     "section_background",
     "section_divider",
     "border",
     "border_strong",
-    "border_on_tint",
     "text",
     "text_secondary",
     "text_muted",
-    "text_strong",
+    "text_active",
     "accent_hover",
     "accent_pressed",
-    "accent_muted",
     "accent_text",
-    "accent_on_light",
-    "accent_on_light_muted",
-    "text_on_accent",
-    "slider_fill",
-    "switch_knob",
     "selection_background",
-    "selection_ring",
+    "selection_border",
     "focus_ring",
     "error_text",
     "warning_text",
@@ -114,16 +110,13 @@ const COLORS: [&str; 39] = [
     "scrollbar_thumb",
     "scrollbar_thumb_hover",
     "scrollbar_track",
-    "scrollbar_track_rest",
 ];
 
 /// The veils and rings, which alone keep an opacity.
-const SHEER: [&str; 6] = [
-    "thumbnail_hover",
-    "accent_muted",
-    "accent_on_light_muted",
+const SHEER: [&str; 4] = [
+    "grid_hover",
     "selection_background",
-    "selection_ring",
+    "selection_border",
     "focus_ring",
 ];
 
@@ -166,13 +159,10 @@ pub(crate) fn parse(text: &str) -> Result<Custom, String> {
         Ok(color::with_alpha(c, 255))
     };
     let light = match text_of("appearance") {
-        Some("light") => Some(true),
-        Some("dark") => Some(false),
-        Some(other) => {
-            notes.push(format!("appearance {other:?} is neither dark nor light"));
-            None
-        }
-        None => None,
+        Some("light") => true,
+        Some("dark") => false,
+        Some(other) => return Err(format!("appearance {other:?} is neither dark nor light")),
+        None => return Err("no appearance".into()),
     };
     let seeds = Seeds {
         background: seed("background")?,

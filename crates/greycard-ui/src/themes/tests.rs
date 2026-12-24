@@ -5,11 +5,14 @@ fn rgb(text: &str) -> Rgba {
     parse_hex(text).unwrap().0
 }
 
+/// Seeds with the appearance a person would give the background:
+/// light where black words read better on it than white ones.
 fn seeds(background: &str, accent: &str) -> Seeds {
+    let background = rgb(background);
     Seeds {
-        background: rgb(background),
+        background,
         accent: rgb(accent),
-        light: None,
+        light: contrast(background, BLACK) > contrast(background, WHITE),
     }
 }
 
@@ -100,8 +103,8 @@ fn a_black_background_keeps_its_steps_apart() {
     // The header set black, as Zone 0 has it: its hover and its
     // buttons step from black, and the divider turns to a line.
     let zone = parse(
-        "version = 1\nname = \"Zone 0\"\nbackground = \"#000000\"\naccent = \"#6ea8ff\"\n\
-         [colors]\nheader_background = \"#000000\"\ntext = \"#e0e0e0\"\n",
+        "version = 1\nname = \"Zone 0\"\nappearance = \"dark\"\nbackground = \"#000000\"\naccent = \"#6ea8ff\"\n\
+         [colors]\nsection_header = \"#000000\"\ntext = \"#e0e0e0\"\n",
     )
     .unwrap();
     let p = zone.palette;
@@ -117,20 +120,25 @@ fn a_black_background_keeps_its_steps_apart() {
     assert!(contrast(p.section_divider, p.head) > 1.2);
 }
 
-/// A light background is a light theme without being told, and its
-/// words are dark; `appearance` overrules the background.
+/// A light theme's words are dark, and a theme is light or dark as
+/// its file says, whatever its background: a file that does not say,
+/// or says something else, is no theme.
 #[test]
-fn the_appearance_follows_the_background() {
+fn the_appearance_is_the_files_word() {
     let p = derived(&seeds("#d4d4d4", "#6ea8ff"));
     assert!(p.light);
     assert!(contrast(p.text, WHITE) > contrast(p.text, BLACK));
     // The blue itself is lost on a light panel: its words darken.
     assert_ne!(hex(p.accent_text), "#6ea8ff");
-    let dark = derived(&Seeds {
-        light: Some(false),
-        ..seeds("#d4d4d4", "#6ea8ff")
-    });
-    assert!(!dark.light);
+    let file = |appearance: &str| {
+        parse(&format!(
+            "version = 1\nname = \"Pale\"\n{appearance}background = \"#d4d4d4\"\naccent = \"#6ea8ff\"\n"
+        ))
+    };
+    assert!(file("appearance = \"light\"\n").unwrap().palette.light);
+    assert!(!file("appearance = \"dark\"\n").unwrap().palette.light);
+    assert_eq!(file("").unwrap_err(), "no appearance");
+    assert!(file("appearance = \"auto\"\n").is_err());
 }
 
 /// A dark accent takes white ink, and a pale one a dark knob.
@@ -144,11 +152,52 @@ fn the_inks_follow_the_accent() {
     assert_eq!(p.knob, INK);
 }
 
+/// Every name a file can use changes the palette, so none is listed
+/// and then never read; and only a listed name can keep an opacity.
+#[test]
+fn every_color_name_is_read() {
+    let seeds = seeds("#1e1e1e", "#6ea8ff");
+    let plain = derived(&seeds);
+    for name in COLORS {
+        let set = BTreeMap::from([(name.to_string(), rgb("#ff00ff"))]);
+        assert_ne!(derive::derive(&seeds, &set), plain, "{name}");
+    }
+    for name in SHEER {
+        assert!(COLORS.contains(&name), "{name}");
+    }
+}
+
+/// A file can call a black background light, or a white one dark.
+/// The words then go the way that has room, so the theme still reads,
+/// and nothing is logged for colors the file did not set.
+#[test]
+fn a_mismatched_appearance_still_reads() {
+    for (appearance, background) in [("light", "#000000"), ("dark", "#ffffff")] {
+        let read = parse(&format!(
+            "version = 1\nname = \"Odd\"\nappearance = \"{appearance}\"\nbackground = \"{background}\"\naccent = \"#6ea8ff\"\n"
+        ))
+        .unwrap();
+        let p = read.palette;
+        for (name, c, floor) in [
+            ("text", p.text, 4.5),
+            ("text_secondary", p.text_secondary, 4.5),
+            ("text_active", p.text_strong, 4.5),
+            ("accent_text", p.accent_text, 4.5),
+            ("error_text", p.warn_red, 4.5),
+            ("text_muted", p.text_muted, 3.0),
+            ("scrollbar_thumb", p.scrollbar_thumb, 3.0),
+        ] {
+            assert!(contrast(c, p.surface) >= floor, "{appearance} {name}");
+        }
+        assert!(read.notes.is_empty(), "{:?}", read.notes);
+    }
+}
+
 /// A color set under its floor is moved until it holds, and named.
 #[test]
 fn a_color_under_its_floor_is_moved_and_named() {
     let read = parse(
-        "version = 1\nname = \"Dim\"\nbackground = \"#1e1e1e\"\naccent = \"#6ea8ff\"\n\
+        "version = 1\nname = \"Dim\"\nappearance = \"dark\"\nbackground = \"#1e1e1e\"\naccent = \"#6ea8ff\"\n\
          [colors]\ntext = \"#333333\"\nerror_text = \"#1e1e1e\"\n",
     )
     .unwrap();
@@ -167,21 +216,24 @@ fn a_color_under_its_floor_is_moved_and_named() {
 /// build does not know costs the rest nothing.
 #[test]
 fn a_file_is_read_leniently_past_its_required_keys() {
-    let head = "name = \"T\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n";
+    let head =
+        "name = \"T\"\nappearance = \"dark\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n";
     assert!(parse(head).unwrap_err().contains("no version"));
     assert!(
         parse(&format!("version = 2\n{head}"))
             .unwrap_err()
             .contains("newer")
     );
-    assert!(parse("version = 1\nname = \"T\"\naccent = \"#6ea8ff\"\n").is_err());
     assert!(
-        parse("version = 1\nname = \"T\"\nbackground = \"black\"\naccent = \"#6ea8ff\"\n").is_err()
+        parse("version = 1\nname = \"T\"\nappearance = \"dark\"\naccent = \"#6ea8ff\"\n").is_err()
+    );
+    assert!(
+        parse("version = 1\nname = \"T\"\nappearance = \"dark\"\nbackground = \"black\"\naccent = \"#6ea8ff\"\n").is_err()
     );
     assert!(parse("version = [").is_err());
     let read = parse(&format!(
         "version = 1\n{head}glow = true\n[colors]\nsidebar = \"#ff0000\"\n\
-         border = \"#40404080\"\nselection_ring = \"#ff000080\"\nhover_background = 3\n"
+         border = \"#40404080\"\nselection_border = \"#ff000080\"\ncontrol_hover = 3\n"
     ))
     .unwrap();
     assert_eq!(read.notes.len(), 4, "{:?}", read.notes);
@@ -189,7 +241,7 @@ fn a_file_is_read_leniently_past_its_required_keys() {
     assert_eq!(hex(read.palette.selection_ring), "#ff000080");
     // A name is shown and logged: no control or direction characters.
     let read = parse(
-        "version = 1\nname = \"A\\u202eB\\nC\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n",
+        "version = 1\nname = \"A\\u202eB\\nC\"\nappearance = \"dark\"\nbackground = \"#101010\"\naccent = \"#6ea8ff\"\n",
     )
     .unwrap();
     assert_eq!(read.name, "ABC");

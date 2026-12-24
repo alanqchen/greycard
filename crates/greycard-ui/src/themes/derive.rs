@@ -7,8 +7,7 @@ use std::collections::BTreeMap;
 
 use super::Palette;
 use super::color::{
-    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, lab, luminance, reach, step,
-    with_alpha,
+    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, lab, reach, step, with_alpha,
 };
 
 /// What a theme file gives.
@@ -16,13 +15,10 @@ use super::color::{
 pub(crate) struct Seeds {
     pub(crate) background: Rgba,
     pub(crate) accent: Rgba,
-    /// None for the background's own word.
-    pub(crate) light: Option<bool>,
+    /// Whether the theme is a light one. The file says so, and the
+    /// background's own lightness is never used to guess it.
+    pub(crate) light: bool,
 }
-
-/// A background under this luminance is a dark theme's: where black
-/// words and white ones read equally well on it.
-const DARK_UNDER: f64 = 0.179;
 
 /// The surfaces' steps from the panel's, in CIELAB lightness, and the
 /// ratios the greys are found for.
@@ -120,36 +116,51 @@ const GREEN: Rgba = [0x55, 0xb4, 0x6e, 255];
 /// Two surfaces closer than this read as one.
 const APART: f64 = 1.06;
 
+/// The least contrast for words, and for the dimmer things that only
+/// have to be seen (muted words, the scroll bar's thumb).
+const WORDS: f64 = 4.5;
+const SEEN: f64 = 3.0;
+
+/// The lightness words go toward to stand out from `surface`: 1.0
+/// (white) on a dark theme and 0.0 (black) on a light one. A file can
+/// call a black background light, or a white one dark, and then that
+/// way has no room for [`WORDS`], so the words go the other way. One
+/// of the two always has room: no color is under 4.5:1 against both
+/// black and white.
+fn words_toward(light: bool, surface: Rgba) -> f64 {
+    let (end, toward) = if light { (BLACK, 0.0) } else { (WHITE, 1.0) };
+    if contrast(end, surface) >= WORDS {
+        toward
+    } else {
+        1.0 - toward
+    }
+}
+
 /// The palette of `seeds`, with the colors `set` names (by their
 /// names in a theme file) taken as given and the ones that step from
 /// them following.
 pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
-    let light = seeds
-        .light
-        .unwrap_or_else(|| luminance(seeds.background) >= DARK_UNDER);
+    let light = seeds.light;
     let k = if light { &LIGHT } else { &DARK };
     let pick = |name: &str, derived: Rgba| set.get(name).copied().unwrap_or(derived);
     let surface = with_alpha(seeds.background, 255);
     let accent = with_alpha(seeds.accent, 255);
-    // Toward the words: lighter on a dark theme.
-    let away = if light { 0.0 } else { 1.0 };
+    let toward = words_toward(light, surface);
+    let lighter = toward == 1.0;
 
-    let canvas = pick("canvas", step(surface, k.canvas));
-    let base = pick("chrome", step(surface, k.base));
-    let raised = pick("surface_raised", step(surface, k.raised));
-    let hover = pick("hover_background", step(surface, k.hover));
-    let pressed = pick("pressed_background", step(surface, k.pressed));
+    let canvas = pick("window_background", step(surface, k.canvas));
+    let base = pick("surface_sunken", step(surface, k.base));
+    let raised = pick("control_background", step(surface, k.raised));
+    let hover = pick("control_hover", step(surface, k.hover));
+    let pressed = pick("control_pressed", step(surface, k.pressed));
     let section_body = pick("section_background", step(surface, k.section_body));
-    let head = pick("header_background", step(surface, k.head));
-    let head_hover = pick("header_hover_background", step(head, k.head_hover - k.head));
+    let head = pick("section_header", step(surface, k.head));
+    let head_hover = pick("section_header_hover", step(head, k.head_hover - k.head));
     let head_control = pick(
-        "header_control_background",
+        "section_header_control",
         step(head, k.head_control - k.head),
     );
-    let head_control_pressed = pick(
-        "header_control_pressed_background",
-        step(head_control, k.head_control_pressed - k.head_control),
-    );
+    let head_control_pressed = step(head_control, k.head_control_pressed - k.head_control);
     // The line under a section is a groove, darker than the panel.
     // Where there is no room for one (a black panel) or the header is
     // as dark as the groove, it is a line the other way.
@@ -165,30 +176,34 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     );
     let border = pick("border", step(surface, k.border));
     let border_strong = pick("border_strong", step(surface, k.border_strong));
-    let border_on_tint = pick("border_on_tint", step(surface, k.border_on_tint));
+    let border_on_tint = step(surface, k.border_on_tint);
     let sheet = pick("grid_background", step(surface, k.sheet));
 
-    let held = |c: Rgba| {
+    // The main words stop short of pure white or black.
+    let softened = |c: Rgba| {
         let l = lab(c).l;
-        grey(if light {
-            l.max(TEXT_DARKEST)
-        } else {
+        grey(if lighter {
             l.min(TEXT_LIGHTEST)
+        } else {
+            l.max(TEXT_DARKEST)
         })
     };
-    let text = pick("text", held(grey_at(surface, k.text, !light)));
-    let text_secondary = pick("text_secondary", grey_at(surface, k.text_secondary, !light));
-    let text_muted = pick("text_muted", grey_at(surface, k.text_muted, !light));
-    let text_strong = pick("text_strong", if light { BLACK } else { WHITE });
+    let text = pick("text", softened(grey_at(surface, k.text, lighter)));
+    let text_secondary = pick(
+        "text_secondary",
+        grey_at(surface, k.text_secondary, lighter),
+    );
+    let text_muted = pick("text_muted", grey_at(surface, k.text_muted, lighter));
+    let text_strong = pick("text_active", if lighter { WHITE } else { BLACK });
 
     let accent_hover = pick("accent_hover", step(accent, ACCENT_HOVER));
     let accent_pressed = pick("accent_pressed", step(accent, ACCENT_PRESSED));
-    let accent_muted = pick("accent_muted", with_alpha(accent, 0x40));
-    let accent_text = pick("accent_text", reach(lab(accent), away, surface, 4.5));
-    let accent_dark = pick("accent_on_light", reach(lab(accent), 0.0, WHITE, 8.0));
-    let accent_dark_muted = pick("accent_on_light_muted", with_alpha(accent_dark, 0x66));
+    let accent_muted = with_alpha(accent, 0x40);
+    let accent_text = pick("accent_text", reach(lab(accent), toward, surface, WORDS));
+    let accent_dark = reach(lab(accent), 0.0, WHITE, 8.0);
+    let accent_dark_muted = with_alpha(accent_dark, 0x66);
     let fill = pick("slider_fill", accent);
-    let selection_ring = pick("selection_ring", with_alpha(accent, 0x99));
+    let selection_ring = pick("selection_border", with_alpha(accent, 0x99));
     let selection = pick(
         "selection_background",
         if light {
@@ -205,34 +220,31 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
             with_alpha(accent, 0x99)
         },
     );
-    let on_accent = pick("text_on_accent", ink_on(accent));
+    let on_accent = ink_on(accent);
     // White, as every built-in theme's, until it would be lost on the
     // fill. (White on the built-in blue is 2.4:1.)
-    let knob = pick(
-        "switch_knob",
-        if contrast(WHITE, fill) >= 2.0 {
-            WHITE
-        } else {
-            INK
-        },
-    );
+    let knob = if contrast(WHITE, fill) >= 2.0 {
+        WHITE
+    } else {
+        INK
+    };
 
-    let word = |c: Rgba| reach(lab(c), away, surface, 4.5);
+    let word = |c: Rgba| reach(lab(c), toward, surface, WORDS);
     let warn_red = pick("error_text", word(RED));
     let warn_yellow = pick("warning_text", word(YELLOW));
     let ok_green = pick("success_text", word(GREEN));
     let warn_fill = if light { warn_red } else { RED };
     let on_warn = ink_on(warn_fill);
 
-    let scrollbar_thumb = pick("scrollbar_thumb", grey_at(surface, k.thumb, !light));
+    let scrollbar_thumb = pick("scrollbar_thumb", grey_at(surface, k.thumb, lighter));
     let scrollbar_thumb_hover = pick(
         "scrollbar_thumb_hover",
-        grey_at(surface, k.thumb_hover, !light),
+        grey_at(surface, k.thumb_hover, lighter),
     );
     let scrollbar_track = pick("scrollbar_track", step(surface, k.track));
-    let scrollbar_track_rest = pick("scrollbar_track_rest", step(surface, k.track_rest));
+    let scrollbar_track_rest = step(surface, k.track_rest);
     let hover_veil = pick(
-        "thumbnail_hover",
+        "grid_hover",
         if light {
             [0, 0, 0, 0x10]
         } else {
@@ -288,45 +300,41 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     }
 }
 
-/// The ratio a color holds against what it sits on, whatever the file
-/// set: words and warnings 4.5:1, muted words and the scroll bar's
-/// thumb 3:1. A color under its floor is moved in lightness until it
-/// holds; each one moved is named, with what it was.
+/// Holds each color a file can set to its least contrast against the
+/// panel, whatever the file set: [`WORDS`] for words and warnings,
+/// [`SEEN`] for muted words and the scroll bar's thumb. A color under
+/// its floor is moved in lightness until it holds. Returns one line
+/// for each color moved, with what it was.
+///
+/// The ink on the accent is not held: no file sets it, and it is
+/// already the better of the two inks.
 pub(crate) fn hold_floors(p: &mut Palette) -> Vec<String> {
-    let (surface, accent) = (p.surface, p.accent);
-    let away = if p.light { 0.0 } else { 1.0 };
+    let surface = p.surface;
+    let toward = words_toward(p.light, surface);
     let mut moved = Vec::new();
-    let mut hold = |name: &str, c: &mut Rgba, on: Rgba, floor: f64, to: f64| {
+    let mut hold = |name: &str, c: &mut Rgba, floor: f64| {
         let was = *c;
         let opaque = with_alpha(was, 255);
-        if contrast(opaque, on) >= floor {
+        if contrast(opaque, surface) >= floor {
             *c = opaque;
             return;
         }
-        *c = reach(lab(opaque), to, on, floor);
+        *c = reach(lab(opaque), toward, surface, floor);
         moved.push(format!(
             "{name} {} is {:.1}:1, under {floor}:1; shown as {}",
             hex(was),
-            contrast(opaque, on),
+            contrast(opaque, surface),
             hex(*c),
         ));
     };
-    hold("text", &mut p.text, surface, 4.5, away);
-    hold("text_secondary", &mut p.text_secondary, surface, 4.5, away);
-    hold("accent_text", &mut p.accent_text, surface, 4.5, away);
-    hold("error_text", &mut p.warn_red, surface, 4.5, away);
-    hold("warning_text", &mut p.warn_yellow, surface, 4.5, away);
-    hold("success_text", &mut p.ok_green, surface, 4.5, away);
-    hold("text_muted", &mut p.text_muted, surface, 3.0, away);
-    hold(
-        "scrollbar_thumb",
-        &mut p.scrollbar_thumb,
-        surface,
-        3.0,
-        away,
-    );
-    // Ink on the accent goes whichever way has the room.
-    let to = if lab(accent).l >= 0.5 { 0.0 } else { 1.0 };
-    hold("text_on_accent", &mut p.on_accent, accent, 4.5, to);
+    hold("text", &mut p.text, WORDS);
+    hold("text_secondary", &mut p.text_secondary, WORDS);
+    hold("text_active", &mut p.text_strong, WORDS);
+    hold("accent_text", &mut p.accent_text, WORDS);
+    hold("error_text", &mut p.warn_red, WORDS);
+    hold("warning_text", &mut p.warn_yellow, WORDS);
+    hold("success_text", &mut p.ok_green, WORDS);
+    hold("text_muted", &mut p.text_muted, SEEN);
+    hold("scrollbar_thumb", &mut p.scrollbar_thumb, SEEN);
     moved
 }

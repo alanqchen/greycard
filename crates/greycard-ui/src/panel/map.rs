@@ -1402,7 +1402,7 @@ mod theme_tests {
         let paper = crate::themes::derived(&crate::themes::Seeds {
             background: [0xe8, 0xe4, 0xdc, 255],
             accent: [0xb5, 0x53, 0x2a, 255],
-            light: None,
+            light: true,
         });
         crate::panel::themes::apply(&app, &paper);
         set_theme(&app);
