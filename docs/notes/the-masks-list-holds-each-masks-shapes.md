@@ -34,7 +34,9 @@ Global was previously the first row of the masks list, showing the global edit's
 
 ## Joining shapes
 
-The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** is a submenu of the mask's menu and of each shape's. Either menu appends the picked shape to limit the whole mask. **Subtract** and **Intersect with** always make a new shape, even when a Brush, Object, or Sky is selected (which **Add** continues).
+The separate join-mode row is removed. **Add** adds a shape, **Subtract** (shown once the mask has at least one shape) subtracts, and **Intersect with** is a submenu of the mask's menu and of each shape's. Either menu appends the picked shape to limit the whole mask. Each always makes a new shape, even when a Brush, Object, or Sky is selected.
+
+More strokes or clicks go into an existing shape through the shape itself. Selecting a Brush puts the brush in hand. A selected Object or Sky has a **Pick** button in its settings, filled while its clicks are taken. Selecting another shape puts either tool down, so clicks never land in a shape that is no longer selected.
 
 Each shape's context menu provides **Convert to subtract** / **Convert to add** (disabled on the first shape, which always adds), **Invert**, **Duplicate**, **Hide**, **Remove**, **Copy**, **Paste**, **Move up**, and **Move down**. Shape rows can also be reordered by dragging. Whichever shape ends up first is forced to Add, whether by a move or because the shape above it was removed. Reordering, duplicating, pasting, and removing remap per-shape cached state (learned rasters, retry counts, and failure flags) so models do not rerun. A shape that moves while its model is running keeps its pending request along with the row it was sent from, so the worker's reply lands on its new row. Failure replies include the shape and file so they never mark another shape at that row. Deleting a mask drops its pending requests.
 

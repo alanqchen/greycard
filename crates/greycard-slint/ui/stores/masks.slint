@@ -44,6 +44,12 @@ export global MasksState {
     in property <bool> shape-held;
     /// Localized name of the selected shape's kind.
     in property <string> shape-kind;
+    /// Whether the shape tool in hand adds to the selected shape rather
+    /// than starting a new one.
+    in property <bool> tool-continues: false;
+    /// The selected Object's or Sky's Pick button: take its clicks up, or
+    /// put them down.
+    callback pick-toggled();
     /// Formatted shortcut bound to Invert (empty if unbound).
     in property <string> invert-key;
     /// A shape's menu, by name ("convert", "invert", "duplicate",

@@ -182,9 +182,8 @@ fade out when it moves to a panel. Pins hide while placing a new shape.
 A new mask starts with the shape you chose for it. To add another,
 click **Add** or **Subtract** under the chosen mask's shapes and choose
 the shape. **Subtract** appears once the mask has a shape, since the
-first shape always adds. With a Brush, Object, or Sky shape selected,
-adding the same kind continues that shape, while **Subtract** and
-**Intersect with** always start a new one.
+first shape always adds. Each adds a new shape, even when one of the
+same kind is selected.
 
 | Join | The mask becomes |
 |---|---|
@@ -281,9 +280,9 @@ click makes it. A mask with both costs one run of the model.
 ### Sky
 
 **Sky** finds the sky. It refuses a frame where it finds none rather
-than inventing one; the status line says "no sky found". With a Sky
-shape chosen, the button reads **Pick**: click sky it missed to add it,
-or right-click what isn't sky to remove it.
+than inventing one; the status line says "no sky found". To correct a
+Sky shape, select it and press **Pick** in its settings, then click sky
+it missed to add it, or right-click what isn't sky to remove it.
 
 It works least well on sky seen through a window or behind dense
 blossom.
@@ -312,8 +311,8 @@ another shape.
 ### Object
 
 Choose **Object**, then click the thing you want, right-click to
-exclude something, or drag a box around it. With an Object shape
-selected, **Add** > **Object** adds more clicks to it.
+exclude something, or drag a box around it. To add more clicks to an
+Object shape later, select it and press **Pick** in its settings.
 
 ### People
 

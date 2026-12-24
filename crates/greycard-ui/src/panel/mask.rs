@@ -342,6 +342,23 @@ pub(crate) struct Placing {
     pub(crate) drawn: Vec<Stroke>,
 }
 
+impl Placing {
+    /// A `kind` tool for mask `index`, before its first press. It adds to
+    /// shape `component`, or starts a new shape for `None`.
+    fn new(kind: &str, mode: Mode, index: usize, component: Option<usize>) -> Self {
+        Self {
+            kind: Shape::of_kind(kind),
+            mode,
+            from: (0.0, 0.0),
+            index,
+            component,
+            boxed: false,
+            held: false,
+            drawn: Vec::new(),
+        }
+    }
+}
+
 /// Shift's hold on a linear gradient: `p`, the end that moves, put so
 /// the gradient's middle line, where it is half, lies on the view at
 /// the nearest angle step, with a Straighten or a keystone between the
@@ -2246,7 +2263,8 @@ pub(crate) fn lit_shape(
 }
 
 /// Keep the brush tool armed while a brush component is selected on the Masks
-/// tab, and disarm it when switching away to another shape or mask.
+/// tab, and disarm a brush or a picker when switching away to another shape
+/// or mask.
 fn brush_follows_choice(state: &Shared, app: &App) {
     let mut st = state.borrow_mut();
     let mask = st
@@ -2270,13 +2288,81 @@ fn brush_follows_choice(state: &Shared, app: &App) {
             settle_brush_row(&mut st, app);
             put_tool_down(&mut st, app);
             drop(st);
-            app.invoke_add_shape("Brush".into(), Mode::Add.name().into());
+            continue_shape(state, app);
         }
         (false, Some((true, _))) => {
             settle_brush_row(&mut st, app);
             put_tool_down(&mut st, app);
         }
+        // An Object's or a Sky's picks would go on to the shape left.
+        (false, Some((false, Some(c)))) if Some(c) != chosen => put_tool_down(&mut st, app),
         _ => {}
+    }
+}
+
+/// Put `placing` in hand with `hint` on the status line. Put anything else
+/// down first (`put_down`).
+fn take_tool(st: &mut State, app: &App, placing: Placing, hint: &str) {
+    app.global::<crate::MasksState>()
+        .set_tool_continues(placing.component.is_some());
+    let kind = placing.kind.name();
+    st.develop.placing = Some(placing);
+    tool_in_hand(st, app);
+    app.set_placing_into(true);
+    app.set_placing(kind.into());
+    crate::panel::deliver::show_hint(app, st, hint);
+}
+
+/// Take the selected Brush, Object, or Sky in hand again, so strokes or
+/// clicks go into it instead of a new shape. Does nothing for other shapes.
+fn continue_shape(state: &Shared, app: &App) {
+    let mut st = state.borrow_mut();
+    let Some(index) = st.develop.target else {
+        return;
+    };
+    let Some((id, c, kind, mode)) = st.develop.edit.adjustments.get(index).and_then(|a| {
+        let c = chosen_row(app, &a.mask)?;
+        let part = a.mask.components.get(c)?;
+        Some((a.id, c, part.shape.name(), part.mode))
+    }) else {
+        return;
+    };
+    let hint = match kind {
+        "Brush" | "Object" => placing_hint(kind),
+        // No clicks on a frame with no sky found, and only right-clicks
+        // without SAM. The status line says which.
+        "Sky" => {
+            let no_sky = st
+                .develop
+                .learned
+                .get(&(id, c))
+                .is_some_and(|(_, r)| r.data().iter().all(|&v| v == 0));
+            let have_sam = st
+                .develop
+                .store
+                .as_ref()
+                .is_some_and(|s| s.have(&greycard_ai::SAM));
+            match sky_pick(no_sky, have_sam) {
+                Ok(hint) => hint,
+                Err(why) => {
+                    app.set_status(why.into());
+                    return;
+                }
+            }
+        }
+        _ => return,
+    };
+    offer_again(&mut st, kind);
+    let develop = put_down(&mut st, app);
+    take_tool(
+        &mut st,
+        app,
+        Placing::new(kind, mode, index, Some(c)),
+        &hint,
+    );
+    drop(st);
+    if develop {
+        app.invoke_develop_changed();
     }
 }
 
@@ -2611,30 +2697,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 return;
             };
             offer_again(&mut st, kind.as_str());
-            // Subtract and Intersect always start a new shape. Only Add
-            // continues the selected Brush, Object, or Sky.
-            let continues = mode == Mode::Add.name();
-            if app.get_placing() == kind && app.get_placing_into() && continues {
-                st.develop.placing = None;
-                app.set_placing("".into());
-                crate::panel::deliver::drop_hint(&app, &mut st);
-                return;
-            }
-            let chosen = st
-                .develop
-                .edit
-                .adjustments
-                .get(index)
-                .filter(|_| continues)
-                .and_then(|a| chosen_row(&app, &a.mask));
-            let sky_chosen = kind == "Sky"
-                && st
-                    .develop
-                    .edit
-                    .adjustments
-                    .get(index)
-                    .and_then(|a| a.mask.components.get(chosen?))
-                    .is_some_and(|c| matches!(c.shape, Shape::Sky { .. }));
             // A mask's first shape is always Add: there is nothing
             // before it to join, take from or intersect with, and the
             // Add/Subtract/Intersect row is left over from a shape
@@ -2650,7 +2712,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             } else {
                 Mode::from_name(mode.as_str()).unwrap_or_default()
             };
-            if made_at_once(kind.as_str()) && !sky_chosen {
+            if made_at_once(kind.as_str()) {
                 let edit = read_edit(&app, &st.develop.edit, st.develop.target);
                 st.develop.edit = edit;
                 let Some(a) = st.develop.edit.adjustments.get_mut(index) else {
@@ -2689,44 +2751,6 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 arm_range_pick(&app, &state, kind.as_str());
                 return;
             }
-            // A brush chosen in the list takes more strokes rather
-            // than a new brush beside it; an object or a sky more picks.
-            let component = st
-                .develop
-                .edit
-                .adjustments
-                .get(index)
-                .and_then(|a| a.mask.components.get(chosen?))
-                .filter(|c| {
-                    (kind == "Brush" && c.shape.is_brush())
-                        || (kind == "Object" && matches!(c.shape, Shape::Object { .. }))
-                        || (kind == "Sky" && matches!(c.shape, Shape::Sky { .. }))
-                })
-                .and(chosen);
-            // Picks on a sky: none on a frame the gate found no sky in,
-            // and only negative ones without SAM; the status line says
-            // which rather than leaving clicks to do nothing.
-            let mut hint = placing_hint(kind.as_str());
-            if let Some(c) = component
-                && kind == "Sky"
-            {
-                let id = st.develop.edit.adjustments.get(index).map(|a| a.id);
-                let no_sky = id
-                    .and_then(|id| st.develop.learned.get(&(id, c)))
-                    .is_some_and(|(_, r)| r.data().iter().all(|&v| v == 0));
-                let have_sam = st
-                    .develop
-                    .store
-                    .as_ref()
-                    .is_some_and(|s| s.have(&greycard_ai::SAM));
-                match sky_pick(no_sky, have_sam) {
-                    Ok(h) => hint = h,
-                    Err(why) => {
-                        app.set_status(why.into());
-                        return;
-                    }
-                }
-            }
             // The shape taken up: whatever else was in hand (a
             // dropper above all, which the viewport would give the
             // press to) goes down first.
@@ -2737,30 +2761,47 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // shape asked for, or the brush put down, puts the row back
             // (`settle_brush_row`), so the next brush asked for under
             // Add adds.
-            let joined = if kind == "Brush" && component.is_none() && joined == Mode::Subtract {
+            let joined = if kind == "Brush" && joined == Mode::Subtract {
                 app.set_brush_op(Op::Subtract.name().into());
                 st.develop.brush_row_cuts = true;
                 Mode::Add
             } else {
                 joined
             };
-            st.develop.placing = Some(Placing {
-                kind: Shape::of_kind(kind.as_str()),
-                mode: joined,
-                from: (0.0, 0.0),
-                index,
-                component,
-                boxed: false,
-                held: false,
-                drawn: Vec::new(),
-            });
-            tool_in_hand(&mut st, &app);
-            app.set_placing_into(true);
-            app.set_placing(kind.clone());
-            crate::panel::deliver::show_hint(&app, &mut st, &hint);
+            take_tool(
+                &mut st,
+                &app,
+                Placing::new(kind.as_str(), joined, index, None),
+                &placing_hint(kind.as_str()),
+            );
             drop(st);
             if develop {
                 app.invoke_develop_changed();
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.global::<crate::MasksState>().on_pick_toggled(move || {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let held = {
+                let st = state.borrow();
+                let d = &st.develop;
+                d.placing.as_ref().is_some_and(|p| {
+                    p.component.is_some()
+                        && p.component
+                            == d.edit
+                                .adjustments
+                                .get(p.index)
+                                .and_then(|a| chosen_row(&app, &a.mask))
+                })
+            };
+            if held {
+                app.invoke_stop_placing();
+            } else {
+                continue_shape(&state, &app);
             }
         });
     }
@@ -3183,6 +3224,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 name,
             });
             placing.component = Some(which);
+            app.global::<crate::MasksState>().set_tool_continues(true);
             placing.from = at;
             placing.boxed = false;
             placing.held = app.get_place_shift();

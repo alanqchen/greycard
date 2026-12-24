@@ -1923,7 +1923,12 @@ export component App inherits Window {
         if (root.panel-tab != "Masks") { root.tab-chosen("Masks"); }
         if (root.target > 0 && root.placing-into && root.component-names.length == 0
             && (root.placing == "Linear" || root.placing == "Radial")) {
-            root.add-shape(kind, "Add");
+            // The same tool again puts it down.
+            if (root.placing == kind) {
+                root.stop-placing();
+            } else {
+                root.add-shape(kind, "Add");
+            }
         } else {
             let before = root.adjustment-names.length;
             root.mask-new();

@@ -1247,6 +1247,15 @@ export component AdjustmentsSection inherits Section {
                             toggled => { root.shape-invert-toggled(); }
                         }
                     }
+                    // Clicks that add to the selected Object or correct the
+                    // selected Sky.
+                    if root.component-kind == "Object" || root.component-kind == "Sky": shape-pick := PanelButton {
+                        text: @tr("picker" => "Pick");
+                        icon: @image-url("../icons/mouse-pointer-click.svg");
+                        fetches: root.component-kind == "Object" ? MaskModels.object-missing : MaskModels.sky-missing;
+                        primary: root.placing == root.component-kind && MasksState.tool-continues;
+                        clicked => { MasksState.pick-toggled(); }
+                    }
                     if root.has-feather: feather-slider := EditSlider {
                         label: @tr("Feather");
                         minimum: 0;

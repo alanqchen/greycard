@@ -1650,11 +1650,9 @@ fn a_handles_press_reports_shift() {
     assert_eq!(held.get(), Some(false), "a plain press");
 }
 
-/// Sky from its button is made whole, like Subject; on a chosen sky
-/// the same button is Pick, which puts the tool in hand and takes
-/// clicks as picks on that sky, a right click a negative one,
-/// rather than adding a second sky; and the button again puts the
-/// tool down.
+/// Sky is made whole at once, like Subject. Pick in a selected Sky's
+/// settings puts the tool in hand and takes clicks as picks on that sky,
+/// a right click a negative one. Pick again puts the tool down.
 #[test]
 fn a_sky_comes_from_its_button_and_takes_picks() {
     let app = window(1);
@@ -1679,7 +1677,7 @@ fn a_sky_comes_from_its_button_and_takes_picks() {
     assert_eq!(app.get_component_kind(), "Sky");
     assert_eq!(app.get_status(), "finding the sky...");
 
-    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.global::<crate::MasksState>().invoke_pick_toggled();
     assert_eq!(app.get_placing(), "Sky");
     assert!(app.get_placing_into());
     app.invoke_place_pressed(300.0, 200.0, false);
@@ -1699,15 +1697,15 @@ fn a_sky_comes_from_its_button_and_takes_picks() {
         );
         assert!(st.develop.placing.is_some(), "the tool stays in hand");
     }
-    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.global::<crate::MasksState>().invoke_pick_toggled();
     assert!(app.get_placing().is_empty());
     assert!(state.borrow().develop.placing.is_none());
 
     // The test's state has no SAM: Pick says a click that adds sky
     // needs it.
-    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.global::<crate::MasksState>().invoke_pick_toggled();
     assert!(app.get_status().contains("needs the Object model"));
-    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.global::<crate::MasksState>().invoke_pick_toggled();
     // The gate found no sky: an empty raster made for it. Pick does
     // not take the tool, and says why.
     {
@@ -1719,7 +1717,7 @@ fn a_sky_comes_from_its_button_and_takes_picks() {
         let empty = Arc::new(Raster::from_data(1.5, 16, vec![0u8; 16 * 11]));
         st.develop.learned.insert((id, 0), (shape, empty));
     }
-    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.global::<crate::MasksState>().invoke_pick_toggled();
     assert!(app.get_placing().is_empty());
     assert!(state.borrow().develop.placing.is_none());
     assert_eq!(app.get_status(), "no sky found in this picture");
@@ -8198,44 +8196,131 @@ fn an_invert_button_answers_the_keys_and_with_its_section_folded() {
     assert!(app.get_mask_invert());
 }
 
-/// Subtract always adds a new shape, also with a Brush, an Object, or a
-/// Sky selected, which Add continues.
+/// Add and Subtract always start a new shape, also with a Brush, an
+/// Object, or a Sky selected.
 #[test]
-fn subtract_starts_a_new_shape_over_one_of_its_kind() {
-    for shape in [
-        Shape::Brush {
-            strokes: Vec::new(),
-        },
-        Shape::of_kind("Object"),
-        Shape::Sky { picks: Vec::new() },
-    ] {
+fn a_shape_asked_for_is_new_over_one_of_its_kind() {
+    let brush = Shape::Brush {
+        strokes: Vec::new(),
+    };
+    for shape in [brush, Shape::of_kind("Object"), Shape::of_kind("Sky")] {
         let kind = shape.name();
-        let (app, state, _worker) = three_shapes();
-        {
-            let shapes = &mut state.borrow_mut().develop.edit.adjustments[0]
-                .mask
-                .components;
-            shapes.truncate(1);
-            shapes[0].shape = shape;
-        }
-        app.invoke_target_changed(1);
-        app.invoke_add_shape(kind.into(), "Subtract".into());
-        let st = state.borrow();
-        if kind == "Sky" {
+        for mode in [Mode::Add, Mode::Subtract] {
+            let what = format!("{} {kind}", mode.name());
+            let (app, state, _worker) = three_shapes();
+            {
+                let shapes = &mut state.borrow_mut().develop.edit.adjustments[0]
+                    .mask
+                    .components;
+                shapes.truncate(1);
+                shapes[0].shape = shape.clone();
+            }
+            app.invoke_target_changed(1);
+            app.invoke_add_shape(kind.into(), mode.name().into());
+            if kind != "Sky" {
+                let st = state.borrow();
+                let placing = st.develop.placing.as_ref().expect("a tool in hand");
+                assert_eq!(placing.component, None, "{what}");
+                drop(st);
+                app.invoke_place_pressed(300.0, 200.0, false);
+                app.invoke_place_released();
+            }
+            let st = state.borrow();
             let shapes = &st.develop.edit.adjustments[0].mask.components;
-            assert_eq!(shapes.len(), 2);
-            assert_eq!(shapes[1].mode, Mode::Subtract);
-            continue;
-        }
-        let placing = st.develop.placing.as_ref().expect("a tool in hand");
-        assert_eq!(placing.component, None, "{kind}: a new shape");
-        if kind == "Brush" {
-            // A brush takes away by its own strokes.
-            assert_eq!(app.get_brush_op(), "Subtract");
-        } else {
-            assert_eq!(placing.mode, Mode::Subtract, "{kind}");
+            assert_eq!(shapes.len(), 2, "{what}");
+            assert_eq!(shapes[0].shape, shape, "{what}: the first as it was");
+            assert_eq!(shapes[1].shape.name(), kind);
+            if let Shape::Brush { strokes } = &shapes[1].shape {
+                // A brush takes away by its own strokes.
+                assert_eq!(shapes[1].mode, Mode::Add);
+                assert_eq!(strokes[0].op.name(), mode.name());
+            } else {
+                assert_eq!(shapes[1].mode, mode, "{what}");
+            }
         }
     }
+}
+
+/// Pick in a selected Object's settings takes more clicks into it, and
+/// again puts the tool down. It is lit only while clicks go into that
+/// shape, not for a new Object about to be placed. Selecting another
+/// shape puts the tool down.
+#[test]
+fn pick_takes_more_clicks_into_the_selected_object() {
+    let (app, state, _worker) = three_shapes();
+    {
+        let shapes = &mut state.borrow_mut().develop.edit.adjustments[0]
+            .mask
+            .components;
+        shapes[0].shape = Shape::of_kind("Object");
+        shapes[1].shape = Shape::of_kind("Object");
+    }
+    let picks = || -> Vec<usize> {
+        let st = state.borrow();
+        st.develop.edit.adjustments[0]
+            .mask
+            .components
+            .iter()
+            .filter_map(|c| match &c.shape {
+                Shape::Object { picks, .. } => Some(picks.len()),
+                _ => None,
+            })
+            .collect()
+    };
+    let click_pick = || {
+        crate::testing::settle(&app);
+        crate::testing::click_id(&app, "AdjustmentsSection::shape-pick");
+        crate::testing::settle(&app);
+    };
+    let lit =
+        || app.get_placing() == "Object" && app.global::<crate::MasksState>().get_tool_continues();
+    let press = || {
+        app.invoke_place_pressed(300.0, 200.0, false);
+        app.invoke_place_released();
+    };
+    app.invoke_component_changed(1);
+    assert_eq!(app.get_placing(), "", "not in hand until asked for");
+    click_pick();
+    assert!(lit());
+    press();
+    assert_eq!(picks(), [0, 1]);
+    click_pick();
+    assert_eq!(app.get_placing(), "", "put down");
+
+    click_pick();
+    app.invoke_component_changed(0);
+    assert_eq!(app.get_placing(), "", "put down with the shape left");
+    assert!(state.borrow().develop.placing.is_none());
+
+    app.invoke_add_shape("Object".into(), "Add".into());
+    assert_eq!(app.get_placing(), "Object");
+    assert!(!lit(), "a new Object, not more of this one");
+    click_pick();
+    assert!(lit(), "Pick turns to the selected one");
+    press();
+    assert_eq!(picks(), [1, 1]);
+    app.invoke_component_changed(2);
+    assert_eq!(
+        crate::testing::count_id(&app, "AdjustmentsSection::shape-pick"),
+        0,
+        "no Pick on a shape that takes no clicks"
+    );
+}
+
+/// The menu's gradient tool asked for again on a still empty mask puts it
+/// down, and the other one takes its place.
+#[test]
+fn a_gradient_asked_for_twice_is_put_down() {
+    let app = window(1);
+    let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.invoke_mask_with("Linear".into());
+    assert_eq!(app.get_placing(), "Linear");
+    app.invoke_mask_with("Radial".into());
+    assert_eq!(app.get_placing(), "Radial");
+    assert_eq!(state.borrow().develop.edit.adjustments.len(), 1);
+    app.invoke_mask_with("Radial".into());
+    assert_eq!(app.get_placing(), "");
+    assert_eq!(state.borrow().develop.edit.adjustments.len(), 1);
 }
 
 /// A mask deleted while its shape waits on a model leaves nothing waiting,

@@ -1364,8 +1364,7 @@ fn deleting_a_shape_puts_the_brush_down() {
         app.invoke_stop_placing();
     }
     assert_eq!(strokes(), [None, Some(1), Some(1)]);
-    app.set_component(1);
-    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_component_changed(1);
     assert_eq!(app.get_placing(), "Brush");
     app.invoke_delete_shape_at(0);
     assert_eq!(app.get_placing(), "", "put down");
@@ -1508,8 +1507,7 @@ fn a_shift_click_with_a_brush_draws_straight_on_from_the_last_end() {
 
     // Put down and taken again: no end of this brush's own.
     app.invoke_stop_placing();
-    app.set_component(0);
-    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_component_changed(0);
     assert_eq!(app.get_placing(), "Brush");
     let n = strokes().len();
     shift_click(400.0, 500.0);
@@ -1583,8 +1581,7 @@ fn a_shift_click_draws_on_from_no_stroke_a_redo_put_back() {
     state.borrow_mut().develop.zoom = 1.0;
     let strokes = || brush_strokes(&state);
     let take_brush = || {
-        app.set_component(0);
-        app.invoke_add_shape("Brush".into(), "Add".into());
+        app.invoke_component_changed(0);
         assert_eq!(app.get_placing(), "Brush");
     };
     app.set_panel_tab("Masks".into());
@@ -7464,12 +7461,12 @@ fn the_curves_dropper_is_one_button_on_either_tab() {
 /// How the sweep takes a tool up: as its button does, given the state.
 type Arm = fn(&App, &Rc<Shared>);
 
-/// The Sky's picks: a sky shape chosen, then the Sky again.
+/// The Sky's picks: a sky shape selected, then Pick in its settings.
 fn sky(a: &App, _: &Rc<Shared>) {
     if a.get_component_kind() != "Sky" {
         a.invoke_add_shape("Sky".into(), "Add".into());
     }
-    a.invoke_add_shape("Sky".into(), "Add".into());
+    a.global::<crate::MasksState>().invoke_pick_toggled();
 }
 
 /// A part from the People menu, and its people back: two on the
