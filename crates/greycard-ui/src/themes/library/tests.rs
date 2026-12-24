@@ -215,3 +215,19 @@ fn a_full_folder_takes_no_more() {
     assert_eq!(library.import(&dir.join("t000.toml")), Err(Refusal::Full));
     assert!(library.save(Some("t000"), theme).is_ok());
 }
+
+/// A name is taken by a built-in theme or by another theme in the
+/// folder, in any case, and not by the theme being renamed itself.
+#[test]
+fn a_name_is_taken_in_any_case() {
+    let dir = Scratch::new("themes-names");
+    let mut library = Library::load(Some(dir.join("themes")));
+    let dusk = crate::themes::parse(&text("Dusk", "#1a2230"))
+        .unwrap()
+        .theme;
+    let id = library.save(None, dusk).unwrap().id;
+    assert!(library.name_taken(" dusk ", None));
+    assert!(!library.name_taken("DUSK", Some(&id)));
+    assert!(library.name_taken("charcoal", Some(&id)));
+    assert!(!library.name_taken("Dawn", None));
+}

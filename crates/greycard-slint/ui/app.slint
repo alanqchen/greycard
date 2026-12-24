@@ -36,6 +36,9 @@ export { MaskHandles, MaskPin, MasksState, PinIcon } from "stores/masks.slint";
 import { MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
 export { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
+export { ThemeEditorState, ThemeColorRow } from "stores/theme-editor.slint";
+import { ThemeEditorState } from "stores/theme-editor.slint";
+import { ThemeEditorFloat } from "panel/theme-editor.slint";
 import { StripLook } from "stores/strip-look.slint";
 export { MenuState } from "kit/menu.slint";
 import { MenuState } from "kit/menu.slint";
@@ -10477,6 +10480,11 @@ export component App inherits Window {
     }
 
     // The settings sheet, over everything, until closed.
+    // The theme editor, over the window and under its sheets.
+    if ThemeEditorState.open: theme-editor := ThemeEditorFloat {
+        view-w: root.width;
+        view-h: root.height;
+    }
     if root.settings-open: SettingsSheet {
         settings-open <=> root.settings-open;
         category <=> root.settings-category;

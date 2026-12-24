@@ -114,6 +114,58 @@ const COLORS: [&str; 31] = [
     "scrollbar_track",
 ];
 
+/// [`COLORS`] in the groups the editor lists them in, each under the
+/// group's key.
+pub(crate) const GROUPS: [(&str, &[&str]); 9] = [
+    (
+        "surfaces",
+        &[
+            "window_background",
+            "surface_sunken",
+            "grid_background",
+            "grid_hover",
+        ],
+    ),
+    (
+        "controls",
+        &[
+            "control_background",
+            "control_hover",
+            "control_pressed",
+            "slider_fill",
+        ],
+    ),
+    (
+        "sections",
+        &[
+            "section_header",
+            "section_header_hover",
+            "section_header_control",
+            "section_background",
+            "section_divider",
+        ],
+    ),
+    ("borders", &["border", "border_strong"]),
+    (
+        "text",
+        &["text", "text_secondary", "text_muted", "text_active"],
+    ),
+    ("accent", &["accent_hover", "accent_pressed", "accent_text"]),
+    (
+        "selection",
+        &["selection_background", "selection_border", "focus_ring"],
+    ),
+    ("status", &["error_text", "warning_text", "success_text"]),
+    (
+        "scrollbars",
+        &[
+            "scrollbar_thumb",
+            "scrollbar_thumb_hover",
+            "scrollbar_track",
+        ],
+    ),
+];
+
 /// The veils and rings, which alone keep an opacity.
 const WITH_OPACITY: [&str; 4] = [
     "grid_hover",
@@ -143,6 +195,47 @@ const WINDOWS_DEVICE_NAMES: [&str; 22] = [
     "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
 
+impl Palette {
+    /// The color a file calls `name`, or none where it is no name of
+    /// [`COLORS`].
+    pub(crate) fn color(&self, name: &str) -> Option<Rgba> {
+        Some(match name {
+            "window_background" => self.canvas,
+            "surface_sunken" => self.base,
+            "grid_background" => self.sheet,
+            "grid_hover" => self.hover_veil,
+            "control_background" => self.raised,
+            "control_hover" => self.hover,
+            "control_pressed" => self.pressed,
+            "slider_fill" => self.fill,
+            "section_header" => self.head,
+            "section_header_hover" => self.head_hover,
+            "section_header_control" => self.head_control,
+            "section_background" => self.section_body,
+            "section_divider" => self.section_divider,
+            "border" => self.border,
+            "border_strong" => self.border_strong,
+            "text" => self.text,
+            "text_secondary" => self.text_secondary,
+            "text_muted" => self.text_muted,
+            "text_active" => self.text_strong,
+            "accent_hover" => self.accent_hover,
+            "accent_pressed" => self.accent_pressed,
+            "accent_text" => self.accent_text,
+            "selection_background" => self.selection,
+            "selection_border" => self.selection_ring,
+            "focus_ring" => self.focus_ring,
+            "error_text" => self.warn_red,
+            "warning_text" => self.warn_yellow,
+            "success_text" => self.ok_green,
+            "scrollbar_thumb" => self.scrollbar_thumb,
+            "scrollbar_thumb_hover" => self.scrollbar_thumb_hover,
+            "scrollbar_track" => self.scrollbar_track,
+            _ => return None,
+        })
+    }
+}
+
 /// What a theme file says, and enough to write the file again.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Theme {
@@ -154,6 +247,47 @@ pub(crate) struct Theme {
 }
 
 impl Theme {
+    /// A theme named `name` that looks as `palette` does: its panel
+    /// and accent as the two colors, and every color of [`COLORS`]
+    /// set to what it is there, so none follows the two.
+    pub(crate) fn matching(name: &str, palette: &Palette) -> Self {
+        Self {
+            name: name.into(),
+            author: None,
+            seeds: Seeds {
+                background: color::with_alpha(palette.surface, 255),
+                accent: color::with_alpha(palette.accent, 255),
+                light: palette.light,
+            },
+            colors: COLORS
+                .iter()
+                .filter_map(|name| Some((name.to_string(), palette.color(name)?)))
+                .collect(),
+        }
+    }
+
+    /// Sets the color `name` to the hex `text`, as a line under
+    /// `[colors]` would. False, and nothing set, where `name` is no
+    /// color, `text` is no hex color, or it has an opacity `name`
+    /// does not take.
+    pub(crate) fn set_color(&mut self, name: &str, text: &str) -> bool {
+        let Some((c, sheer)) = color::parse_hex(text) else {
+            return false;
+        };
+        if !COLORS.contains(&name) || (sheer && !WITH_OPACITY.contains(&name)) {
+            return false;
+        }
+        self.colors.insert(name.into(), c);
+        true
+    }
+
+    /// Puts the colors `names` back to follow the two colors.
+    pub(crate) fn follow(&mut self, names: &[&str]) {
+        for name in names {
+            self.colors.remove(*name);
+        }
+    }
+
     /// The theme's palette, and a line for each color that had to be
     /// moved to hold its contrast floor.
     pub(crate) fn palette(&self) -> (Palette, Vec<String>) {
@@ -164,13 +298,6 @@ impl Theme {
 
     /// The theme as the text of its file. [`parse`] reads it back as
     /// the same theme.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "called by the library's save, which waits for the theme editor"
-        )
-    )]
     pub(crate) fn to_toml(&self) -> String {
         let quoted = |text: &str| toml::Value::String(text.into()).to_string();
         let mut out = format!("version = {VERSION}\nname = {}\n", quoted(&self.name));
@@ -356,6 +483,21 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
         palette,
         notes,
     })
+}
+
+/// A background or an accent from the hex `text`, which takes no
+/// opacity.
+pub(crate) fn seed_color(text: &str) -> Option<Rgba> {
+    match color::parse_hex(text)? {
+        (c, false) => Some(c),
+        (_, true) => None,
+    }
+}
+
+/// `c` as a file writes it: `#rrggbb`, or `#rrggbbaa` where it is
+/// not opaque.
+pub(crate) fn hex(c: Rgba) -> String {
+    color::hex(c)
 }
 
 /// Whether `id` can name a theme file: ASCII letters, digits, hyphens

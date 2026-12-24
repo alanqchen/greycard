@@ -25,49 +25,94 @@ pub(crate) fn with_library<R>(f: impl FnOnce(&mut Library) -> R) -> R {
     })
 }
 
+/// Runs the macro `$each` on the names of the colors `Tones` and
+/// [`Palette`] both have, which are the same in both.
+macro_rules! shared_tones {
+    ($each:ident) => {
+        $each!(
+            canvas,
+            base,
+            surface,
+            raised,
+            hover,
+            hover_veil,
+            pressed,
+            head,
+            head_hover,
+            head_control,
+            head_control_pressed,
+            section_body,
+            section_divider,
+            border,
+            border_strong,
+            border_on_tint,
+            sheet,
+            text,
+            text_secondary,
+            text_muted,
+            text_strong,
+            accent,
+            accent_hover,
+            accent_pressed,
+            accent_muted,
+            accent_dark,
+            accent_dark_muted,
+            selection_ring,
+            fill,
+            accent_text,
+            selection,
+            focus_ring,
+            warn_red,
+            warn_yellow,
+            ok_green,
+            scrollbar_thumb,
+            scrollbar_thumb_hover,
+            scrollbar_track,
+            scrollbar_track_rest
+        )
+    };
+}
+
 fn tones(p: &Palette) -> crate::Tones {
     let c = |c: [u8; 4]| slint::Color::from_argb_u8(c[3], c[0], c[1], c[2]);
-    crate::Tones {
-        canvas: c(p.canvas),
-        base: c(p.base),
-        surface: c(p.surface),
-        raised: c(p.raised),
-        hover: c(p.hover),
-        hover_veil: c(p.hover_veil),
-        pressed: c(p.pressed),
-        head: c(p.head),
-        head_hover: c(p.head_hover),
-        head_control: c(p.head_control),
-        head_control_pressed: c(p.head_control_pressed),
-        section_body: c(p.section_body),
-        section_divider: c(p.section_divider),
-        border: c(p.border),
-        border_strong: c(p.border_strong),
-        border_on_tint: c(p.border_on_tint),
-        sheet: c(p.sheet),
-        text: c(p.text),
-        text_secondary: c(p.text_secondary),
-        text_muted: c(p.text_muted),
-        text_strong: c(p.text_strong),
-        accent: c(p.accent),
-        accent_hover: c(p.accent_hover),
-        accent_pressed: c(p.accent_pressed),
-        accent_muted: c(p.accent_muted),
-        accent_dark: c(p.accent_dark),
-        accent_dark_muted: c(p.accent_dark_muted),
-        selection_ring: c(p.selection_ring),
-        fill: c(p.fill),
-        accent_text: c(p.accent_text),
-        selection: c(p.selection),
-        focus_ring: c(p.focus_ring),
-        warn_red: c(p.warn_red),
-        warn_yellow: c(p.warn_yellow),
-        ok_green: c(p.ok_green),
-        scrollbar_thumb: c(p.scrollbar_thumb),
-        scrollbar_thumb_hover: c(p.scrollbar_thumb_hover),
-        scrollbar_track: c(p.scrollbar_track),
-        scrollbar_track_rest: c(p.scrollbar_track_rest),
+    macro_rules! tones {
+        ($($field:ident),*) => {
+            crate::Tones { $($field: c(p.$field)),* }
+        };
     }
+    shared_tones!(tones)
+}
+
+/// The palette of the built-in theme at `at` of
+/// [`crate::settings::THEMES`], read from the window's own table. The
+/// colors a table does not carry are those its two colors give.
+fn built_in_palette(app: &App, at: usize) -> Option<Palette> {
+    use slint::Model;
+    let t = app
+        .global::<crate::Theme>()
+        .get_built_in_tones()
+        .row_data(at)?;
+    let c = |c: slint::Color| [c.red(), c.green(), c.blue(), c.alpha()];
+    let seeds = themes::Seeds {
+        background: c(t.surface),
+        accent: c(t.accent),
+        light: crate::settings::THEMES.get(at) == Some(&"Light"),
+    };
+    let mut p = themes::Theme {
+        name: String::new(),
+        author: None,
+        seeds,
+        colors: Default::default(),
+    }
+    .palette()
+    .0;
+    macro_rules! palette {
+        ($($field:ident),*) => {
+            $(p.$field = c(t.$field);)*
+        };
+    }
+    shared_tones!(palette);
+    Some(p)
 }
 
 /// The folder's themes on the Appearance page, as they are listed
@@ -183,6 +228,7 @@ pub(crate) fn delete(app: &App, id: &str) {
 
 /// The Appearance page's Import... and the menu of a theme's card.
 pub(crate) fn install(app: &App) {
+    editor::install(app);
     let weak = app.as_weak();
     app.on_theme_reveal({
         let weak = weak.clone();
@@ -265,6 +311,8 @@ pub(crate) fn choose(app: &App, name: &str) -> Option<String> {
         }
     }
 }
+
+pub(crate) mod editor;
 
 #[cfg(test)]
 mod tests {
@@ -465,22 +513,38 @@ mod tests {
         const CARD: &str = "SettingsSheet::custom-card";
         const MORE: &str = "ThemeCard::more";
         const ASK: &str = "SettingsSheet::theme-delete-words";
-        assert_eq!(crate::testing::count_id(&app, MORE), 1);
+        // Each built-in card has a menu too, to duplicate it.
+        assert_eq!(
+            crate::testing::count_id(&app, MORE),
+            crate::settings::THEMES.len() + 1
+        );
         let ask_delete = || {
             crate::testing::click_key(&app, MORE, "dusk");
             let titles: Vec<String> = crate::testing::menu_entries(&app)
                 .iter()
                 .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
                 .collect();
-            assert_eq!(titles, ["Reveal in file manager", "Delete..."]);
+            assert_eq!(
+                titles,
+                [
+                    "Edit...",
+                    "Duplicate...",
+                    "Reveal in file manager",
+                    "Delete..."
+                ]
+            );
             // By the keys: the testing backend places a menu's
             // entries where a pointer would miss them.
-            crate::testing::press(&app, slint::platform::Key::DownArrow);
-            crate::testing::press(&app, slint::platform::Key::DownArrow);
+            for _ in 0..4 {
+                crate::testing::press(&app, slint::platform::Key::DownArrow);
+            }
             crate::testing::press(&app, slint::platform::Key::Return);
         };
         ask_delete();
-        assert_eq!(crate::testing::label_of(&app, ASK), "Delete Dusk?");
+        assert_eq!(
+            crate::testing::label_of(&app, ASK),
+            crate::tr!("Delete {}?", "Dusk")
+        );
         crate::testing::click_id(&app, "SettingsSheet::theme-delete-cancel");
         assert_eq!(crate::testing::count_id(&app, ASK), 0);
         assert_eq!(crate::testing::count_id(&app, CARD), 1);
@@ -500,11 +564,24 @@ mod tests {
         assert!(!file.exists());
         assert_eq!(app.get_theme(), "Charcoal");
         assert!(!app.global::<crate::Theme>().get_custom());
+
+        // A built-in card's menu only duplicates.
+        crate::testing::click_key(&app, MORE, "Grey");
+        let titles: Vec<String> = crate::testing::menu_entries(&app)
+            .iter()
+            .filter_map(|e| e.accessible_label().map(|l| l.to_string()))
+            .collect();
+        assert_eq!(titles, ["Duplicate..."]);
+        crate::testing::press(&app, slint::platform::Key::DownArrow);
+        crate::testing::press(&app, slint::platform::Key::Return);
+        let editor = app.global::<crate::ThemeEditorState>();
+        assert!(editor.get_open());
+        assert_eq!(editor.get_name(), "Grey copy");
         crate::settings::use_file(None);
     }
 
     /// The Appearance page with three themes in the folder, drawn to
-    /// `appearance.png`. Run with `GREYCARD_THEME_CAPTURES=DIR` and
+    /// `appearance.png`, and the theme editor to `editor.png`. Run with `GREYCARD_THEME_CAPTURES=DIR` and
     /// `--ignored`.
     #[test]
     #[ignore]
@@ -547,6 +624,28 @@ mod tests {
                 .unwrap()
                 .save(out.join(file))
                 .unwrap();
+        }
+        // The editor, on a new theme and on a copy with every color set.
+        let editor = app.global::<crate::ThemeEditorState>();
+        app.set_theme("Charcoal".into());
+        app.invoke_theme_changed();
+        for (file, copy) in [("editor.png", false), ("editor-more.png", true)] {
+            if copy {
+                editor.invoke_asked_duplicate("zone-0".into());
+                editor.invoke_color_typed("section_header".into(), "#000000".into());
+                editor.set_more_open(true);
+            } else {
+                editor.invoke_asked_new();
+                editor.set_name("Zone 0".into());
+                editor.invoke_seed_typed("background".into(), "#000000".into());
+            }
+            crate::testing::settle(&app);
+            let shot = app.window().take_snapshot().expect("a drawing backend");
+            image::RgbaImage::from_raw(shot.width(), shot.height(), shot.as_bytes().to_vec())
+                .unwrap()
+                .save(out.join(file))
+                .unwrap();
+            editor.invoke_cancel_asked();
         }
         crate::settings::use_file(None);
     }

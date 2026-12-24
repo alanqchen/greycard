@@ -1,0 +1,59 @@
+// The theme editor's state: a theme held while its colors are tried
+// on the window. Rust holds the theme itself (`panel::themes::editor`)
+// and shows it here. The editor's contents read and write this global
+// alone, so they can sit in any container.
+
+/// One color under More colors.
+export struct ThemeColorRow {
+    /// The color's name in a theme file.
+    key: string,
+    label: string,
+    /// The key of the row's group, and the group's heading on its
+    /// first row alone.
+    group: string,
+    heading: string,
+    /// Whether any color of the group is set. Read on its first row.
+    group-set: bool,
+    /// The color as the window has it, and as a hex value.
+    hex: string,
+    shown: color,
+    /// Set by hand, and so not following the background and accent.
+    set: bool,
+    /// Set by hand to a color that could not be read, and moved.
+    moved: bool,
+}
+
+export global ThemeEditorState {
+    in-out property <bool> open;
+    in property <string> title;
+    in-out property <string> name;
+    /// Why the name cannot be saved, or empty.
+    in property <string> name-note;
+    /// "Dark" or "Light".
+    in-out property <string> appearance: "Dark";
+    /// The two colors as hex values.
+    in property <string> background;
+    in property <string> accent;
+    in-out property <bool> more-open;
+    in property <[ThemeColorRow]> colors;
+    in property <bool> any-set;
+    /// Why the last save failed, or empty.
+    in property <string> note;
+
+    /// The editor asked for: on a new theme, on the theme of an id,
+    /// and on a copy of a theme by its id or a built-in one's name.
+    callback asked-new();
+    callback asked-edit(string);
+    callback asked-duplicate(string);
+    /// The name or the appearance changed by hand.
+    callback details-changed();
+    /// "background" or "accent" typed as a hex value.
+    callback seed-typed(string, string);
+    /// A color of a row typed as a hex value, by the row's key.
+    callback color-typed(string, string);
+    /// Put back to follow the background and accent: a color by its
+    /// key, a group by its key, or every color for an empty key.
+    callback follow-asked(string);
+    callback save-asked();
+    callback cancel-asked();
+}

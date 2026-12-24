@@ -40,6 +40,7 @@ import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint
 import { MapLink } from "map-consent.slint";
 import { ChoiceRow, DropdownButton, PopoverCard } from "../kit/mod.slint";
 import { IconButton } from "../kit/button.slint";
+import { ThemeEditorState } from "../stores/theme-editor.slint";
 import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane, Meter, Heading, Rule, IconChoice, TextField } from "../controls.slint";
 
@@ -100,7 +101,6 @@ component ThemeCard inherits Rectangle {
     /// The built-in theme's name or the file's id, for automation.
     in property <string> key;
     in property <bool> chosen;
-    /// Whether the card has a menu: a theme from the themes folder.
     in property <bool> has-menu;
     callback picked();
     /// The menu asked for at a point of the window, by a right-click
@@ -228,8 +228,11 @@ export component SettingsSheet inherits Rectangle {
     /// manager, and the theme deleted after Delete was confirmed.
     callback theme-reveal(string);
     callback theme-delete(string);
-    /// The theme whose menu is up or was last.
+    /// The theme whose menu is up or was last, a built-in one by its
+    /// name as its id, and whether it is a built-in one, which can
+    /// only be duplicated.
     property <ThemeEntry> menu-theme;
+    property <bool> menu-built-in;
     /// The theme Delete... asked about and has no answer for yet, or
     /// one with no id.
     property <ThemeEntry> deleting-theme;
@@ -981,6 +984,11 @@ export component SettingsSheet inherits Rectangle {
                                     Heading { text: @tr("Theme").to-uppercase(); }
                                 }
                                 Rectangle { horizontal-stretch: 1; }
+                                theme-new-button := PanelButton {
+                                    text: @tr("New theme...");
+                                    clicked => { ThemeEditorState.asked-new(); }
+                                }
+                                Rectangle { width: Theme.space-2; }
                                 theme-import-button := PanelButton {
                                     text: @tr("Import...");
                                     clicked => { root.theme-import(); }
@@ -1012,9 +1020,16 @@ export component SettingsSheet inherits Rectangle {
                                         name: root.built-in-theme-words[i];
                                         key: name;
                                         chosen: root.theme == name;
+                                        has-menu: true;
                                         picked => {
                                             root.theme = name;
                                             root.theme-changed();
+                                        }
+                                        menu(x, y) => {
+                                            root.menu-theme = { id: name };
+                                            root.menu-built-in = true;
+                                            theme-menu.open(x - theme-cards.absolute-position.x,
+                                                y - theme-cards.absolute-position.y);
                                         }
                                     }
                                     for entry[i] in root.custom-themes: custom-card := ThemeCard {
@@ -1034,18 +1049,28 @@ export component SettingsSheet inherits Rectangle {
                                         }
                                         menu(x, y) => {
                                             root.menu-theme = entry;
+                                            root.menu-built-in = false;
                                             theme-menu.open(x - theme-cards.absolute-position.x,
                                                 y - theme-cards.absolute-position.y);
                                         }
                                     }
                                     // One menu for the cards, placed where it was asked for.
                                     theme-menu := PopMenu {
+                                        if !root.menu-built-in: PopItem {
+                                            text: @tr("Edit...");
+                                            activated => { ThemeEditorState.asked-edit(root.menu-theme.id); }
+                                        }
                                         PopItem {
+                                            text: @tr("Duplicate...");
+                                            activated => { ThemeEditorState.asked-duplicate(root.menu-theme.id); }
+                                        }
+                                        if !root.menu-built-in: PopLine { }
+                                        if !root.menu-built-in: PopItem {
                                             text: @tr("Reveal in file manager");
                                             activated => { root.theme-reveal(root.menu-theme.id); }
                                         }
-                                        PopLine { }
-                                        PopItem {
+                                        if !root.menu-built-in: PopLine { }
+                                        if !root.menu-built-in: PopItem {
                                             text: @tr("Delete...");
                                             activated => { root.deleting-theme = root.menu-theme; }
                                         }

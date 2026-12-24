@@ -240,11 +240,24 @@ impl Library {
         self.write_and_list(id, &bytes, parsed.theme)
     }
 
+    /// Whether `name` is a built-in theme's or that of a theme here
+    /// other than `except`, in any case and with the space at its
+    /// ends dropped.
+    pub(crate) fn name_taken(&self, name: &str, except: Option<&str>) -> bool {
+        let name = super::sanitized(name).to_lowercase();
+        crate::settings::THEMES
+            .iter()
+            .any(|built_in| built_in.to_lowercase() == name)
+            || self.entries.iter().any(|e| {
+                e.theme.name.to_lowercase() == name
+                    && !except.is_some_and(|id| e.id.eq_ignore_ascii_case(id))
+            })
+    }
+
     /// Writes `theme` as the file of `id`, or as a new theme with an
     /// id from its name where `id` is none or is not listed. The file
     /// is written whole from the theme, so a comment in it is lost.
     /// Returns the theme as listed.
-    #[cfg_attr(not(test), expect(dead_code, reason = "waits for the theme editor"))]
     pub(crate) fn save(&mut self, id: Option<&str>, theme: Theme) -> Result<Entry, Refusal> {
         let theme = Theme {
             name: super::sanitized(&theme.name),

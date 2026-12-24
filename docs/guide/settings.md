@@ -118,12 +118,42 @@ not change the theme in use. A file that is not a theme is not
 copied, and a line under the heading says so. Importing the same
 file twice makes a second theme.
 
-A theme from the `themes` folder has a **More** button on its card,
-and a right-click on the card opens the same menu. **Reveal in file
-manager** shows the theme's file, which is the file to send to share
-the theme. **Delete...** asks first, then removes the card and the
-file. If the deleted theme was in use, the window goes back to
-Charcoal. The built-in themes have no menu.
+Every card has a **More** button, and a right-click on the card opens
+the same menu. For a theme from the `themes` folder, **Edit...** opens
+it in the theme editor and **Duplicate...** opens a copy of it there.
+**Reveal in file manager** shows the theme's file, which is the file
+to send to share the theme. **Delete...** asks first, then removes the
+card and the file. If the deleted theme was in use, the window goes
+back to Charcoal. A built-in theme cannot be edited or deleted, so its
+menu has **Duplicate...** alone.
+
+#### The theme editor
+
+**New theme...** opens the theme editor, a small card over the window
+that can be dragged by its title and folded with the button there.
+Settings closes so the panels and the picture are in view.
+
+A theme has a **Name**, an **Appearance** of **Dark** or **Light**, a
+**Background** and an **Accent**. The background is the color of the
+panels. Every other color is worked out from these, and the window
+changes as a color is typed. Colors are hex values such as `#1a2230`.
+
+**More colors** lists the other colors in groups. Typing a value in a
+row sets that color alone, and it no longer follows the background
+and accent. The arrow beside a row puts it back, the arrow beside a
+group's heading puts the group back, and **Reset all** puts every
+color back. Selection, selection border, focus ring and grid hover
+also take an opacity as two more digits. Text is kept readable on the
+surfaces it sits on. A color typed that would not be is moved until
+it is, and the row says so.
+
+**Save** writes the theme to the `themes` folder and uses it.
+**Cancel**, Esc and the close button drop the changes and put back
+the theme that was in use. Two themes cannot have the same name.
+
+A copy of a built-in theme has every color set, so it looks like its
+source. To change its accent, type the new accent and reset the
+Accent group so those colors follow it.
 
 ### Window
 

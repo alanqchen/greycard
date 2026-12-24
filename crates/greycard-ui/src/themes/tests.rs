@@ -409,3 +409,63 @@ fn a_theme_written_reads_back_the_same() {
     );
     assert_eq!(parse(&text).unwrap().theme, plain);
 }
+
+/// The editor's groups are the colors a file can set, each once and
+/// in the file's order, and the palette has a color for each.
+#[test]
+fn the_groups_are_the_colors() {
+    let grouped: Vec<&str> = GROUPS
+        .iter()
+        .flat_map(|(_, names)| names.iter().copied())
+        .collect();
+    assert_eq!(grouped, COLORS);
+    let p = derived(&seeds("#202020", "#6ea8ff"));
+    assert!(COLORS.iter().all(|name| p.color(name).is_some()));
+    assert_eq!(p.color("background"), None);
+}
+
+/// A theme made to match a palette has that palette's colors, and
+/// reads back from its file as itself. A color set is the palette's,
+/// one put back follows the two colors again, and what is no color
+/// or has an opacity it cannot keep is not set.
+#[test]
+fn a_theme_matches_a_palette_and_takes_a_color_at_a_time() {
+    let dusk = seeds("#1a2230", "#e8a15c");
+    let mut odd = BTreeMap::new();
+    odd.insert("section_header".to_string(), [0, 0, 0, 255]);
+    odd.insert("selection_background".to_string(), [1, 2, 3, 0x40]);
+    let source = Theme {
+        name: "Dusk".into(),
+        author: None,
+        seeds: dusk.clone(),
+        colors: odd,
+    };
+    let (palette, _) = source.palette();
+    let copy = Theme::matching("Dusk copy", &palette);
+    assert_eq!(copy.colors.len(), COLORS.len());
+    let (copied, moved) = copy.palette();
+    assert!(moved.is_empty(), "{moved:?}");
+    for name in COLORS {
+        assert_eq!(copied.color(name), palette.color(name), "{name}");
+    }
+    assert_eq!(parse(&copy.to_toml()).unwrap().theme, copy);
+
+    let mut theme = Theme {
+        name: "Dusk".into(),
+        author: None,
+        seeds: dusk.clone(),
+        colors: BTreeMap::new(),
+    };
+    assert!(theme.set_color("border", "#ff0000"));
+    assert!(theme.set_color("focus_ring", "#ff000080"));
+    assert_eq!(theme.palette().0.border, [255, 0, 0, 255]);
+    assert_eq!(theme.palette().0.focus_ring, [255, 0, 0, 0x80]);
+    assert!(!theme.set_color("border", "#ff000080"));
+    assert!(!theme.set_color("border", "red"));
+    assert!(!theme.set_color("background", "#ff0000"));
+    assert_eq!(theme.colors.len(), 2);
+    theme.follow(&["border", "focus_ring", "text"]);
+    assert_eq!(theme.palette().0, derived(&dusk));
+    assert_eq!(seed_color("#102030"), Some([0x10, 0x20, 0x30, 255]));
+    assert_eq!(seed_color("#10203040"), None);
+}

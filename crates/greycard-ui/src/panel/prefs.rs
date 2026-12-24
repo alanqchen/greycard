@@ -892,6 +892,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            // A theme chosen while the editor is open ends the edit.
+            crate::panel::themes::editor::close(&app);
             // A built-in theme by its name, or a theme file by its id
             // (`themes`); anything else is the first.
             let name = crate::panel::themes::choose(&app, &app.get_theme())

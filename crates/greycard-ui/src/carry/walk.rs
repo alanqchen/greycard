@@ -797,7 +797,8 @@ const PANEL_FILES: [&str; 13] = [
     "panel/edit.slint",
     "panel/lens.slint",
 ];
-const SHEET_FILES: [&str; 10] = [
+const SHEET_FILES: [&str; 11] = [
+    "panel/theme-editor.slint",
     "panel/lightroom-sheet.slint",
     "panel/rawtherapee-sheet.slint",
     "panel/carry-list.slint",
