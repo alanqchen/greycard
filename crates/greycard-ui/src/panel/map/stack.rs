@@ -63,30 +63,24 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
 }
 
-/// The rows of the pin or stack at `x`, `y` on the map, in the list's
-/// order; none for the bare map, a faded pin, or a stack of faded pins
-/// alone.
-fn rows_at(x: f64, y: f64) -> Option<Vec<i64>> {
-    let hit = LIVE.with(|l| l.borrow_mut().view.as_mut().map(|v| v.hit(x, y)));
+/// The rows of the pin or stack `hit` found, in the list's order. None
+/// for the bare map, a faded pin, or a stack of faded pins alone.
+fn rows_of(hit: &Hit) -> Option<Vec<i64>> {
     let rows = match hit {
-        Some(Ok(Hit::Pin(row))) if row < FADED => return Some(vec![row]),
-        Some(Ok(Hit::Cluster(rows))) => rows,
+        Hit::Pin(row) if *row < FADED => return Some(vec![*row]),
+        Hit::Cluster(rows) => rows,
         _ => return None,
     };
-    let mut rows: Vec<i64> = rows.into_iter().filter(|&r| r < FADED).collect();
+    let mut rows: Vec<i64> = rows.iter().copied().filter(|&r| r < FADED).collect();
     rows.sort_unstable();
     (rows.len() > 1).then_some(rows)
 }
 
-/// The pointer over the map at `x`, `y` (negative once it has left):
-/// over a stack, its card comes up after a rest; over the stack whose
-/// card is up, that card stays.
-pub(super) fn hovered(app: &App, x: f32, y: f32) {
-    let rows = if x < 0.0 {
-        None
-    } else {
-        rows_at(f64::from(x), f64::from(y))
-    };
+/// The pointer over `hit` on the map ([`Hit::Nothing`] once it has
+/// left). Over a stack, its card comes up after a rest. Over the stack
+/// whose card is up, that card stays.
+pub(super) fn hovered(app: &App, hit: &Hit) {
+    let rows = rows_of(hit);
     let (showing, pinned) = LIVE.with(|l| {
         let l = l.borrow();
         (

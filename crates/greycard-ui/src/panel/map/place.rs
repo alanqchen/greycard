@@ -149,17 +149,25 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            // A faded pin's frame isn't in the list: no card for it.
-            let row = if x < 0.0 { -1 } else { pin_at(x, y) };
-            let row = if i64::from(row) >= super::FADED {
-                -1
-            } else {
-                row
-            };
-            if app.get_map_hover_row() != row {
-                app.set_map_hover_row(row);
+            // What is under the pointer is asked and not waited for: the
+            // answer comes with a pump (`hover_answered`). Off the map,
+            // or with no map, nothing is under it.
+            let asked = LIVE.with(|l| {
+                let mut l = l.borrow_mut();
+                let Some(view) = l.view.as_mut() else {
+                    return false;
+                };
+                if x < 0.0 {
+                    view.hover_end();
+                    false
+                } else {
+                    view.hover(f64::from(x), f64::from(y));
+                    true
+                }
+            });
+            if !asked {
+                hover_answered(&app, &greycard_map::Hit::Nothing);
             }
-            super::stack::hovered(&app, x, y);
         }
     });
     {
@@ -250,8 +258,23 @@ fn menu_asked(
     1
 }
 
+/// The pointer is over `hit` on the map: the pin's row for the cursor
+/// and the photo's card, and a stack's card after a rest.
+pub(super) fn hover_answered(app: &App, hit: &greycard_map::Hit) {
+    // A faded pin's frame isn't in the list: no card for it.
+    let row = match hit {
+        greycard_map::Hit::Pin(row) if *row < super::FADED => *row as i32,
+        _ => -1,
+    };
+    if app.get_map_hover_row() != row {
+        app.set_map_hover_row(row);
+    }
+    super::stack::hovered(app, hit);
+}
+
 /// The row whose pin the map draws at `x`, `y`, -1 for none (a
-/// cluster, the bare map).
+/// cluster, the bare map). Waits for the map's thread, so it is for a
+/// press.
 fn pin_at(x: f32, y: f32) -> i32 {
     let hit = LIVE.with(|l| {
         let mut l = l.borrow_mut();

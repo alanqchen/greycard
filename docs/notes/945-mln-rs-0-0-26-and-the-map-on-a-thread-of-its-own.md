@@ -57,10 +57,14 @@ would mean waiting on a frame. The window keeps a map of its own
 instead, with no style and nothing to draw into, set to the camera of
 each frame it shows, and asks that one: the answers agree with what is
 on the screen and come at once. The camera the window keeps for the
-next run is that frame's too. A hit test asks the map's thread and
-waits for it, since only the map knows what it drew. It runs on a
-press, so the wait is a frame at most. Setting a style waits too, to
-know whether it took.
+next run is that frame's too. A hit test asks the map's thread, since
+only the map knows what it drew. On a press the window waits for the
+answer, a frame at most. The pointer's moves over the map ask too,
+many times a frame, and waiting on each would hold the window for as
+long as a frame takes to draw. So a move asks without waiting, one
+question out at a time and the newest point kept for when the answer
+comes, and the answer arrives with a wake as a frame does. Setting a
+style waits too, to know whether it took.
 
 **A host's style.** A view whose style is a host's document was loaded
 by the map on a thread of its own and read back. Now the document is
@@ -90,7 +94,14 @@ the process exited, and on Windows, where the other threads are
 already stopped by then, the join panicked on every quit. The window
 now lets the map, the device and the network go as it closes, while
 the process still runs. Dropping the view doesn't wait for the map's
-thread, which lets the map go on its own.
+thread, which lets the map go on its own. The window's close does wait,
+for a quarter of a second at most, so that the thread is not still
+drawing on the window's device while the process goes down. A thread
+that takes longer is left, as before.
+
+**A thread that stopped.** If the map's thread panics, the window keeps
+its last frame. The first ask after it says so in the log, and the
+ones after are dropped without a line each.
 
 **A test brought up to date.** The online test of the free views asked
 for a Terrain style, which the free provider has never drawn, and

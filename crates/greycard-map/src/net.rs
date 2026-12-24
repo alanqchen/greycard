@@ -257,11 +257,15 @@ impl Net {
         }
     }
 
-    /// The network let go of, while the process still runs: its thread
-    /// is joined as it drops, which panics once the process is exiting
-    /// and the thread already gone (Windows stops every other thread
-    /// before the window's thread-locals drop). Called as the window
-    /// closes, after the maps made here are dropped (§945).
+    /// This side's hold on the network let go of, while the process
+    /// still runs. The network's thread is joined when its last holder
+    /// drops, which panics once the process is exiting and the thread
+    /// already gone (Windows stops every other thread before the
+    /// window's thread-locals drop). A map whose thread is still
+    /// drawing holds the network too, so the join may come there, or
+    /// never if the process ends first. Called as the window closes,
+    /// after the maps made here are closed ([`crate::MapView::close`],
+    /// §945).
     pub fn shut(&self) {
         let online = self
             .online

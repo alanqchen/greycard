@@ -320,18 +320,26 @@ pub(crate) fn device_ready(instance: &wgpu::Instance, device: &wgpu::Device, que
     });
 }
 
+/// How long the window's close waits for the map's thread to let the
+/// map go. A frame takes a few milliseconds, and a slow one under a
+/// tenth of a second.
+const SHUT_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
+
 /// The map, the device and the network let go of while the process
 /// still runs: wgpu's device reaches thread-locals as it drops, which
 /// are gone by the time this one's destructor runs, and the network's
-/// thread is joined as it drops, which panics once the process is
-/// exiting (§945).
+/// thread is joined by its last holder as it drops, which panics if
+/// that is this thread once the process is exiting (§945). The map's
+/// thread is waited for first, for a moment, since it holds both.
 pub(crate) fn shut() {
     keep_camera();
     let (view, gpu) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         (l.view.take(), l.gpu.take())
     });
-    drop(view);
+    if let Some(view) = view {
+        view.close(SHUT_WAIT);
+    }
     drop(gpu);
     mini::shut();
     LIVE.with(|l| l.borrow().net.shut());
@@ -672,13 +680,22 @@ fn waker(app: &App) -> greycard_map::Wake {
 /// The map pumped (§945): the newest frame its thread finished, as the
 /// sheet's picture, with the stack's card moved to match.
 fn pump(app: &App) {
-    let frame = LIVE.with(|l| l.borrow_mut().view.as_mut()?.pump());
+    let (frame, hover) = LIVE.with(|l| {
+        let mut l = l.borrow_mut();
+        let Some(view) = l.view.as_mut() else {
+            return (None, None);
+        };
+        (view.pump(), view.hover_answer())
+    });
     if let Some(texture) = frame {
         stack::moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
         }
+    }
+    if let Some(hit) = hover {
+        place::hover_answered(app, &hit);
     }
 }
 

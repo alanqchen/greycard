@@ -24,6 +24,7 @@
 //! it asks agrees with what is on the screen, and needs no answer from
 //! the map's thread. Only a hit test asks that thread, and waits.
 
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
@@ -99,9 +100,29 @@ pub struct MapView {
     /// Which ring `textures` is, as the frames name theirs.
     ring: u64,
     watch: Option<(OnTiles, OnImages)>,
+    hover: Hover,
+    /// Disconnected once the map's thread has ended and let the map go.
+    gone: Receiver<()>,
+    /// The map's thread was found stopped, and said so.
+    stopped: Cell<bool>,
     width: u32,
     height: u32,
     pixel_ratio: f32,
+}
+
+/// The pointer's hit tests, which the window does not wait for: one
+/// asked at a time, the newest point kept for when its answer comes.
+#[derive(Default)]
+struct Hover {
+    /// The number of the last point asked. An answer under another
+    /// number is to a point the pointer has since left the map from.
+    asked: u64,
+    /// An answer is still to come.
+    waiting: bool,
+    /// The newest point the pointer reached while one was waiting.
+    next: Option<(f64, f64)>,
+    /// The answer the last pump took, until the window takes it.
+    answer: Option<Hit>,
 }
 
 /// What the map's thread is asked to do.
@@ -120,6 +141,8 @@ enum Ask {
     Glide(Camera, Duration, bool),
     Delta(Box<CameraDelta>),
     Hit(f64, f64, SyncSender<Result<Hit>>),
+    /// A hit test answered through [`Out::hover`], under its number.
+    Hover(u64, f64, f64),
     /// The view dropped: the map goes with it.
     Quit,
 }
@@ -141,6 +164,8 @@ struct Out {
     shown: Option<u64>,
     news: Vec<TileNews>,
     wanted: Vec<PinImage>,
+    /// The answer to the last [`Ask::Hover`] taken in, with its number.
+    hover: Option<(u64, Hit)>,
     /// The window has been woken and not pumped since.
     woken: bool,
 }
@@ -201,9 +226,14 @@ impl MapView {
         };
         let to_self = asks.clone();
         let thread_out = Arc::clone(&out);
+        let (going, gone) = mpsc::channel::<()>();
         std::thread::Builder::new()
             .name("map".into())
-            .spawn(move || run(start, rx, to_self, thread_out, wake, made_tx))
+            .spawn(move || {
+                run(start, rx, to_self, thread_out, wake, made_tx);
+                // Dropped after the map, on a panic too.
+                drop(going);
+            })
             .map_err(|e| Error(format!("the map's thread: {e}")))?;
         made.recv()
             .map_err(|_| Error("the map's thread stopped".into()))??;
@@ -217,16 +247,38 @@ impl MapView {
             textures,
             ring: 0,
             watch: None,
+            hover: Hover::default(),
+            gone,
+            stopped: Cell::new(false),
             width,
             height,
             pixel_ratio,
         })
     }
 
+    /// Sends the map's thread `ask`. A thread that has stopped (it
+    /// panicked) is an error the first time only: the map shows its
+    /// last frame from then on, and every move of the pointer saying so
+    /// again would fill the log.
     fn ask(&self, ask: Ask) -> Result<()> {
-        self.asks
-            .send(ask)
-            .map_err(|_| Error("the map's thread stopped".into()))
+        match self.asks.send(ask) {
+            Ok(()) => Ok(()),
+            Err(_) if self.stopped.replace(true) => Ok(()),
+            Err(_) => Err(Error(
+                "the map's thread stopped, so the map stays as it is".into(),
+            )),
+        }
+    }
+
+    /// The map let go of, waiting up to `wait` for its thread to have
+    /// dropped it: for the window's close, so the thread is not still
+    /// drawing on the window's device while the process goes down. A
+    /// thread slower than `wait` is left, as a dropped view's is.
+    pub fn close(self, wait: Duration) {
+        let _ = self.asks.send(Ask::Quit);
+        if self.gone.recv_timeout(wait) == Err(RecvTimeoutError::Timeout) {
+            tracing::warn!("map: its thread was still drawing after {wait:?}");
+        }
     }
 
     /// `on` told when tiles start failing to load, and when they load
@@ -241,9 +293,10 @@ impl MapView {
     /// The newest frame the map's thread finished, to show in place of
     /// the last (`None` where none has since), and its news told.
     pub fn pump(&mut self) -> Option<wgpu::Texture> {
-        let (taken, ready, news, wanted) = {
+        let (taken, ready, news, wanted, hover) = {
             let mut out = locked(&self.out);
             out.woken = false;
+            let hover = out.hover.take();
             let taken = out.ready.take();
             let taken_any = taken.is_some();
             let ready = taken.filter(|r| r.ring == self.ring);
@@ -255,8 +308,18 @@ impl MapView {
                 ready,
                 std::mem::take(&mut out.news),
                 std::mem::take(&mut out.wanted),
+                hover,
             )
         };
+        if let Some((asked, hit)) = hover {
+            self.hover.waiting = false;
+            if asked == self.hover.asked {
+                self.hover.answer = Some(hit);
+            }
+            if let Some((x, y)) = self.hover.next.take() {
+                self.hover(x, y);
+            }
+        }
         if let Some((on, images)) = &self.watch {
             if !wanted.is_empty() {
                 images(wanted);
@@ -437,8 +500,38 @@ impl MapView {
         Ok((p.x, p.y))
     }
 
+    /// Asks what is under the pointer at `x`, `y` without waiting for
+    /// the map's thread: the answer comes with a wake, for
+    /// [`hover_answer`](Self::hover_answer) after the pump. The pointer
+    /// moves many times in a frame, and [`hit`](Self::hit) on each move
+    /// would hold the window for as long as a frame takes to draw. While
+    /// an answer is still to come only the newest point is kept, and
+    /// asked when it does.
+    pub fn hover(&mut self, x: f64, y: f64) {
+        if self.hover.waiting {
+            self.hover.next = Some((x, y));
+            return;
+        }
+        self.hover.asked += 1;
+        self.hover.waiting = self.ask(Ask::Hover(self.hover.asked, x, y)).is_ok();
+    }
+
+    /// The pointer left the map: an answer still to come is not for it.
+    pub fn hover_end(&mut self) {
+        self.hover.asked += 1;
+        self.hover.next = None;
+        self.hover.answer = None;
+    }
+
+    /// What was under the pointer where [`hover`](Self::hover) last
+    /// asked, once, when the last pump brought the answer.
+    pub fn hover_answer(&mut self) -> Option<Hit> {
+        self.hover.answer.take()
+    }
+
     /// The topmost pin or cluster the last frame drew at `x`, `y`. Waits
-    /// for the map's thread, which may be drawing a frame.
+    /// for the map's thread, which may be drawing a frame, so it is for
+    /// a press and not for the pointer's moves.
     pub fn hit(&mut self, x: f64, y: f64) -> Result<Hit> {
         let (tx, rx) = mpsc::sync_channel(1);
         self.ask(Ask::Hit(x, y, tx))?;
@@ -614,6 +707,7 @@ impl Ask {
             Ask::Glide(..) => "glide",
             Ask::Delta(_) => "delta",
             Ask::Hit(..) => "hit",
+            Ask::Hover(..) => "hover",
             Ask::Quit => "quit",
         }
     }
@@ -692,10 +786,11 @@ impl Drawer {
                     out.ready = None;
                     out.shown = None;
                 }
-                self.ring = ring;
+                // Numbered only once the map draws into it: a frame
+                // carrying the new number is shown from the new textures.
                 self.map
                     .set_ring(extent, borrowed(&textures))
-                    .map(|_| ())
+                    .map(|_| self.ring = ring)
                     .map_err(Error::from)
             }
             Ask::Style(style, reply) => {
@@ -719,6 +814,22 @@ impl Drawer {
             Ask::Hit(x, y, reply) => {
                 let _ = reply.send(hit(&mut self.map, x, y));
                 Ok(())
+            }
+            Ask::Hover(asked, x, y) => {
+                // Always answered, so the window's side asks again.
+                let (hit, done) = match hit(&mut self.map, x, y) {
+                    Ok(hit) => (hit, Ok(())),
+                    Err(e) => (Hit::Nothing, Err(e)),
+                };
+                let call = {
+                    let mut out = locked(&self.out);
+                    out.hover = Some((asked, hit));
+                    !std::mem::replace(&mut out.woken, true)
+                };
+                if call {
+                    (self.wake)();
+                }
+                done
             }
         };
         if let Err(e) = done {
@@ -950,8 +1061,6 @@ fn wrapped(lon: f64) -> f64 {
 }
 
 /// The ring's textures, in pixels, which the window can show as images.
-/// `style` (JSON) with the frames' pins drawn as photos in `palette`'s
-/// colours; as it was if it isn't JSON, for mln-rs to say why.
 fn ring(device: &wgpu::Device, width: u32, height: u32, pixel_ratio: f32) -> Vec<wgpu::Texture> {
     let size = wgpu::Extent3d {
         width: physical(width, pixel_ratio),
