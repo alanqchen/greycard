@@ -82,6 +82,15 @@ fn charcoals_seeds_land_near_charcoal() {
         let near = i32::from(got[0]).abs_diff(i32::from(rgb(table)[0])) <= 3;
         assert!(near, "{name}: {} for {table}", hex(got));
     }
+    // The blue's hover and pressed, which Charcoal has as #8dbbff and
+    // #5b95ec: within a step of a byte in every channel, the hue kept.
+    for (name, got, table) in [
+        ("accent_hover", p.accent_hover, "#8dbbff"),
+        ("accent_pressed", p.accent_pressed, "#5b95ec"),
+    ] {
+        let near = (0..3).all(|i| got[i].abs_diff(rgb(table)[i]) <= 2);
+        assert!(near, "{name}: {} for {table}", hex(got));
+    }
     assert_eq!(hex(p.accent_text), "#6ea8ff");
     assert_eq!(hex(p.fill), "#6ea8ff");
     assert_eq!(p.on_accent, INK);
@@ -90,18 +99,24 @@ fn charcoals_seeds_land_near_charcoal() {
 }
 
 /// A black panel: nothing below it has room, so the canvas and the
-/// chrome are black too; what is above it still shows; and the line
-/// under a section, with no room for a groove, is a line.
+/// chrome are black too. Hover, pressed and the borders still show,
+/// at about half of Charcoal's distance from the panel. The smallest
+/// steps (a control at rest, a section's body) all but meet it, which
+/// a theme can set if it wants them seen. The line under a section,
+/// with no room for a groove, is a line.
 #[test]
 fn a_black_background_keeps_its_steps_apart() {
     let p = derived(&seeds("#000000", "#6ea8ff"));
     assert_eq!((p.canvas, p.base), (BLACK, BLACK));
-    assert!(contrast(p.raised, p.surface) > 1.05, "{}", hex(p.raised));
-    assert!(contrast(p.hover, p.surface) > 1.1, "{}", hex(p.hover));
-    assert!(contrast(p.border, p.surface) > 1.1, "{}", hex(p.border));
+    assert!(contrast(p.raised, p.surface) > 1.02, "{}", hex(p.raised));
+    assert!(contrast(p.hover, p.surface) > 1.08, "{}", hex(p.hover));
+    assert!(contrast(p.border, p.surface) > 1.09, "{}", hex(p.border));
+    assert!(contrast(p.pressed, p.surface) > 1.15, "{}", hex(p.pressed));
+    assert!(contrast(p.border_strong, p.surface) > 1.25);
     assert!(contrast(p.section_divider, p.head) >= 1.06);
-    // The header set black, as Zone 0 has it: its hover and its
-    // buttons step from black, and the divider turns to a line.
+    // The header set black, as Zone 0 has it: its buttons step from
+    // black and the divider turns to a line. Its hover is one of the
+    // small steps, so a theme that wants it seen sets it.
     let zone = parse(
         "version = 1\nname = \"Zone 0\"\nappearance = \"dark\"\nbackground = \"#000000\"\naccent = \"#6ea8ff\"\n\
          [colors]\nsection_header = \"#000000\"\ntext = \"#e0e0e0\"\n",
@@ -112,11 +127,11 @@ fn a_black_background_keeps_its_steps_apart() {
     assert_eq!(p.head, BLACK);
     assert_eq!(hex(p.text), "#e0e0e0");
     assert!(
-        contrast(p.head_hover, p.head) > 1.03,
+        contrast(p.head_hover, p.head) > 1.02,
         "{}",
         hex(p.head_hover)
     );
-    assert!(contrast(p.head_control, p.head) > 1.1);
+    assert!(contrast(p.head_control, p.head) > 1.08);
     assert!(contrast(p.section_divider, p.head) > 1.2);
 }
 
@@ -194,6 +209,57 @@ fn a_mismatched_appearance_still_reads() {
         }
         assert!(read.notes.is_empty(), "{:?}", read.notes);
     }
+}
+
+/// Words are held on every surface they rest on, not the panel alone.
+/// Muted words found for the panel are lighter where a header would
+/// take them under their floor, with nothing logged, since the file
+/// set neither. A header a file sets the color of its words is moved
+/// away from them and named.
+#[test]
+fn words_read_on_every_surface_they_rest_on() {
+    for background in ["#000000", "#1e1e1e", "#3b3b3b", "#d4d4d4", "#1a2230"] {
+        let read = parse(&format!(
+            "version = 1\nname = \"T\"\nappearance = \"{}\"\nbackground = \"{background}\"\naccent = \"#6ea8ff\"\n",
+            if background == "#d4d4d4" { "light" } else { "dark" }
+        ))
+        .unwrap();
+        let p = &read.palette;
+        for surface in [p.surface, p.head, p.section_body, p.raised] {
+            assert!(contrast(p.text, surface) >= 4.5, "{background}");
+            assert!(contrast(p.text_secondary, surface) >= 4.5, "{background}");
+            assert!(contrast(p.text_muted, surface) >= 3.0, "{background}");
+        }
+        assert!(read.notes.is_empty(), "{background} {:?}", read.notes);
+    }
+    let head = "version = 1\nname = \"T\"\nappearance = \"dark\"\nbackground = \"#1e1e1e\"\naccent = \"#6ea8ff\"\n[colors]\n";
+    // The header the color of the words, and a control lighter still.
+    let hidden = parse(&format!(
+        "{head}section_header = \"#ececec\"\ncontrol_background = \"#ffffff\"\n"
+    ))
+    .unwrap();
+    let p = &hidden.palette;
+    for surface in [p.head, p.raised] {
+        assert!(contrast(p.text, surface) >= 4.5, "{}", hex(surface));
+        assert!(contrast(p.text_muted, surface) >= 3.0, "{}", hex(surface));
+    }
+    // The words stay where they read on the panel.
+    assert!(contrast(p.text, p.surface) >= 12.0, "{}", hex(p.text));
+    assert_eq!(hidden.notes.len(), 2, "{:?}", hidden.notes);
+    assert!(hidden.notes[0].starts_with("section_header #ececec"));
+    // A header lighter than the panel but short of the words: the
+    // words the file did not set follow it, and nothing is moved.
+    let lifted = parse(&format!("{head}section_header = \"#404040\"\n")).unwrap();
+    let p = &lifted.palette;
+    assert_eq!(hex(p.head), "#404040");
+    assert!(contrast(p.text_muted, p.head) >= 3.0);
+    assert!(lifted.notes.is_empty(), "{:?}", lifted.notes);
+    // Muted words set where they read on the panel and not on the
+    // header: the words move, as the file set them and not the header.
+    let dim = parse(&format!("{head}text_muted = \"#707070\"\n")).unwrap();
+    assert!(contrast(dim.palette.text_muted, dim.palette.head) >= 3.0);
+    assert_eq!(dim.notes.len(), 1, "{:?}", dim.notes);
+    assert!(dim.notes[0].starts_with("text_muted #707070"));
 }
 
 /// A color set under its floor is moved until it holds, and named.

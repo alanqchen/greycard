@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 
 use super::Palette;
 use super::color::{
-    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, lab, reach, step, with_alpha,
+    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, move_until, oklab, reach, step,
+    with_alpha,
 };
 
 /// What a theme file gives.
@@ -20,7 +21,7 @@ pub(crate) struct Seeds {
     pub(crate) light: bool,
 }
 
-/// The surfaces' steps from the panel's, in CIELAB lightness, and the
+/// The surfaces' steps from the panel's, in lightness, and the
 /// ratios the greys are found for.
 struct Ladder {
     canvas: f64,
@@ -47,25 +48,26 @@ struct Ladder {
     thumb_hover: f64,
 }
 
-/// Charcoal's and Grey's, which agree to 0.01 on every step.
+/// The mean of Charcoal's and Grey's, which are within 0.025 of each
+/// other on every step.
 const DARK: Ladder = Ladder {
-    canvas: -0.073,
-    base: -0.035,
-    section_body: 0.023,
-    raised: 0.040,
-    hover: 0.075,
-    pressed: 0.111,
-    head: 0.065,
-    head_hover: 0.100,
-    head_control: 0.143,
-    head_control_pressed: 0.182,
-    section_divider: -0.065,
-    border: 0.085,
-    border_strong: 0.143,
-    border_on_tint: 0.278,
-    sheet: 0.023,
-    track: 0.060,
-    track_rest: 0.060,
+    canvas: -0.066,
+    base: -0.032,
+    section_body: 0.021,
+    raised: 0.036,
+    hover: 0.070,
+    pressed: 0.104,
+    head: 0.059,
+    head_hover: 0.093,
+    head_control: 0.135,
+    head_control_pressed: 0.172,
+    section_divider: -0.060,
+    border: 0.078,
+    border_strong: 0.135,
+    border_on_tint: 0.267,
+    sheet: 0.021,
+    track: 0.055,
+    track_rest: 0.055,
     text: 14.0,
     text_secondary: 7.0,
     text_muted: 3.5,
@@ -77,17 +79,17 @@ const DARK: Ladder = Ladder {
 const LIGHT: Ladder = Ladder {
     canvas: -0.131,
     base: -0.058,
-    section_body: 0.028,
+    section_body: 0.029,
     raised: 0.050,
     hover: -0.043,
     pressed: -0.087,
     head: 0.085,
-    head_hover: 0.116,
+    head_hover: 0.117,
     head_control: 0.0,
     head_control_pressed: -0.050,
     section_divider: -0.116,
     border: -0.094,
-    border_strong: -0.175,
+    border_strong: -0.176,
     border_on_tint: -0.274,
     sheet: -0.032,
     track: -0.083,
@@ -102,11 +104,11 @@ const LIGHT: Ladder = Ladder {
 /// The lightest a dark theme's words go (Grey's), and the darkest a
 /// light one's (Light's): past them the words glare.
 const TEXT_LIGHTEST: f64 = 0.955;
-const TEXT_DARKEST: f64 = 0.072;
+const TEXT_DARKEST: f64 = 0.099;
 
-/// The accent's hover and pressed, in lightness.
-const ACCENT_HOVER: f64 = 0.066;
-const ACCENT_PRESSED: f64 = -0.068;
+/// The accent's hover and pressed, in lightness: the built-in blue's.
+const ACCENT_HOVER: f64 = 0.065;
+const ACCENT_PRESSED: f64 = -0.069;
 
 /// The label colors the warning words start from (`Theme.label-*`).
 const RED: Rgba = [0xe0, 0x64, 0x5c, 255];
@@ -134,6 +136,20 @@ fn words_toward(light: bool, surface: Rgba) -> f64 {
     } else {
         1.0 - toward
     }
+}
+
+/// `words`, moved in lightness toward `toward` until it holds `floor`
+/// against each of `surfaces`. A surface that even the far end cannot
+/// hold `floor` against is passed over: no color of words reads on it,
+/// and [`hold_floors`] moves the surface.
+fn readable_on(words: Rgba, surfaces: &[Rgba], floor: f64, toward: f64) -> Rgba {
+    let end = if toward == 1.0 { WHITE } else { BLACK };
+    surfaces
+        .iter()
+        .filter(|surface| contrast(end, **surface) >= floor)
+        .fold(words, |words, surface| {
+            reach(oklab(words), toward, *surface, floor)
+        })
 }
 
 /// The palette of `seeds`, with the colors `set` names (by their
@@ -181,26 +197,30 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
 
     // The main words stop short of pure white or black.
     let softened = |c: Rgba| {
-        let l = lab(c).l;
+        let l = oklab(c).l;
         grey(if lighter {
             l.min(TEXT_LIGHTEST)
         } else {
             l.max(TEXT_DARKEST)
         })
     };
-    let text = pick("text", softened(grey_at(surface, k.text, lighter)));
-    let text_secondary = pick(
-        "text_secondary",
-        grey_at(surface, k.text_secondary, lighter),
-    );
-    let text_muted = pick("text_muted", grey_at(surface, k.text_muted, lighter));
+    // Words rest on the panel and on these three, which are lighter
+    // than it on a dark theme: a ratio found against the panel alone
+    // is lower on them.
+    let resting = [surface, head, section_body, raised];
+    let grey_words = |ratio: f64, floor: f64| {
+        readable_on(grey_at(surface, ratio, lighter), &resting, floor, toward)
+    };
+    let text = pick("text", softened(grey_words(k.text, WORDS)));
+    let text_secondary = pick("text_secondary", grey_words(k.text_secondary, WORDS));
+    let text_muted = pick("text_muted", grey_words(k.text_muted, SEEN));
     let text_strong = pick("text_active", if lighter { WHITE } else { BLACK });
 
     let accent_hover = pick("accent_hover", step(accent, ACCENT_HOVER));
     let accent_pressed = pick("accent_pressed", step(accent, ACCENT_PRESSED));
     let accent_muted = with_alpha(accent, 0x40);
-    let accent_text = pick("accent_text", reach(lab(accent), toward, surface, WORDS));
-    let accent_dark = reach(lab(accent), 0.0, WHITE, 8.0);
+    let accent_text = pick("accent_text", reach(oklab(accent), toward, surface, WORDS));
+    let accent_dark = reach(oklab(accent), 0.0, WHITE, 8.0);
     let accent_dark_muted = with_alpha(accent_dark, 0x66);
     let fill = pick("slider_fill", accent);
     let selection_ring = pick("selection_border", with_alpha(accent, 0x99));
@@ -229,7 +249,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         INK
     };
 
-    let word = |c: Rgba| reach(lab(c), toward, surface, WORDS);
+    let word = |c: Rgba| reach(oklab(c), toward, surface, WORDS);
     let warn_red = pick("error_text", word(RED));
     let warn_yellow = pick("warning_text", word(YELLOW));
     let ok_green = pick("success_text", word(GREEN));
@@ -300,41 +320,85 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     }
 }
 
-/// Holds each color a file can set to its least contrast against the
-/// panel, whatever the file set: [`WORDS`] for words and warnings,
-/// [`SEEN`] for muted words and the scroll bar's thumb. A color under
-/// its floor is moved in lightness until it holds. Returns one line
-/// for each color moved, with what it was.
+/// Holds words to their least contrast, whatever the file set:
+/// [`WORDS`] for words and warnings, [`SEEN`] for muted words and the
+/// scroll bar's thumb. Returns one line for each color moved, with
+/// what it was.
+///
+/// The grey words are held against every surface they rest on: the
+/// panel, a section's header and body, and a control. The accent's
+/// words, the warnings and the thumb are held against the panel.
+/// Hover and pressed are not counted, since they last a moment.
+///
+/// Words move first. A header, a body or a control the words still do
+/// not read on is one the file set on the words' side of the panel,
+/// and it is moved away from them. Otherwise a file could hide a
+/// section's words by giving its header their color.
 ///
 /// The ink on the accent is not held: no file sets it, and it is
 /// already the better of the two inks.
 pub(crate) fn hold_floors(p: &mut Palette) -> Vec<String> {
-    let surface = p.surface;
-    let toward = words_toward(p.light, surface);
+    let panel = p.surface;
+    let toward = words_toward(p.light, panel);
+    let resting = [panel, p.head, p.section_body, p.raised];
+    let lowest = |c: Rgba, surfaces: &[Rgba]| {
+        surfaces
+            .iter()
+            .map(|surface| contrast(c, *surface))
+            .fold(f64::INFINITY, f64::min)
+    };
     let mut moved = Vec::new();
-    let mut hold = |name: &str, c: &mut Rgba, floor: f64| {
-        let was = *c;
-        let opaque = with_alpha(was, 255);
-        if contrast(opaque, surface) >= floor {
-            *c = opaque;
-            return;
-        }
-        *c = reach(lab(opaque), toward, surface, floor);
+    let mut note = |name: &str, was: Rgba, ratio: f64, floor: f64, now: Rgba| {
         moved.push(format!(
-            "{name} {} is {:.1}:1, under {floor}:1; shown as {}",
+            "{name} {} is {ratio:.1}:1, under {floor}:1; shown as {}",
             hex(was),
-            contrast(opaque, surface),
-            hex(*c),
+            hex(now),
         ));
     };
-    hold("text", &mut p.text, WORDS);
-    hold("text_secondary", &mut p.text_secondary, WORDS);
-    hold("text_active", &mut p.text_strong, WORDS);
-    hold("accent_text", &mut p.accent_text, WORDS);
-    hold("error_text", &mut p.warn_red, WORDS);
-    hold("warning_text", &mut p.warn_yellow, WORDS);
-    hold("success_text", &mut p.ok_green, WORDS);
-    hold("text_muted", &mut p.text_muted, SEEN);
-    hold("scrollbar_thumb", &mut p.scrollbar_thumb, SEEN);
+
+    let mut hold = |name: &str, c: &mut Rgba, surfaces: &[Rgba], floor: f64| {
+        let was = *c;
+        *c = readable_on(with_alpha(was, 255), surfaces, floor, toward);
+        if with_alpha(was, 255) != *c {
+            note(name, was, lowest(with_alpha(was, 255), surfaces), floor, *c);
+        }
+    };
+    hold("text", &mut p.text, &resting, WORDS);
+    hold("text_secondary", &mut p.text_secondary, &resting, WORDS);
+    hold("text_active", &mut p.text_strong, &resting, WORDS);
+    hold("text_muted", &mut p.text_muted, &resting, SEEN);
+    hold("accent_text", &mut p.accent_text, &[panel], WORDS);
+    hold("error_text", &mut p.warn_red, &[panel], WORDS);
+    hold("warning_text", &mut p.warn_yellow, &[panel], WORDS);
+    hold("success_text", &mut p.ok_green, &[panel], WORDS);
+    hold("scrollbar_thumb", &mut p.scrollbar_thumb, &[panel], SEEN);
+
+    let words = [
+        (p.text, WORDS),
+        (p.text_secondary, WORDS),
+        (p.text_strong, WORDS),
+        (p.text_muted, SEEN),
+    ];
+    let reads = |surface: Rgba| {
+        words
+            .iter()
+            .all(|(c, floor)| contrast(*c, surface) >= *floor)
+    };
+    for (name, surface) in [
+        ("section_header", &mut p.head),
+        ("section_background", &mut p.section_body),
+        ("control_background", &mut p.raised),
+    ] {
+        let was = with_alpha(*surface, 255);
+        let unread = words
+            .iter()
+            .map(|(c, floor)| (contrast(*c, was), *floor))
+            .find(|(ratio, floor)| ratio < floor);
+        let Some((ratio, floor)) = unread else {
+            continue;
+        };
+        *surface = move_until(oklab(was), 1.0 - toward, reads);
+        note(name, was, ratio, floor, *surface);
+    }
     moved
 }
