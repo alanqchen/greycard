@@ -917,6 +917,7 @@ impl State {
                 sync_source: None,
                 clipboard: None,
                 mask_clipboard: None,
+                shape_clipboard: None,
             },
             work: owners::Work {
                 exporting: None,

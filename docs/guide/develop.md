@@ -789,7 +789,7 @@ which have already been sharpened once.
   sharpen. Either way, what is flat is judged on the picture before
   Texture, Clarity, and Structure, so the grain they lift is not
   sharpened as detail.
-- **Show mask** paints in red where the sharpening acts.
+- **Show overlay** paints in red where the sharpening acts.
 
 ## Output sharpen
 
@@ -805,7 +805,7 @@ do not fringe.
 | **Radius** | 0.5 to 3 | The width of the edges it acts on, in pixels of the picture made: an export made smaller or enlarged is sharpened at the same radius as the full frame. |
 | **Threshold** | 0 to 10% | Differences below it are mostly left alone, so smooth skin, sky, and noise stay smooth. Raise it if grain sharpens. |
 
-**Show mask** paints in red where the sharpening acts, as SHARPEN's
+**Show overlay** paints in red where the sharpening acts, as SHARPEN's
 does: solid on edges, clear on what the Threshold leaves alone, so
 you can raise the Threshold until the sky or skin clears.
 

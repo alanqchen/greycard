@@ -35,7 +35,7 @@ import { LightSection, NoiseSection, DetailSection, OutputSharpenSection, Sharpe
 export { DetailWords, NoiseWords } from "panel/edit.slint";
 export { StripMarks } from "stores/marks.slint";
 import { MaskAction, MasksState, ShapeAction } from "stores/masks.slint";
-export { MaskAction, MaskHandles, MaskPin, MasksState, PinIcon, ShapeAction } from "stores/masks.slint";
+export { MaskAction, MaskHandles, MaskPin, MasksState, PinIcon, ShapeAction, ShapeMode } from "stores/masks.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
 export { ExportMenuState } from "stores/export-menu.slint";
 export { MetaFields } from "stores/meta-fields.slint";
@@ -2874,8 +2874,10 @@ export component App inherits Window {
         }
     }
     // The tab shown changed, by a tab or by a frame frozen in the export
-    // queue: Find a lens, if it had the focus, is gone with its section.
+    // queue: whatever had the focus there is gone with its section, Find a
+    // lens among them.
     changed shown-tab => {
+        Typing.close-all();
         root.turn-sliders-gone();
         Typing.lens-filter = false;
         LabelColumn.masks = root.shown-tab == "Masks";

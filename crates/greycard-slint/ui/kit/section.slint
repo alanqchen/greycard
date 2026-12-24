@@ -1,7 +1,7 @@
 import { PopMenu, PopItem } from "menu.slint";
 import { Theme } from "../theme.slint";
 import { SectionAdd } from "../structs.slint";
-import { Folds, SectionDrag, SliderKeys, Typing } from "globals.slint";
+import { ButtonKeys, Folds, SectionDrag, SliderKeys, Typing } from "globals.slint";
 import { TipArea } from "tip.slint";
 import { Switch } from "toggle.slint";
 import { PanelButton, ToggleButton } from "button.slint";
@@ -73,6 +73,8 @@ export component Section inherits VerticalLayout {
     in property <string> action;
     // The action opens a menu: a chevron after its words says so.
     in property <bool> action-menu: false;
+    // The action takes the keyboard focus, ahead of the body's controls.
+    in property <bool> action-focusable: false;
     callback action-clicked();
     // Optional toggle button on the right of the header (hidden
     // when `toggle-text` is empty). Works while collapsed.
@@ -490,6 +492,8 @@ export component Section inherits VerticalLayout {
                 width: action-row.preferred-width;
                 border-radius: Theme.radius-sm;
                 background: action-area.pressed ? Theme.head-control-pressed : action-area.has-hover ? Theme.head-control : transparent;
+                border-width: action-keys.has-focus ? 1px : 0px;
+                border-color: Theme.focus-ring;
                 animate background { duration: Theme.quick; }
                 accessible-role: button;
                 accessible-label: root.action;
@@ -513,6 +517,17 @@ export component Section inherits VerticalLayout {
                         width: 9px;
                         height: 9px;
                         y: (parent.height - self.height) / 2;
+                    }
+                }
+                action-keys := FocusScope {
+                    enabled: root.action-focusable;
+                    changed has-focus => { Typing.toggle-focus(self.has-focus); }
+                    key-pressed(e) => {
+                        if (e.text == " " || e.text == Key.Return) {
+                            if (!e.repeat) { root.action-clicked(); }
+                            return accept;
+                        }
+                        return ButtonKeys.pass(e) ? accept : reject;
                     }
                 }
                 action-area := TouchArea {
