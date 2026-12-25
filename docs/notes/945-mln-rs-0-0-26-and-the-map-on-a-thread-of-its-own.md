@@ -26,8 +26,8 @@ wait became plain calls. What it cost is that a frame's placement and
 drawing ran on the thread that draws the rest of the window, so a slow
 frame held up the panels and the strip for as long as it took. The
 plan was to measure it and move the map to a thread of ours if it went
-over a budget (below). It went over, and fast zooming stuttered where
-0.0.24 had been smooth, so the map has a thread of its own.
+over a budget (below). It went over, so the map has a thread of its
+own.
 
 **How it is driven.** The map's thread makes the map (a `Map` can't
 move between threads, so it is made where it lives) and keeps it. The

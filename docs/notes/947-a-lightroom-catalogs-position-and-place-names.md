@@ -36,7 +36,7 @@ which a position is. Lightroom harvests the camera's GPS into the same
 columns it uses for a photo dragged onto its map. The import already
 reads each file once for its starting edit and capture time, and that
 read gives the camera's GPS. The catalog's point then goes through the
-rule §946 wrote for another tool's XMP (`xmp::point_over`). Within
+rule §946 wrote for another tool's XMP (`Meta::position_taken_from`). Within
 about a metre of the camera's GPS, the position stays the camera's. A
 camera with no GPS, or a point somewhere else, makes it a position set
 by hand. A position removed in greycard stays removed when the catalog
