@@ -16,6 +16,10 @@ struct Editing {
     /// Its id in the themes folder, or none for one not saved yet.
     id: Option<String>,
     theme: Theme,
+    /// The color the picker is open on, as it was when the picker
+    /// opened: its key, and what was set for it. None set is a color
+    /// of More colors that followed the two.
+    before: Option<(String, Option<[u8; 4]>)>,
 }
 
 thread_local! {
@@ -176,6 +180,7 @@ fn show(app: &App, editing: &Editing) {
     let (palette, _) = editing.theme.palette();
     apply(app, &palette);
     let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_previewed();
     state.set_background(themes::hex(editing.theme.seeds.background).into());
     state.set_accent(themes::hex(editing.theme.seeds.accent).into());
     state.set_any_set(!editing.theme.colors.is_empty());
@@ -276,7 +281,16 @@ fn asked_new(app: &App) {
         colors: Default::default(),
         ..Theme::matching("", &palette)
     };
-    open(app, tr!("New theme"), Editing { id: None, theme }, false);
+    open(
+        app,
+        tr!("New theme"),
+        Editing {
+            id: None,
+            theme,
+            before: None,
+        },
+        false,
+    );
 }
 
 /// Edit...: the theme `id` of the folder, shown in the window while
@@ -294,6 +308,7 @@ fn asked_edit(app: &App, id: &str) {
         Editing {
             id: Some(id),
             theme,
+            before: None,
         },
         more_open,
     );
@@ -332,7 +347,11 @@ fn asked_duplicate(app: &App, key: &str) {
     open(
         app,
         tr!("New theme"),
-        Editing { id: None, theme },
+        Editing {
+            id: None,
+            theme,
+            before: None,
+        },
         more_open,
     );
 }
@@ -440,6 +459,7 @@ pub(crate) fn cancel(app: &App) {
     close(app);
     // No theme of that name any more is the first theme, as at the start.
     let _ = choose(app, &app.get_theme());
+    app.global::<crate::ThemeEditorState>().invoke_previewed();
 }
 
 pub(crate) fn install(app: &App) {
@@ -508,8 +528,14 @@ pub(crate) fn install(app: &App) {
     state.on_pick_asked(with_key(|app, key| {
         let state = app.global::<crate::ThemeEditorState>();
         let before = EDITING.with(|e| {
-            let editing = e.borrow();
-            let editing = editing.as_ref()?;
+            let mut editing = e.borrow_mut();
+            let editing = editing.as_mut()?;
+            let set = match key {
+                "background" => Some(editing.theme.seeds.background),
+                "accent" => Some(editing.theme.seeds.accent),
+                name => editing.theme.colors.get(name).copied(),
+            };
+            editing.before = Some((key.into(), set));
             color_of(editing, &editing.theme.palette().0, key)
         });
         let Some(before) = before else {
@@ -520,6 +546,21 @@ pub(crate) fn install(app: &App) {
         state.set_pick_now(shown);
         state.set_pick_hex(themes::hex(before).into());
         state.set_picking(key.into());
+    }));
+    state.on_pick_put_back(with_app(|app| {
+        edit(app, |editing| {
+            let Some((key, set)) = editing.before.clone() else {
+                return;
+            };
+            match (key.as_str(), set) {
+                ("background", Some(c)) => editing.theme.seeds.background = c,
+                ("accent", Some(c)) => editing.theme.seeds.accent = c,
+                (name, Some(c)) => {
+                    editing.theme.colors.insert(name.into(), c);
+                }
+                (name, None) => editing.theme.follow(&[name]),
+            }
+        });
     }));
     let weak = app.as_weak();
     state.on_color_picked(move |key, picked| {

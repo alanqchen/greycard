@@ -51,6 +51,13 @@ export global ThemeEditorState {
     in property <color> pick-before;
     in property <color> pick-now;
     in property <string> pick-hex;
+    /// The color the picker is open on put back as it was when the
+    /// picker opened: its opacity too, and following the two colors
+    /// again if it did.
+    callback pick-put-back();
+    /// The window's colors changed under the editor, or went back at
+    /// Cancel: what is drawn in them as a picture is drawn again.
+    callback previewed();
 
     /// The editor asked for: on a new theme, on the theme of an id,
     /// and on a copy of a theme by its id or a built-in one's name.

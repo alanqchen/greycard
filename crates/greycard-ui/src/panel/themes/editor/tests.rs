@@ -463,3 +463,68 @@ fn a_color_is_picked_from_the_window() {
     assert_eq!(state.get_found(), "");
     crate::settings::use_file(None);
 }
+
+/// The color as the picker opened is the whole of it: a color that
+/// followed the two follows them again, and one set with an opacity
+/// has its opacity back.
+#[test]
+fn the_color_before_is_put_back_as_it_was() {
+    use slint::Model;
+    let (_dir, app) = with_dusk("theme-editor-before");
+    let (_state, _worker) = state_for(&app, Vec::new());
+    let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_asked_new();
+    let row = |key: &str| {
+        state
+            .get_colors()
+            .iter()
+            .find(|row| row.key == key)
+            .unwrap()
+    };
+    let red = slint::Color::from_rgb_u8(200, 0, 0);
+
+    let followed = row("focus_ring");
+    assert!(!followed.set);
+    state.invoke_pick_asked("focus_ring".into());
+    state.invoke_color_picked("focus_ring".into(), red);
+    assert!(row("focus_ring").set);
+    state.invoke_pick_put_back();
+    assert_eq!(row("focus_ring"), followed);
+    assert_eq!(state.get_pick_now(), followed.shown);
+    state.set_picking("".into());
+
+    state.invoke_color_typed("focus_ring".into(), "#11223344".into());
+    let sheer = row("focus_ring");
+    assert_eq!(sheer.hex, "#11223344");
+    state.invoke_pick_asked("focus_ring".into());
+    state.invoke_color_typed("focus_ring".into(), "#112233".into());
+    assert_eq!(row("focus_ring").hex, "#112233");
+    state.invoke_pick_put_back();
+    assert_eq!(row("focus_ring"), sheer);
+}
+
+/// The tone curve is a picture, its chosen point ringed in the
+/// accent. It is drawn again as the editor changes the accent, and
+/// again at Cancel.
+#[test]
+fn the_tone_curve_is_drawn_in_the_colors_tried() {
+    let (_dir, app) = with_dusk("theme-editor-curve");
+    let (_state, _worker) = state_for(&app, Vec::new());
+    let state = app.global::<crate::ThemeEditorState>();
+    let curve = || {
+        let pixels = app.get_curve_image().to_rgba8().unwrap();
+        pixels.as_bytes().to_vec()
+    };
+    app.set_curve_side(256.0);
+    app.set_curve_mode("Point".into());
+    app.set_curve_channel("RGB".into());
+    app.set_curve_selected(0);
+    app.invoke_theme_changed();
+    let charcoal = curve();
+    state.invoke_asked_new();
+    assert!(curve() == charcoal);
+    state.invoke_seed_typed("accent".into(), "#ff8000".into());
+    assert!(curve() != charcoal, "the ring is not in the new accent");
+    click_id(&app, "ThemeEditor::editor-cancel");
+    assert!(curve() == charcoal, "the ring is not back");
+}

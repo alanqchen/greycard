@@ -524,8 +524,8 @@ export component ThemeColorPicker inherits Rectangle {
                         accessible-label: @tr("Color before");
                         accessible-action-default => { before.put-back(); }
                         function put-back() {
-                            root.read(ThemeEditorState.pick-before);
-                            ThemeEditorState.color-picked(ThemeEditorState.picking, ThemeEditorState.pick-before);
+                            ThemeEditorState.pick-put-back();
+                            root.read(ThemeEditorState.pick-now);
                         }
                         TouchArea {
                             mouse-cursor: MouseCursor.pointer;

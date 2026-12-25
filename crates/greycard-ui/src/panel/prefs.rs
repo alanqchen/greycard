@@ -911,6 +911,19 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             tracing::info!("theme {name}");
         });
     }
+    // The same picture, as the theme editor tries a color on the
+    // window and as its Cancel puts the theme back.
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.global::<crate::ThemeEditorState>()
+            .on_previewed(move || {
+                let Some(app) = app_weak.upgrade() else {
+                    return;
+                };
+                use crate::panel::curve::{backdrop, draw_curve};
+                app.set_curve_image(draw_curve(&app, backdrop(&app, &state.borrow().develop)));
+            });
+    }
     // The language, kept as it is chosen and in force from the next
     // start, as the row says.
     {
