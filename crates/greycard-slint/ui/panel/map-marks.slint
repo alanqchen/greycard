@@ -148,7 +148,7 @@ export component MapFrameCard inherits Rectangle {
         y: (root.below ? 7px : 0) + root.sink;
         width: parent.width;
         height: root.photo-h + words.preferred-height;
-        border-radius: Theme.radius-lg;
+        border-radius: Theme.radius-md;
         background: Theme.raised;
         clip: true;
         drop-shadow-blur: 24px;
@@ -220,7 +220,7 @@ export component MapFrameCard inherits Rectangle {
         }
         // The edge, over the photo: drawn last.
         Rectangle {
-            border-radius: Theme.radius-lg;
+            border-radius: Theme.radius-md;
             border-width: 1px;
             border-color: Theme.border-strong;
         }
@@ -229,7 +229,7 @@ export component MapFrameCard inherits Rectangle {
     // two sides that stand out. Above the card it meets the photo, so
     // it takes the photo's ground there.
     Path {
-        x: max(Theme.radius-lg, min(root.caret-x, root.width - Theme.radius-lg)) - 7px;
+        x: max(Theme.radius-md, min(root.caret-x, root.width - Theme.radius-md)) - 7px;
         y: (root.below ? 0 : card.height - 1px) + root.sink;
         width: 14px;
         height: 8px;
