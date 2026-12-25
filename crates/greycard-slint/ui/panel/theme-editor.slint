@@ -295,6 +295,20 @@ export component ThemeEditorFloat inherits Rectangle {
     drop-shadow-blur: 12px;
     drop-shadow-color: Theme.shadow-md;
     forward-focus: keys;
+    // The picker, or Pick from the window, had the keys and is gone:
+    // they come back here, or Esc would reach nothing.
+    property <string> picking: ThemeEditorState.picking;
+    changed picking => {
+        if (self.picking == "") {
+            keys.focus();
+        }
+    }
+    property <bool> window-picking: ThemeEditorState.window-picking;
+    changed window-picking => {
+        if (!self.window-picking) {
+            keys.focus();
+        }
+    }
     // Its presses and its wheel are its own, not the window's under it.
     TouchArea {
         scroll-event(e) => { return accept; }
@@ -403,6 +417,9 @@ export component ThemeColorPicker inherits Rectangle {
             hsv(root.hue, root.saturation, root.brightness));
     }
     init => { root.read(ThemeEditorState.pick-now); }
+    // The keys are its own from the start, so Esc shuts it wherever
+    // they were.
+    forward-focus: keys;
     // Another swatch pressed while it is open: it goes to that color.
     property <string> picking: ThemeEditorState.picking;
     changed picking => { root.read(ThemeEditorState.pick-now); }
@@ -428,7 +445,7 @@ export component ThemeColorPicker inherits Rectangle {
         TouchArea {
             scroll-event(e) => { return accept; }
         }
-        FocusScope {
+        keys := FocusScope {
             key-pressed(e) => {
                 if (e.text == Key.Escape) {
                     ThemeEditorState.picking = "";

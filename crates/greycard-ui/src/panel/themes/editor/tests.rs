@@ -308,9 +308,22 @@ fn the_picker_moves_a_color_on_the_window() {
     assert!(state.get_open());
     assert_eq!(theme.get_accent(), kept);
 
-    state.invoke_pick_asked("background".into());
-    state.invoke_cancel_asked();
+    // The picker's own field had the keys and went with it. Esc still
+    // shuts the next picker, and then reaches the editor.
+    click_key(&app, "HexField::swatch", "accent");
+    crate::testing::settle(&app);
+    click_id(&app, "ThemeColorPicker::pick-field");
+    crate::testing::click(&app, window.width - 4.0, window.height - 4.0);
     assert_eq!(state.get_picking(), "");
+    crate::testing::settle(&app);
+    click_key(&app, "HexField::swatch", "accent");
+    crate::testing::settle(&app);
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    assert_eq!(state.get_picking(), "");
+    assert!(state.get_open());
+    crate::testing::settle(&app);
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    assert!(!state.get_open());
     assert_eq!(theme.get_accent(), charcoal);
     crate::settings::use_file(None);
 }

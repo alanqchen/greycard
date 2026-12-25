@@ -10486,7 +10486,9 @@ export component App inherits Window {
         // Esc is its own from the start.
         init => { self.focus(); }
     }
-    if ThemeEditorState.open && ThemeEditorState.picking != "": theme-color-picker := ThemeColorPicker { }
+    if ThemeEditorState.open && ThemeEditorState.picking != "": theme-color-picker := ThemeColorPicker {
+        init => { self.focus(); }
+    }
     if ThemeEditorState.open && ThemeEditorState.window-picking: theme-window-pick := ThemeWindowPick {
         init => { self.focus(); }
     }
