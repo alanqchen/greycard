@@ -215,7 +215,15 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
 
     let canvas = pick("window_background", step(surface, k.canvas));
     let base = pick("surface_sunken", step(surface, k.base));
-    let raised = pick("control_background", step(surface, side * k.raised));
+    // A control is told from the sunken surface it is chosen on, as
+    // one of a row of choices is. Turned to the sunken side, it keeps
+    // its distance by going past that surface.
+    let raised_by = if side > 0.0 {
+        k.raised
+    } else {
+        2.0 * k.base - k.raised
+    };
+    let raised = pick("control_background", step(surface, raised_by));
     let section_body = pick("section_background", step(surface, side * k.section_body));
     let head = pick("section_header", step(surface, side * k.head));
     // The line under a section is a groove, darker than the panel.

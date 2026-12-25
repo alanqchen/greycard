@@ -640,6 +640,10 @@ fn every_grey_background_reads_and_keeps_its_surfaces_apart() {
             assert_ne!(p.raised, p.surface, "{what}: control");
             assert_ne!(p.head, p.raised, "{what}: header and control");
             assert_ne!(p.hover, p.raised, "{what}: hover");
+            // The chosen one of a row of choices is a control on the
+            // sunken surface.
+            let chosen = (color::oklab(p.raised).l - color::oklab(p.base).l).abs();
+            assert!(chosen >= 0.03, "{what}: control on sunken {chosen:.3}");
             assert_ne!(p.border, p.surface, "{what}: border");
             // The theme is light where its words are the dark ones.
             assert_eq!(
