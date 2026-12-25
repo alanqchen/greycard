@@ -187,8 +187,7 @@ fn every_color_name_is_read() {
 
 /// A file can call a black background light, or a white one dark.
 /// The words then go the way that has room, so the theme still reads.
-/// The log says the appearance was not kept, and nothing of colors
-/// the file did not set.
+/// Nothing is logged: the file set no color that was moved.
 #[test]
 fn a_mismatched_appearance_still_reads() {
     for (appearance, background) in [("light", "#000000"), ("dark", "#ffffff")] {
@@ -208,8 +207,7 @@ fn a_mismatched_appearance_still_reads() {
         ] {
             assert!(contrast(c, p.surface) >= floor, "{appearance} {name}");
         }
-        assert_eq!(read.notes.len(), 1, "{:?}", read.notes);
-        assert!(read.notes[0].starts_with("appearance is"));
+        assert!(read.notes.is_empty(), "{:?}", read.notes);
     }
 }
 
@@ -672,8 +670,7 @@ fn an_appearance_with_no_room_is_shown_as_the_other() {
         };
         let (p, notes) = theme.palette();
         assert_eq!(p.light, !light, "{background}");
-        assert_eq!(notes.len(), 1, "{notes:?}");
-        assert!(notes[0].starts_with("appearance is"), "{notes:?}");
+        assert!(notes.is_empty(), "{notes:?}");
         assert_ne!(p.head, p.surface);
         assert_ne!(p.border, p.surface);
         assert_ne!(p.border_strong, p.border);

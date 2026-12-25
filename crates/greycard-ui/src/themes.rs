@@ -273,26 +273,11 @@ impl Theme {
         }
     }
 
-    /// The theme's palette, and a line for each thing the file set
-    /// that is not shown as set: a color moved to hold its contrast
-    /// floor, and an appearance the background has no room for.
+    /// The theme's palette, and a line for each color that had to be
+    /// moved to hold its contrast floor.
     pub(crate) fn palette(&self) -> (Palette, Vec<String>) {
         let mut palette = derive::derive(&self.seeds, &self.colors);
-        let mut moved = derive::hold_floors(&mut palette);
-        if palette.light != self.seeds.light {
-            let (said, shown) = if self.seeds.light {
-                ("light", "dark")
-            } else {
-                ("dark", "light")
-            };
-            moved.insert(
-                0,
-                format!(
-                    "appearance is \"{said}\", but words of that kind do not read on background {}; shown as {shown}",
-                    color::hex(self.seeds.background),
-                ),
-            );
-        }
+        let moved = derive::hold_floors(&mut palette);
         (palette, moved)
     }
 
