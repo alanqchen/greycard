@@ -622,6 +622,16 @@ impl Crop {
         })
     }
 
+    /// The part of the box from `at` in it, `width` × `height`.
+    pub(super) fn part(&self, at: (usize, usize), width: usize, height: usize) -> Crop {
+        Crop {
+            origin: (self.origin.0 + at.0, self.origin.1 + at.1),
+            width,
+            height,
+            stride: self.stride,
+        }
+    }
+
     /// The window's index of the box's pixel `i`.
     pub(super) fn at(&self, i: usize) -> usize {
         (self.origin.1 + i / self.width) * self.stride + self.origin.0 + i % self.width

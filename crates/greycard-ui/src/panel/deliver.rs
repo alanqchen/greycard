@@ -2363,7 +2363,7 @@ pub(crate) fn failed_title(failed: usize, total: usize) -> String {
 }
 
 /// A direct export ended with photos that did not go out: the dialog
-/// that lists them with why (§1053). It only reports; the export keeps
+/// that lists them with why (§1069). It only reports; the export keeps
 /// nothing to send again.
 fn show_failed(app: &App, tally: &queue::Tally, total: usize) {
     if tally.failed.is_empty() {
@@ -2663,13 +2663,14 @@ fn sidecar_beside(st: &State, source: &Path) -> greycard_edit::Sidecar {
         );
     }
     match st.window.sidecars() {
-        Some(_) if offline.is_none() => read_words(source, fresh, inside),
+        Some(_) if offline.is_none() => read_words(source, &fresh, inside),
         _ => {
             let knows = greycard_library::held::Knows {
                 lift: Lift::Left,
                 stars: CameraStars::Given(Box::new(inside)),
+                owed: false,
             };
-            greycard_library::held::from_disk_knowing(source, None, fresh, |_, _| None, knows)
+            greycard_library::held::from_disk_knowing(source, None, &fresh, |_, _| None, knows)
                 .sidecar
         }
     }

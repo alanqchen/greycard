@@ -76,7 +76,7 @@ pub(crate) struct Kept {
     pub(crate) camera: Option<[f64; 3]>,
     /// The tile cache's limit, in megabytes.
     pub(crate) cache_mb: u32,
-    /// The MapTiler plan its usage counts against (§1062): "" until the
+    /// The MapTiler plan its usage counts against (§1078): "" until the
     /// user picks, which counts as Free; "free", "flex" or "custom".
     pub(crate) plan: String,
     /// A Custom plan's requests a month, 0 for none given; kept when
@@ -248,7 +248,7 @@ struct Live {
     keys: greycard_map::Keys,
     /// The provider chosen has what it needs: no key wanted, or one kept.
     key_ready: bool,
-    /// MapTiler's usage as last read, and what came of asking (§1062).
+    /// MapTiler's usage as last read, and what came of asking (§1078).
     meter: usage::Meter,
     /// The index's positions for the list's files, by row id, read when
     /// the list is built and after a pass: what the thumbnails' pin
@@ -256,13 +256,13 @@ struct Live {
     indexed: HashMap<i64, Gps>,
     /// While placing photos, the files the filter would show but for
     /// its "no position": their pins drawn faded, to show where the
-    /// others are (§1047). Made when the list is.
+    /// others are (§1063). Made when the list is.
     faded: Vec<usize>,
     /// The pins' pictures the map has been given since its style last
-    /// loaded (§1050): drawn again when their photo's thumbnail comes or
+    /// loaded (§1066): drawn again when their photo's thumbnail comes or
     /// changes.
     pin_images: std::collections::HashSet<PinImage>,
-    /// The pin or stack whose card is up (§1051), and the one the pointer is
+    /// The pin or stack whose card is up (§1067), and the one the pointer is
     /// resting on, waiting to put its card up.
     stack: Option<stack::Stack>,
     stack_waiting: Option<Vec<i64>>,
@@ -329,7 +329,7 @@ const SHUT_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
 /// still runs: wgpu's device reaches thread-locals as it drops, which
 /// are gone by the time this one's destructor runs, and the network's
 /// thread is joined by its last holder as it drops, which panics if
-/// that is this thread once the process is exiting (§1066). The map's
+/// that is this thread once the process is exiting (§1081). The map's
 /// thread is waited for first, for a moment, since it holds both.
 pub(crate) fn shut() {
     keep_camera();
@@ -349,7 +349,7 @@ pub(crate) fn shut() {
 pub(crate) const DEFAULT_CACHE_MB: u32 = 512;
 
 /// A faded pin's id: this and its file's index, above any row's
-/// (§1047).
+/// (§1063).
 pub(crate) const FADED: i64 = 1_000_000_000;
 
 /// The file a faded pin's id stands for.
@@ -623,7 +623,7 @@ fn card_cell(st: &State, row: i32) -> Option<usize> {
     st.views.shown.get(usize::try_from(row).ok()?).copied()
 }
 
-/// A pin's or a stack's card's picture (§1052), made from its
+/// A pin's or a stack's card's picture (§1068), made from its
 /// thumbnail: the strip and the grid carry a row's picture only while
 /// they have a cell for it, and the card is for any pin on the map.
 pub(super) fn stack_picture(st: &State, app: &App, turned: Option<(u8, bool)>) {
@@ -677,7 +677,7 @@ fn waker(app: &App) -> greycard_map::Wake {
     })
 }
 
-/// The map pumped (§1066): the newest frame its thread finished, as the
+/// The map pumped (§1081): the newest frame its thread finished, as the
 /// sheet's picture, with the stack's card moved to match.
 fn pump(app: &App) {
     let (frame, hover) = LIVE.with(|l| {

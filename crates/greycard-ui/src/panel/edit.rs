@@ -1070,15 +1070,21 @@ fn only_the_detail(was: &Edit, now: &Edit) -> bool {
 /// Texture, Clarity, Structure, or Dehaze on a view at fit that shows the picture
 /// at half its size or under, and an edit nothing of which is drawn over
 /// the whole picture's size. None is in full, as every other slider's
-/// is. Said in the log, once a drag, for the four.
+/// is, and as these are on a device not trusted with the reduced picture.
+/// Said in the log, once a drag, for the four.
 fn held_by(st: &mut State, was: &Edit) -> Option<u32> {
     if !only_the_detail(was, &st.develop.edit) {
         return None;
     }
     let seen = st.develop.seen_told.filter(|_| st.develop.zoom == 0.0);
-    let by = seen
-        .filter(|_| greycard_engine::stages::may_reduce_held(&st.develop.edit))
-        .and_then(|s| greycard_engine::stages::held_factor(s.zoom));
+    let by = match greycard_engine::stages::held_purpose(
+        &st.develop.edit,
+        seen.map(|s| s.zoom),
+        !st.develop.held_in_full,
+    ) {
+        greycard_engine::stages::Purpose::Held(factor) => Some(factor),
+        _ => None,
+    };
     if st.develop.held_reduced.said != Some(by) {
         st.develop.held_reduced.said = Some(by);
         let (w, h) = st.develop.shown_size;

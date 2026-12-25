@@ -116,6 +116,7 @@ fn kept_on_open(
         edit: edit.clone(),
         turn: 0,
         iso: None,
+        start: None,
     });
     while next().as_deref() != Some(path) {}
     let edited = worker.edited();

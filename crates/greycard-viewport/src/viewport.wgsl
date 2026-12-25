@@ -950,7 +950,11 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var g = 0.0;
     let has_guide = p.guide.z > 0.5;
     if (has_guide) {
-        g = look.contrast * (guide_at(full_at) + look.exposure + p.frame_range.w);
+        // With no shift set the region is asked and its gain is one.
+        if (look.shadows != 0.0 || look.midtones != 0.0 || look.highlights != 0.0) {
+            g = guide_at(full_at, t);
+        }
+        g = look.contrast * (g + look.exposure + p.frame_range.w);
     }
     // The frame's range at the picture's own exposure and contrast,
     // not this pixel's, as `finish_pixel_with` has it.
@@ -1565,27 +1569,49 @@ fn raster_at(wide: u32, layer: u32, size: vec2<f32>, u: f32, v: f32) -> f32 {
     return top * (1.0 - f.y) + bottom * f.y;
 }
 
-// The guide plane at a source position, as `Guide::at` in `finish.rs`:
-// a texel's center at `scale * (i + 0.5)`, by texel, bilinear in f32,
-// the edges clamped, for the reason `raster_at` gives (the plane is
-// R16Float, and a filtered read of it comes back at about half
-// precision).
-fn guide_at(pos: vec2<f32>) -> f32 {
+// Where the guide's log luminance is held, in stops under mid grey, as
+// `GUIDE_FLOOR` in `finish.rs`.
+const GUIDE_FLOOR: f32 = -12.0;
+
+// The guide at a source position for the source pixel `px`, as
+// `Guide::at` in `finish.rs`: over the three by three cells about it,
+// weighted by a quadratic B-spline, the least-squares line from the
+// cells' own values (y) to the plane's (x), read at the pixel's own, its
+// slope held to 0..1, so a pixel by an edge reads its own side of it.
+// The line's regularizer is the cells' (z), more in fine structure.
+// By texel in f32, the edges clamped, for the reason `raster_at` gives:
+// a filtered read comes back at about half precision.
+fn guide_at(pos: vec2<f32>, px: vec3<f32>) -> f32 {
+    let own = max(log2(max(dot(LUMA, px), 1e-6) / MID_GREY), GUIDE_FLOOR);
     let size = vec2<i32>(textureDimensions(guide));
-    let scale = p.guide.x / f32(size.x);
-    let g = pos / scale - vec2<f32>(0.5);
-    let lo = floor(g);
-    let f = g - lo;
+    let at = pos / (p.guide.x / f32(size.x));
+    let lo = floor(at);
+    let f = at - lo - vec2<f32>(0.5);
+    let below = 0.5 * (vec2<f32>(0.5) - f) * (vec2<f32>(0.5) - f);
+    let mid = vec2<f32>(0.75) - f * f;
+    let above = 0.5 * (vec2<f32>(0.5) + f) * (vec2<f32>(0.5) + f);
+    let wx = vec3<f32>(below.x, mid.x, above.x);
+    let wy = vec3<f32>(below.y, mid.y, above.y);
     let last = size - vec2<i32>(1);
-    let a = clamp(vec2<i32>(lo), vec2<i32>(0), last);
-    let b = clamp(vec2<i32>(lo) + vec2<i32>(1), vec2<i32>(0), last);
-    let t00 = textureLoad(guide, a, 0).r;
-    let t10 = textureLoad(guide, vec2<i32>(b.x, a.y), 0).r;
-    let t01 = textureLoad(guide, vec2<i32>(a.x, b.y), 0).r;
-    let t11 = textureLoad(guide, b, 0).r;
-    let top = t00 + (t10 - t00) * f.x;
-    let bottom = t01 + (t11 - t01) * f.x;
-    return top + (bottom - top) * f.y;
+    let about = textureLoad(guide, clamp(vec2<i32>(lo), vec2<i32>(0), last), 0).g;
+    var m = vec2<f32>(0.0);
+    var cc = 0.0;
+    var cg = 0.0;
+    var hold = 0.0;
+    for (var j = 0; j < 3; j = j + 1) {
+        for (var i = 0; i < 3; i = i + 1) {
+            let k = clamp(vec2<i32>(lo) + vec2<i32>(i - 1, j - 1), vec2<i32>(0), last);
+            let t = textureLoad(guide, k, 0);
+            let v = t.rg - vec2<f32>(about);
+            let w = wx[i] * wy[j];
+            m = m + w * v;
+            cc = cc + w * v.y * v.y;
+            cg = cg + w * v.y * v.x;
+            hold = hold + w * t.b;
+        }
+    }
+    let slope = clamp((cg - m.y * m.x) / (max(cc - m.y * m.y, 0.0) + hold), 0.0, 1.0);
+    return about + m.x + slope * (own - about - m.y);
 }
 
 // The detail planes at a source position, read by texel and

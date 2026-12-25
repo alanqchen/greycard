@@ -1462,7 +1462,7 @@ pub fn scene_framed(
         for y in 0..h {
             for x in 0..w {
                 let (u, v) = position(x, y);
-                out.push(g.at(u * sw, v * sw));
+                out.push(g.at(u * sw, v * sw, finish::guide_luminance(image.pixel(x, y))));
             }
         }
         out
@@ -1722,7 +1722,7 @@ pub fn said_of(meta: &greycard_edit::Meta) -> Rights {
             &meta.caption,
             Text::PLACE.map(|t| meta.shown(t)),
         )
-        // Which place names were looked up rather than typed (§1070).
+        // Which place names were looked up rather than typed (§1085).
         .with_place_looked_up(
             Text::PLACE.map(|t| meta.is_automatic(t) && !meta.shown(t).is_empty()),
         )
@@ -1884,7 +1884,7 @@ pub fn encode(
     };
     let (w, h) = (rendered.width, rendered.height);
     // Looked-up place names give away the location as the point does,
-    // so they go when the position does (§1070).
+    // so they go when the position does (§1085).
     let said = origin.said.clone();
     let said = if settings.remove_location {
         said.without_place_looked_up()
@@ -2106,7 +2106,7 @@ pub const SOFTWARE: &str = concat!("greycard ", env!("CARGO_PKG_VERSION"));
 mod tests {
     use super::*;
 
-    /// An export writes the place names a photo shows (§1070): typed, or
+    /// An export writes the place names a photo shows (§1085): typed, or
     /// looked up where nothing is typed. With the position left out, the
     /// looked-up names are left out too and the typed ones stay.
     #[test]

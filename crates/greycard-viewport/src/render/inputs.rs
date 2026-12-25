@@ -219,7 +219,7 @@ impl Renderer {
             mip_level_count: 1,
             sample_count: 1,
             dimension: gpu::TextureDimension::D2,
-            format: gpu::TextureFormat::R16Float,
+            format: gpu::TextureFormat::Rgba16Float,
             usage: gpu::TextureUsages::TEXTURE_BINDING | gpu::TextureUsages::COPY_DST,
             view_formats: &[],
         })
@@ -245,7 +245,15 @@ impl Renderer {
         }
         self.frame_range = [guide.range[0], guide.range[1], 0.0, 0.0];
         self.guide = Self::guide_texture(&self.device, w, h);
-        let halves: Vec<half::f16> = guide.data.iter().map(|v| half::f16::from_f32(*v)).collect();
+        // Beside each texel its cell and the line's regularizer there,
+        // as `Guide::at` reads them.
+        let halves: Vec<[half::f16; 4]> = guide
+            .data
+            .iter()
+            .zip(&guide.cells)
+            .zip(&guide.hold)
+            .map(|((v, c), h)| [*v, *c, *h, 0.0].map(half::f16::from_f32))
+            .collect();
         self.queue.write_texture(
             gpu::TexelCopyTextureInfo {
                 texture: &self.guide,
@@ -256,7 +264,7 @@ impl Renderer {
             bytemuck::cast_slice(&halves),
             gpu::TexelCopyBufferLayout {
                 offset: 0,
-                bytes_per_row: Some(w * 2),
+                bytes_per_row: Some(w * 8),
                 rows_per_image: Some(h),
             },
             gpu::Extent3d {

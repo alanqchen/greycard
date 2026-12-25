@@ -234,7 +234,7 @@ fn a_preset_over_several_photos_asks_active_or_all() {
 }
 
 /// A place field shows the looked-up name, dimmed, where nothing is
-/// typed (§1070). Typed over or cleared, the row offers Reset, which
+/// typed (§1085). Typed over or cleared, the row offers Reset, which
 /// brings the looked-up name back.
 #[test]
 fn a_place_row_shows_the_name_looked_up_and_gives_itself_back() {

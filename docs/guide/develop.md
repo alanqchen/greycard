@@ -1032,9 +1032,15 @@ Turn on the switch at the title, then choose:
   a blue sky on black and white film, and a neutral grey keeps its
   exposure. On a color film it tints the picture.
 - **Exposure**, −3 to +3 EV: a brighter or a darker print.
-- **Halation**, the film's red glow around bright light, and **Grain**,
-  each on or off. They are the film's own, apart from the **HALATION**
-  and **GRAIN** sections on the Effects tab.
+- **Halation** (0 to 200%, default 100%): the red glow around bright
+  light, and the slight softness of light scattered in the film. Some
+  films are made to glow very little, and stay subtle even at 200%.
+- **Grain** (0 to 200%, default 100%): how strong the grain is, twice as
+  strong at 200%. It softens the finest detail a little as it comes in.
+  Check it at 1:1.
+
+At 0% each is off. Above it, each takes the place of the **HALATION** or
+**GRAIN** section on the Effects tab, which rests.
 
 ## What happens without a control
 

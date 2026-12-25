@@ -45,7 +45,7 @@ pub struct Tags {
     pub credit: greycard_edit::meta::Credit,
     /// A position put on by hand, or the camera's withheld (§759).
     pub position: Option<Place>,
-    /// Cleared place fields and looked-up place names (§1070), so undoing
+    /// Cleared place fields and looked-up place names (§1085), so undoing
     /// a removed position brings its names back.
     pub blank: greycard_edit::meta::Blank,
     pub found: Option<greycard_edit::meta::Found>,
@@ -119,7 +119,7 @@ pub fn notice(change: &Change) -> String {
         // The undo list's name for a position cleared
         Change::Position(None) => tr!("No position"),
         Change::CameraPosition => tr!("Camera's position"),
-        // Looked-up names stored, or a place field reset to them (§1070).
+        // Looked-up names stored, or a place field reset to them (§1085).
         Change::Found(_) | Change::Automatic(_) => text_notice(Text::City, false),
     }
 }
@@ -308,7 +308,7 @@ pub fn between(from: &Tags, to: &Tags) -> Option<Change> {
         .into_iter()
         .find(|&t| from.blank.has(t) != to.blank.has(t))
     {
-        // A place field cleared, or reset to its looked-up name (§1070).
+        // A place field cleared, or reset to its looked-up name (§1085).
         Some(if to.blank.has(field) {
             Change::Text(field, String::new())
         } else {

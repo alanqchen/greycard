@@ -123,8 +123,17 @@ use crate::worker::ThumbCache;
 /// Here and not in `DEVELOP_RECIPE`: the Detail section is past the
 /// masks' tap.
 ///
+/// 0x801b: the Bayer CA's shift fitted as a lens, and no correction
+/// where none fits (process 18), 2026-12-24. Here for 0x800d's reason:
+/// the CA is before the masks' tap, so a learned mask's raster of a
+/// Bayer frame keeps its key.
+///
+/// 0x801d: the guide Highlights, Midtones, and Shadows read steeper at
+/// an edge and placed by each pixel's own luminance (process 18 too),
+/// 2026-12-24. Here for 0x8005's reason: a change of finish.
+///
 /// On a Mac it also carries [`FP16_CHECKED_MAC`].
-pub const EDITED_RECIPE: u16 = 0x8019 | FP16_CHECKED_MAC;
+pub const EDITED_RECIPE: u16 = 0x801d | FP16_CHECKED_MAC;
 
 /// What a Mac's [`EDITED_RECIPE`] carries beside the low bits: the
 /// learned denoiser's fp16 file, which ran on Core ML only, answered
@@ -143,8 +152,8 @@ pub const FP16_CHECKED_MAC: u16 = if cfg!(target_os = "macos") { 0x4000 } else {
 /// [`EDITED_RECIPE`]'s, but made from the binned mosaic with no capture
 /// sharpen and no denoise. The open frame's develop makes the edit's
 /// pictures under [`EDITED_RECIPE`] when the frame is opened, and they
-/// take these ones' place. 0x801a with [`EDITED_RECIPE`]'s 0x8019.
-pub const REDUCED_RECIPE: u16 = 0x801a;
+/// take these ones' place. 0x801e with [`EDITED_RECIPE`]'s 0x801d.
+pub const REDUCED_RECIPE: u16 = 0x801e;
 
 /// The process the edit's recipes were last raised for, and the recipe:
 /// a new process (`greycard_edit::PROCESS`) that changes the finish
@@ -156,14 +165,15 @@ pub const REDUCED_RECIPE: u16 = 0x801a;
 /// (`greycard_edit::key::PROCESS_BY_NEGATIVE_MEASURE`) or conversion
 /// (`greycard_edit::key::PROCESS_BY_NEGATIVE_CONVERT`), leaves both.
 #[cfg(test)]
-const RECIPE_FOR_PROCESS: (u32, u16) = (17, 0x8019);
+const RECIPE_FOR_PROCESS: (u32, u16) = (18, 0x801d);
 
 /// The values the two recipes held before, never used again: a picture
 /// kept under one is never asked for.
 #[cfg(test)]
-const RETIRED_RECIPES: [u16; 24] = [
+const RETIRED_RECIPES: [u16; 28] = [
     0x8001, 0x8002, 0x8003, 0x8004, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009, 0x800a, 0x800b, 0x800c,
     0x800d, 0x800e, 0x800f, 0x8010, 0x8011, 0x8012, 0x8013, 0x8014, 0x8015, 0x8016, 0x8017, 0x8018,
+    0x8019, 0x801a, 0x801b, 0x801c,
 ];
 
 /// Both recipes of the edit's pictures, in the order they are looked
@@ -195,7 +205,7 @@ const THUMB_QUALITY: u8 = 90;
 
 /// A frame's ISO as the window has it from its row (`Some(None)`: the
 /// camera gave none; `None`: no row stood in for it), which the learned
-/// blend's seed is judged against (`greycard_library::is_default_edit`).
+/// blend's seed is judged against (`greycard_library::is_untouched`).
 pub type Iso = Option<Option<u32>>;
 
 /// What is known of a frame the window holds as edited.
@@ -1117,7 +1127,7 @@ impl Edited {
             .lock()
             .expect("developed tiles")
             .get(frame)
-            .copied()
+            .cloned()
     }
 
     /// What `frame` shows where it is shown developed whether or not it
@@ -1130,7 +1140,7 @@ impl Edited {
     pub fn shows_tile(&self, frame: &Key) -> Shows {
         let shows = self.shows(frame);
         match (shows, self.tile_fresh(frame)) {
-            (Shows::Camera, Some(fresh)) => opening_edit(frame, fresh)
+            (Shows::Camera, Some(fresh)) => opening_edit(frame, &fresh)
                 .map_or(Shows::Camera, |(edit, _)| {
                     Shows::Edit(self.key_of(&frame.path, &edit))
                 }),
@@ -1628,7 +1638,12 @@ fn read_key(frame: &Key, iso: Iso, key_of: impl Fn(&Edit) -> u64) -> Read {
     let Some(line) = sidecar.line(frame.version()) else {
         return Read::Default;
     };
-    if !is_edited(path, line.current(), iso) {
+    if !is_edited(
+        path,
+        line.current(),
+        sidecar.noted_start(frame.version()),
+        iso,
+    ) {
         return Read::Default;
     }
     Read::Key(key_of(line.current()))
@@ -1640,7 +1655,7 @@ fn read_key(frame: &Key, iso: Iso, key_of: impl Fn(&Edit) -> u64) -> Read {
 /// sidecar starting as `fresh` says, the window's settings. Nothing is
 /// written: a frame only shown keeps no sidecar. None when there is a
 /// sidecar and it cannot be read, or it holds no such version.
-pub fn opening_edit(frame: &Key, fresh: greycard_edit_io::on_disk::Fresh) -> Option<(Edit, u8)> {
+pub fn opening_edit(frame: &Key, fresh: &greycard_edit_io::on_disk::Fresh) -> Option<(Edit, u8)> {
     let (sidecar, trouble) = read_line(frame, fresh);
     if let Some(greycard_edit_io::on_disk::Trouble::Unreadable(_)) = trouble {
         return None;
@@ -1653,7 +1668,7 @@ pub fn opening_edit(frame: &Key, fresh: greycard_edit_io::on_disk::Fresh) -> Opt
 /// `fresh` says: what the reduced develop and [`opening_edit`] read.
 pub fn read_line(
     frame: &Key,
-    fresh: greycard_edit_io::on_disk::Fresh,
+    fresh: &greycard_edit_io::on_disk::Fresh,
 ) -> (
     greycard_edit::Sidecar,
     Option<greycard_edit_io::on_disk::Trouble>,
@@ -1668,11 +1683,13 @@ pub fn read_line(
 
 /// Whether `edit` is an edit of the frame at `path`, by the rule the
 /// cell's edited mark and the index's `edited` go by
-/// (`greycard_library::is_default_edit`), the learned blend judged
-/// against `iso`: a frame only opened, or reset to its original, shows
+/// (`greycard_library::is_untouched`): away from `start`, the one its
+/// line noted (`Sidecar::noted_start`), or with none from what a frame
+/// starts at with no default preset, the learned blend judged against
+/// `iso`: a frame only opened, or reset to its original, shows
 /// the camera's JPEG.
-pub fn is_edited(path: &Path, edit: &Edit, iso: Iso) -> bool {
-    !greycard_library::is_default_edit(edit, path, iso)
+pub fn is_edited(path: &Path, edit: &Edit, start: Option<&Edit>, iso: Iso) -> bool {
+    !greycard_library::is_untouched(edit, start, path, iso)
 }
 
 /// A job for the keeping thread.
@@ -3137,6 +3154,7 @@ pub mod tests {
             edit: edit.clone(),
             turn: 0,
             iso: None,
+            start: None,
         };
         worker.send(open(1));
         assert!(matches!(next(), Heard::Developed));

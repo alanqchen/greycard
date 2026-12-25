@@ -83,6 +83,15 @@ pub(crate) fn start_of(st: &mut State) -> Option<Edit> {
         .and_then(|(_, e)| e.clone())
 }
 
+/// Whether the start kept for the open frame ([`start_of`]) is not its
+/// Original any more: made afresh by settings that changed since.
+pub(crate) fn start_moved(st: &State) -> bool {
+    match (&st.develop.original.start, st.current) {
+        (Some((_, was)), Some(c)) => *was != crate::panel::reset::original_of(st, c),
+        _ => false,
+    }
+}
+
 /// The frame's Original: on show in place of the edit or not, and what
 /// it swaps; its picture, once developed, is the one the before and
 /// after view shows beside the edit too.

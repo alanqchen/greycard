@@ -838,6 +838,10 @@ impl crate::ai::Elsewhere for Reducer {
         }
     }
 
+    fn webgpu_in_use(&self) -> bool {
+        self.ai.webgpu_in_use() && self.webgpu.load(Ordering::SeqCst)
+    }
+
     fn let_go_webgpu(&self) -> bool {
         let gone = self.ai.let_go_webgpu();
         if gone {
@@ -1254,7 +1258,7 @@ impl Reducer {
         // view's edit. A held tile is any held frame.
         let tile = edited.tile_fresh(frame).filter(|_| !edited.holds(frame));
         let (mut sidecar, trouble) =
-            crate::edited_pictures::read_line(frame, tile.unwrap_or_default());
+            crate::edited_pictures::read_line(frame, &tile.clone().unwrap_or_default());
         // A tile's default starts from no sidecar at all, as its open
         // would; an edited frame's sidecar missing is a read that failed.
         match trouble {
@@ -1265,11 +1269,13 @@ impl Reducer {
         // The frame's own line: a version gone from the sidecar since
         // the frame was listed (deleted, or taken out by a join) has no
         // edit to make pictures of.
+        let start = sidecar.noted_start(frame.version()).cloned();
         let Some(mut line) = sidecar.line_mut(frame.version()) else {
             edited.reset(frame, Some(&hash));
             return Err(Why::Failed("no such version in its sidecar".into()));
         };
         let line = std::mem::take(&mut *line);
+        let start = start.as_ref();
         // A state whose masks wait where they were placed under another
         // turn is not the picture (§724): nothing is made of it.
         if line.ready().is_none() {
@@ -1283,7 +1289,7 @@ impl Reducer {
         // that is what is made.
         let iso = edited.iso_of(frame);
         let key = edited.key_of(path, line.current());
-        let edited_line = crate::edited_pictures::is_edited(path, line.current(), iso);
+        let edited_line = crate::edited_pictures::is_edited(path, line.current(), start, iso);
         if key != held && !edited_line && tile.is_some() {
             // A tile with no edit, its default's key moved since it was
             // asked (a lens database read meanwhile): made under the new.
@@ -1891,11 +1897,11 @@ mod tests {
         let reducer = Reducer::new();
         assert!(!reducer.wanted(&edited, &plain).develop, "not a tile");
         let fresh = greycard_edit_io::on_disk::Fresh::default();
-        edited.set_tiles([(plain.clone(), fresh)]);
+        edited.set_tiles([(plain.clone(), fresh.clone())]);
         // What the window's open reads for it.
         let opens = greycard_library::held::from_nothing(
             &path,
-            fresh,
+            &fresh,
             greycard_edit_io::on_disk::Lift::Read,
         )
         .sidecar
@@ -1936,7 +1942,10 @@ mod tests {
         .save(&edited_frame.path)
         .unwrap();
         edited.note(&edited_frame, true, None, None);
-        edited.set_tiles([(plain.clone(), fresh), (edited_frame.clone(), fresh)]);
+        edited.set_tiles([
+            (plain.clone(), fresh.clone()),
+            (edited_frame.clone(), fresh),
+        ]);
         let own = edited.key_of(&edited_frame.path, &bright);
         assert_eq!(edited.shows_tile(&edited_frame), Shows::Edit(own));
         assert_eq!(edited.shows(&edited_frame), Shows::Edit(own));
@@ -2002,7 +2011,7 @@ mod tests {
             ))));
         let edited = Edited::new(cache);
         let raw = Key::file(&path);
-        let opens = |fresh| {
+        let opens = |fresh: &_| {
             greycard_library::held::from_nothing(
                 &path,
                 fresh,
@@ -2014,25 +2023,16 @@ mod tests {
             .clone()
         };
         for lens in [true, false] {
-            let fresh = greycard_edit_io::on_disk::Fresh {
-                lens,
-                ..Default::default()
-            };
-            edited.set_tiles([(raw.clone(), fresh)]);
-            let key = edited.key_of(&path, &opens(fresh));
+            let fresh = greycard_edit_io::on_disk::Fresh::lens(lens);
+            edited.set_tiles([(raw.clone(), fresh.clone())]);
+            let key = edited.key_of(&path, &opens(&fresh));
             assert_eq!(edited.shows_tile(&raw), Shows::Edit(key), "lens {lens}");
         }
-        let on = greycard_edit_io::on_disk::Fresh {
-            lens: true,
-            ..Default::default()
-        };
-        let off = greycard_edit_io::on_disk::Fresh {
-            lens: false,
-            ..Default::default()
-        };
+        let on = greycard_edit_io::on_disk::Fresh::lens(true);
+        let off = greycard_edit_io::on_disk::Fresh::lens(false);
         assert_ne!(
-            edited.key_of(&path, &opens(on)),
-            edited.key_of(&path, &opens(off)),
+            edited.key_of(&path, &opens(&on)),
+            edited.key_of(&path, &opens(&off)),
             "the two starts key apart"
         );
         crate::testing::remove_dir_retry(&dir);

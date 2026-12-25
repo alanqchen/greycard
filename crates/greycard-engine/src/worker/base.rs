@@ -213,7 +213,10 @@ impl FrameKept {
         let printed = self.printed.as_ref().map_or(0, |p| {
             (p.pixels.len() * std::mem::size_of::<half::f16>()) as u64
         });
-        (self.guide.data.len() * std::mem::size_of::<f32>()) as u64 + picture + printed
+        ((self.guide.data.len() + self.guide.cells.len() + self.guide.hold.len())
+            * std::mem::size_of::<f32>()) as u64
+            + picture
+            + printed
     }
 
     /// The frame's facts at `turn`.
@@ -363,6 +366,7 @@ fn no_learned(e: NoDenoiser, model: &'static greycard_ai::Model) -> NoLearned {
     match e {
         NoDenoiser::Missing => NoLearned::Missing(model),
         NoDenoiser::Failed(why) => NoLearned::Failed(why),
+        NoDenoiser::Short(short) => NoLearned::Short(short.0),
     }
 }
 
@@ -400,6 +404,9 @@ pub(super) struct WorkerModels<'a> {
     /// ([`Models::denoise_steps`]).
     denoise_steps: StepTimes,
     pub fills: FillReport,
+    /// A fill was given up in its making, its patch gone from the edit
+    /// ([`Models::fill_given_up`]).
+    given_up: bool,
     /// Each learned mask not made, in words.
     pub masks: Vec<String>,
     /// Run the retouch again over fills a kept point left unmade rather
@@ -461,6 +468,7 @@ impl<'a> WorkerModels<'a> {
             learned: LearnedReport::Off,
             denoise_steps: Vec::new(),
             fills: FillReport::default(),
+            given_up: false,
             masks: Vec::new(),
             run_unmade: false,
             patient: false,
@@ -570,18 +578,35 @@ impl WorkerModels<'_> {
                     }
                     self.fills.failed.push((patch.name(), why));
                 }
-                Some(NoFill::Later) | None => {}
+                Some(NoFill::Memory) => {
+                    self.fills
+                        .failed
+                        .push((patch.name(), NoFill::MEMORY.into()));
+                }
+                Some(NoFill::CutShort(_)) => {
+                    self.fills
+                        .failed
+                        .push((patch.name(), NoFill::CUT_SHORT.into()));
+                }
+                Some(NoFill::Later | NoFill::GivenUp) | None => {}
             }
         }
     }
 
     /// The learned denoiser `model`, loaded now if it is not yet; why
-    /// not when it cannot be.
+    /// not when it cannot be. A patient walk stops asking at a card short
+    /// of it, as at one short of its run.
     fn denoiser(
         &mut self,
         model: &'static greycard_ai::Model,
     ) -> Result<&mut greycard_ai::Denoiser, NoLearned> {
-        self.ai.denoiser(model).map_err(|e| no_learned(e, model))
+        let loaded = self.ai.denoiser(model);
+        if let Err(NoDenoiser::Short(short)) = &loaded
+            && self.patient
+        {
+            self.short = Some(format!("the learned denoiser: {short}"));
+        }
+        loaded.map_err(|e| no_learned(e, model))
     }
 
     /// [`cached`], with the read's time kept as the walk's report and a
@@ -768,18 +793,27 @@ impl crate::walk::Models for WorkerModels<'_> {
             .give_back_for_film(&mut self.others, machine, (pixels, self.open_beside), need);
     }
 
-    // Only for a fill still to come: one failed or refused is said so,
-    // and the patch is left as it was.
+    fn let_go_for_op(&mut self, need: u64, free: u64) -> bool {
+        self.ai.give_back_for_op(&mut self.others, need, free)
+    }
+
+    // Only for a fill still to come, or LaMa's from before the remove
+    // took its window where the remove's is refused for what may pass,
+    // in the window alone: any other failed or refused is said so, and
+    // the patch is left as it was.
     fn stand_in(
         &mut self,
         patch: &Patch,
         region: &Region,
         picture: &WorkingImage,
     ) -> Option<crate::ai::FillValues> {
-        if !self.fills.pending.contains(&patch.id) {
-            return None;
+        if self.fills.pending.contains(&patch.id) {
+            return self.ai.stand_in(patch, region, picture).map(Into::into);
         }
-        self.ai.stand_in(patch, region, picture).map(Into::into)
+        if !self.patient && self.ai.refused_for_now(patch) {
+            return self.ai.earlier_fill(patch, region, picture).map(Into::into);
+        }
+        None
     }
 
     fn fill(
@@ -796,6 +830,9 @@ impl crate::walk::Models for WorkerModels<'_> {
         // past it.
         // A patient walk stops asking at its first short: the export
         // fails on it.
+        if self.given_up {
+            return None;
+        }
         if let Some(why) = &self.short {
             self.fills.failed.push((patch.name(), why.clone()));
             return None;
@@ -840,6 +877,8 @@ impl crate::walk::Models for WorkerModels<'_> {
         let short = matches!(fill, Err(NoFill::Failed(_)))
             .then(|| self.ai.take_short())
             .flatten();
+        // One refused for the system's memory ran nothing either.
+        kept |= matches!(fill, Err(NoFill::Memory));
         if !kept
             && short.is_none()
             && let Some(b) = self.budget.as_mut()
@@ -929,11 +968,36 @@ impl crate::walk::Models for WorkerModels<'_> {
                 self.fills.failed.push((patch.name(), why));
                 None
             }
+            // The system short of its memory, an export of it fails
+            // rather than write the picture without it.
+            Err(NoFill::Memory) => {
+                if self.patient {
+                    self.short = Some(format!("fill {}: {}", patch.name(), NoFill::MEMORY));
+                }
+                self.fills
+                    .failed
+                    .push((patch.name(), NoFill::MEMORY.into()));
+                None
+            }
+            Err(NoFill::CutShort(_)) => {
+                self.fills
+                    .failed
+                    .push((patch.name(), NoFill::CUT_SHORT.into()));
+                None
+            }
             Err(NoFill::Later) => {
                 self.fills.pending.push(patch.id);
                 None
             }
+            Err(NoFill::GivenUp) => {
+                self.given_up = true;
+                None
+            }
         }
+    }
+
+    fn fill_given_up(&self) -> bool {
+        self.given_up
     }
 
     /// A walk that may make a fill goes back over the retouch for the
@@ -1044,7 +1108,7 @@ pub(crate) fn learned_failure(e: &anyhow::Error) -> NoLearned {
 /// The tiling the learned denoiser runs at, as the card has the room
 /// for it ([`DenoiseOn`]): its own, `held`, or the smaller tile where
 /// the card is short of its own.
-pub(crate) fn run_tiling(
+pub fn run_tiling(
     on: DenoiseOn,
     held: greycard_ai::denoise::Tiling,
 ) -> greycard_ai::denoise::Tiling {
@@ -1067,7 +1131,7 @@ pub(crate) fn key_of(
 /// `tiling`, or at one of the smaller tiles a card short of it runs at
 /// ([`crate::ai::DENOISE_SMALLER_TILES`]): the same answer, kept under
 /// the tiling it ran at. `runs` is what it ran on, which keys it too.
-pub(crate) fn cached(
+pub fn cached(
     cache: &greycard_ai::DenoiseCache,
     model: &'static greycard_ai::Model,
     tiling: greycard_ai::denoise::Tiling,
@@ -1422,5 +1486,27 @@ mod step_tests {
             assert_eq!(window.removes_ran(), !unified);
             assert_eq!(window.holds_other_webgpu_sessions(), !unified);
         }
+    }
+
+    /// A set's print short of the card has the idle sessions the
+    /// window's models keep let go, once.
+    #[test]
+    fn a_sets_op_short_of_the_card_lets_go_what_the_windows_models_hold() {
+        use crate::walk::Models;
+        let ai = || {
+            Ai::for_test(
+                greycard_ai::Store::at("no-store"),
+                vec![greycard_ai::Provider::WebGpu],
+            )
+        };
+        let (mut set, mut window) = (ai(), ai());
+        window.freed_by_test = 1 << 30;
+        let deliver: Deliver = std::sync::Arc::new(|_| {});
+        let mut models =
+            WorkerModels::new(&mut set, None, &deliver, 0).with_others(vec![&mut window]);
+        assert!(models.let_go_for_op(1 << 30, 0));
+        assert!(!models.let_go_for_op(1 << 30, 0), "nothing more held");
+        drop(models);
+        assert!(!window.holds_webgpu());
     }
 }

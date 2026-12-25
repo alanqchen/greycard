@@ -141,7 +141,12 @@ fn new_version_makes_a_cell_selects_it_and_opens_its_name() {
     assert_eq!(st.cells.len(), 4);
     assert_eq!(st.current, Some(2), "after the file's other version");
     assert_eq!(*st.line(2).unwrap().current(), Edit::raw_new());
-    assert_eq!(Edit::raw_new(), st.window.fresh().raw_start());
+    assert_eq!(
+        Edit::raw_new(),
+        *st.window
+            .fresh()
+            .start(std::path::Path::new("IMG_0001.CR3"))
+    );
     assert_eq!(app.get_collection_sheet_name(), "Version 3");
 }
 
@@ -776,7 +781,7 @@ fn a_folder_linked_into_a_share_is_the_share_s() {
         crate::rows::from_disk_knowing(
             &raw,
             Some(greycard_edit::Placement::Beside),
-            Default::default(),
+            &Default::default(),
             ask.clone(),
         )
     };
@@ -1214,6 +1219,7 @@ fn a_row_with_other_versions_moves_the_cells() {
         gps: None,
         gcd: false,
         marks: Default::default(),
+        owed: false,
     };
     let mut st = state.borrow_mut();
     assert!(crate::rows::apply_row(&mut st, 0, &row));
@@ -2151,7 +2157,7 @@ fn a_new_list_ends_a_versions_compare() {
         .collect();
     let held = files
         .iter()
-        .map(|f| crate::rows::from_disk(f, None, Default::default()))
+        .map(|f| crate::rows::from_disk(f, None, &Default::default()))
         .collect();
     crate::panel::browser::open_loaded(&state, &app, &worker, files, held, true, 0);
     let st = state.borrow();

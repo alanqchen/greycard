@@ -907,7 +907,7 @@ pub(crate) fn leave_developed(st: &mut State, app: &App) -> bool {
 }
 
 /// The room Compare keeps over its tiles, physical pixels: none since
-/// the picture and the count went to the VIEW section (§1059), the
+/// the picture and the count went to the VIEW section (§1075), the
 /// tiles starting under Library's toolbar.
 pub(crate) fn compare_top_px(_app: &App) -> u32 {
     0
@@ -5031,6 +5031,7 @@ pub(crate) fn unreject(st: &mut State, i: usize) {
                     .map(|s| s.orientation)
             };
             xmp::adopt_said(&path, &mut sidecar, camera, shape, true);
+            sidecar.xmp_met();
             // A pick given in the XMP since stands.
             if sidecar.meta.flag == meta::Flag::Reject {
                 sidecar.meta.flag = meta::Flag::None;
@@ -5038,17 +5039,12 @@ pub(crate) fn unreject(st: &mut State, i: usize) {
                 return;
             }
             if st.window.xmp_sidecars {
-                match xmp::save_dated(
-                    &path,
-                    &sidecar.meta,
-                    &sidecar.meta,
-                    None,
-                    || None,
-                    sidecar.xmp.as_ref(),
-                ) {
-                    Ok(Some(mark)) => sidecar.xmp = Some(mark),
+                let base = sidecar.xmp_base();
+                let had = sidecar.xmp.as_ref();
+                match xmp::save_merged(&path, &sidecar.meta, None, || None, had, base.as_ref()) {
+                    Ok(Some((mark, took))) => sidecar.xmp_written(mark, took),
                     Ok(None) => {}
-                    Err(e) => tracing::warn!("{}: xmp not written: {e}", file_name(&path)),
+                    Err(e) => xmp::not_written(&path, &e),
                 }
             }
             // Checked (§233): read just above, so a save another writer
@@ -5294,7 +5290,7 @@ pub(crate) fn show_filter(st: &State, app: &App) {
     store.set_facet_note(note.into());
 }
 
-/// The Attribute section's Type menu (§1061) as the File type chips
+/// The Attribute section's Type menu (§1077) as the File type chips
 /// stand: its choice, its words, and the formats it offers, each kind
 /// this build reads but a raw.
 fn show_kind(filter: &filter::Filter, store: &FilterState) {

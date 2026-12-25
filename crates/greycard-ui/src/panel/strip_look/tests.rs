@@ -438,7 +438,8 @@ fn a_control_click_on_the_bar_opens_the_filmstrips_menu() {
             .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: meta.into() });
         settle();
     };
-    let menu_up = |app: &App| crate::testing::count_menu_entries(app, "Fixed-width tiles") > 0;
+    let menu_up =
+        |app: &App| crate::testing::count_menu_entries(app, &crate::tr!("Fixed-width tiles")) > 0;
     // What `install` sets on a Mac, set here on any platform.
     app.set_ctrl_click_menu(true);
     control_click(&app);

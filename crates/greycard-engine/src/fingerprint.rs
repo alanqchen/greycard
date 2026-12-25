@@ -223,7 +223,7 @@ fn rights(h: &mut Fields, what: &str, r: &Rights) {
     }
     h.num("rating", rating.map_or(u64::MAX, u64::from));
     // Hashed only when a place name was looked up, so photos without
-    // one keep the fingerprint they had before (§1070).
+    // one keep the fingerprint they had before (§1085).
     if place_looked_up.iter().any(|&l| l) {
         for l in place_looked_up {
             h.num("place looked up", u64::from(*l));
@@ -379,7 +379,7 @@ mod tests {
         };
         assert_eq!(said_of(&rejected), said_of(&meta), "a reject is not said");
         // A looked-up city and a typed one differ here, since an export
-        // without the position drops only the looked-up one (§1070).
+        // without the position drops only the looked-up one (§1085).
         let typed = Meta {
             city: "Bergen".into(),
             ..meta.clone()

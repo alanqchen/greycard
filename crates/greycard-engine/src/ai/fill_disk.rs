@@ -78,7 +78,7 @@ impl Ai {
     /// slot, told apart by the print kept in each of its files, which
     /// hold [`BASES_A_SLOT`] bases. A virtual copy with the same base
     /// is the same fill.
-    fn fill_path(
+    pub(super) fn fill_path(
         &self,
         patch: &Patch,
         region: &Region,
@@ -131,7 +131,7 @@ impl Ai {
         let print = window_print(image, region, window);
         if let Some(path) = self.fill_path(patch, region, size, window) {
             self.let_go_of_earlier(patch, region, size, window);
-            write_slot(
+            let wrote = write_slot(
                 &path,
                 made,
                 size,
@@ -140,6 +140,9 @@ impl Ai {
                 &print,
                 &data,
             );
+            if wrote {
+                self.mark_made(patch, region, size, window, &print);
+            }
         }
         let hidden = self.hidden_key(window, size);
         // LaMa's kept from before the remove took the window has served

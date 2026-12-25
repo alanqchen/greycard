@@ -1368,6 +1368,7 @@ fn result_started(
                     let held = crate::panel::merge::HeldEdit {
                         edit: *edit,
                         turn: Some(f.turn),
+                        at_start: false,
                     };
                     st.work.merge_edits.insert(f.file.clone(), held);
                 }

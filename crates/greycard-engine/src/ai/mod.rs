@@ -41,19 +41,21 @@ mod card;
 mod depth;
 mod fill;
 mod fill_disk;
+mod fill_mark;
 mod mattes;
 mod memory;
 mod models;
 mod parts;
 mod rasters;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 mod unified;
 
 pub use card::*;
 pub use depth::*;
 pub use fill::*;
 pub use fill_disk::*;
+pub use fill_mark::let_go_of_fill_marks;
 pub use mattes::*;
 pub use memory::*;
 pub use models::*;
@@ -176,6 +178,9 @@ pub struct Ai {
     /// card stays short of does not bring a fill round, and a
     /// give-back, on every develop.
     refused: HashMap<u64, (Patch, Window, u64, u64, String, bool)>,
+    /// The last let-go for an op of the develop that left the card short
+    /// of it all the same ([`Ai::give_back_for_op`]).
+    op_unhelped: Option<card::Unhelped>,
     /// Removals of a window run at 1024 refused at 1024, by patch id,
     /// with the patch and its window, before the card was given back
     /// across the worker's models ([`Ai::card_given_back`]).
@@ -338,6 +343,10 @@ pub struct Ai {
     /// fails as a model that will not load fails, not remembered.
     #[cfg(any(test, feature = "testing"))]
     pub fill_by_test: Option<f32>,
+    /// What the system says it could give, for a test of a fill too
+    /// large for it ([`fill_ram`]).
+    #[cfg(any(test, feature = "testing"))]
+    pub(crate) ram_by_test: Option<Arc<std::sync::atomic::AtomicU64>>,
     /// Whether the adapter's shaders take 16-bit floats, as a test has
     /// it, in place of the adapter's answer; `None` asks the adapter.
     #[cfg(any(test, feature = "testing"))]
@@ -425,6 +434,9 @@ pub struct Ai {
     /// What the worker lets go of the card when a learned mask or a
     /// removal is short of it ([`Ai::set_card_release`]).
     card_release: Option<CardRelease>,
+    /// Asked in the making of a fill whether its patch is still wanted
+    /// ([`Ai::set_fill_wanted`]).
+    fill_wanted: Option<fill::FillWanted>,
     /// Told before a learned mask's run on the CPU for the card's
     /// memory ([`Ai::set_on_cpu`]).
     on_cpu: Option<OnCpu>,
@@ -543,6 +555,7 @@ impl Ai {
             shown: None,
             hidden_keys: Default::default(),
             refused: HashMap::new(),
+            op_unhelped: None,
             short_at_1024: HashMap::new(),
             due_at_512: HashMap::new(),
             lama_past_four: HashMap::new(),
@@ -598,6 +611,8 @@ impl Ai {
             #[cfg(any(test, feature = "testing"))]
             fill_by_test: None,
             #[cfg(any(test, feature = "testing"))]
+            ram_by_test: None,
+            #[cfg(any(test, feature = "testing"))]
             f16_by_test: None,
             #[cfg(any(test, feature = "testing"))]
             free_memory_by_test: None,
@@ -630,6 +645,7 @@ impl Ai {
             fill_short: false,
             mask_short: false,
             card_release: None,
+            fill_wanted: None,
             on_cpu: None,
             mask_cpu: false,
             stepped_down: false,

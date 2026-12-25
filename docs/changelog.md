@@ -10,30 +10,41 @@ design note behind it.
 - **Alt** plus wheel or mouse side buttons steps frames in Develop too, and stays in Develop ([§1012](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1012-alts-frame-step-in-develop.md)).
 - Double-clicking a thumbnail in Library's filmstrip opens the photo in the Loupe or Develop, as the grid's setting says. Thanks to @alanqchen (PR 878, [§1022](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1022-a-double-click-in-the-filmstrip.md))!
 - A learned shape still being found shows a throbber in its row, and masks made for other frames after a paste show as a job. Thanks to @TobiasGrothmann (PR 750, [§1020](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1020-a-mask-that-is-not-made-yet.md))!
+- A default preset, chosen in Settings, is what every unedited raw starts from, and edited frames never move with it ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-the-default-preset.md)).
+- The filmstrip can show flexible-width tiles, fixed-width tiles, or edge-to-edge frames, and hide names, ratings, or badges (discussion 303). Thanks to @alanqchen (PR 916, [§1049](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1049-the-filmstrip-in-tiles-or-fitted.md))!
 - Expanded the menu bar across Linux, macOS, and Windows to cover Develop tools, new masks, Edit in, versions, stacks, collections, archives, and Map actions. Inapplicable items are now disabled, and toggle items display checkmarks (issue 647)
-  ([§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-the-menu-bar-filled-and-what-greys-in-it.md)).
-- The filmstrip has three layouts, from a right-click on the filmstrip bar, empty strip space, a thumbnail's **Filmstrip** submenu, or Settings › Filmstrip: **Flexible-width tiles**, **Fixed-width tiles**, and **Edge-to-edge**. A tile's file names can be hidden, ratings and flags can show below the photo, on it, or not at all, and the edit badges and the lines between thumbnails can be turned off
-  ([§1065](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1065-the-filmstrip-in-tiles-or-fitted.md)).
+  ([§1084](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1084-the-menu-bar-filled-and-what-greys-in-it.md)).
 - The top bar, Library's toolbar and the filmstrip's bar are shorter, and the crop tool's name on the tool strip is **Crop and Transform**.
 - A bar across the window's top shows the jobs running: a ring and what they are doing in words,
   with the list on a click. The export queue, update and help buttons are beside it, as big as the
   side strips' icons; the module strip's foot keeps Settings
-  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-a-top-bar-and-library-s-toolbar.md),
-  [§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-one-least-width-for-the-panes.md)).
+  ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-a-top-bar-and-library-s-toolbar.md),
+  [§1074](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1074-one-least-width-for-the-panes.md)).
 - Full screen (F11) puts the menu bar away on Windows and Linux; its shortcuts still work
-  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-a-top-bar-and-library-s-toolbar.md)).
+  ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-a-top-bar-and-library-s-toolbar.md)).
 - The photo's card in Library, Map and Export is two lines: the file's name with when the photo
   was taken, then the exposure. A click opens the camera and lens, the size and the whole time, none of it
   said twice
-  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-a-top-bar-and-library-s-toolbar.md)).
+  ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-a-top-bar-and-library-s-toolbar.md)).
 - The small map in METADATA redraws when you change the map provider
-  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-a-top-bar-and-library-s-toolbar.md)).
+  ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-a-top-bar-and-library-s-toolbar.md)).
 
 ### Develop
 
 - On Windows with an Intel NPU, the learned denoiser runs on the NPU where that is quicker, once Intel's OpenVINO provider is downloaded from the offer. Thanks to @MarkoG21 (PR 791, [§1011](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1011-the-learned-denoiser-on-an-intel-npu.md))!
 - The defringe on the GPU runs faster at wide radii and low thresholds, with the same result as before. Thanks to @jeffreycjohnson (PR 850, [§1010](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1010-the-defringe-apply-shares-its-window.md))!
 - The hot pixel scan runs about a quarter faster on Bayer frames, with the same result. Thanks to @Ragua1 (PR 886)!
+- The Film section's Halation and Grain are now sliders from 0 to 200%, where 100% is the strength they had before ([§1042](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1042-film-halation-and-grain-amounts.md)).
+- The Mimizan demosaic for X-Trans takes about 12% less time on the CPU, with the same output. Thanks to @Ragua1 (PRs 939 and 940)!
+- Lens corrections in a row are made in one trip to the graphics card, about twice as fast for two, with the same result.
+- At high resolutions, Film stays on the graphics card when a learned model has filled it, where it took many seconds longer.
+
+### Library
+
+- Opening several photos from the desktop is faster when camera JPEGs and raws share a folder. Thanks to @tahabakhit (PR 872, [§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-finding-the-raws-of-a-selection.md))!
+- Importing a large Lightroom catalog from the window takes about a third of the time on a local disk ([§1040](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1040-a-catalogs-sidecars-sixteen-at-once.md)).
+- The Info card shows exposure compensation, mode, metering, white balance, a fired flash, and a Fujifilm raw's settings. Thanks to @aviyn (PR 918, [§1048](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1048-how-the-camera-was-set.md))!
+- METADATA shows the author and the copyright the camera wrote into a file. Thanks to @Bokehlicious (PR 921, [§1051](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1051-the-files-author-and-copyright-in-metadata.md))!
 
 ### Library
 
@@ -41,27 +52,27 @@ design note behind it.
 - Settings › Back to Library set to Grid brings Library back to its grid from Develop and the other modules, not to the view it was left in.
 - Library has three views, Grid, Loupe and Compare, on a switch at the end of its toolbar; the
   View menu has them, and V opens Compare from the grid. The Loupe and Compare keep Library's panels: the VIEW, FILTER and REJECTS sections are
-  gone ([§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-library-s-three-views.md)).
+  gone ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-library-s-three-views.md)).
 - Compare works on Developed: set Picture to Developed in the right panel's VIEW section, beside
   Side by side for how many photos. A photo with no edit, and every photo at 1:1, still shows the
-  camera's JPEG ([§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-library-s-three-views.md),
-  [§1059](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1059-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
+  camera's JPEG ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-library-s-three-views.md),
+  [§1075](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1075-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
 - The lightbox keeps Library's toolbar, with Lightbox lit in the view switch to go back to the
   grid, the Loupe or Compare, and its tile size slider; the bar that faded over the tiles is gone
-  ([§1059](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1059-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
+  ([§1075](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1075-view-in-the-right-panel-and-the-lightbox-as-a-view.md)).
 - The Photo menu has Turn left, Turn right, Move rejects, and the Advance to next photo switch,
-  so they are in reach from the Loupe ([§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-library-s-three-views.md)).
+  so they are in reach from the Loupe ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-library-s-three-views.md)).
 - Library's toolbar shows over the Loupe and Compare as well as the grid, with the filter and
   saved filters at its left and Lightbox in the view switch
-  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-a-top-bar-and-library-s-toolbar.md)).
+  ([§1073](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1073-a-top-bar-and-library-s-toolbar.md)).
 - In the Loupe and Compare, the marks over the photo fade two
   seconds after the pointer stops, and come back when it moves or on a rating, flag or label
   key. Settings › Interface › Photo controls set to Stay keeps them drawn
-  ([§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-library-s-three-views.md)).
+  ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-library-s-three-views.md)).
 - The filter's Attribute row ends in a Type menu: All, Raw, Not raw,
   or one format, the same choice as the File type chips under
   Metadata
-  ([§1061](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1061-a-type-menu-in-the-attribute-row.md)).
+  ([§1077](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1077-a-type-menu-in-the-attribute-row.md)).
 - A folder chosen from Recently opened that holds only folders (a
   year of shoots under a library root) opens with the photos under
   it, as its row in the folder tree does, instead of doing nothing.
@@ -69,102 +80,104 @@ design note behind it.
 ### Export
 
 - An export cut short by a quit, a crash, or a full disk no longer leaves a damaged file under its final name. Thanks to @Bokehlicious (PR 868, [§1021](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1021-an-export-lands-whole.md))!
+- `{title}` in an export's Name writes the frame's title, or the original file name for a frame without one. Thanks to @julianajuliano (PR 922, [§1045](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1045-a-title-naming-token.md))!
 - The export queue is a module of its own: its icon at the foot of the module strip, or
   Ctrl+Shift+X, opens it, with the sets listed on the left and the photo's and its set's
-  settings on the right ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-the-export-queue-as-a-module.md)).
+  settings on the right ([§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-the-export-queue-as-a-module.md)).
 - Drag a queued set to change the order the queue runs in, and change its settings with
-  Edit... in the right panel ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-the-export-queue-as-a-module.md)).
+  Edit... in the right panel ([§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-the-export-queue-as-a-module.md)).
 - A queued photo that fails to export stays in the queue, marked with why; an export that
-  is not queued lists its failures in a dialog when it ends ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-the-export-queue-as-a-module.md)).
+  is not queued lists its failures in a dialog when it ends ([§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-the-export-queue-as-a-module.md)).
 - In the Export module's lightbox, As exported shows each photo with its set's border and
-  watermark ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-the-export-queue-as-a-module.md)).
+  watermark ([§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-the-export-queue-as-a-module.md)).
 
 ### Merge
 
 - A focus stack of 45 MP frames takes 3.5–9% less time, with the same merged result. Thanks to @Ragua1 (PR 879, [§1023](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1023-the-phase-refinements-score-on-the-fits-planes.md))!
+- A focus stack of 45 MP frames takes about 4% less time again, with the same merged result. Thanks to @Ragua1 (PR 880, [§1037](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1037-the-stacks-expansion-onto-its-level.md))!
 
 ### Map
 
 - With Map open, a click on a photo in the filmstrip, or an arrow key, brings its pin into view;
   a double-click zooms in close. A click on the bare map clears the selection
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - With a MapTiler key, a photo dropped on the map, or its pin moved, gets its place names
   (location, city, state, country) filled in, in the same undo as the move. LOCATION's
   **Fill in from position** fills photos placed before. Settings › Map says which providers can
-  ([§1045](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1045-place-names-from-maptiler.md)).
+  ([§1061](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1061-place-names-from-maptiler.md)).
 - A looked-up place name shows dimmed and follows the pin. Move the pin and it changes, remove
   the position and it goes. A name you type stays. Clear a field to keep it blank, and the
   **Reset** button beside it brings the looked-up name back. An export with **Remove location**
   leaves the looked-up names out
-  ([§1070](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1070-looked-up-place-names-stored-apart.md)).
+  ([§1085](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1085-looked-up-place-names-stored-apart.md)).
 - A Lightroom catalog import brings each photo's position and place names. A photo placed on
   Lightroom's map is placed here, and the names Lightroom looked up show dimmed, as greycard's
   own do
-  ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-a-lightroom-catalogs-position-and-place-names.md)).
+  ([§1086](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1086-a-lightroom-catalogs-position-and-place-names.md)).
 - A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor map. The
   view switcher offers only the views your provider has
-  ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-terrain-and-the-place-shown-once.md)).
+  ([§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-terrain-and-the-place-shown-once.md)).
 - On the Map, a photo's place shows once, in LOCATION, with a line for it in METADATA. METADATA's
   Location group has **Fill in from position** too, opens by default, and stays folded once you
   fold it
-  ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-terrain-and-the-place-shown-once.md)).
+  ([§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-terrain-and-the-place-shown-once.md)).
 - The map's **Place N photos…** button turns the filmstrip into the photos still to place:
   **Placing · N left** counts down as you drop them, the photos already placed show as faded
   pins, and **Done** brings the rest back. Drag a pin onto the filmstrip to remove its position
-  ([§1047](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1047-placing-photos-on-the-map.md)).
+  ([§1063](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1063-placing-photos-on-the-map.md)).
 - The map's tile cache is a file of greycard's own, shared with METADATA's small map. It starts
   empty, so places you've seen are fetched once more, and the old cache file is deleted
-  ([§1049](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1049-a-tile-cache-of-our-own.md)).
+  ([§1065](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1065-a-tile-cache-of-our-own.md)).
 - Each pin on the Map is its photo's thumbnail, with a tail to the spot; a cluster is a small stack
   with its count, its top photo the chosen one if it holds one. Chosen photos keep the blue frame
-  ([§1050](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1050-photo-pins.md)).
+  ([§1066](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1066-photo-pins.md)).
 - A click on a cluster of pins shows its card: the active photo, "1 of N", and arrows to step the
   active photo through the stack, its picture on top. Delete over several chosen photos asks
   whether to remove the position from all of them or only the active one
-  ([§1051](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1051-a-stack-s-card-and-its-positions-removed.md)).
+  ([§1067](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1067-a-stack-s-card-and-its-positions-removed.md)).
 - Map's two tools no longer repeat each other: **Location** is the photo's card over LOCATION
   alone, **Info** is the card and METADATA, whose place line opens Location. Library's grid and
   Loupe, Develop's Info tab and the Export module open their right panel on the photo's card
   from Develop (in Library, led by when it was taken), in place of INFO
-  ([§1054](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1054-the-map-s-tools-and-the-photo-card.md)).
+  ([§1070](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1070-the-map-s-tools-and-the-photo-card.md)).
 - With a MapTiler key, Settings › Map › USAGE shows your account's requests this billing period
   against your plan's limit, and when the count resets. It needs a MapTiler service token; the
   plan is Free until you pick Flex or type your own limit
-  ([§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-maptiler-usage-in-settings.md)).
+  ([§1078](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1078-maptiler-usage-in-settings.md)).
 - **Map** (Ctrl+3): your photos' positions as pins on a street,
   satellite or hybrid map. Nothing is fetched until you agree to the
   tile hosts it names, and without them the pins sit on a plain map of
   the land (issue 30,
-  [§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  [§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - Drag photos up from the filmstrip onto the map to give them a
   position, or drag a pin to move one; one undo takes a drop back.
   Ctrl+K locks the pins, and Delete removes the selected photos'
   locations. The filmstrip marks photos with no position,
   and a button over the map filters to them
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - LOCATION, Map's tool (Ctrl+L), takes a typed position, copies one
   photo's to the selection, removes it, or gives back the camera's.
   METADATA shows the position with a small map, and its arrow opens
   Map on the chosen photos
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - **Settings › Map** chooses where map tiles come from: the built-in map, free
   maps, or MapTiler with your own key, saved securely on
   this computer. Each provider is asked about first, with links to its
   terms, and the map says when and why it shows the built-in map
-  ([§1041](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1041-map-tiles-asked-for-per-provider.md)).
+  ([§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-map-tiles-asked-for-per-provider.md)).
 - Thumbnails in the grid and the filmstrip wear a map pin when the
   photo has a location
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - A cluster of pins says how many photos it holds; the map follows the
   Light theme; it opens where you left it; and its tiles are kept on
   disk up to a size set in **Settings › Map**, with **Clear cached tiles** beside it
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - `greycard position FILES --set "lat, lon" | --remove | --camera` sets
   a photo's position from the command line, as the Location tool does
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 - An export writes the position you gave a photo in place of the
   camera's, and the export sheet's **Remove location** leaves it out
-  ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
+  ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-the-map-workspace-as-built.md)).
 
 ### The window
 
@@ -174,24 +187,24 @@ design note behind it.
   button with a menu of them); the filter at its right end becomes a
   pill saying what it asks, or the saved filter's name, with a × that
   clears it
-  ([§1037](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1037-the-strip-bar-sets-marks-and-pills-the-filter.md)).
+  ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-the-strip-bar-sets-marks-and-pills-the-filter.md)).
 - Sync and Reset sit at the foot of the develop panel, always there
   (Sync dimmed with one photo), so the histogram no longer moves down
   when you select a second photo; the panel's sections are evenly
   spaced on every tab and take the controls' smaller corners
-  ([§1038](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1038-sync-and-reset-at-the-panels-foot.md)).
+  ([§1054](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1054-sync-and-reset-at-the-panels-foot.md)).
 - Every dropdown and right-click menu is drawn in the window in
   greycard's own style, submenus and the arrow keys included, rather
   than the system's; the menu bar stays the system's
-  ([§1039](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1039-menus-drawn-in-the-window.md)).
+  ([§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-menus-drawn-in-the-window.md)).
 - The marks on a thumbnail's corner (edited, cropped, in a collection)
   grow with the thumbnail, so they read on a large monitor and a
   taller filmstrip
-  ([§1040](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1040-thumbnail-marks-sized-by-the-picture.md)).
+  ([§1056](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1056-thumbnail-marks-sized-by-the-picture.md)).
 - The panels' sections are a header band over their controls with a
   divider between sections, no longer a box with a title bar and a gap,
   so more of Develop fits without scrolling
-  ([§1042](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1042-section-headers-on-bands.md)).
+  ([§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-section-headers-on-bands.md)).
 
 ## 0.15.1
 
@@ -199,8 +212,9 @@ design note behind it.
 
 - Every translation now covers the whole window; text no native speaker has read yet is marked as a draft in its catalog for review.
 - On Windows, moving the window between monitors at different scales no longer makes it grow until the editor ends ([§1030](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1030-a-window-moved-between-two-scales.md)).
-- - Under Last used, a crop turned to Portrait against the frame now opens that way on the next frames. Thanks to @christianheussy (PR 900, [§1033](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1033-last-used-keeps-portrait.md))!
-- - The Info card shows the camera's picture style or film simulation under the camera and lens. Thanks to @aviyn (PR 915, [§1034](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1034-the-cameras-style-on-the-info-card.md))!
+- Under Last used, a crop turned to Portrait against the frame now opens that way on the next frames. Thanks to @christianheussy (PR 900, [§1033](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1033-last-used-keeps-portrait.md))!
+- The Info card shows the camera's picture style or film simulation under the camera and lens. Thanks to @aviyn (PR 915, [§1034](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1034-the-cameras-style-on-the-info-card.md))!
+- On Windows, greycard no longer closes by itself when the keyboard layout has no Latin letters (issue 930). Thanks to @Bokehlicious (PR 936, [§1047](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1047-a-menu-shortcut-the-layout-has-no-key-for.md))!
 
 ### Develop
 
@@ -209,7 +223,19 @@ design note behind it.
 - **Show mask** stays off once it is turned off: a slider crossing neutral, a reset, or a learned mask finishing no longer brings the red back ([§1026](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1026-show-mask-stays-off.md)).
 - A generative fill checks the graphics card's free memory before loading each model, and steps down or stops with a message where it used to crash ([§1027](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1027-the-cards-memory-asked-before-each-load.md)).
 - A Fast fill on a nearly full graphics card that reports its free memory runs on the processor where it used to crash ([§1029](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1029-lama-asks-the-card-too.md)).
-- - On the CPU, the profiled denoise's wavelets take over a quarter less time, and the non-local means 4 to 8.5% less. Thanks to @Ragua1 (PR 912, [§1035](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1035-the-denoise-loops-in-avx2.md))!
+- On the CPU, the profiled denoise's wavelets take over a quarter less time, and the non-local means 4 to 8.5% less. Thanks to @Ragua1 (PR 912, [§1035](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1035-the-denoise-loops-in-avx2.md))!
+- Automatic chromatic aberration on Bayer raws no longer draws green and red fringes along distant ridges under a smooth sky ([§1039](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1039-a-lens-shaped-ca-fit-on-bayer.md)).
+- The learned denoiser no longer crashes greycard when it loads onto a nearly full graphics card.
+- The Fast and Balanced learned denoisers keep their full tile size on graphics cards with less free memory.
+- A Depth mask in an export no longer crashes when the graphics card fills up between frames.
+- `greycard develop --ai-denoise` no longer crashes on a nearly full graphics card: it uses smaller tiles, or the CPU.
+- A Fill along a panorama's edge takes about a third of the memory it did, and large ones finish ([§1041](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1041-a-fill-on-a-very-large-picture.md)).
+- Reset to original, an undo, or leaving the editor now stops a Fill being made, rather than waiting for it.
+- A Fill too large for the computer's memory is left unmade, and its export fails, rather than ending greycard.
+- A Fill that crashed greycard now waits for a press on its row, rather than starting at each open.
+- On a Qualcomm Adreno GPU, Clarity and Structure no longer show a checkered pattern while you drag them at fit (issue 739).
+- Highlights and Shadows no longer leave a light band in the sky along a dark ridge or skyline ([§1043](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1043-the-light-sliders-guide-at-an-edge.md)).
+- Whole Panasonic raws whose header overstates the size of their data are no longer refused as half-copied.
 
 ### Library
 
@@ -225,17 +251,23 @@ design note behind it.
 - A pipe or device where a sidecar should be is refused at once, and no longer hangs the folder.
 - A Lightroom catalog holding a text that inflates without end no longer fills the memory.
 - A Lightroom catalog whose keywords or collection sets loop back on themselves no longer hangs the import.
-- - A frame no longer disappears from the library when its disk fails to answer for it once during a scan.
-- - `greycard library index --prune` now keeps the frames of a folder that isn't there, such as an unplugged drive's.
-- - A rating or an edit made while a delete runs is saved if the delete fails and the frame stays. Thanks to @Bokehlicious (PR 894, [§1032](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1032-edits-made-while-a-delete-fails.md))!
-- - A photo imported under the name of a deleted one no longer opens with that photo's edit and rating, when the library remembers it.
+- A frame no longer disappears from the library when its disk fails to answer for it once during a scan.
+- `greycard library index --prune` now keeps the frames of a folder that isn't there, such as an unplugged drive's.
+- A rating or an edit made while a delete runs is saved if the delete fails and the frame stays. Thanks to @Bokehlicious (PR 894, [§1032](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1032-edits-made-while-a-delete-fails.md))!
+- A photo imported under the name of a deleted one no longer opens with that photo's edit and rating, when the library remembers it.
+- An edit left behind when its photo moved is tried again at later looks until it follows ([§1038](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1038-a-save-keeps-what-another-program-wrote.md)).
+- A rating, label, or keyword changed in another program is kept when greycard next saves the photo ([§1038](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1038-a-save-keeps-what-another-program-wrote.md)).
+- A keyword or rotation changed in another program is kept when greycard saves, even after a save that could not write the XMP.
+- A pass over a locked library gives up after 5 seconds, also on a busy machine. Thanks to @Bokehlicious (PR 925, [§1044](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1044-the-wait-for-a-locked-library-by-the-clock.md))!
 
 ### Export
 
 - Exports from the queue and the command line no longer write over a file greycard did not make, and **Keep both** always adds a new file ([§1024](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1024-an-export-writes-over-only-what-it-made.md)).
 - An export no longer writes through a link found at its name: the link counts as a file greycard did not make, and **Overwrite** replaces the link itself ([§1028](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1028-a-path-in-an-opened-folder.md)).
-- - A command-line export now reports a frame whose sidecar can't be read as failed, instead of exporting it undeveloped.
-- - `greycard develop --on-exists overwrite` no longer writes over the file it is developing. Thanks to @Bokehlicious (PR 907, [§1031](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1031-a-develop-is-never-written-over-its-source.md))!
+- A command-line export now reports a frame whose sidecar can't be read as failed, instead of exporting it undeveloped.
+- `greycard develop --on-exists overwrite` no longer writes over the file it is developing. Thanks to @Bokehlicious (PR 907, [§1031](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1031-a-develop-is-never-written-over-its-source.md))!
+- Exporting the open photo after another photo fails to open no longer writes the failed photo's EXIF.
+- A command-line export fails a moved photo whose edit is still at the old place, instead of exporting it without the edit.
 
 ## 0.15.0, 2026-12-22
 

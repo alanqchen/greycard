@@ -210,7 +210,9 @@ Texture, Clarity, Structure, or Dehaze is held at fit: the viewport's list to th
 picture the Detail section starts from, which the frame has to have
 kept, `ReduceHeld`, and the rest as the reduced develop has it, ending
 at the shader (`worker/held.rs`); the develop the window sends at the
-release is the viewport's own. `Purpose::Prefetch` ends at `Base` (§454, §488).
+release is the viewport's own. A device not trusted with the reduced
+picture (`greycard_gpu::held_reduce_faulty`) is given the viewport's
+list in its place (`stages::held_purpose`). `Purpose::Prefetch` ends at `Base` (§454, §488).
 `Purpose::MergeInput` is a merge's frame: the prepare with nothing
 clipped after the gains, the CA, the demosaic (or the learned
 denoiser), and a DNG's warps, ending at camera RGB, all on the CPU (the engine's

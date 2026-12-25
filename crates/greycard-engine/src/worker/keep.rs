@@ -66,7 +66,8 @@ pub(super) fn keep_open(
     let path = frame.path.clone();
     let name = frame.said();
     let said = |frame: Frame| deliver(Outcome::EditedKept { frame });
-    let is_edited = crate::edited_pictures::is_edited(&path, &keep.edit, keep.iso);
+    let is_edited =
+        crate::edited_pictures::is_edited(&path, &keep.edit, keep.start.as_deref(), keep.iso);
     if !is_edited {
         let hash = greycard_library::hash_file(&path).ok();
         if edited.reset(&frame, hash.as_deref()) {

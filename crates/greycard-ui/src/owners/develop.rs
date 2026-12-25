@@ -119,6 +119,9 @@ pub(crate) struct Develop {
     /// What a held Detail slider has been drawn reduced by,
     /// and the develop in full it owes (`edit::full_owed`).
     pub(crate) held_reduced: HeldReduced,
+    /// The engine's device is not trusted with a held Detail slider's
+    /// reduced picture, so none is asked for (`startup::held_in_full_said`).
+    pub(crate) held_in_full: bool,
     /// Holds a sidecar write back until the sliders rest.
     pub(crate) save_timer: slint::Timer,
     /// The panel as the last change to it left it, what that change

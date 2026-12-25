@@ -316,6 +316,8 @@ struct Halation {
 struct Layer {
     q: [f32; 4],
     key: u32,
+    /// A draw's swing from its mean, one the film's own.
+    swing: f32,
 }
 
 struct Grain {
@@ -333,6 +335,8 @@ struct Grain {
     micro: Option<([u32; 3], f32, f32, Kernel)>,
     density_min: [f32; 3],
     last: Kernel,
+    /// The grained density's share of the film's.
+    share: f32,
 }
 
 struct Glare {
@@ -485,6 +489,7 @@ impl Context {
                                 plans.seed,
                                 stream::GRAIN + 3 * g.stream_channel(c) + sl as u32,
                             ),
+                            swing: l.swing as f32,
                         }
                     })
                 });
@@ -513,6 +518,7 @@ impl Context {
                     micro,
                     density_min: g.density_min.map(|v| v as f32),
                     last: Kernel::of(&g.last, &mut data),
+                    share: g.share,
                 })
             }
         };
@@ -1386,7 +1392,9 @@ impl Run<'_> {
 
     /// The grain on the density, per dye: each sublayer's grains drawn
     /// and their clouds blurred, summed, times the micro-structure where
-    /// it acts, less the fog, and the last blur (`frame::grainy`).
+    /// it acts, less the fog, and the last blur, then blended with the
+    /// density before it where its share is under one
+    /// (`frame::grainy`).
     fn grain(&mut self, density: [Plane; 3]) -> Result<[Plane; 3]> {
         let passes = self.passes.expect("passes");
         let Some(g) = &passes.grain else {
@@ -1400,7 +1408,7 @@ impl Run<'_> {
                 let q = Q {
                     offs: [g.axis[c], g.points[c], g.sub[sl][c], layer.key],
                     f: layer.q,
-                    g: [g.sign, 0.0, 0.0, 0.0],
+                    g: [g.sign, layer.swing, 0.0, 0.0],
                     ..Q::default()
                 };
                 let grains = self.one(K::Particles, &d, None, q, 40.0)?;
@@ -1411,7 +1419,13 @@ impl Run<'_> {
                     self.give(old);
                 }
             }
-            self.give(d);
+            // The density before the grain, kept only for a blend.
+            let before = if g.share < 1.0 {
+                Some(d)
+            } else {
+                self.give(d);
+                None
+            };
             let sum = sum.expect("three sublayers");
             let mut q = Q {
                 f: [g.density_min[c], 0.0, 0.0, 0.0],
@@ -1437,7 +1451,20 @@ impl Run<'_> {
             self.give(sum);
             let last = self.blurred(&fogless, g.last)?;
             self.give(fogless);
-            out.push(last);
+            // The scatter's kernel: `(1 - s) a + s b`, as here.
+            out.push(match before {
+                Some(d) => {
+                    let q = Q {
+                        f: [g.share, 0.0, 0.0, 0.0],
+                        ..Q::default()
+                    };
+                    let mixed = self.one(K::ScatterMix, &d, Some(&last), q, 1.0)?;
+                    self.give(d);
+                    self.give(last);
+                    mixed
+                }
+                None => last,
+            });
         }
         Ok(out.try_into().ok().expect("three planes"))
     }

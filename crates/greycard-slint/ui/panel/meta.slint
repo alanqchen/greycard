@@ -80,7 +80,7 @@ component MetaRow inherits VerticalLayout {
     /// shown (`panel/words.rs`); `edited` once the field is done with.
     callback typed(string, string);
     callback edited(string, string);
-    /// Reset to the looked-up name (§1070).
+    /// Reset to the looked-up name (§1085).
     callback reset(string);
     callback focus-keys();
     spacing: 3px;
@@ -128,7 +128,7 @@ component MetaRow inherits VerticalLayout {
             escaped => { root.focus-keys(); }
         }
         // A typed or cleared place field over a looked-up name: back to
-        // that name (§1070).
+        // that name (§1085).
         if root.field.resettable && root.enabled: IconButton {
             icon: @image-url("../icons/undo.svg");
             // METADATA: back to the place name looked up from the position
@@ -145,6 +145,10 @@ export component MetaSection inherits Section {
     /// The title every frame chosen has, empty when they differ.
     in property <string> frame-title;
     in property <bool> frame-title-mixed;
+    /// The artist and the copyright the frames chosen have in their own
+    /// files: read-only, and empty or Mixed where two differ.
+    in property <string> frame-author;
+    in property <string> frame-copyright;
     /// The field's text and whether it was typed in since it was last
     /// put out or sent; the window's own, so a click on a frame can
     /// send it first (`commit-title` in app.slint).
@@ -176,11 +180,11 @@ export component MetaSection inherits Section {
     /// The Location group folded: kept across photos and runs, open
     /// until it is folded.
     in-out property <bool> collapsed-meta-location: false;
-    /// On the Map, where the Location tool edits the place (§1054): the
+    /// On the Map, where the Location tool edits the place (§1070): the
     /// group here is one line saying where, a click on it that tool.
     in property <bool> location-elsewhere: false;
     callback location-asked();
-    /// The map provider chosen names places (§1045), and a lookup is
+    /// The map provider chosen names places (§1061), and a lookup is
     /// out; the chosen frames' empty place fields filled.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -541,6 +545,42 @@ export component MetaSection inherits Section {
         reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
+    // The name and the notice in the files' own EXIF, read-only (§1051).
+    // What Settings writes into every export instead is not said here.
+    // METADATA section: the read-only line of the name the camera wrote into the file
+    if root.frame-author != "": VerticalLayout {
+        spacing: 3px;
+        padding-left: 1px;
+        Text {
+            text: @tr("Author");
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+        }
+        author-text := Text {
+            text: root.frame-author;
+            color: Theme.text-secondary;
+            font-size: Theme.font-sm;
+            wrap: word-wrap;
+        }
+    }
+    // METADATA section: the read-only line of the copyright notice the camera wrote into the file
+    if root.frame-copyright != "": VerticalLayout {
+        spacing: 3px;
+        padding-left: 1px;
+        Text {
+            text: @tr("Copyright");
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            font-weight: Theme.weight-medium;
+        }
+        copyright-text := Text {
+            text: root.frame-copyright;
+            color: Theme.text-secondary;
+            font-size: Theme.font-sm;
+            wrap: word-wrap;
+        }
+    }
     if root.meta-fields.length > 4: MetaRow {
         field: root.meta-fields[4];
         enabled: root.frame-meta-on;
@@ -743,7 +783,7 @@ export component LocationSection inherits Section {
     callback position-removed();
     callback position-camera();
     callback position-copied();
-    /// The map provider chosen names places (§1045), and a lookup of the
+    /// The map provider chosen names places (§1061), and a lookup of the
     /// chosen frames' is out.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -763,7 +803,7 @@ export component LocationSection inherits Section {
         reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
-    // Wrapped at a narrow panel, each button's words whole (§1054).
+    // Wrapped at a narrow panel, each button's words whole (§1070).
     location-buttons := WrapRow {
         copy-button := PanelButton {
             // LOCATION: put the current photo's position on every chosen one

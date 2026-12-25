@@ -212,6 +212,12 @@ to put it on the rest), and titles that differ show as **Mixed**; a
 title typed there replaces all of them. **Ctrl+Z** takes back a
 keyword or a title like a rating.
 
+Under the fields, **Author** and **Copyright** show the name and the
+notice in the file itself, as set in the camera. They are there to
+read, not to type in, and a frame with neither shows neither. The ones
+you want written into your exports are in
+[Settings](settings.md#metadata).
+
 The caption and the place fields work as the title does. All of them
 are written into the frame's [exports](export.md#metadata) too.
 
@@ -224,9 +230,12 @@ chips and its `keyword:` term find the words you add, and
 
 You cull in Library's **Loupe**, one frame large, and in **Compare**,
 two or four side by side. From the grid, double-click a frame or
-press **E** or **Enter** for the Loupe, and **C** for Compare. On the
-camera's JPEG, moving from frame to frame is instant: nothing is
-developed.
+press **E** or **Enter** for the Loupe, and
+**C** for Compare. On the camera's JPEG, moving from frame to frame
+is instant: nothing is developed, and a frame you have edited shows
+the camera's picture too, though the grid and the filmstrip show its
+edit. To see your edits here, set **Picture** to **Developed**
+([The picture](#the-picture)).
 
 A switch at the end of Library's toolbar chooses between its views,
 **Grid**, **Loupe** and **Compare**, with **Lightbox** after them.

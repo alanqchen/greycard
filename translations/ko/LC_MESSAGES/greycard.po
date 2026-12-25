@@ -667,15 +667,13 @@ msgstr "필름 스트립 표시"
 
 #. The filmstrip's menu: every frame in a tile of one width
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Fixed-width tiles"
-msgstr "모양"
+msgstr ""
 
 #. The filmstrip's menu: each frame in a tile as wide as it is
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Flexible-width tiles"
-msgstr "파일"
+msgstr ""
 
 #. The filmstrip's menu: frames side by side at their own shape
 #: crates/greycard-slint/ui/app.slint
@@ -685,20 +683,24 @@ msgstr ""
 #. The filmstrip's menu: the line over a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "no file name"
 msgid "File names"
 msgstr "파일 이름 없음"
 
 #. The filmstrip's menu: where each frame shows its rating and flag
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Rating and sorting"
 msgid "Ratings and flags"
 msgstr "등급 및 정리"
 
+# draft
 #. The filmstrip's menu, Ratings and flags: in the line under a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Next frame"
 msgid "Below the frame"
-msgstr "열린 사진"
+msgstr "다음 사진"
 
 # draft
 #. The filmstrip's menu, Ratings and flags: as a badge on the frame's corner
@@ -711,19 +713,24 @@ msgstr "사진 한 장으로"
 #. The filmstrip's menu, Ratings and flags: not shown
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Hidden folder"
 msgid "Hidden"
 msgstr "숨김 폴더"
 
 #. The filmstrip's menu: the badges on a frame's corner
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Edits go"
 msgid "Edit badges"
-msgstr "사진 제목"
+msgstr "저장 위치"
 
+# draft
 #. The filmstrip's menu: the 1 px divider line between thumbnails
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Four lines"
 msgid "Divider lines"
-msgstr ""
+msgstr "선 네 개"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -3816,6 +3823,11 @@ msgid_plural ""
 "Changes apply to all {n} selected photos. Dimmed keywords are on some photos."
 msgstr[0] ""
 
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr "작성자"
+
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -4746,6 +4758,10 @@ msgid "NEW EDITS"
 msgstr "새 편집"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Unedited raws start from this preset."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
 msgstr "새 편집에 렌즈 교정 적용"
 
@@ -4841,11 +4857,6 @@ msgstr "앱에서 렌즈 교정"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "추가..."
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
-msgstr "작성자"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8692,9 +8703,8 @@ msgid "Shutter priority"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-#, fuzzy
 msgid "Creative program"
-msgstr "만들기"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "Action program"
@@ -14543,6 +14553,30 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgstr "카드를 두 번 읽은 결과가 달랐습니다"
 
 # draft
+#~ msgid "Export {n} frame to {folder}"
+#~ msgid_plural "Export {n} frames to {folder}"
+#~ msgstr[0] "사진 {n}장을 {folder}(으)로 내보내기"
+
+# draft
+#~ msgid "Export {n} frame into {folder} beside their files"
+#~ msgid_plural "Export {n} frames into {folder} beside their files"
+#~ msgstr[0] "사진 {n}장을 각 파일 옆의 {folder}(으)로 내보내기"
+
+# draft
+#~ msgid "Export {n} frame beside their files"
+#~ msgid_plural "Export {n} frames beside their files"
+#~ msgstr[0] "사진 {n}장을 각 파일 옆에 내보내기"
+
+# draft
+#~ msgid "Find masks on other frames"
+#~ msgstr "다른 사진에서 마스크 찾기"
+
+# draft
+#~ msgid "{done} of {n} frame · waiting while a frame is open"
+#~ msgid_plural "{done} of {n} frames · waiting while a frame is open"
+#~ msgstr[0] "사진 {n}장 중 {done}장 · 사진이 열려 있는 동안 대기 중"
+
+# draft
 #~ msgid "{done} of {n} frame"
 #~ msgid_plural "{done} of {n} frames"
 #~ msgstr[0] "사진 {n}장 중 {done}장"
@@ -15704,52 +15738,6 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
-#~ msgid "Focus"
-#~ msgstr "초점"
-
-#~ msgid "Take"
-#~ msgstr "만들기"
-
-#, fuzzy
-#~ msgid "Export {n} photo {place}"
-#~ msgid_plural "Export {n} photos {place}"
-#~ msgstr[0] "사진 {n}장 내보내기"
-
-#, fuzzy
-#~| msgid "The first or the last frame (with Shift, added)"
-#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
-#~ msgstr "첫 번째 또는 마지막 사진 (Shift를 누르면 추가)"
-
-#~ msgid "finding landscape"
-#~ msgstr "풍경 찾는 중"
-
-#~ msgid "finding sky"
-#~ msgstr "하늘 찾는 중"
-
-#~ msgid "finding water"
-#~ msgstr "물 찾는 중"
-
-#~ msgid "finding foliage"
-#~ msgstr "초목 찾는 중"
-
-#~ msgid "finding mountain"
-#~ msgstr "산 찾는 중"
-
-#~ msgid "finding building"
-#~ msgstr "건물 찾는 중"
-
-#~ msgid "finding subject"
-#~ msgstr "피사체 찾는 중"
-
-#~ msgid "finding background"
-#~ msgstr "배경 찾는 중"
-
-#~ msgid "finding people"
-#~ msgstr "사람 찾는 중"
-
-#~ msgid "finding {part}"
-#~ msgstr "{part} 찾는 중"
-
 #, fuzzy
 #~| msgid ""
 #~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
@@ -16108,6 +16096,52 @@ msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
 #~ msgid "Exported"
 #~ msgstr "내보냄"
+
+#~ msgid "Focus"
+#~ msgstr "초점"
+
+#~ msgid "Take"
+#~ msgstr "만들기"
+
+#, fuzzy
+#~ msgid "Export {n} photo {place}"
+#~ msgid_plural "Export {n} photos {place}"
+#~ msgstr[0] "사진 {n}장 내보내기"
+
+#, fuzzy
+#~| msgid "The first or the last frame (with Shift, added)"
+#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+#~ msgstr "첫 번째 또는 마지막 사진 (Shift를 누르면 추가)"
+
+#~ msgid "finding landscape"
+#~ msgstr "풍경 찾는 중"
+
+#~ msgid "finding sky"
+#~ msgstr "하늘 찾는 중"
+
+#~ msgid "finding water"
+#~ msgstr "물 찾는 중"
+
+#~ msgid "finding foliage"
+#~ msgstr "초목 찾는 중"
+
+#~ msgid "finding mountain"
+#~ msgstr "산 찾는 중"
+
+#~ msgid "finding building"
+#~ msgstr "건물 찾는 중"
+
+#~ msgid "finding subject"
+#~ msgstr "피사체 찾는 중"
+
+#~ msgid "finding background"
+#~ msgstr "배경 찾는 중"
+
+#~ msgid "finding people"
+#~ msgstr "사람 찾는 중"
+
+#~ msgid "finding {part}"
+#~ msgstr "{part} 찾는 중"
 
 #, fuzzy
 #~ msgid "Export {n} frame {place}"

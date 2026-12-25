@@ -479,6 +479,7 @@ fn a_dab_s_save_timed() {
             edit: edit_with(dabs),
             turn: 0,
             iso: None,
+            start: None,
         });
         loop {
             match heard.recv_timeout(long).expect("the worker answers") {

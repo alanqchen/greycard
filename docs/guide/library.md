@@ -153,8 +153,9 @@ the window's green button does.
 ### Thumbnails show the edit
 
 An edited frame shows its edit in the filmstrip and the grid, not the
-camera's JPEG. The Loupe and Compare show the picture their pill names
-(see [The picture](culling.md#the-picture)). Reset a frame's edit and the
+camera's JPEG. Library's Loupe and Compare show the camera's JPEG
+until **Picture** is set to **Developed**
+([Culling](culling.md#the-picture)). Reset a frame's edit and the
 camera's picture comes back. To reset several at once, select them,
 right-click one and choose **Reset to original**: each edited frame
 goes back to its Original in one step, which its history can undo.

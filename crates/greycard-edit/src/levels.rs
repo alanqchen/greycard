@@ -49,6 +49,15 @@ pub const CURVATURE_LEVEL: u32 = 31;
 /// landing.
 pub const PERSPECTIVE_STRENGTH_LEVEL: u32 = 34;
 
+/// The levels of the film's halation and grain amounts: named numbers,
+/// settled at landing.
+pub const FILM_HALATION_LEVEL: u32 = 35;
+pub const FILM_GRAIN_LEVEL: u32 = 36;
+
+/// The file level a line's noted start holds ([`FILE_LEVELS`]): a named
+/// number, settled at landing.
+pub const START_LEVEL: u32 = 37;
+
 /// Every level, in order.
 pub const LEVELS: &[Level] = &[
     // 2026-11-27: a grain's Roughness away from its default. A build at
@@ -266,6 +275,21 @@ pub const LEVELS: &[Level] = &[
         name: "geometry.strength",
         holds: |e| e.geometry.strength != crate::geometry::FULL_STRENGTH,
     },
+    // 2026-12-23: the film's halation at an amount other than none or
+    // its own, the film on or off. A build at 34 prints it at its own
+    // and would drop the number. None and its own are the switch's,
+    // which it reads, and hold nothing.
+    Level {
+        level: FILM_HALATION_LEVEL,
+        name: "film.halation_amount",
+        holds: |e| e.film.halation_amount != crate::film::FULL,
+    },
+    // 2026-12-23: the film's grain, likewise.
+    Level {
+        level: FILM_GRAIN_LEVEL,
+        name: "film.grain_amount",
+        holds: |e| e.film.grain_amount != crate::film::FULL,
+    },
 ];
 
 /// A level a field outside every state holds: the meta, a line's
@@ -307,6 +331,15 @@ pub const FILE_LEVELS: &[FileLevel] = &[
         level: POSITION_LEVEL,
         name: "meta position",
         holds: |s| s.meta.position.is_some() || !s.meta_at.position.is_unset(),
+    },
+    // 2026-12-23: the state a line started at, where a default preset
+    // made it (`Line::start_id`). A build at 36 reads the line without
+    // it, would take the start for a develop, and would drop it on its
+    // next save. A frame started with no default preset holds none.
+    FileLevel {
+        level: START_LEVEL,
+        name: "line start",
+        holds: |s| s.lines().any(|l| l.recorded && l.start_id.is_some()),
     },
 ];
 
@@ -398,7 +431,7 @@ pub const FORK_LEVELS: &[Level] = &[
 /// and [`FORK_LEVELS`]' next level skips it.
 pub const POSITION: u32 = FORK_BASE + 3;
 
-/// Looked-up place names, or a cleared place field (§1070). Not part of
+/// Looked-up place names, or a cleared place field (§1085). Not part of
 /// a state, so [`fork_floor`] reads it off the meta, as for
 /// [`CREDIT`]. A build without it would drop both on a write and show
 /// the photo without its place names.
@@ -600,6 +633,35 @@ mod tests {
         assert_eq!(write_floor([&edit]), 32);
         let level = LEVELS.iter().find(|l| l.level == 32).unwrap();
         assert!((level.holds)(&edit));
+    }
+
+    /// A film's halation or grain at an amount of its own holds its
+    /// level, the film on or off; at none and at the film's own it holds
+    /// nothing, as the switches before them.
+    #[test]
+    fn a_film_amount_holds_its_level_but_at_none_and_full() {
+        type Set = fn(&mut crate::Film, f32);
+        let each: [(Set, u32); 2] = [
+            (crate::Film::set_halation, FILM_HALATION_LEVEL),
+            (crate::Film::set_grain, FILM_GRAIN_LEVEL),
+        ];
+        for (set, level) in each {
+            for enabled in [true, false] {
+                for (amount, want) in [
+                    (0.0, 21),
+                    (0.01, level),
+                    (0.5, level),
+                    (1.0, 21),
+                    (2.0, level),
+                ] {
+                    let mut edit = Edit::default();
+                    edit.film.enabled = enabled;
+                    edit.film.negative = "kodak_portra_400".into();
+                    set(&mut edit.film, amount);
+                    assert_eq!(write_floor([&edit]), want, "{amount} at {level}");
+                }
+            }
+        }
     }
 
     /// An edit with a Depth shape, switched off or not, holds level 12,

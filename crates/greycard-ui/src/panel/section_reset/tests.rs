@@ -68,6 +68,8 @@ fn moved() -> Edit {
     e.film.enabled = true;
     e.film.negative = "kodak_portra_400".into();
     e.film.base = Some(-0.3);
+    e.film.set_halation(0.0);
+    e.film.set_grain(1.5);
     e.demosaic = Demosaic::Rcd;
     e.highlight_fill = Some("hl-1".into());
     e.geometry.crop = Some(Crop {

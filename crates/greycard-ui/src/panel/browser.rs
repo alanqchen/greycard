@@ -559,7 +559,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
 
 /// Whether cell `c` shows as edited and as exported: what its own line
 /// of the sidecar says once the window holds it, and what its row said
-/// of it while the row stands in (`greycard_library::line_marks`, the
+/// of it while the row stands in (`greycard_library::version_marks`, the
 /// rule the index applies to each line).
 pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
     let Some(cell) = st.cell(c) else {
@@ -572,9 +572,9 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
         st.files.get(cell.file),
     ) {
         (Some(r), _, _) if !r.read => r.marks(version),
-        (r, Some(s), Some(f)) => s.line(version).map_or((false, false), |line| {
-            greycard_library::line_marks(line, f, r.and_then(|r| r.iso))
-        }),
+        (r, Some(s), Some(f)) => {
+            greycard_library::version_marks(s, version, f, r.and_then(|r| r.iso))
+        }
         _ => (false, false),
     }
 }
@@ -1077,9 +1077,7 @@ pub(crate) fn turn_frames(
         }
         write_sidecar(st, f);
         for g in st.cells_of_file(st.file_of(f)) {
-            let (turns, flip) = thumb_turns(st, app, g);
-            show_thumb(st, app, g, turns, flip);
-            crate::lightbox::show(st, app, g);
+            show_turned(st, app, g);
         }
     }
     // The rasters are keyed by adjustment and component and know
@@ -1143,7 +1141,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§1047).
+    // The map's pin of it, which a hidden frame may have too (§1063).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1182,7 +1180,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §1052): made from the
+/// row's cell to carry it (the map's card, §1068): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -1513,6 +1511,13 @@ pub(crate) fn migrate_frame(st: &mut State, c: usize) {
 /// the panel: an owed turn is made, since nothing holds the edit yet.
 pub(crate) fn migrate_opening(st: &mut State, c: usize) {
     migrate(st, c, true);
+}
+
+/// Cell `c`'s thumbnail shown as its frame stands now.
+pub(crate) fn show_turned(st: &mut State, app: &App, c: usize) {
+    let (turns, flip) = thumb_turns(st, app, c);
+    show_thumb(st, app, c, turns, flip);
+    crate::lightbox::show(st, app, c);
 }
 
 /// The XMP's turn still owed on cell `c`, in quarters from where the
@@ -2131,7 +2136,7 @@ pub(crate) fn send_near(st: &State, worker: &Worker) {
     worker.edited().set_tiles(
         crate::panel::cull::developed_tiles(st)
             .into_iter()
-            .filter_map(|c| Some((st.key_of(c)?, fresh))),
+            .filter_map(|c| Some((st.key_of(c)?, fresh.clone()))),
     );
     if let Some(cells) = near_cells(st) {
         worker.near_thumbnails(cells);
@@ -2464,7 +2469,7 @@ pub(crate) fn load_sidecar(f: &Path, write_sidecars: bool) -> (Sidecar, bool) {
     let (sidecar, _) = load_sidecar_said(
         f,
         write_sidecars.then_some(greycard_edit::Placement::Beside),
-        Default::default(),
+        &Default::default(),
         header_shape,
         greycard_edit_io::on_disk::Lift::Read,
     );
@@ -2843,6 +2848,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 placement: _,
                 lens_on_new: _,
                 measured_ca_on_new: _,
+                default_preset: _,
+                starts: _,
                 author: _,
                 copyright: _,
                 deletes_allowed: _,
@@ -3105,6 +3112,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 live: _,
                 send_now: _,
                 held_reduced: _,
+                held_in_full: _,
                 save_timer: _,
                 moving: _,
                 checked: _,
@@ -4060,7 +4068,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position set by hand: look up place names for the new position
-    // (§1045, §1070).
+    // (§1061, §1085).
     let placing = matches!(
         change,
         meta::Change::Position(_) | meta::Change::CameraPosition

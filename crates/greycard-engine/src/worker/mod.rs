@@ -81,7 +81,8 @@ use self::{
     thumbs::{cached_thumbnail_noting, thumb_lookup},
 };
 
-pub(crate) use self::base::{learned_failure, network, run_tiling};
+pub use self::base::{cached, run_tiling};
+pub(crate) use self::base::{learned_failure, network};
 #[cfg(any(test, feature = "testing"))]
 pub use self::prefetch::{behind_prefetch, claim};
 pub use self::thumbs::{
@@ -284,6 +285,10 @@ pub enum Job {
         /// The frame's ISO from its row, which the learned blend is
         /// judged against in saying whether this is an edit at all.
         iso: crate::edited_pictures::Iso,
+        /// The start the frame's line noted (`Sidecar::noted_start`),
+        /// which it is judged against with it; none for one begun at
+        /// what a frame starts from with no default preset.
+        start: Option<Box<Edit>>,
     },
     /// Make the learned masks' rasters of a frame under its line's edit
     /// and put them in the mask cache, so the reduced develop of its
@@ -1152,14 +1157,15 @@ struct Queue {
     settle_fails_by_test: Option<Job>,
 }
 
-/// Where a test has an open panic: in the read of its file, or once it
-/// has read it and taken in any develop asked meanwhile, before the
-/// file is the worker's.
+/// Where a test has an open panic: in the read of its file, once it
+/// has read it and taken in any develop asked meanwhile, or last of all
+/// before the file is the worker's, the frame left on the shelf.
 #[cfg(test)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum OpenPanic {
     Reading,
     Landing,
+    Taking,
 }
 
 /// The words a job that panicked fails with: the window's, for the
@@ -1237,6 +1243,7 @@ struct Keep {
     edit: Edit,
     turn: u8,
     iso: crate::edited_pictures::Iso,
+    start: Option<Box<Edit>>,
 }
 
 /// The develop the viewport shows, as a texture the engine's GPU ops

@@ -38,9 +38,10 @@ pub(crate) fn run(files: &[PathBuf], asked: Asked) -> Result<()> {
     if files.is_empty() {
         anyhow::bail!("position wants files");
     }
-    let fresh = greycard_engine::settings::Shared::load().fresh();
+    let store = greycard_edit::preset::Store::user();
+    let fresh = greycard_engine::settings::Shared::load().fresh(store.as_ref());
     for file in files {
-        let mut sidecar = crate::presets::sidecar_for(file, fresh)?;
+        let mut sidecar = crate::presets::sidecar_for(file, &fresh)?;
         let change = match asked {
             Asked::Show => {
                 println!("{:<13} {}", words(sidecar.meta.position), file.display());

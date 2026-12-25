@@ -3566,6 +3566,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr ""
+
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid "Location: {}"
@@ -4427,6 +4432,10 @@ msgid "NEW EDITS"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Unedited raws start from this preset."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
 msgstr ""
 
@@ -4512,11 +4521,6 @@ msgstr ""
 #. Export presets: the button that adds one
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
-msgstr ""
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

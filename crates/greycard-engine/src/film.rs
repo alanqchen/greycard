@@ -663,8 +663,10 @@ pub struct FilmStage {
     pub scan: bool,
     /// The filter in front of the lens.
     pub filter: LensFilter,
-    pub halation: bool,
-    pub grain: bool,
+    /// The film's halation and grain as shares of its own, 0 to 2:
+    /// at 0 the pass is not run.
+    pub halation: f32,
+    pub grain: f32,
     /// The size the print is made at, laid back on the frame's after:
     /// a window's quick round's, about the size it is shown at ([`quick`]);
     /// none for the frame's own.
@@ -736,8 +738,8 @@ pub fn stage_with(
         },
         scan,
         filter: lens_filter(film.filter),
-        halation: film.halation,
-        grain: film.grain,
+        halation: film.halation_held(),
+        grain: film.grain_held(),
         size: None,
     })
 }
@@ -775,12 +777,12 @@ fn film_for(pack: &Arc<Pack>, stage: &FilmStage, w: usize, h: usize) -> Result<F
         .profile(&stage.negative)
         .ok_or_else(|| format!("no stock {}", stage.negative))?;
     let mut sp = SpatialParams::for_film(profile, pixel_um(FORMAT_MM, w, h), SEED);
-    if !stage.halation {
-        sp.halation = None;
-    }
-    if !stage.grain {
-        sp.grain = None;
-    }
+    // At its own amount each is its default to the bit.
+    let at = |amount: f32| (amount > 0.0).then_some(f64::from(amount));
+    sp.halation = sp
+        .halation
+        .and_then(|h| at(stage.halation).map(|a| h.at(a)));
+    sp.grain = sp.grain.and_then(|g| at(stage.grain).map(|a| g.at(a)));
     Film::with_model(model, profile, &p, &sp).map_err(|e| e.to_string())
 }
 
@@ -1055,7 +1057,10 @@ pub(crate) fn device_size(stage: &FilmStage, (w, h): (usize, usize)) -> (usize, 
 /// grain's count tipped by one at a few pixels in a thousand), the
 /// quick print taken down and laid back up on the CPU as there. It
 /// asks `give_way` before it starts and before each dispatch; a yes
-/// ends it with nothing kept. What the device cannot print
+/// ends it with nothing kept. Short of the card, `let_go`, told the
+/// print's bytes and what is free, may let go of idle model sessions
+/// ([`crate::walk::Models::let_go_for_op`]) before it is given up. What
+/// the device cannot print
 /// ([`greycard_gpu::Error::Unsupported`]: no pack or no such stock, or
 /// a card whose free memory is short of the print's peak,
 /// [`greycard_gpu::Context::film_print_bytes`]) is the CPU's to print,
@@ -1065,6 +1070,7 @@ pub fn apply_on_device(
     image: &WorkingImage,
     stage: &FilmStage,
     give_way: &dyn Fn() -> bool,
+    let_go: &mut dyn FnMut(u64, u64) -> bool,
 ) -> greycard_gpu::Result<Applied> {
     use greycard_gpu::Error;
     let (w, h) = (image.width, image.height);
@@ -1082,10 +1088,10 @@ pub fn apply_on_device(
         return Ok(Applied::GaveWay);
     }
     // Its working set asked of the card first, as the denoise's is:
-    // short, the CPU's print for this frame, and nothing noted against
-    // the card.
+    // short with the idle models' sessions gone too, the CPU's print
+    // for this frame, and nothing noted against the card.
     let need = greycard_gpu::Context::film_print_bytes(pw, ph);
-    if let Some(why) = crate::ai::op_room(need, "the film", || ctx.release()) {
+    if let Some(why) = crate::ai::op_room(need, "the film", || ctx.release(), let_go) {
         return Err(Error::Unsupported(room_declined(ctx, pw * ph, why)));
     }
     let started = Instant::now();

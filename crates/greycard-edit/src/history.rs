@@ -1067,6 +1067,11 @@ mod tests {
         let mut moved = e.clone();
         moved.film.exposure = 0.5;
         assert_eq!(describe(&e, &moved, &[]), "Film");
+        for amount in [0.0, 0.5] {
+            let mut moved = e.clone();
+            moved.film.set_grain(amount);
+            assert_eq!(describe(&e, &moved, &[]), "Film");
+        }
         let mut e = base.clone();
         e.output_sharpen.amount = 0.6;
         assert_eq!(describe(&base, &e, &[]), "Output sharpen 60%");

@@ -190,6 +190,7 @@ impl Rig {
             edit: edit.clone(),
             turn: 0,
             iso: None,
+            start: None,
         });
     }
 

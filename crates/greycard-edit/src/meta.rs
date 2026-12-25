@@ -250,11 +250,11 @@ pub struct Meta {
     /// raises the write floor ([`crate::levels`]).
     #[serde(deserialize_with = "loose", skip_serializing_if = "Option::is_none")]
     pub position: Option<Place>,
-    /// Place fields the user cleared to hide a looked-up name (§1070).
+    /// Place fields the user cleared to hide a looked-up name (§1085).
     /// Not written while none is.
     #[serde(deserialize_with = "loose", skip_serializing_if = "Blank::is_none")]
     pub place_blank: Blank,
-    /// Place names looked up for the position (§1070). The four place
+    /// Place names looked up for the position (§1085). The four place
     /// fields above hold only what was typed or read from a file. Not
     /// written while empty. A file holding this or `place_blank` gets
     /// this fork's write floor for them ([`crate::levels::PLACE`]).
@@ -263,7 +263,7 @@ pub struct Meta {
 }
 
 /// Which place fields the user cleared while they showed a looked-up
-/// name (§1070). A cleared field stays empty through later lookups until
+/// name (§1085). A cleared field stays empty through later lookups until
 /// the user types into it or resets it ([`Meta::reset_place`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -305,7 +305,7 @@ impl Blank {
     }
 }
 
-/// Place names a provider returned for a position (§1070), with the
+/// Place names a provider returned for a position (§1085), with the
 /// position they belong to (the camera's or one set by hand) and the
 /// provider's credit, which its terms require us to keep with stored
 /// answers. They apply only while the photo still has that position
@@ -781,7 +781,7 @@ pub struct Laid {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
     pub caption: Option<String>,
-    /// The position and the typed place names a catalog gave (§1071).
+    /// The position and the typed place names a catalog gave (§1086).
     /// A position laid as the camera's is not recorded, since a frame
     /// still on the camera's position is open to the next import anyway.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
@@ -846,7 +846,7 @@ impl Laid {
     /// The capture time's shift is `ours`, always: the import lays it
     /// itself, after this.
     ///
-    /// The location follows the same rule (§1071), with one difference.
+    /// The location follows the same rule (§1086), with one difference.
     /// A position or a typed place name an import laid and that was
     /// emptied here since (the position put back to the camera's, the
     /// name deleted) stays empty, where another field emptied here takes
@@ -1012,6 +1012,56 @@ fn normalize(words: Vec<String>) -> Vec<String> {
     out
 }
 
+/// The fields [`Meta::rebased`] found changed on both sides, ours kept,
+/// and the keywords it had to choose for, each with what was chosen.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Rebased {
+    pub both: Vec<&'static str>,
+    pub words: Vec<String>,
+}
+
+/// The keywords `ours` and `theirs` made of `base`: what either added is
+/// there, and what either took off is not. A word or a path is one under
+/// [`same`]'s case rule; one whose case both changed is ours, and one
+/// taken off on a side and its case changed on the other is taken off:
+/// those are the choices, said in words. Ours come first and in their
+/// order, unless only theirs changed.
+fn merged_words(ours: &[String], base: &[String], theirs: &[String]) -> (Vec<String>, Vec<String>) {
+    if ours == base || ours == theirs {
+        return (theirs.to_vec(), Vec::new());
+    }
+    if theirs == base {
+        return (ours.to_vec(), Vec::new());
+    }
+    type By<'a> = std::collections::HashMap<String, &'a String>;
+    fn by(words: &[String]) -> By<'_> {
+        words.iter().map(|w| (w.to_lowercase(), w)).collect()
+    }
+    let (we, was, they) = (by(ours), by(base), by(theirs));
+    let (mut out, mut chosen) = (Vec::new(), Vec::new());
+    let new = theirs
+        .iter()
+        .filter(|w| !we.contains_key(&w.to_lowercase()));
+    for word in ours.iter().chain(new) {
+        let key = word.to_lowercase();
+        let (o, b, t) = (we.get(&key), was.get(&key), they.get(&key));
+        let word = match (o, b, t) {
+            _ if o == b => t,
+            _ if t == b || o == t => o,
+            (Some(_), _, Some(_)) => {
+                chosen.push(format!("{word:?} in our case"));
+                o
+            }
+            _ => {
+                chosen.push(format!("{word:?} taken off"));
+                None
+            }
+        };
+        out.extend(word.map(|w| w.to_string()));
+    }
+    (normalize(out), chosen)
+}
+
 /// The frame's words that are one text each: what the METADATA
 /// section's text fields set, one [`Change::Text`] a field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1128,7 +1178,7 @@ impl Meta {
 
     /// Set one of the frame's words as typed: [`typed`]'s form, trimmed.
     ///
-    /// For a place field (§1070), clearing a field that shows a looked-up
+    /// For a place field (§1085), clearing a field that shows a looked-up
     /// name marks it cleared, and any text marks it typed, even text that
     /// equals the looked-up name. A name a preset or the user sets is
     /// theirs, and an export with Remove location keeps it.
@@ -1163,7 +1213,7 @@ impl Meta {
     }
 
     /// The looked-up place names, if they belong to the photo's current
-    /// position (§1070).
+    /// position (§1085).
     pub fn found(&self) -> Option<&Found> {
         self.place_found
             .as_ref()
@@ -1181,7 +1231,7 @@ impl Meta {
         field.is_place() && self.text(field).is_empty() && !self.place_blank.has(field)
     }
 
-    /// The text shown and exported for a field (§1070): the
+    /// The text shown and exported for a field (§1085): the
     /// typed text, or for an automatic place field the looked-up name.
     /// Every reader of the place fields should use this.
     pub fn shown(&self, field: Text) -> &str {
@@ -1211,7 +1261,7 @@ impl Meta {
         !self.is_automatic(field) && !self.looked_up(field).is_empty()
     }
 
-    /// Set the position (§1070). Looked-up names for any other position
+    /// Set the position (§1085). Looked-up names for any other position
     /// are dropped, so a moved or removed pin leaves no trace of the old
     /// place in memory or in the file. Removing the position also drops
     /// the cleared marks, since there is nothing left for them to hide.
@@ -1251,6 +1301,57 @@ impl Meta {
             Text::State => &mut self.state,
             Text::Country => &mut self.country,
         }
+    }
+
+    /// This meta with `theirs` taken for every field still as `base` has
+    /// it, and the names of the fields both changed, each to something
+    /// else, where this one's stands. The keywords are merged word by
+    /// word ([`merged_words`]). The stars and the flag are one field where
+    /// either side made it a reject since: a frame rated here and rejected
+    /// there is one or the other.
+    pub fn rebased(&self, base: &Meta, theirs: &Meta) -> (Meta, Rebased) {
+        let (mut out, mut both) = (self.clone(), Vec::new());
+        macro_rules! fields {
+            ($($f:ident),*; $words:ident) => {
+                // Every field named, so a new one is placed on purpose.
+                let Meta { $($f: _),*, $words: _ } = self;
+                $(if self.$f == base.$f {
+                    out.$f.clone_from(&theirs.$f);
+                } else if theirs.$f != base.$f && theirs.$f != self.$f {
+                    both.push(stringify!($f));
+                })*
+            };
+        }
+        fields!(
+            rating,
+            flag,
+            label,
+            title,
+            caption,
+            sublocation,
+            city,
+            state,
+            country,
+            time_shift,
+            credit,
+            position,
+            place_blank,
+            place_found;
+            keywords
+        );
+        let (keywords, words) = merged_words(&self.keywords, &base.keywords, &theirs.keywords);
+        out.keywords = keywords;
+        let standing = |m: &Meta| (m.rating, m.flag);
+        let rejected = [self, theirs].iter().any(|m| m.flag == Flag::Reject);
+        if rejected && base.flag != Flag::Reject {
+            let (ours, was, now) = (standing(self), standing(base), standing(theirs));
+            (out.rating, out.flag) = if ours == was { now } else { ours };
+            both.retain(|f| !matches!(*f, "rating" | "flag"));
+            if ours != was && now != was && now != ours {
+                both.insert(0, "rating");
+            }
+        }
+        (out, Rebased { both, words })
     }
 
     /// Replace the keywords, normalized as a file's are.
@@ -1529,7 +1630,7 @@ impl Field {
             Field::Turn => into.turn = from.turn,
             Field::TimeShift => into.meta.time_shift = from.meta.time_shift,
             Field::Credit => into.meta.credit = from.meta.credit.clone(),
-            // Looked-up names go wherever their position goes (§1070).
+            // Looked-up names go wherever their position goes (§1085).
             Field::Position => {
                 into.meta.position = from.meta.position;
                 into.meta.place_found = from.meta.place_found.clone();
@@ -1607,7 +1708,7 @@ impl Field {
 
 /// A place field's value for [`Field::value_hash`]. An uncleared field
 /// hashes as its text alone, as it did before fields could be cleared
-/// (§1070).
+/// (§1085).
 fn place_json(text: &str, blank: bool) -> serde_json::Result<String> {
     if blank {
         serde_json::to_string(&(text, true))
@@ -1763,7 +1864,7 @@ pub fn join(a: Side, b: Side) -> (Facts, Times) {
             *field.of_mut(&mut times) = sb.clone();
         }
     }
-    // Looked-up names (§1070) are not a field with a time of their own.
+    // Looked-up names (§1085) are not a field with a time of their own.
     // They belong to the position, and a lookup stamps nothing. If it
     // did, a lookup on a copy that hadn't yet seen a position removed
     // elsewhere would count as the newer write and bring it back. The
@@ -1816,10 +1917,10 @@ pub enum Change {
     /// What was said of the position here taken back, so the camera's
     /// GPS, or another tool's XMP, stands again (the map's Camera's).
     CameraPosition,
-    /// Looked-up names for a photo's position (§1070). Ignored if the
+    /// Looked-up names for a photo's position (§1085). Ignored if the
     /// photo has moved since.
     Found(Box<Found>),
-    /// A place field returned to automatic (§1070).
+    /// A place field returned to automatic (§1085).
     Automatic(Text),
 }
 
@@ -2161,7 +2262,7 @@ mod tests {
     }
 
     /// A Lightroom import's location is laid as its other fields are
-    /// (§1071): over what an earlier import laid or a frame that says
+    /// (§1086): over what an earlier import laid or a frame that says
     /// nothing, and never over what was set here since.
     #[test]
     fn an_imports_location_goes_over_lightrooms_and_not_over_ours() {
@@ -2250,6 +2351,63 @@ mod tests {
         // Names for a position the frame did not take are not stored.
         let (apart, _) = Laid::default().over(&ours, &theirs);
         assert_eq!((apart.position, &apart.place_found), (point(10.0), &None));
+    }
+
+    /// Two programs' keywords made of the same list: words and whole
+    /// paths alike, what either added is there and what either took off is
+    /// not, and only a word both changed is chosen for, by name.
+    #[test]
+    fn keywords_changed_on_both_sides_are_merged_by_word() {
+        let words = |w: &[&str]| w.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let base = ["harbor", "Places/Skye", "Sea"];
+        for (ours, theirs, want, chosen) in [
+            // One each.
+            (
+                &["harbor", "Places/Skye", "Sea", "fog"][..],
+                &["harbor", "Places/Skye", "Sea", "dawn", "Places/Mull"][..],
+                &["harbor", "Places/Skye", "Sea", "fog", "dawn", "Places/Mull"][..],
+                &[][..],
+            ),
+            // One off on each, one on.
+            (
+                &["Places/Skye", "Sea", "fog"],
+                &["harbor", "Sea"],
+                &["Sea", "fog"],
+                &[],
+            ),
+            // The same on both, in two cases; the case alone changed there.
+            (
+                &["harbor", "Places/Skye", "Sea", "Fog"],
+                &["harbor", "Places/Skye", "sea", "fog"],
+                &["harbor", "Places/Skye", "sea", "Fog"],
+                &["\"Fog\" in our case"],
+            ),
+            // Taken off by one, its case changed by the other.
+            (
+                &["harbor", "Places/Skye", "SEA"],
+                &["harbor"],
+                &["harbor"],
+                &["\"SEA\" taken off"],
+            ),
+            (
+                &["harbor", "fog"],
+                &["harbor", "places/skye"],
+                &["harbor", "fog"],
+                &["\"places/skye\" taken off"],
+            ),
+            // Only theirs changed: theirs, in their order. Only ours: ours.
+            (&base, &["Sea", "harbor"], &["Sea", "harbor"], &[]),
+            (&["Sea", "harbor"], &base, &["Sea", "harbor"], &[]),
+        ] {
+            let meta = |w: &[&str]| Meta {
+                keywords: words(w),
+                ..Meta::default()
+            };
+            let (merged, said) = meta(ours).rebased(&meta(&base), &meta(theirs));
+            assert_eq!(merged.keywords, want, "{ours:?} {theirs:?}");
+            assert_eq!(said.words, chosen, "{ours:?} {theirs:?}");
+            assert!(said.both.is_empty());
+        }
     }
 
     /// [`normalize`] as it was before the set: every word against
@@ -2384,7 +2542,7 @@ mod tests {
 
     /// A place field shows the typed text, else the looked-up name for
     /// the current position, else nothing. The four fields themselves
-    /// hold only typed text (§1070).
+    /// hold only typed text (§1085).
     #[test]
     fn a_place_shows_what_was_typed_or_what_was_looked_up() {
         let at = set(bergen());

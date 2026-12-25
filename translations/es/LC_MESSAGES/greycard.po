@@ -670,15 +670,13 @@ msgstr "Mostrar la tira"
 
 #. The filmstrip's menu: every frame in a tile of one width
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Fixed-width tiles"
-msgstr "Formas"
+msgstr ""
 
 #. The filmstrip's menu: each frame in a tile as wide as it is
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Flexible-width tiles"
-msgstr "Archivo"
+msgstr ""
 
 #. The filmstrip's menu: frames side by side at their own shape
 #: crates/greycard-slint/ui/app.slint
@@ -688,20 +686,24 @@ msgstr ""
 #. The filmstrip's menu: the line over a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "no file name"
 msgid "File names"
 msgstr "sin nombre de archivo"
 
 #. The filmstrip's menu: where each frame shows its rating and flag
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Rating and sorting"
 msgid "Ratings and flags"
 msgstr "Valoración y orden"
 
+# draft
 #. The filmstrip's menu, Ratings and flags: in the line under a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Next frame"
 msgid "Below the frame"
-msgstr "la foto abierta"
+msgstr "Foto siguiente"
 
 # draft
 #. The filmstrip's menu, Ratings and flags: as a badge on the frame's corner
@@ -714,19 +716,24 @@ msgstr "Una foto"
 #. The filmstrip's menu, Ratings and flags: not shown
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Hidden folder"
 msgid "Hidden"
 msgstr "Carpeta oculta"
 
 #. The filmstrip's menu: the badges on a frame's corner
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Edits go"
 msgid "Edit badges"
-msgstr "Título de la foto"
+msgstr "Guardar en"
 
+# draft
 #. The filmstrip's menu: the 1 px divider line between thumbnails
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Four lines"
 msgid "Divider lines"
-msgstr ""
+msgstr "Cuatro líneas"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -3855,6 +3862,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr "Autor"
+
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -4792,6 +4804,10 @@ msgid "NEW EDITS"
 msgstr "EDICIONES NUEVAS"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Unedited raws start from this preset."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
 msgstr "Correcciones de lente en ediciones nuevas"
 
@@ -4891,11 +4907,6 @@ msgstr "La aplicación corrige la lente"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "Añadir..."
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
-msgstr "Autor"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8874,9 +8885,8 @@ msgid "Shutter priority"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-#, fuzzy
 msgid "Creative program"
-msgstr "Crear"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "Action program"
@@ -15010,6 +15020,34 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgstr "la tarjeta se leyó distinta dos veces"
 
 # draft
+#~ msgid "Export {n} frame to {folder}"
+#~ msgid_plural "Export {n} frames to {folder}"
+#~ msgstr[0] "Exportar {n} foto a {folder}"
+#~ msgstr[1] "Exportar {n} fotos a {folder}"
+
+# draft
+#~ msgid "Export {n} frame into {folder} beside their files"
+#~ msgid_plural "Export {n} frames into {folder} beside their files"
+#~ msgstr[0] "Exportar {n} foto a {folder} junto a su original"
+#~ msgstr[1] "Exportar {n} fotos a {folder} junto a sus originales"
+
+# draft
+#~ msgid "Export {n} frame beside their files"
+#~ msgid_plural "Export {n} frames beside their files"
+#~ msgstr[0] "Exportar {n} foto junto a su original"
+#~ msgstr[1] "Exportar {n} fotos junto a sus originales"
+
+# draft
+#~ msgid "Find masks on other frames"
+#~ msgstr "Buscar máscaras en otras fotos"
+
+# draft
+#~ msgid "{done} of {n} frame · waiting while a frame is open"
+#~ msgid_plural "{done} of {n} frames · waiting while a frame is open"
+#~ msgstr[0] "{done} de {n} foto · en espera mientras haya una foto abierta"
+#~ msgstr[1] "{done} de {n} fotos · en espera mientras haya una foto abierta"
+
+# draft
 #~ msgid "{done} of {n} frame"
 #~ msgid_plural "{done} of {n} frames"
 #~ msgstr[0] "{done} de {n} foto"
@@ -16292,53 +16330,6 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "la página de la versión está abierta en el navegador: {url}"
 
-#~ msgid "Focus"
-#~ msgstr "Nitidez"
-
-#~ msgid "Take"
-#~ msgstr "Crear"
-
-#, fuzzy
-#~ msgid "Export {n} photo {place}"
-#~ msgid_plural "Export {n} photos {place}"
-#~ msgstr[0] "Exportar {n} foto"
-#~ msgstr[1] "Exportar {n} fotos"
-
-#, fuzzy
-#~| msgid "The first or the last frame (with Shift, added)"
-#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
-#~ msgstr "La primera o la última foto (con Mayús, se añade)"
-
-#~ msgid "finding landscape"
-#~ msgstr "buscando el paisaje"
-
-#~ msgid "finding sky"
-#~ msgstr "buscando el cielo"
-
-#~ msgid "finding water"
-#~ msgstr "buscando el agua"
-
-#~ msgid "finding foliage"
-#~ msgstr "buscando la vegetación"
-
-#~ msgid "finding mountain"
-#~ msgstr "buscando la montaña"
-
-#~ msgid "finding building"
-#~ msgstr "buscando el edificio"
-
-#~ msgid "finding subject"
-#~ msgstr "buscando el sujeto"
-
-#~ msgid "finding background"
-#~ msgstr "buscando el fondo"
-
-#~ msgid "finding people"
-#~ msgstr "buscando a las personas"
-
-#~ msgid "finding {part}"
-#~ msgstr "buscando {part}"
-
 #, fuzzy
 #~| msgid ""
 #~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
@@ -16718,6 +16709,53 @@ msgstr "la página de la versión está abierta en el navegador: {url}"
 
 #~ msgid "Exported"
 #~ msgstr "Exportada"
+
+#~ msgid "Focus"
+#~ msgstr "Nitidez"
+
+#~ msgid "Take"
+#~ msgstr "Crear"
+
+#, fuzzy
+#~ msgid "Export {n} photo {place}"
+#~ msgid_plural "Export {n} photos {place}"
+#~ msgstr[0] "Exportar {n} foto"
+#~ msgstr[1] "Exportar {n} fotos"
+
+#, fuzzy
+#~| msgid "The first or the last frame (with Shift, added)"
+#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+#~ msgstr "La primera o la última foto (con Mayús, se añade)"
+
+#~ msgid "finding landscape"
+#~ msgstr "buscando el paisaje"
+
+#~ msgid "finding sky"
+#~ msgstr "buscando el cielo"
+
+#~ msgid "finding water"
+#~ msgstr "buscando el agua"
+
+#~ msgid "finding foliage"
+#~ msgstr "buscando la vegetación"
+
+#~ msgid "finding mountain"
+#~ msgstr "buscando la montaña"
+
+#~ msgid "finding building"
+#~ msgstr "buscando el edificio"
+
+#~ msgid "finding subject"
+#~ msgstr "buscando el sujeto"
+
+#~ msgid "finding background"
+#~ msgstr "buscando el fondo"
+
+#~ msgid "finding people"
+#~ msgstr "buscando a las personas"
+
+#~ msgid "finding {part}"
+#~ msgstr "buscando {part}"
 
 #, fuzzy
 #~ msgid "Export {n} frame {place}"

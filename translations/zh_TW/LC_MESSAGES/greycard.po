@@ -666,15 +666,13 @@ msgstr "顯示底片列"
 
 #. The filmstrip's menu: every frame in a tile of one width
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Fixed-width tiles"
-msgstr "形狀"
+msgstr ""
 
 #. The filmstrip's menu: each frame in a tile as wide as it is
 #: crates/greycard-slint/ui/app.slint
-#, fuzzy
 msgid "Flexible-width tiles"
-msgstr "檔案"
+msgstr ""
 
 #. The filmstrip's menu: frames side by side at their own shape
 #: crates/greycard-slint/ui/app.slint
@@ -684,20 +682,24 @@ msgstr ""
 #. The filmstrip's menu: the line over a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "no file name"
 msgid "File names"
 msgstr "沒有檔名"
 
 #. The filmstrip's menu: where each frame shows its rating and flag
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Rating and sorting"
 msgid "Ratings and flags"
 msgstr "星等與排序"
 
+# draft
 #. The filmstrip's menu, Ratings and flags: in the line under a tile's frame
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Next frame"
 msgid "Below the frame"
-msgstr "開啟的相片"
+msgstr "下一張相片"
 
 # draft
 #. The filmstrip's menu, Ratings and flags: as a badge on the frame's corner
@@ -710,19 +712,24 @@ msgstr "一張相片"
 #. The filmstrip's menu, Ratings and flags: not shown
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Hidden folder"
 msgid "Hidden"
 msgstr "隱藏資料夾"
 
 #. The filmstrip's menu: the badges on a frame's corner
 #: crates/greycard-slint/ui/app.slint
 #, fuzzy
+#| msgid "Edits go"
 msgid "Edit badges"
-msgstr "相片標題"
+msgstr "編輯存放於"
 
+# draft
 #. The filmstrip's menu: the 1 px divider line between thumbnails
 #: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Four lines"
 msgid "Divider lines"
-msgstr ""
+msgstr "四條線"
 
 #. View menu
 #: crates/greycard-slint/ui/app.slint
@@ -3808,6 +3815,11 @@ msgid_plural ""
 "Changes apply to all {n} selected photos. Dimmed keywords are on some photos."
 msgstr[0] ""
 
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr "作者"
+
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
 #, fuzzy
@@ -4733,6 +4745,10 @@ msgid "NEW EDITS"
 msgstr "新編輯"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Unedited raws start from this preset."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Lens corrections on new edits"
 msgstr "新編輯預設開啟鏡頭校正"
 
@@ -4828,11 +4844,6 @@ msgstr "由應用程式校正鏡頭"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "加入..."
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
-msgstr "作者"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -8603,9 +8614,8 @@ msgid "Shutter priority"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-#, fuzzy
 msgid "Creative program"
-msgstr "建立"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "Action program"
@@ -14356,6 +14366,30 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgstr "兩次讀取記憶卡的結果不同"
 
 # draft
+#~ msgid "Export {n} frame to {folder}"
+#~ msgid_plural "Export {n} frames to {folder}"
+#~ msgstr[0] "將 {n} 張相片匯出到 {folder}"
+
+# draft
+#~ msgid "Export {n} frame into {folder} beside their files"
+#~ msgid_plural "Export {n} frames into {folder} beside their files"
+#~ msgstr[0] "將 {n} 張相片匯出到各自檔案旁的 {folder}"
+
+# draft
+#~ msgid "Export {n} frame beside their files"
+#~ msgid_plural "Export {n} frames beside their files"
+#~ msgstr[0] "將 {n} 張相片匯出到各自檔案旁"
+
+# draft
+#~ msgid "Find masks on other frames"
+#~ msgstr "在其他相片上尋找遮色片"
+
+# draft
+#~ msgid "{done} of {n} frame · waiting while a frame is open"
+#~ msgid_plural "{done} of {n} frames · waiting while a frame is open"
+#~ msgstr[0] "{done}/{n} 張相片 · 有相片開啟時暫停等待"
+
+# draft
 #~ msgid "{done} of {n} frame"
 #~ msgid_plural "{done} of {n} frames"
 #~ msgstr[0] "{done}/{n} 張相片"
@@ -15457,52 +15491,6 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
-#~ msgid "Focus"
-#~ msgstr "對焦"
-
-#~ msgid "Take"
-#~ msgstr "建立快照"
-
-#, fuzzy
-#~ msgid "Export {n} photo {place}"
-#~ msgid_plural "Export {n} photos {place}"
-#~ msgstr[0] "匯出 {n} 張相片"
-
-#, fuzzy
-#~| msgid "The first or the last frame (with Shift, added)"
-#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
-#~ msgstr "第一張或最後一張相片（按住 Shift 則加入）"
-
-#~ msgid "finding landscape"
-#~ msgstr "正在尋找風景"
-
-#~ msgid "finding sky"
-#~ msgstr "正在尋找天空"
-
-#~ msgid "finding water"
-#~ msgstr "正在尋找水面"
-
-#~ msgid "finding foliage"
-#~ msgstr "正在尋找植物"
-
-#~ msgid "finding mountain"
-#~ msgstr "正在尋找山脈"
-
-#~ msgid "finding building"
-#~ msgstr "正在尋找建築"
-
-#~ msgid "finding subject"
-#~ msgstr "正在尋找主體"
-
-#~ msgid "finding background"
-#~ msgstr "正在尋找背景"
-
-#~ msgid "finding people"
-#~ msgstr "正在尋找人物"
-
-#~ msgid "finding {part}"
-#~ msgstr "正在尋找{part}"
-
 #, fuzzy
 #~| msgid ""
 #~| "Hide the panels and the filmstrip, and bring them back (in the grid, the "
@@ -15847,6 +15835,52 @@ msgstr "已在瀏覽器中開啟發佈頁面：{url}"
 
 #~ msgid "Exported"
 #~ msgstr "已匯出"
+
+#~ msgid "Focus"
+#~ msgstr "對焦"
+
+#~ msgid "Take"
+#~ msgstr "建立快照"
+
+#, fuzzy
+#~ msgid "Export {n} photo {place}"
+#~ msgid_plural "Export {n} photos {place}"
+#~ msgstr[0] "匯出 {n} 張相片"
+
+#, fuzzy
+#~| msgid "The first or the last frame (with Shift, added)"
+#~ msgid "In the Loupe and Compare, previous or next frame (with Shift, added)"
+#~ msgstr "第一張或最後一張相片（按住 Shift 則加入）"
+
+#~ msgid "finding landscape"
+#~ msgstr "正在尋找風景"
+
+#~ msgid "finding sky"
+#~ msgstr "正在尋找天空"
+
+#~ msgid "finding water"
+#~ msgstr "正在尋找水面"
+
+#~ msgid "finding foliage"
+#~ msgstr "正在尋找植物"
+
+#~ msgid "finding mountain"
+#~ msgstr "正在尋找山脈"
+
+#~ msgid "finding building"
+#~ msgstr "正在尋找建築"
+
+#~ msgid "finding subject"
+#~ msgstr "正在尋找主體"
+
+#~ msgid "finding background"
+#~ msgstr "正在尋找背景"
+
+#~ msgid "finding people"
+#~ msgstr "正在尋找人物"
+
+#~ msgid "finding {part}"
+#~ msgstr "正在尋找{part}"
 
 #, fuzzy
 #~ msgid "Export {n} frame {place}"

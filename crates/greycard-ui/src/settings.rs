@@ -263,7 +263,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§1065). Written as
+    /// The strip's layout and what its cells carry (§1049). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -2063,6 +2063,7 @@ mod tests {
                 jpegs_apart: true,
                 lens_on_new: false,
                 measured_ca_on_new: true,
+                default_preset: "Portraits/soft-agx.gcp".into(),
                 last_file: "/home/x/Pictures/IMG_0001.CR3".into(),
                 author: "Zoë Ångström".into(),
                 copyright: "© 2026 Zoë Ångström".into(),

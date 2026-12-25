@@ -552,3 +552,71 @@ fn an_8_bit_picture_exports_as_itself_and_a_16_bit_one_is_dithered() {
         "the 16-bit ramp is dithered"
     );
 }
+
+/// The default preset in the settings file is what `greycard export`
+/// gives a raw with no edit, and nothing to `greycard develop`, whose
+/// file is the same to the pixel with it and without.
+#[test]
+fn a_default_preset_is_an_export_s_start_and_no_develop_s() {
+    use greycard_edit::{DisplayCurve, Edit, Preset, Section, preset::Store};
+    let home = Scratch(
+        Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("greycard-default-preset-{}", std::process::id())),
+    );
+    greycard_core::testing::remove_dir_retry(&home.0);
+    let config = home.0.join("config/greycard");
+    std::fs::create_dir_all(&config).unwrap();
+    let source = home.0.join("frame.dng");
+    dng(&source, 96, 64);
+    let look = Edit {
+        display_curve: DisplayCurve::Agx,
+        ..Edit::default()
+    };
+    Store::at(config.join("presets"))
+        .save(&Preset::from_edit("Soft", &look, &[Section::DisplayCurve]))
+        .unwrap();
+    let exported = |name: &str| {
+        let out = home.0.join(name);
+        let ran = export(
+            &home.0,
+            &[
+                source.as_os_str(),
+                "--no-sidecars".as_ref(),
+                out.as_os_str(),
+            ],
+        );
+        let said = String::from_utf8_lossy(&ran.stderr).into_owned();
+        assert!(ran.status.success(), "{said}");
+        image::open(&out).unwrap().to_rgb8()
+    };
+    let developed = |name: &str| {
+        let out = home.0.join(name);
+        let ran = Command::new(env!("CARGO_BIN_EXE_greycard"))
+            .arg("develop")
+            .arg(&source)
+            .arg("--preview")
+            .arg(&out)
+            .env_remove("DISPLAY")
+            .env_remove("WAYLAND_DISPLAY")
+            .env("XDG_CONFIG_HOME", home.0.join("config"))
+            .env("XDG_DATA_HOME", home.0.join("data"))
+            .env("XDG_CACHE_HOME", home.0.join("cache"))
+            .env("XDG_STATE_HOME", home.0.join("state"))
+            .output()
+            .expect("greycard runs");
+        let said = String::from_utf8_lossy(&ran.stderr).into_owned();
+        assert!(ran.status.success(), "{said}");
+        image::open(&out).unwrap().to_rgb8()
+    };
+    let plain = (exported("plain.png"), developed("plain-develop.png"));
+    std::fs::write(
+        config.join("settings.json"),
+        r#"{"default_preset": "soft.gcp"}"#,
+    )
+    .unwrap();
+    assert!(exported("soft.png") != plain.0, "the export takes it");
+    assert!(
+        developed("soft-develop.png") == plain.1,
+        "the develop does not"
+    );
+}

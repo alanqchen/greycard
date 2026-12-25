@@ -1687,6 +1687,7 @@ fn join_line(newer: &Line, older: &Line, host: Option<&str>, seen: bool) -> Line
     for state in states {
         joined.push_state(state);
     }
+    joined.join_start(newer, older);
 
     // The snapshots, by name, as §243 has it: one renamed on a copy is
     // kept under both names, the older copy's given an id of its own, so
@@ -4741,6 +4742,9 @@ mod tests {
             hash: "0".into(),
             place: true,
             paths: true,
+            unturned: None,
+            said: None,
+            stood: None,
         };
         l.xmp = Some(mark.clone());
         l.turn_owed = None;

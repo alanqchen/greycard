@@ -1040,7 +1040,7 @@ fn a_picture_opens_with_its_lens_shown_and_its_corrections_off() {
         st.sidecars[0] = crate::rows::from_disk(
             &jpeg,
             Some(greycard_edit::Placement::Beside),
-            Default::default(),
+            &Default::default(),
         )
         .sidecar;
     }
@@ -3285,7 +3285,7 @@ fn find_a_lens_matches_are_reached_by_the_keys() {
     // keystroke builds the rows again.
     // Tall enough that the list stays clear of this fork's filmstrip
     // bar, which runs under the panel too, and of the panel's foot
-    // (§1038), under the sections.
+    // (§1054), under the sections.
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 1200.0));
     let row_at = |app: &App, i: usize| {

@@ -270,7 +270,7 @@ export struct ThumbCell {
 
 /// A heading of the grid: a row of its own, full width, above the
 /// frames it heads. `row` is the first of them, by the list's number.
-/// The Export module's (§1053) is a set's: its name (`text`), the last
+/// The Export module's (§1069) is a set's: its name (`text`), the last
 /// folder it goes to (`place`, after a folder's icon when `folder`;
 /// else in words, next to each original), and its frames (`count`, and in words
 /// `photos`).
@@ -410,7 +410,7 @@ export struct GeotagRow {
     far: bool,
 }
 
-/// One item of the strip's filter pill's summary (§1037), drawn as an
+/// One item of the strip's filter pill's summary (§1053), drawn as an
 /// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
 /// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
 /// label whose code is `value`); "text", "facets"; "dot" between
@@ -746,7 +746,7 @@ export struct QueueRow {
     failed: bool,
 }
 
-/// How a queued photo will come out of its set's export (§1053), drawn
+/// How a queued photo will come out of its set's export (§1069), drawn
 /// over its tile in the lightbox when As exported is on: the border
 /// round the picture, as a share of the picture's long edge (0 for
 /// none), and the watermark, its text or its picture, its width and
@@ -781,7 +781,7 @@ export struct SectionAdd {
 
 /// One row of the METADATA section, as Lightroom lays them (§768): its
 /// key, the label over it, the chosen photos' value, whether they
-/// differ, and whether it can be typed into. For a place field (§1070):
+/// differ, and whether it can be typed into. For a place field (§1085):
 /// whether the value is a looked-up name, and whether a reset would
 /// bring one back.
 export struct MetaField {

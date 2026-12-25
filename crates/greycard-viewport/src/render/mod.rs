@@ -204,7 +204,7 @@ pub struct View {
     pub weigh_share: bool,
     pub vignette: Vignette,
     pub grain: Grain,
-    /// The film's Grain switch (`Edit::film`): on a film's print
+    /// Whether the film lays any grain (`Edit::film`): on a film's print
     /// ([`Source::Film`]) its grain stands in for [`View::grain`]
     /// ([`View::picture_grain`]).
     pub film_grain: bool,
@@ -329,7 +329,7 @@ impl View {
             display_curve: edit.display_curve,
             vignette: edit.vignette,
             grain: edit.grain,
-            film_grain: edit.film.grain,
+            film_grain: edit.film.grain_held() > 0.0,
             output_sharpen: edit.output_sharpen,
             ..View::blank()
         }
@@ -403,9 +403,10 @@ pub struct Renderer {
     /// The wide rasters, a Sky's past the raster rule, in an array of
     /// their own.
     wide: Brushes,
-    /// The tone equalizer's guide plane, R16Float: a stop is a stop, so
+    /// The tone equalizer's guide plane, its cells before the filter,
+    /// and how the read is held there, Rgba16Float: a stop is a stop, so
     /// half floats hold it to a thousandth of one, and at a texel to
-    /// every few dozen source pixels the whole plane is a few megabytes.
+    /// every few dozen source pixels the whole is a few megabytes.
     guide: gpu::Texture,
     /// Its `Params::guide`: the source pixels the texture covers, and
     /// whether there is a plane to read.
