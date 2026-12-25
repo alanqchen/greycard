@@ -3823,10 +3823,19 @@ msgid_plural ""
 "Changes apply to all {n} selected photos. Dimmed keywords are on some photos."
 msgstr[0] ""
 
-#. Editing: the name every export carries
+# draft
+#. METADATA: the author named in the file's own EXIF
 #: crates/greycard-slint/ui/panel/meta.slint
-msgid "Author"
-msgstr "작성자"
+#, fuzzy
+#| msgid "File type"
+msgid "File author"
+msgstr "파일 형식"
+
+#. METADATA: the copyright notice in the file's own EXIF
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "File copyright"
+msgstr "저작권"
 
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -4857,6 +4866,11 @@ msgstr "앱에서 렌즈 교정"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "추가..."
+
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Author"
+msgstr "작성자"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

@@ -3863,10 +3863,19 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#. Editing: the name every export carries
+# draft
+#. METADATA: the author named in the file's own EXIF
 #: crates/greycard-slint/ui/panel/meta.slint
-msgid "Author"
-msgstr "Autore"
+#, fuzzy
+#| msgid "File type"
+msgid "File author"
+msgstr "Tipo di file"
+
+#. METADATA: the copyright notice in the file's own EXIF
+#: crates/greycard-slint/ui/panel/meta.slint
+#, fuzzy
+msgid "File copyright"
+msgstr "Copyright"
 
 #. METADATA on the Map: the place in one line; {} is where, or a dash
 #: crates/greycard-slint/ui/panel/meta.slint
@@ -4906,6 +4915,11 @@ msgstr "L'app corregge l'obiettivo"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "Aggiungi..."
+
+#. Editing: the name every export carries
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Author"
+msgstr "Autore"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

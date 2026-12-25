@@ -547,12 +547,16 @@ export component MetaSection inherits Section {
     }
     // The name and the notice in the files' own EXIF, read-only (§1051).
     // What Settings writes into every export instead is not said here.
+    // Named apart from the Creator and Copyright rows above, which are
+    // the photo's own and typed here. Plain text and not a row's box,
+    // so a long notice wraps.
     // METADATA section: the read-only line of the name the camera wrote into the file
     if root.frame-author != "": VerticalLayout {
         spacing: 3px;
         padding-left: 1px;
         Text {
-            text: @tr("Author");
+            // METADATA: the author named in the file's own EXIF
+            text: @tr("File author");
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             font-weight: Theme.weight-medium;
@@ -569,7 +573,8 @@ export component MetaSection inherits Section {
         spacing: 3px;
         padding-left: 1px;
         Text {
-            text: @tr("Copyright");
+            // METADATA: the copyright notice in the file's own EXIF
+            text: @tr("File copyright");
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             font-weight: Theme.weight-medium;
