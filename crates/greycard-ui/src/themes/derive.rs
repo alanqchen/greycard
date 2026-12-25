@@ -167,13 +167,8 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let canvas = pick("window_background", step(surface, k.canvas));
     let base = pick("surface_sunken", step(surface, k.base));
     let raised = pick("control_background", step(surface, k.raised));
-    let hover = step(raised, k.hover - k.raised);
-    let pressed = step(raised, k.pressed - k.raised);
     let section_body = pick("section_background", step(surface, k.section_body));
     let head = pick("section_header", step(surface, k.head));
-    let head_hover = step(head, k.head_hover - k.head);
-    let head_control = step(head, k.head_control - k.head);
-    let head_control_pressed = step(head_control, k.head_control_pressed - k.head_control);
     // The line under a section is a groove, darker than the panel.
     // Where there is no room for one (a black panel) or the header is
     // as dark as the groove, it is a line the other way.
@@ -213,8 +208,6 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let text_muted = pick("text_muted", grey_words(k.text_muted, SEEN));
     let text_strong = pick("text_active", if lighter { WHITE } else { BLACK });
 
-    let accent_hover = step(accent, ACCENT_HOVER);
-    let accent_pressed = step(accent, ACCENT_PRESSED);
     let accent_muted = with_alpha(accent, 0x40);
     let accent_text = pick("accent_text", readable_on(accent, &resting, WORDS, toward));
     let accent_dark = reach(oklab(accent), 0.0, WHITE, 8.0);
@@ -254,10 +247,6 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let on_warn = ink_on(warn_fill);
 
     let scrollbar_thumb = pick("scrollbar_thumb", grey_at(surface, k.thumb, lighter));
-    // As far past the thumb as it is where the thumb is not set.
-    let thumb_hover_by = oklab(grey_at(surface, k.thumb_hover, lighter)).l
-        - oklab(grey_at(surface, k.thumb, lighter)).l;
-    let scrollbar_thumb_hover = step(scrollbar_thumb, thumb_hover_by);
     let scrollbar_track = pick("scrollbar_track", step(surface, k.track));
     let scrollbar_track_rest = step(surface, k.track_rest);
     let hover_veil = if light {
@@ -266,7 +255,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         [255, 255, 255, 0x0d]
     };
 
-    Palette {
+    let mut palette = Palette {
         light,
         surface,
         accent,
@@ -275,13 +264,13 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         canvas,
         base,
         raised,
-        hover,
+        hover: raised,
         hover_veil,
-        pressed,
+        pressed: raised,
         head,
-        head_hover,
-        head_control,
-        head_control_pressed,
+        head_hover: head,
+        head_control: head,
+        head_control_pressed: head,
         section_body,
         section_divider,
         border,
@@ -292,8 +281,8 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         text_secondary,
         text_muted,
         text_strong,
-        accent_hover,
-        accent_pressed,
+        accent_hover: accent,
+        accent_pressed: accent,
         accent_muted,
         accent_dark,
         accent_dark_muted,
@@ -306,12 +295,32 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
         warn_yellow,
         ok_green,
         scrollbar_thumb,
-        scrollbar_thumb_hover,
+        scrollbar_thumb_hover: scrollbar_thumb,
         scrollbar_track,
         scrollbar_track_rest,
         on_accent,
         knob,
-    }
+    };
+    follow_at_rest(&mut palette);
+    palette
+}
+
+/// Sets the colors of a thing under the pointer or pressed, each a
+/// step from the color the thing has at rest. No file names them, so
+/// they follow a color the file set and one [`hold_floors`] moved.
+fn follow_at_rest(p: &mut Palette) {
+    let k = if p.light { &LIGHT } else { &DARK };
+    p.hover = step(p.raised, k.hover - k.raised);
+    p.pressed = step(p.raised, k.pressed - k.raised);
+    p.head_hover = step(p.head, k.head_hover - k.head);
+    p.head_control = step(p.head, k.head_control - k.head);
+    p.head_control_pressed = step(p.head_control, k.head_control_pressed - k.head_control);
+    p.accent_hover = step(p.accent, ACCENT_HOVER);
+    p.accent_pressed = step(p.accent, ACCENT_PRESSED);
+    // As far past the thumb as it is where the thumb is not set.
+    let lighter = words_toward(p.light, p.surface) == 1.0;
+    let at = |ratio: f64| oklab(grey_at(p.surface, ratio, lighter)).l;
+    p.scrollbar_thumb_hover = step(p.scrollbar_thumb, at(k.thumb_hover) - at(k.thumb));
 }
 
 /// Holds words to their least contrast, whatever the file set:
@@ -322,7 +331,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
 /// Words are held against every surface they rest on: the panel, a
 /// section's header and body, and a control. The thumb is held
 /// against the panel. Hover and pressed are not counted, since they
-/// last a moment.
+/// last a moment. They follow the color at rest to where it is moved.
 ///
 /// Words move first. A header, a body or a control the words still do
 /// not read on is one the file set on the words' side of the panel,
@@ -398,5 +407,6 @@ pub(crate) fn hold_floors(p: &mut Palette) -> Vec<String> {
         *surface = move_until(oklab(was), 1.0 - toward, reads);
         note(name, was, ratio, floor, *surface);
     }
+    follow_at_rest(p);
     moved
 }

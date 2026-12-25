@@ -194,10 +194,11 @@ pub(crate) fn ink_on(fill: Rgba) -> Rgba {
     }
 }
 
-/// `#rrggbb` or `#rrggbbaa`; whether it carried an opacity.
+/// `#rrggbb` or `#rrggbbaa`, and whether it carried an opacity.
 pub(crate) fn parse_hex(text: &str) -> Option<(Rgba, bool)> {
     let hex = text.strip_prefix('#')?;
-    if !hex.is_ascii() || (hex.len() != 6 && hex.len() != 8) {
+    // Digits alone: `from_str_radix` would take a sign.
+    if !hex.bytes().all(|b| b.is_ascii_hexdigit()) || (hex.len() != 6 && hex.len() != 8) {
         return None;
     }
     let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
@@ -205,6 +206,8 @@ pub(crate) fn parse_hex(text: &str) -> Option<(Rgba, bool)> {
     Some(([byte(0)?, byte(2)?, byte(4)?, alpha], hex.len() == 8))
 }
 
+/// `c` as a file writes it: `#rrggbb`, or `#rrggbbaa` where it is
+/// not opaque.
 pub(crate) fn hex(c: Rgba) -> String {
     if c[3] == 255 {
         format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])

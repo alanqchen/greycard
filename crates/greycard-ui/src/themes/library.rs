@@ -8,9 +8,11 @@ use super::{Palette, Refusal, Theme, is_id, parse, slug};
 
 /// The most of a theme file that is read.
 const MAX_FILE_BYTES: u64 = 64 * 1024;
-/// The most themes the folder holds: a bound on what is read at the
-/// start, far past what a person keeps.
+/// The most themes the folder holds, far past what a person keeps.
 pub(super) const MAX_THEMES: usize = 256;
+/// The most files of the folder that are looked at as it is read, so
+/// a folder of files that are no themes is a bound on the start too.
+const MAX_FILES_LOOKED_AT: usize = 4 * MAX_THEMES;
 
 /// A theme in the folder.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,12 +102,19 @@ impl Library {
             })
             .collect();
         files.sort();
-        for file in files {
+        if files.len() > MAX_FILES_LOOKED_AT {
+            let past = files.len() - MAX_FILES_LOOKED_AT;
+            tracing::warn!("themes: {past} files past the first {MAX_FILES_LOOKED_AT} not read");
+            library.skipped += past;
+            files.truncate(MAX_FILES_LOOKED_AT);
+        }
+        for (at, file) in files.iter().enumerate() {
             let path = file.display();
             if library.entries.len() == MAX_THEMES {
-                tracing::warn!("themes: {path}: over {MAX_THEMES} themes, not read");
-                library.skipped += 1;
-                continue;
+                let past = files.len() - at;
+                tracing::warn!("themes: {past} files past {MAX_THEMES} themes not read");
+                library.skipped += past;
+                break;
             }
             let id = file
                 .file_stem()
@@ -122,12 +131,12 @@ impl Library {
                 library.skipped += 1;
                 continue;
             }
-            match read(&file).and_then(|bytes| parse_file_bytes(&bytes)) {
+            match read(file).and_then(|bytes| parse_file_bytes(&bytes)) {
                 Ok(parsed) => {
                     log_notes(&id, &parsed.notes);
                     library.entries.push(Entry {
                         id,
-                        file,
+                        file: file.clone(),
                         theme: parsed.theme,
                         palette: parsed.palette,
                     });
@@ -164,19 +173,28 @@ impl Library {
         self.entries.iter().find(|e| e.id.eq_ignore_ascii_case(id))
     }
 
-    /// An id no theme here has, made from `text` (a theme's name or
-    /// a file's): its [`slug`], or that with the first number from 2
-    /// that is free after it. None only where the folder is full.
+    /// An id no theme here has and no file in the folder is named
+    /// for, made from `text` (a theme's name or a file's): its
+    /// [`slug`], or that with the first number from 2 that is free
+    /// after it. A file the folder holds that is not listed (one that
+    /// was no theme as the folder was read, or was put there since)
+    /// keeps its name, so it is never written over. None where the
+    /// folder is full.
     fn free_id(&self, text: &str) -> Option<String> {
         let wanted = match slug(text) {
             empty if empty.is_empty() => "theme".into(),
             wanted => wanted,
         };
-        let free = |id: &str| is_id(id) && self.get(id).is_none();
+        let on_disk = |id: &str| {
+            self.dir.as_ref().is_some_and(|dir| {
+                // A file that cannot be asked about counts as there.
+                dir.join(format!("{id}.toml")).try_exists().unwrap_or(true)
+            })
+        };
+        let free = |id: &str| is_id(id) && self.get(id).is_none() && !on_disk(id);
         if free(&wanted) {
             return Some(wanted);
         }
-        // One of these is free unless there are `MAX_THEMES` themes.
         (2..MAX_THEMES + 2)
             .map(|n| format!("{wanted}-{n}"))
             .find(|id| free(id))
@@ -217,10 +235,11 @@ impl Library {
     }
 
     /// Copies the theme file `from` into the folder, if it is a theme,
-    /// and lists it. Returns the theme as listed. The copy is the file's own bytes, so its comments
-    /// and anything a newer build wrote in it are kept. Its id is from
-    /// the file's name, with a number after it where that is taken:
-    /// nothing here is ever replaced by an import.
+    /// and lists it. Returns the theme as listed. The copy is the
+    /// file's own bytes, so its comments and anything a newer build
+    /// wrote in it are kept. Its id is from the file's name, with a
+    /// number after it where that is taken: nothing here is ever
+    /// replaced by an import.
     pub(crate) fn import(&mut self, from: &Path) -> Result<Entry, Refusal> {
         let bytes = read(from)?;
         let parsed = parse_file_bytes(&bytes)?;
@@ -242,9 +261,15 @@ impl Library {
 
     /// Whether `name` is a built-in theme's or that of a theme here
     /// other than `except`, in any case and with the space at its
-    /// ends dropped.
+    /// ends dropped. The name `except` already has is not taken, even
+    /// where another theme shares it, as a file imported twice does:
+    /// a theme can always be saved under the name it has.
     pub(crate) fn name_taken(&self, name: &str, except: Option<&str>) -> bool {
         let name = super::sanitized(name).to_lowercase();
+        let own = except.and_then(|id| self.get(id));
+        if own.is_some_and(|entry| entry.theme.name.to_lowercase() == name) {
+            return false;
+        }
         crate::settings::THEMES
             .iter()
             .any(|built_in| built_in.to_lowercase() == name)

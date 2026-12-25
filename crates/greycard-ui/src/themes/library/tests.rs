@@ -12,7 +12,7 @@ fn ids(library: &Library) -> Vec<&str> {
     library.entries().iter().map(|e| e.id.as_str()).collect()
 }
 
-/// The `.toml` files in `dir`, by name.
+/// The files in `dir`, by name.
 fn files(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .unwrap()
@@ -230,4 +230,45 @@ fn a_name_is_taken_in_any_case() {
     assert!(!library.name_taken("DUSK", Some(&id)));
     assert!(library.name_taken("charcoal", Some(&id)));
     assert!(!library.name_taken("Dawn", None));
+
+    // A file imported twice is two themes of one name. Each keeps it,
+    // and neither can take a third theme's.
+    let from = Scratch::new("themes-names-from");
+    std::fs::write(from.join("dawn.toml"), text("Dawn", "#302010")).unwrap();
+    let first = library.import(&from.join("dawn.toml")).unwrap().id;
+    let second = library.import(&from.join("dawn.toml")).unwrap().id;
+    assert_ne!(first, second);
+    assert!(!library.name_taken("Dawn", Some(&first)));
+    assert!(!library.name_taken("dawn", Some(&second)));
+    assert!(library.name_taken("Dusk", Some(&second)));
+    assert!(library.name_taken("Dawn", Some(&id)));
+}
+
+/// A file the folder holds that is no theme is not listed, and a
+/// theme saved or imported under its name gets another id: the file
+/// is someone's, and is not written over.
+#[test]
+fn a_file_that_is_not_listed_is_not_written_over() {
+    let dir = Scratch::new("themes-unlisted");
+    std::fs::write(dir.join("ember.toml"), "name = \"Ember\"\ntypo").unwrap();
+    let mut library = Library::load(Some(dir.to_path_buf()));
+    assert!(library.entries().is_empty());
+    let theme = parse(&text("Ember", "#201810")).unwrap().theme;
+    assert_eq!(library.save(None, theme.clone()).unwrap().id, "ember-2");
+    // Put there after the folder was read.
+    std::fs::write(dir.join("ember-3.toml"), "mine").unwrap();
+    let other = Scratch::new("themes-unlisted-from");
+    std::fs::write(other.join("ember.toml"), text("Ember again", "#000000")).unwrap();
+    assert_eq!(
+        library.import(&other.join("ember.toml")).unwrap().id,
+        "ember-4"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("ember.toml")).unwrap(),
+        "name = \"Ember\"\ntypo"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("ember-3.toml")).unwrap(),
+        "mine"
+    );
 }

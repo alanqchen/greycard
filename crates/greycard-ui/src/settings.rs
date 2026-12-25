@@ -558,8 +558,8 @@ pub(crate) const CATEGORIES: [&str; 10] = [
 ];
 
 /// The category `name` names, or the first for a name that is none.
-/// "Interface" is none now: it was the first until its rows were
-/// split between General and Appearance, so it reads as General.
+/// "Interface", which an older file may hold, is none and so reads
+/// as General.
 pub(crate) fn category_named(name: &str) -> &'static str {
     CATEGORIES
         .iter()
@@ -571,16 +571,6 @@ pub(crate) fn category_named(name: &str) -> &'static str {
 /// The interface's palettes, by the names the Settings sheet shows;
 /// the first is the default.
 pub(crate) const THEMES: [&str; 4] = ["Charcoal", "Grey", "Light", "Lambda"];
-
-/// The theme `name` names, or the first for a name that is none.
-#[cfg(test)]
-pub(crate) fn theme_named(name: &str) -> &'static str {
-    THEMES
-        .iter()
-        .find(|t| **t == name)
-        .copied()
-        .unwrap_or(THEMES[0])
-}
 
 /// The scroll bars' two ways, by the names the Settings sheet shows;
 /// the first is the default.
@@ -3066,8 +3056,6 @@ mod tests {
             assert_eq!(read.ui_scale, 150, "{text}");
             assert_eq!(read.theme, "Charcoal", "{text}");
         }
-        assert_eq!(theme_named("Grey"), "Grey");
-        assert_eq!(theme_named("Gray"), "Charcoal");
     }
 
     /// The language: a tag reads and writes back as itself, through the

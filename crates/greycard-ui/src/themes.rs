@@ -9,7 +9,7 @@
 //! greycard owns the folder. [`Library`] reads it once, and after
 //! that only its own import, save and delete change it.
 //!
-//! Not here yet: the Appearance page and its cards, and the editor.
+//! The Appearance page's cards and the editor are in `panel::themes`.
 
 pub(crate) mod color;
 mod derive;
@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use color::Rgba;
+pub(crate) use color::hex;
 pub(crate) use derive::Seeds;
 pub(crate) use library::Library;
 
@@ -151,11 +152,14 @@ const TOP_LEVEL_KEYS: [&str; 7] = [
 /// The most characters of a name or an author that are kept.
 const MAX_NAME_CHARS: usize = 60;
 
+/// The most lines a file's notes run to in the log.
+const MAX_NOTES: usize = 20;
+
 /// File names Windows keeps for devices, whatever their extension. An
 /// id is a file name, and the folder may be shared with Windows.
-const WINDOWS_DEVICE_NAMES: [&str; 22] = [
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
-    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+const WINDOWS_DEVICE_NAMES: [&str; 24] = [
+    "con", "prn", "aux", "nul", "com0", "lpt0", "com1", "com2", "com3", "com4", "com5", "com6",
+    "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
 ];
 
 /// The colors of [`COLORS`] by the names a file calls them, each with
@@ -234,7 +238,15 @@ impl Theme {
             },
             colors: COLORS
                 .iter()
-                .filter_map(|name| Some((name.to_string(), palette.color(name)?)))
+                .filter_map(|name| {
+                    let c = palette.color(name)?;
+                    let c = if takes_opacity(name) {
+                        c
+                    } else {
+                        color::with_alpha(c, 255)
+                    };
+                    Some((name.to_string(), c))
+                })
                 .collect(),
         }
     }
@@ -352,16 +364,37 @@ pub(crate) fn derived(seeds: &Seeds) -> Palette {
 }
 
 /// A name or an author as it is safe to show and to log: no control
-/// characters, none that turn the direction of the text around it,
-/// no space at either end, and no longer than [`MAX_NAME_CHARS`].
+/// characters, none that turn the direction of the text around it or
+/// break its line, no space at either end, and no longer than
+/// [`MAX_NAME_CHARS`]. Empty where nothing of it would be seen.
 pub(crate) fn sanitized(text: &str) -> String {
+    // Marks, embeddings and isolates of direction, the line and
+    // paragraph separators, and spaces of no width.
+    let unseen = |c: &char| {
+        matches!(
+            c,
+            '\u{061c}'
+                | '\u{200b}'
+                | '\u{200e}'
+                | '\u{200f}'
+                | '\u{2028}'..='\u{202e}'
+                | '\u{2060}'
+                | '\u{2066}'..='\u{2069}'
+                | '\u{feff}'
+        )
+    };
     let kept: String = text
         .chars()
-        .filter(|c| !c.is_control())
-        .filter(|c| {
-            !('\u{202a}'..='\u{202e}').contains(c) && !('\u{2066}'..='\u{2069}').contains(c)
-        })
+        .filter(|c| !c.is_control() && !unseen(c))
         .collect();
+    // The joiners are kept for the scripts and emoji that need them,
+    // but are no name alone.
+    if kept
+        .chars()
+        .all(|c| c.is_whitespace() || matches!(c, '\u{200c}' | '\u{200d}'))
+    {
+        return String::new();
+    }
     kept.trim()
         .chars()
         .take(MAX_NAME_CHARS)
@@ -372,7 +405,10 @@ pub(crate) fn sanitized(text: &str) -> String {
 
 /// A theme file's text as a theme, or why it is none.
 pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
-    let table: toml::Table = text.parse().map_err(|e| Refusal::Syntax(format!("{e}")))?;
+    // The parser's reason alone: its whole message quotes the line.
+    let table: toml::Table = text
+        .parse()
+        .map_err(|e: toml::de::Error| Refusal::Syntax(sanitized(e.message())))?;
     let mut notes = Vec::new();
     match table.get("version") {
         None => return Err(Refusal::Version(None)),
@@ -394,18 +430,24 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
     if name.is_empty() {
         return Err(Refusal::Invalid("name"));
     }
-    let author = table
-        .get("author")
-        .and_then(toml::Value::as_str)
-        .map(sanitized)
-        .filter(|a| !a.is_empty());
+    let author = match table.get("author").map(toml::Value::as_str) {
+        Some(None) => {
+            notes.push("author is not text".into());
+            None
+        }
+        Some(Some(author)) => Some(sanitized(author)).filter(|a| !a.is_empty()),
+        None => None,
+    };
     let light = match text_of("appearance")? {
         "light" => true,
         "dark" => false,
         _ => return Err(Refusal::Invalid("appearance")),
     };
-    let seed = |key: &'static str| -> Result<Rgba, Refusal> {
-        let (c, _) = color::parse_hex(text_of(key)?).ok_or(Refusal::Invalid(key))?;
+    let mut seed = |key: &'static str| -> Result<Rgba, Refusal> {
+        let (c, sheer) = color::parse_hex(text_of(key)?).ok_or(Refusal::Invalid(key))?;
+        if sheer {
+            notes.push(format!("{key} takes no opacity. It is dropped"));
+        }
         Ok(color::with_alpha(c, 255))
     };
     let seeds = Seeds {
@@ -419,16 +461,19 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
         Some(toml::Value::Table(set)) => {
             for (key, value) in set {
                 if !COLORS.contains(&key.as_str()) {
-                    notes.push(format!("{key} is no color here"));
+                    notes.push(format!("{} is no color here", sanitized(key)));
                     continue;
                 }
                 let Some((c, sheer)) = value.as_str().and_then(color::parse_hex) else {
-                    notes.push(format!("{key} = {value} is not a color"));
+                    notes.push(format!(
+                        "{key} = {} is not a color",
+                        sanitized(&value.to_string())
+                    ));
                     continue;
                 };
                 let keeps = WITH_OPACITY.contains(&key.as_str());
                 if sheer && !keeps {
-                    notes.push(format!("{key} takes no opacity; it is dropped"));
+                    notes.push(format!("{key} takes no opacity. It is dropped"));
                 }
                 colors.insert(
                     key.clone(),
@@ -440,7 +485,7 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
     }
     for key in table.keys() {
         if !TOP_LEVEL_KEYS.contains(&key.as_str()) {
-            notes.push(format!("{key} is no key here"));
+            notes.push(format!("{} is no key here", sanitized(key)));
         }
     }
     let theme = Theme {
@@ -451,6 +496,11 @@ pub(crate) fn parse(text: &str) -> Result<Parsed, Refusal> {
     };
     let (palette, moved) = theme.palette();
     notes.extend(moved);
+    if notes.len() > MAX_NOTES {
+        let more = notes.len() - MAX_NOTES;
+        notes.truncate(MAX_NOTES);
+        notes.push(format!("and {more} more"));
+    }
     Ok(Parsed {
         theme,
         palette,
@@ -470,12 +520,6 @@ pub(crate) fn seed_color(text: &str) -> Option<Rgba> {
         (c, false) => Some(c),
         (_, true) => None,
     }
-}
-
-/// `c` as a file writes it: `#rrggbb`, or `#rrggbbaa` where it is
-/// not opaque.
-pub(crate) fn hex(c: Rgba) -> String {
-    color::hex(c)
 }
 
 /// Whether `id` can name a theme file: ASCII letters, digits, hyphens

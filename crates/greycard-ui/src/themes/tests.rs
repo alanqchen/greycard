@@ -171,7 +171,7 @@ fn the_inks_follow_the_accent() {
 }
 
 /// Every name a file can use changes the palette, so none is listed
-/// and then never read; and only a listed name can keep an opacity.
+/// and then never read. Only a listed name can keep an opacity.
 #[test]
 fn every_color_name_is_read() {
     let seeds = seeds("#1e1e1e", "#6ea8ff");
@@ -303,7 +303,7 @@ fn a_color_under_its_floor_is_moved_and_named() {
     );
 }
 
-/// A file that cannot be a theme says why; what it asks for and this
+/// A file that cannot be a theme says why. What it asks for and this
 /// build does not know costs the rest nothing.
 #[test]
 fn a_file_is_read_leniently_past_its_required_keys() {
@@ -317,13 +317,24 @@ fn a_file_is_read_leniently_past_its_required_keys() {
         parse(&format!("version = \"1\"\n{head}")).unwrap_err(),
         Refusal::Invalid("version")
     );
-    assert!(
-        parse("version = 1\nname = \"T\"\nappearance = \"dark\"\naccent = \"#6ea8ff\"\n").is_err()
+    assert_eq!(
+        parse("version = 1\nname = \"T\"\nappearance = \"dark\"\naccent = \"#6ea8ff\"\n"),
+        Err(Refusal::Missing("background"))
     );
-    assert!(
-        parse("version = 1\nname = \"T\"\nappearance = \"dark\"\nbackground = \"black\"\naccent = \"#6ea8ff\"\n").is_err()
-    );
-    assert!(parse("version = [").is_err());
+    for no_color in ["black", "#+f+f+f", "#12345", "#1234567"] {
+        assert_eq!(
+            parse(&format!(
+                "version = 1\nname = \"T\"\nappearance = \"dark\"\nbackground = \"{no_color}\"\naccent = \"#6ea8ff\"\n"
+            )),
+            Err(Refusal::Invalid("background")),
+            "{no_color}"
+        );
+    }
+    // The parser's reason, on one line and without the file's own text.
+    let Err(Refusal::Syntax(why)) = parse("version = [\nname = \"\u{202e}secret\"") else {
+        panic!("not TOML");
+    };
+    assert!(!why.contains('\n') && !why.contains("secret"), "{why}");
     let read = parse(&format!(
         "version = 1\n{head}glow = true\n[colors]\nsidebar = \"#ff0000\"\n\
          border = \"#40404080\"\nselection_border = \"#ff000080\"\ncontrol_background = 3\n"
@@ -443,6 +454,15 @@ fn a_theme_matches_a_palette_and_takes_a_color_at_a_time() {
     let (palette, _) = source.palette();
     let copy = Theme::matching("Dusk copy", &palette);
     assert_eq!(copy.colors.len(), COLORS.len());
+    // An opacity only where a file can keep one.
+    let sheer = Palette {
+        border: [9, 9, 9, 0x80],
+        ..palette.clone()
+    };
+    assert_eq!(
+        Theme::matching("x", &sheer).colors["border"],
+        [9, 9, 9, 255]
+    );
     let (copied, moved) = copy.palette();
     assert!(moved.is_empty(), "{moved:?}");
     for name in COLORS {
@@ -517,7 +537,51 @@ fn a_color_at_rest_carries_to_its_hover_and_pressed() {
             assert!(state[0] != state[1] || state[1] != state[2], "{name}");
         }
     }
-    // The two colors' own: the accent's follow the accent.
     assert_ne!(p.accent_hover, p.accent);
-    assert_eq!(p.accent_hover, plain.accent_hover);
+    assert_ne!(p.accent_pressed, p.accent);
+
+    // A color moved to hold its floor takes its hover and pressed
+    // with it: a white control on a dark theme is moved under the
+    // words, and is not white under the pointer.
+    assert!(theme.set_color("control_background", "#ffffff"));
+    assert!(theme.set_color("scrollbar_thumb", "#1a2230"));
+    let (p, moved) = theme.palette();
+    assert!(moved.iter().any(|m| m.starts_with("control_background")));
+    assert!(moved.iter().any(|m| m.starts_with("scrollbar_thumb")));
+    for state in [p.hover, p.pressed] {
+        assert!(contrast(p.text, state) >= 4.5, "{}", hex(state));
+    }
+    assert!(contrast(p.scrollbar_thumb_hover, p.surface) >= 3.0);
+}
+
+/// A name is what is shown of it: marks that turn or break the text
+/// are dropped, and one of nothing that is seen is no name.
+#[test]
+fn a_name_of_nothing_seen_is_no_name() {
+    assert_eq!(sanitized(" Du\u{200b}sk\u{2028}\u{200f} "), "Dusk");
+    assert_eq!(sanitized("\u{200b}\u{feff} \u{200d}"), "");
+    // A joiner inside a name is kept.
+    assert_eq!(sanitized("a\u{200d}b"), "a\u{200d}b");
+    let blank = "version = 1\nname = \"\u{200b}\u{200b}\"\nappearance = \"dark\"\nbackground = \"#000000\"\naccent = \"#6ea8ff\"\n";
+    assert_eq!(parse(blank), Err(Refusal::Invalid("name")));
+}
+
+/// What a file asks for and does not get is said in few lines, each
+/// short and of one line whatever the file's keys are.
+#[test]
+fn a_files_notes_are_short_and_few() {
+    let head = "version = 1\nname = \"T\"\nappearance = \"dark\"\nbackground = \"#10101080\"\naccent = \"#6ea8ff\"\nauthor = 3\n";
+    let read = parse(head).unwrap();
+    assert_eq!(read.palette.surface, [0x10, 0x10, 0x10, 255]);
+    assert_eq!(read.notes.len(), 2, "{:?}", read.notes);
+
+    let mut text = format!("{head}\"a\\nb\\u202e{}\" = 1\n[colors]\n", "x".repeat(500));
+    for n in 0..100 {
+        text += &format!("odd_{n} = \"#000000\"\n");
+    }
+    let read = parse(&text).unwrap();
+    assert_eq!(read.notes.len(), MAX_NOTES + 1);
+    assert!(read.notes.iter().all(|note| {
+        note.chars().count() < 100 && !note.contains('\n') && !note.contains('\u{202e}')
+    }));
 }
