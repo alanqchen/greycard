@@ -514,6 +514,7 @@ fn the_color_before_is_put_back_as_it_was() {
     assert_eq!(row("focus_ring").hex, "#112233");
     state.invoke_pick_put_back();
     assert_eq!(row("focus_ring"), sheer);
+    crate::settings::use_file(None);
 }
 
 /// The tone curve is a picture, its chosen point ringed in the
@@ -540,6 +541,7 @@ fn the_tone_curve_is_drawn_in_the_colors_tried() {
     assert!(curve() != charcoal, "the ring is not in the new accent");
     click_id(&app, "ThemeEditor::editor-cancel");
     assert!(curve() == charcoal, "the ring is not back");
+    crate::settings::use_file(None);
 }
 
 /// The editor is moved by the handle along its top and by its title,
@@ -561,7 +563,15 @@ fn the_editor_is_dragged_by_its_handle_and_its_title() {
 
     let was = title();
     let handle = middle("Float::float-handle");
-    crate::testing::drag(&app, &[handle, (handle.0 - 200.0, handle.1 + 50.0)]);
+    // In two moves: the second starts from where the first left it.
+    crate::testing::drag(
+        &app,
+        &[
+            handle,
+            (handle.0 - 80.0, handle.1 + 10.0),
+            (handle.0 - 200.0, handle.1 + 50.0),
+        ],
+    );
     let by_handle = title();
     assert!((by_handle.x - (was.x - 200.0)).abs() < 1.0, "{by_handle:?}");
     assert!((by_handle.y - (was.y + 50.0)).abs() < 1.0, "{by_handle:?}");
@@ -578,10 +588,24 @@ fn the_editor_is_dragged_by_its_handle_and_its_title() {
         "{by_title:?}"
     );
 
-    // Past the window's corner: it stops inside.
+    // Past each corner of the window: it stops a margin inside.
     let handle = middle("Float::float-handle");
     crate::testing::drag(&app, &[handle, (-500.0, -500.0)]);
+    let (at, size) = crate::testing::by_id(&app, "Float::float-handle");
+    assert!(
+        (at.x - 12.0).abs() < 1.0 && (at.y - 12.0).abs() < 1.0,
+        "{at:?}"
+    );
+    let handle = middle("Float::float-handle");
+    crate::testing::drag(&app, &[handle, (3000.0, 3000.0)]);
     let (at, _) = crate::testing::by_id(&app, "Float::float-handle");
-    assert!(at.x > 0.0 && at.y > 0.0, "{at:?}");
-    assert!(state.get_open());
+    assert!((at.x + size.width - (1440.0 - 12.0)).abs() < 1.0, "{at:?}");
+    let (save, save_size) = crate::testing::by_id(&app, "ThemeEditor::editor-save");
+    assert!(save.y + save_size.height < 900.0 - 12.0, "{save:?}");
+    assert!(save.y + save_size.height > 900.0 - 12.0 - 40.0, "{save:?}");
+
+    // Esc is still the editor's after a drag.
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    assert!(!state.get_open());
+    crate::settings::use_file(None);
 }

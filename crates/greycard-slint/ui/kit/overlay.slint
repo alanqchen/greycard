@@ -157,13 +157,17 @@ export component PopoverCard inherits Rectangle {
 }
 
 /// A card that floats over the window and is moved by a drag, kept
-/// `margin` inside a view of `view-w` by `view-h`. It opens at
-/// `home-x`, `home-y`. Its width and height are its user's to set.
+/// `margin` inside a view of `view-w` by `view-h` at `view-x`,
+/// `view-y`: the window, or a part of it. It opens at `home-x`,
+/// `home-y`. Its width and height are its user's to set. Every place
+/// is in its parent's coordinates.
 ///
 /// The handle is a bar along the top, in a strip `handle-h` tall, and
 /// `@children` fill the card under it. A user with a title of its own
 /// can have a drag there move the card too, with `drag-to`.
 export component Float inherits Rectangle {
+    in property <length> view-x;
+    in property <length> view-y;
     in property <length> view-w;
     in property <length> view-h;
     in property <length> home-x;
@@ -176,29 +180,40 @@ export component Float inherits Rectangle {
     /// Where a drag left it, from the place it opens at.
     in-out property <length> dx;
     in-out property <length> dy;
-    /// A drag ended: for a user that keeps the place.
+    /// A drag by the handle ended, having moved the card: for a user
+    /// that keeps the place. A user that moves the card with
+    /// `drag-to` calls it at the end of its own drag.
     callback placed();
-    property <length> right-most: max(root.margin, root.view-w - root.width - root.margin);
-    property <length> bottom-most: max(root.margin, root.view-h - root.height - root.margin);
-    x: max(root.margin, min(root.right-most, root.home-x + root.dx));
-    y: max(root.margin, min(root.bottom-most, root.home-y + root.dy));
+    property <length> left-most: root.view-x + root.margin;
+    property <length> top-most: root.view-y + root.margin;
+    property <length> right-most: max(root.left-most, root.view-x + root.view-w - root.width - root.margin);
+    property <length> bottom-most: max(root.top-most, root.view-y + root.view-h - root.height - root.margin);
+    x: max(root.left-most, min(root.right-most, root.home-x + root.dx));
+    y: max(root.top-most, min(root.bottom-most, root.home-y + root.dy));
     background: Theme.surface;
     border-radius: Theme.radius-md;
     border-width: 1px;
     border-color: Theme.border-strong;
     drop-shadow-blur: 12px;
     drop-shadow-color: Theme.shadow-md;
-    /// Moves the card so its corner is at `x`, `y` in the view, or as
-    /// near as the view allows. For a drag: the corner is where it was
-    /// plus how far the pointer has gone since the press.
+    /// Moves the card so its corner is at `x`, `y`, as its own `x`
+    /// and `y` are, or as near as the view allows. For a drag: the
+    /// corner is where it was plus how far the pointer has gone since
+    /// the press.
     public function drag-to(x: length, y: length) {
-        root.dx = max(root.margin, min(root.right-most, x)) - root.home-x;
-        root.dy = max(root.margin, min(root.bottom-most, y)) - root.home-y;
+        root.dx = max(root.left-most, min(root.right-most, x)) - root.home-x;
+        root.dy = max(root.top-most, min(root.bottom-most, y)) - root.home-y;
     }
     // Its presses and its wheel are its own, not the window's under it.
     TouchArea {
         scroll-event(e) => { return accept; }
     }
+    Rectangle {
+        y: root.handle-h;
+        height: max(0px, root.height - root.handle-h);
+        @children
+    }
+    // Over the contents, so a press in the strip is always the handle's.
     if root.handle: float-handle := Rectangle {
         y: 0;
         height: root.handle-h;
@@ -209,23 +224,25 @@ export component Float inherits Rectangle {
             background: handle-touch.has-hover || handle-touch.pressed ? Theme.text-secondary : Theme.border-strong;
         }
         handle-touch := TouchArea {
+            // Whether this press has moved the card.
+            property <bool> dragged;
             mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
             pointer-event(e) => {
-                if (e.kind == PointerEventKind.up) {
+                if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                    self.dragged = false;
+                }
+                if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up && self.dragged) {
+                    self.dragged = false;
                     root.placed();
                 }
             }
             moved => {
                 if (self.pressed) {
+                    self.dragged = true;
                     root.drag-to(root.x + self.mouse-x - self.pressed-x,
                         root.y + self.mouse-y - self.pressed-y);
                 }
             }
         }
-    }
-    Rectangle {
-        y: root.handle-h;
-        height: root.height - root.handle-h;
-        @children
     }
 }

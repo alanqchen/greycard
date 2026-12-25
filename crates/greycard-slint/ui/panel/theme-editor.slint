@@ -264,7 +264,7 @@ export component ThemeEditor inherits VerticalLayout {
 }
 
 /// The editor as a card over the window: dragged by its handle or
-/// its title, folded to the title alone by a button there, and kept
+/// its title, folded to those two by a button in the title, and kept
 /// inside the window. It opens in the middle of the window and is no
 /// taller than `tallest`, past which its fields scroll.
 export component ThemeEditorFloat inherits Float {
@@ -279,7 +279,7 @@ export component ThemeEditorFloat inherits Float {
     property <length> head-h: self.handle-h + self.title-h;
     width: 300px;
     height: self.head-h + (self.folded ? 0px
-        : min(editor.wanted-height, self.tallest - self.head-h));
+        : max(0px, min(editor.wanted-height, self.tallest - self.head-h)));
     forward-focus: keys;
     // The picker, or Pick from the window, had the keys and is gone:
     // they come back here, or Esc would reach nothing.
@@ -364,7 +364,7 @@ export component ThemeEditorFloat inherits Float {
         }
         Rectangle {
             y: root.title-h;
-            height: root.height - root.head-h;
+            height: max(0px, root.height - root.head-h);
             visible: !root.folded;
             editor := ThemeEditor { }
         }
