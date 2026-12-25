@@ -105,6 +105,14 @@ fn in_range(rgb: [f64; 3]) -> bool {
 /// keeps its lightness and hue.
 pub(crate) fn color(c: Oklab) -> Rgba {
     let l = c.l.clamp(0.0, 1.0);
+    // The two ends have no chroma. Found by the search below they
+    // could come out a step short of black or white.
+    if l == 0.0 {
+        return BLACK;
+    }
+    if l == 1.0 {
+        return WHITE;
+    }
     let at = |k: f64| {
         linear_of(Oklab {
             l,

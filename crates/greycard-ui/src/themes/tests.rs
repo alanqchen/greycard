@@ -135,9 +135,9 @@ fn a_black_background_keeps_its_steps_apart() {
     assert!(contrast(p.section_divider, p.head) > 1.2);
 }
 
-/// A light theme's words are dark, and a theme is light or dark as
-/// its file says, whatever its background: a file that does not say,
-/// or says something else, is no theme.
+/// A light theme's words are dark. On a background both kinds of
+/// words read on, a theme is light or dark as its file says. A file
+/// that does not say, or says something else, is no theme.
 #[test]
 fn the_appearance_is_the_files_word() {
     let p = derived(&seeds("#d4d4d4", "#6ea8ff"));
@@ -147,7 +147,7 @@ fn the_appearance_is_the_files_word() {
     assert_ne!(hex(p.accent_text), "#6ea8ff");
     let file = |appearance: &str| {
         parse(&format!(
-            "version = 1\nname = \"Pale\"\n{appearance}background = \"#d4d4d4\"\naccent = \"#6ea8ff\"\n"
+            "version = 1\nname = \"Grey\"\n{appearance}background = \"#757575\"\naccent = \"#6ea8ff\"\n"
         ))
     };
     assert!(file("appearance = \"light\"\n").unwrap().palette.light);
@@ -186,8 +186,9 @@ fn every_color_name_is_read() {
 }
 
 /// A file can call a black background light, or a white one dark.
-/// The words then go the way that has room, so the theme still reads,
-/// and nothing is logged for colors the file did not set.
+/// The words then go the way that has room, so the theme still reads.
+/// The log says the appearance was not kept, and nothing of colors
+/// the file did not set.
 #[test]
 fn a_mismatched_appearance_still_reads() {
     for (appearance, background) in [("light", "#000000"), ("dark", "#ffffff")] {
@@ -207,7 +208,8 @@ fn a_mismatched_appearance_still_reads() {
         ] {
             assert!(contrast(c, p.surface) >= floor, "{appearance} {name}");
         }
-        assert!(read.notes.is_empty(), "{:?}", read.notes);
+        assert_eq!(read.notes.len(), 1, "{:?}", read.notes);
+        assert!(read.notes[0].starts_with("appearance is"));
     }
 }
 
@@ -584,4 +586,168 @@ fn a_files_notes_are_short_and_few() {
     assert!(read.notes.iter().all(|note| {
         note.chars().count() < 100 && !note.contains('\n') && !note.contains('\u{202e}')
     }));
+}
+
+/// The least contrast each color of words has to hold, by its field.
+fn words_of(p: &Palette) -> [(&'static str, Rgba, f64); 8] {
+    [
+        ("text", p.text, 4.5),
+        ("text_secondary", p.text_secondary, 4.5),
+        ("text_active", p.text_strong, 4.5),
+        ("text_muted", p.text_muted, 3.0),
+        ("accent_text", p.accent_text, 4.5),
+        ("error_text", p.warn_red, 4.5),
+        ("warning_text", p.warn_yellow, 4.5),
+        ("success_text", p.ok_green, 4.5),
+    ]
+}
+
+fn assert_words_read(p: &Palette, what: &str) {
+    for surface in [p.surface, p.head, p.section_body, p.raised] {
+        for (name, words, floor) in words_of(p) {
+            let ratio = contrast(words, surface);
+            assert!(
+                ratio >= floor,
+                "{what}: {name} {} on {} is {ratio:.2}",
+                hex(words),
+                hex(surface)
+            );
+        }
+    }
+}
+
+/// Every grey background, called dark and called light, gives a
+/// palette with nothing moved: the words read on each surface they
+/// rest on, a section's header and a control are told from the panel,
+/// and a control under the pointer is told from the control.
+#[test]
+fn every_grey_background_reads_and_keeps_its_surfaces_apart() {
+    for v in 0..=255u8 {
+        for light in [false, true] {
+            let seeds = Seeds {
+                background: [v, v, v, 255],
+                accent: rgb("#6ea8ff"),
+                light,
+            };
+            let what = format!("#{v:02x}{v:02x}{v:02x} light={light}");
+            let mut p = derived(&seeds);
+            let was = p.clone();
+            let moved = derive::hold_floors(&mut p);
+            assert!(moved.is_empty(), "{what}: {moved:?}");
+            assert_eq!(p, was, "{what}");
+            assert_words_read(&p, &what);
+            assert_ne!(p.head, p.surface, "{what}: header");
+            assert_ne!(p.raised, p.surface, "{what}: control");
+            assert_ne!(p.head, p.raised, "{what}: header and control");
+            assert_ne!(p.hover, p.raised, "{what}: hover");
+            assert_ne!(p.border, p.surface, "{what}: border");
+            // The theme is light where its words are the dark ones.
+            assert_eq!(
+                p.light,
+                contrast(p.text, WHITE) > contrast(p.text, BLACK),
+                "{what}"
+            );
+        }
+    }
+}
+
+/// A theme called dark on white is shown as a light one, and its
+/// palette says so for the map and the window's own widgets.
+#[test]
+fn an_appearance_with_no_room_is_shown_as_the_other() {
+    for (background, light) in [("#ffffff", false), ("#000000", true)] {
+        let theme = Theme {
+            name: "T".into(),
+            author: None,
+            seeds: Seeds {
+                background: rgb(background),
+                accent: rgb("#6ea8ff"),
+                light,
+            },
+            colors: BTreeMap::new(),
+        };
+        let (p, notes) = theme.palette();
+        assert_eq!(p.light, !light, "{background}");
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes[0].starts_with("appearance is"), "{notes:?}");
+        assert_ne!(p.head, p.surface);
+        assert_ne!(p.border, p.surface);
+        assert_ne!(p.border_strong, p.border);
+    }
+    // Where both kinds of words read, the file's word stands.
+    for light in [false, true] {
+        let seeds = Seeds {
+            background: rgb("#757575"),
+            accent: rgb("#6ea8ff"),
+            light,
+        };
+        assert_eq!(derived(&seeds).light, light);
+    }
+}
+
+/// Whatever a file sets, the words read on every surface they rest
+/// on. A header as light as the words on a grey panel with black
+/// muted words once ended black under them.
+#[test]
+fn no_file_can_set_words_that_do_not_read() {
+    let mut theme = Theme {
+        name: "T".into(),
+        author: None,
+        seeds: Seeds {
+            background: rgb("#606060"),
+            accent: rgb("#6ea8ff"),
+            light: false,
+        },
+        colors: BTreeMap::new(),
+    };
+    theme.set_color("text_muted", "#000000");
+    theme.set_color("section_header", "#ffffff");
+    assert_words_read(&theme.palette().0, "black muted words");
+
+    // A fixed run of files, each with some of the colors set at
+    // random.
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let greys = [
+        0u8, 0x10, 0x5a, 0x60, 0x70, 0x75, 0x76, 0x77, 0x94, 0xd4, 0xff,
+    ];
+    for round in 0..4000 {
+        let mut any = |sometimes_grey: bool| -> Rgba {
+            let n = next();
+            if sometimes_grey && n & 1 == 0 {
+                let v = greys[(n >> 8) as usize % greys.len()];
+                [v, v, v, 255]
+            } else {
+                [(n >> 8) as u8, (n >> 16) as u8, (n >> 24) as u8, 255]
+            }
+        };
+        let seeds = Seeds {
+            background: any(true),
+            accent: any(false),
+            light: round % 2 == 0,
+        };
+        let mut colors = BTreeMap::new();
+        for name in COLORS {
+            let c = any(true);
+            if c[0] % 3 == 0 {
+                colors.insert(name.to_string(), c);
+            }
+        }
+        let theme = Theme {
+            name: "T".into(),
+            author: None,
+            seeds,
+            colors,
+        };
+        let (p, _) = theme.palette();
+        assert_words_read(&p, &format!("round {round}: {}", theme.to_toml()));
+        // Held once is held: a second pass moves nothing.
+        let mut again = p.clone();
+        assert!(derive::hold_floors(&mut again).is_empty(), "round {round}");
+    }
 }

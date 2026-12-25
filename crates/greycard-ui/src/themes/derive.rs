@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use super::Palette;
 use super::color::{
-    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, move_until, oklab, reach, step,
-    with_alpha,
+    BLACK, INK, Rgba, WHITE, contrast, grey, grey_at, hex, ink_on, luminance, move_until, oklab,
+    reach, step, with_alpha,
 };
 
 /// What a theme file gives.
@@ -16,8 +16,9 @@ use super::color::{
 pub(crate) struct Seeds {
     pub(crate) background: Rgba,
     pub(crate) accent: Rgba,
-    /// Whether the theme is a light one. The file says so, and the
-    /// background's own lightness is never used to guess it.
+    /// Whether the file calls the theme a light one. It is taken at
+    /// its word wherever the background has room for words of either
+    /// kind. See [`words_toward`].
     pub(crate) light: bool,
 }
 
@@ -139,36 +140,84 @@ fn words_toward(light: bool, surface: Rgba) -> f64 {
 }
 
 /// `words`, moved in lightness toward `toward` until it holds `floor`
-/// against each of `surfaces`. A surface that even the far end cannot
-/// hold `floor` against is passed over: no color of words reads on it,
-/// and [`hold_floors`] moves the surface.
+/// against each of `surfaces` from that side of it. A surface that
+/// even the far end cannot hold `floor` against is passed over: no
+/// color of words reads on it, and [`hold_floors`] moves the surface.
+///
+/// Words that hold the floor from the other side are moved too. Every
+/// color of words is then on one side of the surfaces, so a surface
+/// can be moved away from all of them at once.
 fn readable_on(words: Rgba, surfaces: &[Rgba], floor: f64, toward: f64) -> Rgba {
     let end = if toward == 1.0 { WHITE } else { BLACK };
-    surfaces
+    let surfaces: Vec<Rgba> = surfaces
         .iter()
-        .filter(|surface| contrast(end, **surface) >= floor)
-        .fold(words, |words, surface| {
-            reach(oklab(words), toward, *surface, floor)
+        .copied()
+        .filter(|surface| contrast(end, *surface) >= floor)
+        .collect();
+    move_until(oklab(words), toward, |c| {
+        surfaces.iter().all(|surface| {
+            let past = if toward == 1.0 {
+                luminance(c) > luminance(*surface)
+            } else {
+                luminance(c) < luminance(*surface)
+            };
+            past && contrast(c, *surface) >= floor
         })
+    })
+}
+
+/// Whether the panel has room for a surface `by` from it in lightness:
+/// the step stays in range, and words still read on what it gives.
+fn room(panel: Rgba, by: f64, toward: f64) -> bool {
+    let end = if toward == 1.0 { WHITE } else { BLACK };
+    (0.0..=1.0).contains(&(oklab(panel).l + by)) && contrast(end, step(panel, by)) >= WORDS
+}
+
+/// `rest` a step of `by` on, for its color under the pointer or
+/// pressed. `rest_by` is where the ladder puts `rest` from the panel.
+/// A step that carries on away from the panel does so whichever side
+/// of the panel `rest` is on, and one with no room in range goes the
+/// other way.
+fn state(rest: Rgba, panel: Rgba, rest_by: f64, by: f64) -> Rgba {
+    let l = oklab(rest).l;
+    let other_side = (l - oklab(panel).l) * rest_by < 0.0;
+    let by = if by * rest_by > 0.0 && other_side {
+        -by
+    } else {
+        by
+    };
+    let fits = |by: f64| (0.0..=1.0).contains(&(l + by));
+    step(rest, if fits(by) || !fits(-by) { by } else { -by })
 }
 
 /// The palette of `seeds`, with the colors `set` names (by their
 /// names in a theme file) taken as given and the ones that step from
 /// them following.
 pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
-    let light = seeds.light;
-    let k = if light { &LIGHT } else { &DARK };
     let pick = |name: &str, derived: Rgba| set.get(name).copied().unwrap_or(derived);
     let surface = with_alpha(seeds.background, 255);
     let accent = with_alpha(seeds.accent, 255);
-    let toward = words_toward(light, surface);
+    let toward = words_toward(seeds.light, surface);
     let lighter = toward == 1.0;
+    // The theme is light where its words are dark, whatever the file
+    // calls it: the steps, the map and the window's own widgets go by
+    // what is drawn.
+    let light = !lighter;
+    let k = if light { &LIGHT } else { &DARK };
+    // A section's header and body and a control step one way from the
+    // panel. Where the header, the farthest, has no room that way,
+    // the three go the other way together.
+    let side = if room(surface, k.head, toward) || !room(surface, -k.head, toward) {
+        1.0
+    } else {
+        -1.0
+    };
 
     let canvas = pick("window_background", step(surface, k.canvas));
     let base = pick("surface_sunken", step(surface, k.base));
-    let raised = pick("control_background", step(surface, k.raised));
-    let section_body = pick("section_background", step(surface, k.section_body));
-    let head = pick("section_header", step(surface, k.head));
+    let raised = pick("control_background", step(surface, side * k.raised));
+    let section_body = pick("section_background", step(surface, side * k.section_body));
+    let head = pick("section_header", step(surface, side * k.head));
     // The line under a section is a groove, darker than the panel.
     // Where there is no room for one (a black panel) or the header is
     // as dark as the groove, it is a line the other way.
@@ -187,14 +236,20 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let border_on_tint = step(surface, k.border_on_tint);
     let sheet = pick("grid_background", step(surface, k.sheet));
 
-    // The main words stop short of pure white or black.
-    let softened = |c: Rgba| {
+    // The main words stop short of pure white or black, where that
+    // still reads.
+    let softened = |c: Rgba, resting: &[Rgba]| {
         let l = oklab(c).l;
-        grey(if lighter {
+        let soft = grey(if lighter {
             l.min(TEXT_LIGHTEST)
         } else {
             l.max(TEXT_DARKEST)
-        })
+        });
+        if readable_on(soft, resting, WORDS, toward) == soft {
+            soft
+        } else {
+            c
+        }
     };
     // Words rest on the panel and on these three, which are lighter
     // than it on a dark theme: a ratio found against the panel alone
@@ -203,7 +258,7 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
     let grey_words = |ratio: f64, floor: f64| {
         readable_on(grey_at(surface, ratio, lighter), &resting, floor, toward)
     };
-    let text = pick("text", softened(grey_words(k.text, WORDS)));
+    let text = pick("text", softened(grey_words(k.text, WORDS), &resting));
     let text_secondary = pick("text_secondary", grey_words(k.text_secondary, WORDS));
     let text_muted = pick("text_muted", grey_words(k.text_muted, SEEN));
     let text_strong = pick("text_active", if lighter { WHITE } else { BLACK });
@@ -310,13 +365,20 @@ pub(crate) fn derive(seeds: &Seeds, set: &BTreeMap<String, Rgba>) -> Palette {
 /// they follow a color the file set and one [`hold_floors`] moved.
 fn follow_at_rest(p: &mut Palette) {
     let k = if p.light { &LIGHT } else { &DARK };
-    p.hover = step(p.raised, k.hover - k.raised);
-    p.pressed = step(p.raised, k.pressed - k.raised);
-    p.head_hover = step(p.head, k.head_hover - k.head);
-    p.head_control = step(p.head, k.head_control - k.head);
-    p.head_control_pressed = step(p.head_control, k.head_control_pressed - k.head_control);
-    p.accent_hover = step(p.accent, ACCENT_HOVER);
-    p.accent_pressed = step(p.accent, ACCENT_PRESSED);
+    let panel = p.surface;
+    p.hover = state(p.raised, panel, k.raised, k.hover - k.raised);
+    p.pressed = state(p.raised, panel, k.raised, k.pressed - k.raised);
+    p.head_hover = state(p.head, panel, k.head, k.head_hover - k.head);
+    p.head_control = state(p.head, panel, k.head, k.head_control - k.head);
+    p.head_control_pressed = state(
+        p.head_control,
+        panel,
+        k.head_control,
+        k.head_control_pressed - k.head_control,
+    );
+    // The accent is no step from the panel: only the range turns it.
+    p.accent_hover = state(p.accent, panel, 0.0, ACCENT_HOVER);
+    p.accent_pressed = state(p.accent, panel, 0.0, ACCENT_PRESSED);
     // As far past the thumb as it is where the thumb is not set.
     let lighter = words_toward(p.light, p.surface) == 1.0;
     let at = |ratio: f64| oklab(grey_at(p.surface, ratio, lighter)).l;

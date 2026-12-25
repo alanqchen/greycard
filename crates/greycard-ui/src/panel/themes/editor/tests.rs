@@ -59,8 +59,12 @@ fn a_new_theme_is_tried_on_the_window_and_cancel_drops_it() {
     state.invoke_seed_typed("accent".into(), "#ff000080".into());
     assert_eq!(theme.get_surface(), rgb(0, 0, 0));
     assert_eq!(theme.get_accent(), charcoal.1);
+    // Light on black has no room for dark words: it stays dark. On a
+    // grey both kinds of words read on, it is the editor's word.
     state.set_appearance("Light".into());
     state.invoke_details_changed();
+    assert!(!theme.get_light());
+    state.invoke_seed_typed("background".into(), "#757575".into());
     assert!(theme.get_light());
 
     click_id(&app, "ThemeEditor::editor-cancel");

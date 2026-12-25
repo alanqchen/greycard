@@ -140,6 +140,11 @@ panels. Every other color is worked out from these, and the window
 changes as a color moves. Each color has a swatch and a hex value
 such as `#1a2230`, and either sets it.
 
+The words of a theme are light on a dark background and dark on a
+light one, so that they read. **Appearance** decides only on a grey
+that both read on. On any other background the theme is shown as the
+kind its background makes it.
+
 Click a swatch to open the color picker. Drag in the square to set
 how strong and how bright the color is, and on the strip under it to
 set the hue. Under the strip are the color as the picker opened, the
