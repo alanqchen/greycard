@@ -1308,37 +1308,61 @@ impl Meta {
     /// else, where this one's stands. The keywords are merged word by
     /// word ([`merged_words`]). The stars and the flag are one field where
     /// either side made it a reject since: a frame rated here and rejected
-    /// there is one or the other.
+    /// there is one or the other. The credit is merged a field at a time
+    /// as the rest are. The looked-up place names and the cleared marks
+    /// are no fields of their own: they follow the position
+    /// ([`Meta::set_position`]).
     pub fn rebased(&self, base: &Meta, theirs: &Meta) -> (Meta, Rebased) {
         let (mut out, mut both) = (self.clone(), Vec::new());
         macro_rules! fields {
-            ($($f:ident),*; $words:ident) => {
-                // Every field named, so a new one is placed on purpose.
-                let Meta { $($f: _),*, $words: _ } = self;
-                $(if self.$f == base.$f {
-                    out.$f.clone_from(&theirs.$f);
-                } else if theirs.$f != base.$f && theirs.$f != self.$f {
+            ($ours:expr, $base:expr, $theirs:expr, $out:expr; $($f:ident),*) => {
+                $(if $ours.$f == $base.$f {
+                    $out.$f.clone_from(&$theirs.$f);
+                } else if $theirs.$f != $base.$f && $theirs.$f != $ours.$f {
                     both.push(stringify!($f));
                 })*
             };
         }
+        // Every field named, here or below, so a new one is placed on
+        // purpose.
+        let Meta {
+            rating: _,
+            flag: _,
+            label: _,
+            title: _,
+            caption: _,
+            sublocation: _,
+            city: _,
+            state: _,
+            country: _,
+            time_shift: _,
+            position: _,
+            keywords: _,
+            credit: _,
+            place_blank: _,
+            place_found: _,
+        } = self;
         fields!(
-            rating,
-            flag,
-            label,
-            title,
-            caption,
-            sublocation,
-            city,
-            state,
-            country,
-            time_shift,
-            credit,
-            position,
-            place_blank,
-            place_found;
-            keywords
+            self, base, theirs, out;
+            rating, flag, label, title, caption, sublocation, city, state, country, time_shift,
+            position
         );
+        let Credit {
+            creator: _,
+            copyright: _,
+            status: _,
+            rights_url: _,
+            email: _,
+            website: _,
+        } = &self.credit;
+        fields!(
+            self.credit, base.credit, theirs.credit, out.credit;
+            creator, copyright, status, rights_url, email, website
+        );
+        // A position taken from theirs is set as any other is, so names
+        // looked up for the place it left go with it.
+        let at = std::mem::replace(&mut out.position, self.position);
+        out.set_position(at);
         let (keywords, words) = merged_words(&self.keywords, &base.keywords, &theirs.keywords);
         out.keywords = keywords;
         let standing = |m: &Meta| (m.rating, m.flag);
@@ -2351,6 +2375,63 @@ mod tests {
         // Names for a position the frame did not take are not stored.
         let (apart, _) = Laid::default().over(&ours, &theirs);
         assert_eq!((apart.position, &apart.place_found), (point(10.0), &None));
+    }
+
+    /// The credit is merged a field at a time: a creator set here and a
+    /// copyright set by another program both stand, and one both changed
+    /// is ours, said by its name.
+    #[test]
+    fn a_credit_changed_on_both_sides_is_merged_by_field() {
+        let mut base = Meta::default();
+        base.credit.creator = vec!["A".into()];
+        base.credit.copyright = "© A".into();
+        base.credit.email = "a@example.com".into();
+        let mut ours = base.clone();
+        ours.credit.creator = vec!["B".into()];
+        ours.credit.email = "b@example.com".into();
+        let mut theirs = base.clone();
+        theirs.credit.copyright = "© C".into();
+        theirs.credit.email = "c@example.com".into();
+        let (merged, said) = ours.rebased(&base, &theirs);
+        assert_eq!(merged.credit.creator, ["B"]);
+        assert_eq!(merged.credit.copyright, "© C");
+        assert_eq!(merged.credit.email, "b@example.com");
+        assert_eq!(said.both, ["email"]);
+    }
+
+    /// A position another program moved takes the names looked up for
+    /// the old place with it, and they are not said as a field both
+    /// changed; one that stays keeps its names and its cleared marks.
+    #[test]
+    fn a_position_taken_from_theirs_drops_the_old_places_names() {
+        let at = |lat| set(Gps::new(lat, 5.0, None).unwrap());
+        let mut base = Meta::default();
+        base.set_position(at(60.0));
+        // Looked up here since, and a field cleared.
+        let mut ours = base.clone();
+        assert!(ours.set_found(found_at(at(60.0))));
+        ours.set_text(Text::City, "");
+        assert!(ours.place_blank.city);
+        // Moved there: read over ours, as a packet is.
+        let mut theirs = ours.clone();
+        theirs.set_position(at(61.0));
+        let (merged, said) = ours.rebased(&base, &theirs);
+        assert_eq!(merged.position, at(61.0));
+        assert_eq!(merged.place_found, None);
+        assert!(said.both.is_empty(), "{:?}", said.both);
+        // Not moved: all of it stays.
+        let (kept, said) = ours.rebased(&base, &ours);
+        assert_eq!(kept, ours);
+        assert!(said.both.is_empty());
+        // Removed there: the cleared marks go too.
+        let mut gone = ours.clone();
+        gone.set_position(GONE);
+        let (merged, _) = ours.rebased(&base, &gone);
+        assert_eq!(
+            (merged.position, merged.place_found.is_some()),
+            (GONE, false)
+        );
+        assert_eq!(merged.place_blank, Blank::default());
     }
 
     /// Two programs' keywords made of the same list: words and whole
