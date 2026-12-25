@@ -1102,6 +1102,7 @@ impl State {
                 bins: None,
                 scope: scope::Scope::default(),
                 curve_drag: None,
+                para_drag: None,
                 hover: None,
                 hover_shown: None,
                 readouts: Vec::new(),

@@ -252,6 +252,11 @@ export component EditSlider inherits Rectangle {
     // slider shows its multiplier, so a typed one is the multiplier.
     in property <float> scale: 1;
     callback changed(float);
+    /// The pointer came onto the slider or left it. A drag begun on
+    /// it counts as on it until the hold ends.
+    callback hovered(bool);
+    property <bool> under-pointer: root.enabled && (ta.has-hover || (root.holding && SliderHold.held));
+    changed under-pointer => { root.hovered(self.under-pointer); }
     // A slider whose default is not a number of its own: the
     // double-click calls `reset` and leaves the value to the owner.
     in property <bool> owner-resets: false;
