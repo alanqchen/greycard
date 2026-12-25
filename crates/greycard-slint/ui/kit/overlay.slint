@@ -1,5 +1,5 @@
-// Reusable overlay primitives: centered modal dialog sheets and elevated
-// floating popover cards.
+// Reusable overlay primitives: centered modal dialog sheets, elevated
+// floating popover cards, and a card the pointer moves about the window.
 
 import { Theme } from "../theme.slint";
 
@@ -153,5 +153,79 @@ export component PopoverCard inherits Rectangle {
             spacing: root.body-spacing;
             @children
         }
+    }
+}
+
+/// A card that floats over the window and is moved by a drag, kept
+/// `margin` inside a view of `view-w` by `view-h`. It opens at
+/// `home-x`, `home-y`. Its width and height are its user's to set.
+///
+/// The handle is a bar along the top, in a strip `handle-h` tall, and
+/// `@children` fill the card under it. A user with a title of its own
+/// can have a drag there move the card too, with `drag-to`.
+export component Float inherits Rectangle {
+    in property <length> view-w;
+    in property <length> view-h;
+    in property <length> home-x;
+    in property <length> home-y;
+    in property <length> margin: Theme.space-3;
+    /// Whether the bar is drawn. Without it the strip takes no room,
+    /// and the card is moved by `drag-to` alone.
+    in property <bool> handle: true;
+    out property <length> handle-h: root.handle ? 10px : 0px;
+    /// Where a drag left it, from the place it opens at.
+    in-out property <length> dx;
+    in-out property <length> dy;
+    /// A drag ended: for a user that keeps the place.
+    callback placed();
+    property <length> right-most: max(root.margin, root.view-w - root.width - root.margin);
+    property <length> bottom-most: max(root.margin, root.view-h - root.height - root.margin);
+    x: max(root.margin, min(root.right-most, root.home-x + root.dx));
+    y: max(root.margin, min(root.bottom-most, root.home-y + root.dy));
+    background: Theme.surface;
+    border-radius: Theme.radius-md;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+    drop-shadow-blur: 12px;
+    drop-shadow-color: Theme.shadow-md;
+    /// Moves the card so its corner is at `x`, `y` in the view, or as
+    /// near as the view allows. For a drag: the corner is where it was
+    /// plus how far the pointer has gone since the press.
+    public function drag-to(x: length, y: length) {
+        root.dx = max(root.margin, min(root.right-most, x)) - root.home-x;
+        root.dy = max(root.margin, min(root.bottom-most, y)) - root.home-y;
+    }
+    // Its presses and its wheel are its own, not the window's under it.
+    TouchArea {
+        scroll-event(e) => { return accept; }
+    }
+    if root.handle: float-handle := Rectangle {
+        y: 0;
+        height: root.handle-h;
+        Rectangle {
+            width: 28px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: handle-touch.has-hover || handle-touch.pressed ? Theme.text-secondary : Theme.border-strong;
+        }
+        handle-touch := TouchArea {
+            mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.up) {
+                    root.placed();
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.drag-to(root.x + self.mouse-x - self.pressed-x,
+                        root.y + self.mouse-y - self.pressed-y);
+                }
+            }
+        }
+    }
+    Rectangle {
+        y: root.handle-h;
+        height: root.height - root.handle-h;
+        @children
     }
 }

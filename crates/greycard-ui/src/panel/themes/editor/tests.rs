@@ -541,3 +541,47 @@ fn the_tone_curve_is_drawn_in_the_colors_tried() {
     click_id(&app, "ThemeEditor::editor-cancel");
     assert!(curve() == charcoal, "the ring is not back");
 }
+
+/// The editor is moved by the handle along its top and by its title,
+/// and stays inside the window however far it is dragged.
+#[test]
+fn the_editor_is_dragged_by_its_handle_and_its_title() {
+    let (_dir, app) = with_dusk("theme-editor-drag");
+    let (_state, _worker) = state_for(&app, Vec::new());
+    app.window()
+        .set_size(slint::LogicalSize::new(1440.0, 900.0));
+    let state = app.global::<crate::ThemeEditorState>();
+    state.invoke_asked_new();
+    crate::testing::settle(&app);
+    let middle = |id: &str| {
+        let (at, size) = crate::testing::by_id(&app, id);
+        (at.x + size.width / 2.0, at.y + size.height / 2.0)
+    };
+    let title = || crate::testing::by_id(&app, "ThemeEditorFloat::editor-title").0;
+
+    let was = title();
+    let handle = middle("Float::float-handle");
+    crate::testing::drag(&app, &[handle, (handle.0 - 200.0, handle.1 + 50.0)]);
+    let by_handle = title();
+    assert!((by_handle.x - (was.x - 200.0)).abs() < 1.0, "{by_handle:?}");
+    assert!((by_handle.y - (was.y + 50.0)).abs() < 1.0, "{by_handle:?}");
+
+    let grip = (by_handle.x + 4.0, by_handle.y + 4.0);
+    crate::testing::drag(&app, &[grip, (grip.0 + 100.0, grip.1 - 20.0)]);
+    let by_title = title();
+    assert!(
+        (by_title.x - (by_handle.x + 100.0)).abs() < 1.0,
+        "{by_title:?}"
+    );
+    assert!(
+        (by_title.y - (by_handle.y - 20.0)).abs() < 1.0,
+        "{by_title:?}"
+    );
+
+    // Past the window's corner: it stops inside.
+    let handle = middle("Float::float-handle");
+    crate::testing::drag(&app, &[handle, (-500.0, -500.0)]);
+    let (at, _) = crate::testing::by_id(&app, "Float::float-handle");
+    assert!(at.x > 0.0 && at.y > 0.0, "{at:?}");
+    assert!(state.get_open());
+}

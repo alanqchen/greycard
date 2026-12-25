@@ -6,6 +6,7 @@ import { Theme } from "../theme.slint";
 import { ThemeEditorState, ThemeColorRow } from "../stores/theme-editor.slint";
 import { PanelButton, Segmented, ScrollPane, Fold, TextField } from "../controls.slint";
 import { IconButton } from "../kit/button.slint";
+import { Float } from "../kit/overlay.slint";
 
 /// A swatch and the hex value beside it. A press on the swatch opens
 /// the color picker. A value typed that is no color is marked and is
@@ -262,38 +263,23 @@ export component ThemeEditor inherits VerticalLayout {
     }
 }
 
-/// The editor as a card over the window: dragged by its title, folded
-/// to the title alone by a button there, and kept inside the window.
-/// It opens in the middle of the window and is no taller than
-/// `tallest`, past which its fields scroll.
-export component ThemeEditorFloat inherits Rectangle {
-    in property <length> view-w;
-    in property <length> view-h;
-    /// Where a drag left it, from the place it opens at.
-    property <length> dx;
-    property <length> dy;
+/// The editor as a card over the window: dragged by its handle or
+/// its title, folded to the title alone by a button there, and kept
+/// inside the window. It opens in the middle of the window and is no
+/// taller than `tallest`, past which its fields scroll.
+export component ThemeEditorFloat inherits Float {
     property <length> tallest: min(560px, root.view-h - 2 * self.margin);
     // Where it opens: in the middle across, and down where a card of
     // the tallest height would be in the middle, so its title stays
     // put as More colors opens.
-    property <length> home-x: (root.view-w - self.width) / 2;
-    property <length> home-y: (root.view-h - self.tallest) / 2;
+    home-x: (root.view-w - self.width) / 2;
+    home-y: (root.view-h - self.tallest) / 2;
     property <bool> folded;
-    property <length> margin: Theme.space-3;
     property <length> title-h: Theme.control-height;
-    property <length> right-most: max(self.margin, root.view-w - self.width - self.margin);
-    property <length> bottom-most: max(self.margin, root.view-h - self.height - self.margin);
+    property <length> head-h: self.handle-h + self.title-h;
     width: 300px;
-    height: self.title-h + (self.folded ? 0px
-        : min(editor.wanted-height, self.tallest - self.title-h));
-    x: max(self.margin, min(self.right-most, self.home-x + root.dx));
-    y: max(self.margin, min(self.bottom-most, self.home-y + root.dy));
-    background: Theme.surface;
-    border-radius: Theme.radius-md;
-    border-width: 1px;
-    border-color: Theme.border-strong;
-    drop-shadow-blur: 12px;
-    drop-shadow-color: Theme.shadow-md;
+    height: self.head-h + (self.folded ? 0px
+        : min(editor.wanted-height, self.tallest - self.head-h));
     forward-focus: keys;
     // The picker, or Pick from the window, had the keys and is gone:
     // they come back here, or Esc would reach nothing.
@@ -308,10 +294,6 @@ export component ThemeEditorFloat inherits Rectangle {
         if (!self.window-picking) {
             keys.focus();
         }
-    }
-    // Its presses and its wheel are its own, not the window's under it.
-    TouchArea {
-        scroll-event(e) => { return accept; }
     }
     keys := FocusScope {
         key-pressed(e) => {
@@ -333,10 +315,8 @@ export component ThemeEditorFloat inherits Rectangle {
                 mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
                 moved => {
                     if (self.pressed) {
-                        let nx = root.x + self.mouse-x - self.pressed-x;
-                        let ny = root.y + self.mouse-y - self.pressed-y;
-                        root.dx = max(root.margin, min(root.right-most, nx)) - root.home-x;
-                        root.dy = max(root.margin, min(root.bottom-most, ny)) - root.home-y;
+                        root.drag-to(root.x + self.mouse-x - self.pressed-x,
+                            root.y + self.mouse-y - self.pressed-y);
                     }
                 }
             }
@@ -384,7 +364,7 @@ export component ThemeEditorFloat inherits Rectangle {
         }
         Rectangle {
             y: root.title-h;
-            height: root.height - root.title-h;
+            height: root.height - root.head-h;
             visible: !root.folded;
             editor := ThemeEditor { }
         }
