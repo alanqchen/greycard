@@ -654,7 +654,7 @@ fn the_export_sheet_keeps_its_column() {
 }
 
 /// The theme holds the panes' widths, and they are the ones these
-/// tests expect (§1034).
+/// tests expect (§1058).
 #[test]
 fn the_theme_holds_the_panes_widths() {
     let app = loupe();
@@ -668,7 +668,7 @@ fn the_theme_holds_the_panes_widths() {
 }
 
 /// The left pane goes as narrow in Library's loupe and compare as in
-/// its grid and in Develop: one least for every view (§1034).
+/// its grid and in Develop: one least for every view (§1058).
 #[test]
 fn the_left_pane_has_one_least_in_every_view() {
     let app = loupe();

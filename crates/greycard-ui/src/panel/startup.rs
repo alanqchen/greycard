@@ -1646,6 +1646,10 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         });
                     }
                     ask_for(st, &app, wants);
+                    // Those asked for and not yet answered, in their
+                    // rows and on the status line: after the asks, so a
+                    // shape just added says so on this frame.
+                    crate::panel::mask::show_pending(st, &app, &edit);
                     // A screenshot waits for the masks asked for.
                     // A snapshot waits for the develop; one of the
                     // grid waits for the pictures the grid shows, or
@@ -2197,6 +2201,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         // thread.
         st.views.library.watcher = None;
         st.views.library.poll = None;
+        st.views.library.back_look = None;
         if let Some(indexer) = st.views.index.take() {
             indexer.stop(worker::LEAVING);
         }
@@ -2921,6 +2926,7 @@ fn merged(
         match_unchecked,
         crop_start,
         crop_last,
+        crop_last_portrait,
         crop_saved_aspects,
         crop_overlay,
         crop_overlay_turn,
@@ -3031,6 +3037,7 @@ fn merged(
     settings.match_unchecked = match_unchecked;
     settings.crop_start = crop_start;
     settings.crop_last = crop_last;
+    settings.crop_last_portrait = crop_last_portrait;
     settings.crop_saved_aspects = crop_saved_aspects;
     settings.crop_overlay = crop_overlay;
     settings.crop_overlay_turn = crop_overlay_turn;
@@ -3395,6 +3402,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // Written as a choice is made; the caller keeps the file's.
         strip_look: Default::default(),
         mask_rows: crate::panel::sizes::mask_rows(app),
+        // Written as a choice is made. The caller keeps the file's.
         // Kept apart, both: culling's switch as it is flipped, and the
         // lens and model offers' answers as they are given. The caller
         // fills them in from disk.
@@ -3453,6 +3461,7 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         // aspect is picked from the crop's list.
         crop_start: String::new(),
         crop_last: String::new(),
+        crop_last_portrait: None,
         crop_saved_aspects: Vec::new(),
         // Written as a guide is chosen or turned, in the crop's list
         // or by its keys.
@@ -3955,7 +3964,7 @@ mod tests {
             "a picture"
         );
         assert!(
-            look_shown(fitted, None, Source::Film).is_none(),
+            look_shown(fitted, None, Source::Film(Default::default())).is_none(),
             "a film's print"
         );
     }

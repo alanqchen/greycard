@@ -9,7 +9,6 @@ use std::time::Instant;
 use greycard_core::CameraProfile;
 use greycard_core::color::{as_shot_temp_tint, profile_from_frame};
 use greycard_core::develop::dehaze::DehazeStats;
-use greycard_core::develop::lens::LensCorrection;
 use greycard_core::develop::local_contrast::LocalContrastStats;
 use greycard_core::develop::sharpen::SharpenStats;
 use greycard_core::develop::{DemosaicMethod, DevelopSettings, Prepared, develop};
@@ -89,7 +88,6 @@ pub use self::thumbs::{
     THUMB_RECIPE, THUMB_WIDTH, count_thumb_cache, earlier_recipe, thumb_recipe,
 };
 pub use self::{
-    decode::correct_lens_of,
     handle::order_thumbnails,
     prefetch::{DEEPEST, Depth, Heading, Neighbor, ReadFirst, RemoteFs, STREAK_FOR_ONE, Side},
     seen::Seen,
@@ -858,6 +856,15 @@ pub enum Outcome {
     /// (camera thumbnails, local previews, the edit's pictures): how
     /// many are left, or that it has nothing left in hand.
     Making(crate::thumbpool::Making),
+    /// The masks of frames not open (`Job::MasksFor`): how many frames
+    /// still wait on theirs, the one in hand among them, and whether
+    /// they are held back, a frame being open in the editor or a
+    /// develop or a save asked for. Said as the worker takes a frame
+    /// up and as it puts one down; no frames once the last is made.
+    MasksWaiting {
+        frames: usize,
+        held: bool,
+    },
 }
 
 impl Queue {

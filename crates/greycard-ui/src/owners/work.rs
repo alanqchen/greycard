@@ -51,7 +51,7 @@ pub(crate) struct Work {
     /// The policy that opened the overwrite sheet (`Overwrite` or
     /// `OverwriteIfChanged`), restored when the user confirms overwrite.
     pub(crate) export_pending_policy: greycard_render::export::OnExists,
-    /// The files the overwrite sheet names, for a Keep both under
+    /// The files the overwrite sheet names, for its answer under
     /// Overwrite if changed (`deliver::overwrite_answered`).
     pub(crate) export_pending_there: Vec<std::path::PathBuf>,
     /// The sets waiting to be exported, oldest first, as
@@ -65,7 +65,7 @@ pub(crate) struct Work {
     /// A queued set open in the Export dialog as Edit queued set, and
     /// the dialog's own choices kept to be put back when it closes.
     pub(crate) queue_editing: Option<crate::panel::export_queue::Editing>,
-    /// The queued frames that failed in a run, by id, with why (§1029):
+    /// The queued frames that failed in a run, by id, with why (§1053):
     /// they stay queued, marked, until one exports or the window
     /// closes. Nothing of it is written to the queue's file.
     pub(crate) queue_failures: HashMap<u64, crate::panel::export_queue::Failure>,

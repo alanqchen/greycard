@@ -917,7 +917,7 @@ fn shapes_that_come_after_a_scroll_leave_the_sheet_where_it_was() {
 /// narrow and a landscape wide, and a shape that comes in for a frame
 /// left of the view moves nothing on screen: a click where a frame was
 /// is still that frame. A frame chosen past the right edge comes in
-/// flush with it.
+/// with the frame after it, flush with the strip's right.
 #[test]
 fn a_fitted_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view() {
     use crate::panel::deliver::deliver;
@@ -1021,15 +1021,13 @@ fn a_fitted_strips_cells_take_their_shapes_and_a_late_one_moves_nothing_in_view(
     crate::testing::click(&app, x, y);
     assert_eq!(*clicks.borrow(), vec![first + 2]);
     // The first frame past the right edge, chosen: in view with the
-    // one after it, its right edge and the pad the strip's.
+    // frame after it whole, flush with the strip's right, as a fitted
+    // strip has no pad.
     let past = last + 1;
     app.set_selected(past);
     press(&app, Key::Shift);
     let (left, width) = cells::strip_layout(&app).place(past + 1).unwrap();
-    assert_eq!(
-        left + width + crate::panel::strip_look::look(&app).pad(),
-        app.get_strip_scroll() + app.get_strip_view()
-    );
+    assert_eq!(left + width, app.get_strip_scroll() + app.get_strip_view());
 }
 
 /// A tile at the floor's width, a short strip's, in a stack and under
@@ -1086,7 +1084,7 @@ fn a_narrow_stacked_cells_stars_stay_clear_of_its_flags() {
             })
             .unwrap_or_else(|| panic!("{id} in the first cell"))
     };
-    let stars = within("Filmstrip::strip-stars");
+    let stars = within("Filmstrip::cell-stars");
     let stars_end = stars.absolute_position().x + stars.size().width;
     assert!(stars.size().width > 0.0);
     // The fifth star rates five, and flags nothing.
@@ -1162,11 +1160,20 @@ fn the_floor_holds_five_stars_both_flags_and_a_stacks_control() {
         let x = e.absolute_position().x;
         (x, x + e.size().width)
     };
-    let stars = span("Filmstrip::strip-stars");
-    let flags = span("Filmstrip::strip-flag");
-    let stack = span("Filmstrip::strip-stack");
-    assert_eq!(stars.1 - stars.0, 5.0 * 10.5 - 1.5, "five stars, full size");
-    assert_eq!(flags.1 - flags.0, 2.0 * 9.0 + 4.0, "both flags");
+    let stars = span("Filmstrip::cell-stars");
+    let flags = span("Filmstrip::cell-flag");
+    let stack = span("Filmstrip::cell-stack");
+    // Beside the control the stars give way, to no less than 6 px
+    // each, and the flags keep the grid's 11 px.
+    assert!(
+        stars.1 - stars.0 < 5.0 * 11.0,
+        "five stars, smaller: {stars:?}"
+    );
+    assert!(
+        stars.1 - stars.0 >= 5.0 * 6.0,
+        "five stars, not specks: {stars:?}"
+    );
+    assert_eq!(flags.1 - flags.0, 2.0 * 11.0 + 4.0, "both flags");
     assert!(stars.0 >= left, "{stars:?}");
     assert!(stars.1 <= flags.0, "{stars:?} {flags:?}");
     assert!(flags.1 <= stack.0, "{flags:?} {stack:?}");
@@ -1267,9 +1274,9 @@ fn a_portrait_sits_centered_in_a_tile_as_wide_as_a_landscapes() {
 #[test]
 fn five_thousand_frames_make_cells_for_the_screen_alone() {
     let (app, state, _files) = five_thousand();
-    // The strip, between the two sidebars over square pictures, the
-    // floor's 124 a tile and the divider's 1 between: twelve on
-    // screen, plus margin either side.
+    // The strip between the two 48px sidebars (1404 wide) over square pictures,
+    // the floor's 124 a tile and the divider's 1 between: twelve on screen,
+    // plus margin either side.
     assert_eq!(cells_on_screen(&app, "Filmstrip::cell"), 12);
     let strip = app.get_strip_cells().row_count();
     assert!(strip <= 14 + 2 * cells::STRIP_MARGIN, "{strip}");
@@ -3641,4 +3648,86 @@ fn a_caption_is_the_name_and_its_kind() {
         "NEF + JPG"
     );
     assert_eq!(kinds_with(raw, &[]), "NEF");
+}
+
+/// Double-clicking a filmstrip thumbnail in Library follows the
+/// "Double-click opens" setting (and Alt inverts it) across Grid,
+/// Loupe, and Compare. In Develop it only selects the frame.
+#[test]
+fn a_double_click_in_the_filmstrip_opens_the_frame_as_the_grid_s_does() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{Key, WindowEvent};
+    let app = window(3);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    let (_state, _worker) = crate::testing::state_for(&app, crate::testing::folder(3));
+    app.invoke_select(0);
+    app.set_grid_open(true);
+    crate::testing::settle(&app);
+    let double_click = |name: &str, alt: bool| {
+        // Advance past the double-click window so each call is a fresh pair.
+        slint::platform::update_timers_and_animations();
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(600));
+        slint::platform::update_timers_and_animations();
+        let cell = ElementHandle::find_by_element_id(&app, "Filmstrip::cell")
+            .find(|e| e.accessible_label().as_deref() == Some(name))
+            .expect("filmstrip cell");
+        let (at, size) = (cell.absolute_position(), cell.size());
+        let (x, y) = (at.x + size.width / 2.0, at.y + size.height / 3.0);
+        let alt_key: slint::SharedString = Key::Alt.into();
+        if alt {
+            app.window().dispatch_event(WindowEvent::KeyPressed {
+                text: alt_key.clone(),
+            });
+        }
+        crate::testing::click(&app, x, y);
+        crate::testing::click(&app, x, y);
+        if alt {
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text: alt_key });
+        }
+        crate::testing::settle(&app);
+    };
+    assert_eq!(app.get_double_click(), "Loupe");
+    assert_eq!(app.get_library_view(), "grid");
+
+    // Grid -> Loupe on the double-clicked frame.
+    double_click("f02.CR3", false);
+    assert_eq!(app.get_selected(), 2);
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(app.get_library_view(), "loupe");
+
+    // Compare -> Loupe on the double-clicked frame.
+    app.invoke_library_view_to("compare".into());
+    crate::testing::settle(&app);
+    assert_eq!(app.get_library_view(), "compare");
+    double_click("f00.CR3", false);
+    assert_eq!(app.get_selected(), 0);
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(app.get_library_view(), "loupe");
+
+    // Alt inverts the Loupe setting and opens Develop.
+    double_click("f01.CR3", true);
+    assert_eq!(app.get_selected(), 1);
+    assert_eq!(app.get_workspace(), "develop");
+
+    // In Develop, double-clicking only selects the frame.
+    double_click("f00.CR3", false);
+    assert_eq!(app.get_selected(), 0);
+    assert_eq!(app.get_workspace(), "develop");
+
+    // With the setting on Develop, plain double-click opens Develop and
+    // Alt opens Loupe.
+    app.invoke_workspace_asked("library".into());
+    app.invoke_library_view_to("grid".into());
+    app.set_double_click("Develop".into());
+    crate::testing::settle(&app);
+    double_click("f02.CR3", true);
+    assert_eq!(app.get_selected(), 2);
+    assert_eq!(app.get_workspace(), "library");
+    assert_eq!(app.get_library_view(), "loupe");
+
+    double_click("f01.CR3", false);
+    assert_eq!(app.get_selected(), 1);
+    assert_eq!(app.get_workspace(), "develop");
 }

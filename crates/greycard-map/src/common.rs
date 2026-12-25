@@ -113,7 +113,7 @@ pub(crate) fn glide(
 /// host's style document is fetched first, through `context`'s guard and
 /// cache, so this fails as that fetch does: offline, or with the host not
 /// agreed to. It waits for the fetch, so it runs off the window's thread.
-/// `photos` draws the frames' pins as their photos (§1026).
+/// `photos` draws the frames' pins as their photos (§1050).
 pub(crate) fn prepare(
     context: &Context,
     style: &Style,

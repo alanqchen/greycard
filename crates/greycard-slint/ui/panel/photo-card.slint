@@ -1,6 +1,7 @@
-// The photo's card (§757, §1030, §1033): the file's name with when it was
+// The photo's card (§757, §1054, §1057): the file's name with when it was
 // taken at its right, and what it was shot at under them; a click
-// opens the body and lens, the size, the whole time and the camera's
+// opens the body and lens, the camera's style and
+// the settings on top of it, how the camera was set, the size, the whole time and the camera's
 // JPEG beside it. Develop's is one line, the exposure, a click opening
 // the name and the rest under it: its panel is the edit's.
 
@@ -13,6 +14,12 @@ export component PhotoCard inherits HorizontalLayout {
     /// The camera's JPEG beside the raw, in words; empty for none.
     in property <string> file-companion;
     in property <string> shot-camera;
+    /// The camera's picture style or film simulation, or empty if none was read.
+    in property <string> shot-style;
+    /// What was set on top of the style ("DR400, Color +2"), or empty.
+    in property <string> shot-settings;
+    /// How the camera was set ("Aperture priority · Spot metering"), or empty.
+    in property <string> shot-taking;
     in property <string> shot-exposure;
     in property <string> shot-size;
     /// When, whole ("2026-07-25 10:08:05", its shift marked), and
@@ -66,6 +73,24 @@ export component PhotoCard inherits HorizontalLayout {
         // The body and the lens: on two lines where one is short.
         if root.shot-camera != "" && (root.shot-exposure != "" || root.one-line): Text {
             text: root.shot-camera;
+            color: Theme.text-secondary;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+        if root.shot-style != "": style-text := Text {
+            text: root.shot-style;
+            color: Theme.text-secondary;
+            font-size: Theme.font-xs;
+            overflow: elide;
+        }
+        if root.shot-settings != "": settings-text := Text {
+            text: root.shot-settings;
+            color: Theme.text-secondary;
+            font-size: Theme.font-xs;
+            wrap: word-wrap;
+        }
+        if root.shot-taking != "": taking-text := Text {
+            text: root.shot-taking;
             color: Theme.text-secondary;
             font-size: Theme.font-xs;
             wrap: word-wrap;

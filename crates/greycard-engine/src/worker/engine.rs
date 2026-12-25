@@ -13,10 +13,10 @@ enum Made {
     Done(crate::queue::Done),
     Write {
         unwritten: Box<super::export::Unwritten>,
-        path: PathBuf,
+        /// Where it goes, as the policy had it before the develop.
+        resolved: greycard_core::output::Resolved,
         /// When the frame was begun, for the seconds it took.
         start: Instant,
-        note: Option<String>,
         left_out: Vec<String>,
         /// A run made less than it asks for, for the card's memory
         /// ([`Ai::take_stepped_down`]): the file gets no fingerprint.
@@ -991,6 +991,13 @@ pub(super) fn run(
         {
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let mut round = Round::settle();
+                // Lent as for a round of fills: a film's print may need what
+                // their sessions keep ([`Ai::give_back_for_film`]).
+                ai.lend_others(unified::lend_others([
+                    &mut masks_ai,
+                    &mut people_ai,
+                    &mut set_ai,
+                ]));
                 let (outcome, _) = develop_round(
                     f,
                     &due.edit,
@@ -1006,6 +1013,11 @@ pub(super) fn run(
                 );
                 ShownTexture::of(&due.edit, due.turn, &outcome, base.as_ref())
             }));
+            // After a panic too.
+            unified::take_others(
+                ai.take_others(),
+                [&mut masks_ai, &mut people_ai, &mut set_ai],
+            );
             match made {
                 Ok(Some(s)) => shown = Some(s),
                 Ok(None) => {}
@@ -1243,7 +1255,7 @@ pub(super) fn run(
                 deliver(Outcome::SetFrameStarted {
                     set: set.clone(),
                     index,
-                    name: file_label(resolved.path().unwrap_or(&frame.out)),
+                    name: file_label(resolved.path().unwrap_or(resolved.asked())),
                 });
                 // Short after its tries, the frame is tried once more
                 // with the card given back across the worker's models:
@@ -1279,10 +1291,9 @@ pub(super) fn run(
                         o.take_stepped_down();
                     }
                     let held = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        let note = resolved.note();
                         let Some(path) = resolved.path().map(std::path::Path::to_path_buf) else {
                             return Made::Done(crate::queue::Done::Skipped {
-                                path: frame.out.clone(),
+                                path: resolved.asked().to_path_buf(),
                             });
                         };
                         // A subfolder (from Subfolder or a Name pattern with
@@ -1321,12 +1332,17 @@ pub(super) fn run(
                                 // Its fills are said under the generation
                                 // no develop has, as a set frame's are.
                                 &mut WorkerModels::new(&mut ai, cache.as_ref(), &deliver, 0)
-                                    .with_stop(set.stop().clone()),
+                                    .with_stop(set.stop().clone())
+                                    .with_others(
+                                        [&mut masks_ai, &mut people_ai, &mut set_ai]
+                                            .into_iter()
+                                            .filter_map(Option::as_mut)
+                                            .collect(),
+                                    ),
                                 lenses.as_deref(),
                                 &mut gpu,
                                 Written {
                                     settings: set.settings.clone(),
-                                    path: path.clone(),
                                     source: opened_path.clone(),
                                     metadata: metadata.clone(),
                                     time_shift: frame.time_shift,
@@ -1345,12 +1361,19 @@ pub(super) fn run(
                             let written = export_other(
                                 &frame,
                                 other,
+                                (
+                                    std::iter::once(&mut ai)
+                                        .chain(masks_ai.as_mut())
+                                        .chain(people_ai.as_mut())
+                                        .collect(),
+                                    unified::open_bytes(base.as_ref(), gpu.as_ref()),
+                                ),
                                 cache.as_ref(),
                                 lenses.as_deref(),
                                 &mut gpu,
                                 &deliver,
                                 &set.settings,
-                                (&path, set.stop()),
+                                set.stop(),
                             );
                             other.lend_parts(&mut ai);
                             written.map(|(edit, unwritten, left_out)| {
@@ -1361,9 +1384,8 @@ pub(super) fn run(
                         match written {
                             Ok((unwritten, left_out)) => Made::Write {
                                 unwritten: Box::new(unwritten),
-                                path,
+                                resolved: resolved.clone(),
                                 start,
-                                note,
                                 left_out,
                                 stepped: ai.take_stepped_down()
                                     | set_ai.as_mut().is_some_and(Ai::take_stepped_down),
@@ -1503,9 +1525,9 @@ pub(super) fn run(
                 set,
                 index,
                 label,
-                source: frame.source,
+                source: frame.source.clone(),
                 edit: rendered,
-                version: frame.version.map(|v| v.id),
+                version: frame.version.as_ref().map(|v| v.id.clone()),
             };
             // The frame is said, and the set after its last, once its
             // file is written: on the writer's thread while the next
@@ -1515,9 +1537,8 @@ pub(super) fn run(
                 Made::Done(done) => writer.settle(owed, done, &deliver),
                 Made::Write {
                     unwritten,
-                    path,
+                    resolved,
                     start,
-                    note,
                     left_out,
                     stepped,
                 } => {
@@ -1549,22 +1570,44 @@ pub(super) fn run(
                     // A file written without something its edit names, or
                     // with a run made less for the card's memory, gets no
                     // fingerprint: no later export can take it for current.
-                    let fingerprint = (left_out.is_empty() && !stepped).then_some(print);
-                    let work: super::writer::Work = Box::new(move || match unwritten.write() {
-                        // What the record will know the file by, hashed as
-                        // it was written.
-                        Ok((bytes, hash)) => crate::queue::Done::Exported {
-                            path,
+                    let fingerprint = (left_out.is_empty() && !stepped).then(|| print.clone());
+                    let set = owed.set.clone();
+                    let work: super::writer::Work = Box::new(move || {
+                        use crate::queue::Done;
+                        let began = Instant::now();
+                        let bytes = match unwritten.encode() {
+                            Ok(bytes) => bytes,
+                            Err(message) => return Done::Failed { message },
+                        };
+                        // Where it went, which another program's file put
+                        // there since may have changed.
+                        let resolved =
+                            match crate::queue::put(&set, &frame, &print, resolved, &bytes) {
+                                Ok(resolved) => resolved,
+                                Err(message) => return Done::Failed { message },
+                            };
+                        let Some(path) = resolved.path() else {
+                            return Done::Skipped {
+                                path: resolved.asked().to_path_buf(),
+                            };
+                        };
+                        tracing::info!(
+                            "encoded and written in {:.2} s",
+                            began.elapsed().as_secs_f64()
+                        );
+                        Done::Exported {
+                            path: path.to_path_buf(),
                             seconds: start.elapsed().as_secs_f64(),
-                            note,
+                            note: resolved.note(),
                             left_out,
+                            // What the record will know the file by: the
+                            // bytes that went to the disk.
                             proof: crate::queue::Proof {
                                 fingerprint,
-                                bytes: Some(bytes),
-                                hash: Some(hash),
+                                bytes: Some(bytes.len() as u64),
+                                hash: Some(blake3::hash(&bytes).to_hex().to_string()),
                             },
-                        },
-                        Err(message) => crate::queue::Done::Failed { message },
+                        }
                     });
                     writer.hand(owed, work, &deliver, beside);
                 }
@@ -1934,6 +1977,11 @@ pub(super) fn run(
                             lenses.as_deref(),
                             gpu.is_some(),
                         );
+                        ai.lend_others(unified::lend_others([
+                            &mut masks_ai,
+                            &mut people_ai,
+                            &mut set_ai,
+                        ]));
                         let (mut outcome, _) = develop_round(
                             opened,
                             &edit,
@@ -1946,6 +1994,10 @@ pub(super) fn run(
                             &deliver,
                             &mut round,
                             &superseded,
+                        );
+                        unified::take_others(
+                            ai.take_others(),
+                            [&mut masks_ai, &mut people_ai, &mut set_ai],
                         );
                         ai.set_card_release(None);
                         // Nothing of it is delivered: the window shows
@@ -2095,6 +2147,11 @@ pub(super) fn run(
                         lenses.as_deref(),
                         gpu.is_some(),
                     );
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
                     let (mut outcome, _) = develop_round(
                         f,
                         &edit,
@@ -2107,6 +2164,10 @@ pub(super) fn run(
                         &deliver,
                         &mut round,
                         &superseded,
+                    );
+                    unified::take_others(
+                        ai.take_others(),
+                        [&mut masks_ai, &mut people_ai, &mut set_ai],
                     );
                     ai.set_card_release(None);
                     // Nothing of it is delivered, and the newer request
@@ -2193,6 +2254,11 @@ pub(super) fn run(
                             quick: None,
                             held_for_save: settle_for_save,
                         };
+                        ai.lend_others(unified::lend_others([
+                            &mut masks_ai,
+                            &mut people_ai,
+                            &mut set_ai,
+                        ]));
                         let (outcome, _) = develop_round(
                             f,
                             &due.edit,
@@ -2205,6 +2271,10 @@ pub(super) fn run(
                             &deliver,
                             &mut round,
                             &zooming,
+                        );
+                        unified::take_others(
+                            ai.take_others(),
+                            [&mut masks_ai, &mut people_ai, &mut set_ai],
                         );
                         if matches!(outcome, Outcome::Failed { .. }) && round.gave_way {
                             whole_due = Some(due);
@@ -2271,6 +2341,11 @@ pub(super) fn run(
                     };
                     #[cfg(not(test))]
                     let fails = false;
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
                     let (outcome, _) = if fails {
                         (
                             Outcome::Failed {
@@ -2294,6 +2369,10 @@ pub(super) fn run(
                             hold,
                         )
                     };
+                    unified::take_others(
+                        ai.take_others(),
+                        [&mut masks_ai, &mut people_ai, &mut set_ai],
+                    );
                     // Given way: to a newer develop, which takes its
                     // place, or to a view that needs more iterations,
                     // which the settle's next go sharpens first.
@@ -2334,6 +2413,11 @@ pub(super) fn run(
                     not_held(of.as_ref(), opened_path.as_deref());
                 } else if let Some(f) = &input {
                     ai.clear_shorts();
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
                     let outcome = develop_aside(
                         f,
                         &edit,
@@ -2344,6 +2428,10 @@ pub(super) fn run(
                         (cache.as_ref(), lenses.as_deref()),
                         &mut gpu,
                         &deliver,
+                    );
+                    unified::take_others(
+                        ai.take_others(),
+                        [&mut masks_ai, &mut people_ai, &mut set_ai],
                     );
                     deliver(outcome);
                 }
@@ -2654,6 +2742,13 @@ pub(super) fn run(
                 // it is empty or gives way; a card the editor needs
                 // gives it back with the rest (§421, `drop_sessions`).
                 ai.keep_depth(true);
+                // The window's row for these: this frame and those
+                // behind it.
+                let behind = lock.lock().expect("worker queue").masks_for.len();
+                deliver(Outcome::MasksWaiting {
+                    frames: behind + 1,
+                    held: false,
+                });
                 let made = masks_for(&frame, ai, lenses.as_deref(), &waiting);
                 // Given way to the editor: let go too, the user's work
                 // may want the card for longer than the queue waits.
@@ -2684,7 +2779,15 @@ pub(super) fn run(
                             .push_front(frame);
                     }
                 }
-                if lock.lock().expect("worker queue").masks_for.is_empty() {
+                // Those left wait on the editor when this one gave way
+                // or a frame was opened meanwhile: the loop takes none
+                // up until it is closed.
+                let left = lock.lock().expect("worker queue").masks_for.len();
+                deliver(Outcome::MasksWaiting {
+                    frames: left,
+                    held: left > 0 && (made == MasksMade::GaveWay || edited.any_open()),
+                });
+                if left == 0 {
                     masks_ai = None;
                 }
             }

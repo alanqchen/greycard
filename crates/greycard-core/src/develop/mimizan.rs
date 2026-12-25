@@ -187,8 +187,14 @@ fn lowpass_rows(src: &Plane, k: &[f64]) -> Plane {
             let pad: Vec<f64> = (0..w + 2 * half)
                 .map(|i| row[reflect(i as isize - half as isize, w)])
                 .collect();
-            for (x, o) in out.iter_mut().enumerate() {
-                *o = k.iter().zip(&pad[x..]).map(|(kv, v)| kv * v).sum();
+            // A tap at a time over the whole row, which the compiler can
+            // vectorize: a pixel's sum still takes its taps in index order.
+            // It starts at -0.0, the zero that changes no term's sign.
+            out.fill(-0.0);
+            for (t, &kv) in k.iter().enumerate() {
+                for (o, v) in out.iter_mut().zip(&pad[t..]) {
+                    *o += kv * v;
+                }
             }
         });
     rows
@@ -2996,6 +3002,49 @@ mod tests {
         assert_eq!(reflect(-1, 5), 1);
         assert_eq!(reflect(5, 5), 3);
         assert_eq!(reflect(0, 1), 0);
+    }
+
+    /// The rows' lowpass, a tap at a time over the row, is the sum of a
+    /// pixel's taps in index order to the last bit, a zero's sign with it.
+    #[test]
+    fn the_rows_lowpass_sums_each_pixel_s_taps_in_order() {
+        let one_at_a_time = |src: &Plane, k: &[f64]| -> Vec<u64> {
+            let half = k.len() as isize / 2;
+            let mut out = Vec::new();
+            for y in 0..src.height {
+                let row = src.row(y);
+                for x in 0..src.width as isize {
+                    let taps = k.iter().zip(x - half..);
+                    let sum: f64 = taps.map(|(kv, i)| kv * row[reflect(i, src.width)]).sum();
+                    out.push(sum.to_bits());
+                }
+            }
+            out
+        };
+        for sigma in [1.0, 2.0, 6.0, SLOW] {
+            let k = gaussian_kernel(sigma);
+            // Shorter than every kernel, than the longer ones, and longer
+            // than all of them.
+            for width in [1, 5, 31, 1031] {
+                // Magnitudes far apart and both signs, so a sum taken in
+                // another order rounds to other bits. The last row is all
+                // negative zeros.
+                let height = 4;
+                let mut data: Vec<f64> = (0..width * height)
+                    .map(|i| (i as f64 * 1.7).sin() * 10f64.powi((i * 7 % 13) as i32 - 6))
+                    .collect();
+                data[width * (height - 1)..].fill(-0.0);
+                let src = Plane {
+                    width,
+                    height,
+                    data,
+                };
+                let rows = lowpass_rows(&src, &k);
+                let bits: Vec<u64> = rows.data.iter().map(|v| v.to_bits()).collect();
+                assert_eq!(bits, one_at_a_time(&src, &k), "sigma {sigma}, {width} wide");
+                assert_eq!(bits[width * (height - 1)], (-0.0f64).to_bits());
+            }
+        }
     }
 
     #[test]

@@ -220,7 +220,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§1035); the Export
+        // Library's lightbox has its toolbar (§1059); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -325,7 +325,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§1029): each photo's tile as its
+    /// The Export module's lightbox (§1053): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -565,7 +565,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§1029).
+                // hairline between the sets (§1053).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;
@@ -1249,8 +1249,9 @@ export component GridSheet inherits Rectangle {
                         }
                     }
                     g-flag := CellFlag {
-                        visible: !root.lightbox && (cell.flags-fit || !cell.live);
-                        x: grid-stack.x - self.width - (t.stack > 1 ? 6px : 0px);
+                        visible: !root.lightbox;
+                        shown: cell.flags-fit || !cell.live;
+                        x: grid-stack.x - self.width - (t.stack > 1 ? CellFit.stack-gap : 0px);
                         y: cell.bot-y + (cell.bot-rail - self.height) / 2;
                         flag: t.flag;
                         live: cell.live && cell.flags-fit;

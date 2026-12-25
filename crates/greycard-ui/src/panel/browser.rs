@@ -1143,7 +1143,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§1023).
+    // The map's pin of it, which a hidden frame may have too (§1047).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1182,7 +1182,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §1028): made from the
+/// row's cell to carry it (the map's card, §1052): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -1430,7 +1430,7 @@ pub(crate) fn camera_tag(st: &mut State, c: usize) -> Option<Orientation> {
 /// cannot carry placed work with it.
 pub(crate) fn frame_aspect(st: &mut State, cell: usize) -> Option<f32> {
     let turn = st.sidecar_at(cell).map_or(0, |s| s.turn);
-    let aspect = |(w, h): (u32, u32)| (w > 0 && h > 0).then(|| w as f32 / h as f32);
+    let aspect = |(w, h): (u32, u32)| (w > 0 && h > 0).then_some(w as f32 / h as f32);
     if let Some(a) = stance(st, cell)
         .and_then(|s| s.shown_size(turn))
         .and_then(aspect)
@@ -1475,7 +1475,7 @@ pub(crate) fn header_shape(frame: &Path, turn: u8) -> Option<f32> {
     let (w, h) = greycard_core::decode::stance_path(frame)
         .ok()?
         .shown_size(turn % 4)?;
-    (w > 0 && h > 0).then(|| w as f32 / h as f32)
+    (w > 0 && h > 0).then_some(w as f32 / h as f32)
 }
 
 /// Give a sidecar the frame's shape
@@ -2956,6 +2956,9 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 badge_timer: _,
                 tags: _,
                 hold: _,
+                // By cell with each one's key, which a frame moved no
+                // longer matches (`reopen_compare`).
+                left: _,
                 placeholder: _,
                 prefetch: _,
                 lightbox: _,
@@ -3147,6 +3150,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 crop_turn: _,
                 crop_start: _,
                 crop_last: _,
+                crop_last_portrait: _,
                 crop_start_due: _,
                 fill_choice: _,
                 target: _,
@@ -3158,6 +3162,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 choosing: _,
                 part_pending: _,
                 landscape_pending: _,
+                people_asked: _,
+                landscape_asked: _,
                 landscape_offer: _,
                 part_asks: _,
                 part_dismissed: _,
@@ -4033,7 +4039,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position given by hand: where each frame was, so its place
-    // names can follow it (§1021).
+    // names can follow it (§1045).
     let placing = matches!(
         change,
         meta::Change::Position(_) | meta::Change::CameraPosition

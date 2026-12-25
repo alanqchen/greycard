@@ -1274,6 +1274,13 @@ fn the_name_line_is_the_first_frame_s_file_under_the_pattern() {
     state.borrow_mut().work.export_last_folder = None;
     assert_eq!(line(), "101.greycard.png");
 
+    // The frame's title, and the file's name for one it has not got.
+    app.set_export_name("{title}".into());
+    assert_eq!(line(), "IMG_0002.greycard.png");
+    assert!(!app.invoke_export_name_refused(app.get_export_name()));
+    state.borrow_mut().sidecars[2].meta.title = "Dusk".into();
+    assert_eq!(line(), "Dusk.greycard.png");
+
     // A pattern that names no file: the frame's own name, flagged.
     app.set_export_name("{name}-{lens}".into());
     assert_eq!(line(), "IMG_0002.greycard.png");
@@ -1329,6 +1336,14 @@ fn a_set_is_written_under_the_name_pattern() {
     send("shoot {seq:7}-{name}", &["shoot 7-a.jpg", "shoot 8-b.jpg"]);
     send("shoot", &["shoot.jpg", "shoot-1.jpg"]);
     send("{nmae}", &["a.jpg", "b.jpg"]);
+    // Neither has a title, then one does. The names are free again, or
+    // the export would ask about them.
+    for name in ["a.jpg", "b.jpg"] {
+        std::fs::remove_file(out.join(name)).unwrap();
+    }
+    send("{title}", &["a.jpg", "b.jpg"]);
+    state.borrow_mut().sidecars[1].meta.title = "Dusk".into();
+    send("{title} {seq:40}", &["a 40.jpg", "Dusk 41.jpg"]);
     crate::testing::remove_scratch(state, &dir);
 }
 
@@ -2015,8 +2030,86 @@ fn overwrite_if_changed_asks_about_every_file_not_proved_ours() {
         .clone()
         .expect("export started after confirmation");
     assert_eq!(confirmed.on_exists, export::OnExists::OverwriteIfChanged);
+    // The files it named go with the set, or the worker would write
+    // beside them.
+    assert_eq!(confirmed.over, outs[1..]);
+    assert!(confirmed.beside.is_empty());
     // The set the worker took makes its folder again if it runs on
     // past the removal.
+    assert!(worker.stop_all(Duration::from_secs(20)), "the worker stops");
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// The sheet's Overwrite under Overwrite if changed reaches the disk:
+/// the file it named is written over, and nothing goes beside it.
+#[test]
+fn overwrite_answered_under_overwrite_if_changed_writes_over_the_file() {
+    let dir = crate::testing::scratch_dir("overwrite-if-changed-bytes");
+    let source = dir.join("frame.png");
+    picture(&source);
+    let out = dir.join("export");
+    std::fs::create_dir_all(&out).unwrap();
+    let theirs = out.join("frame.jpg");
+    std::fs::write(&theirs, b"someone's own").unwrap();
+    let app = crate::testing::window(1);
+    let (state, worker) = crate::testing::state_for(&app, vec![source]);
+    app.set_export_subfolder("export".into());
+    app.set_export_on_exists("Overwrite if changed".into());
+    app.invoke_select(0);
+    app.invoke_export();
+    assert!(app.global::<crate::OverwriteState>().get_open());
+    assert_eq!(std::fs::read(&theirs).unwrap(), b"someone's own");
+    app.global::<crate::OverwriteState>().invoke_answered(2);
+    let set = state.borrow().work.exporting.clone().expect("the set runs");
+    let start = Instant::now();
+    while set.tally() == queue::Tally::default() {
+        assert!(start.elapsed() < Duration::from_secs(60), "it is written");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(set.tally().exported, 1, "{:?}", set.tally());
+    assert!(std::fs::read(&theirs).unwrap().starts_with(&[0xFF, 0xD8]));
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    assert!(worker.stop_all(Duration::from_secs(20)), "the worker stops");
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// Keep both answered twice under Overwrite if changed, the settings
+/// changed between: two new files, the first as it was, though a record
+/// proves it the frame's own and stale.
+#[test]
+fn keep_both_answered_again_takes_another_name() {
+    let dir = crate::testing::scratch_dir("keep-both-twice");
+    let source = dir.join("frame.png");
+    picture(&source);
+    let out = dir.join("export");
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::write(out.join("frame.jpg"), b"someone's own").unwrap();
+    let app = crate::testing::window(1);
+    let (worker, heard) = crate::testing::heard_worker();
+    let state = crate::testing::state_with(&app, vec![source], worker.clone());
+    app.set_export_subfolder("export".into());
+    app.set_export_on_exists("Overwrite if changed".into());
+    app.invoke_select(0);
+    let mut first = Vec::new();
+    for (quality, name) in [(90.0, "frame-1.jpg"), (40.0, "frame-2.jpg")] {
+        app.set_export_quality(quality);
+        app.invoke_export();
+        assert!(app.global::<crate::OverwriteState>().get_open());
+        app.global::<crate::OverwriteState>().invoke_answered(1);
+        assert_eq!(crate::testing::run_set(&app, &heard).exported, 1);
+        assert!(out.join(name).is_file(), "{name}");
+        let made = std::fs::read(out.join("frame-1.jpg")).unwrap();
+        if first.is_empty() {
+            first = made;
+        } else {
+            assert!(first == made, "the first is as it was");
+        }
+    }
+    assert_eq!(
+        std::fs::read(out.join("frame.jpg")).unwrap(),
+        b"someone's own"
+    );
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 3);
     assert!(worker.stop_all(Duration::from_secs(20)), "the worker stops");
     crate::testing::remove_scratch(state, &dir);
 }
@@ -4827,7 +4920,7 @@ fn a_waiting_frame_its_header_measures_is_exported_on_the_first_press() {
 /// An export is a job on the jobs list (§756): its row and the title
 /// row's button come with it, its frames move it on, and a frame that
 /// did not go ends it failed and red, with no Retry. At its end a
-/// dialog lists what did not go, with why (§1029); OK closes it and the
+/// dialog lists what did not go, with why (§1053); OK closes it and the
 /// job stays.
 #[test]
 fn an_export_is_a_job_and_a_failed_one_is_listed() {

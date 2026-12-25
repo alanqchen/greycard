@@ -594,7 +594,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "this fork's lightbox is a view of Library's (§1035) and keeps the top bar and the strips"]
+    #[ignore = "this fork's lightbox is a view of Library's (§1059) and keeps the top bar and the strips"]
     fn the_lightbox_puts_the_bars_away_with_no_handles() {
         let app = crate::testing::window(2);
         app.invoke_workspace_asked("library".into());

@@ -1,9 +1,9 @@
 # Settings
 
 The Settings sheet holds the choices that belong to your computer
-rather than to a picture, in eight categories down its left side:
-Interface, Library, Editing, Export, Models, Map, Keys, and About. Click
-one, or press the up and down arrows or Ctrl+Tab, to show it; Tab goes
+rather than to a picture, in nine categories down its left side:
+Interface, Library, Filmstrip, Editing, Export, Models, Map, Keys, and
+About. Click one, or press the up and down arrows or Ctrl+Tab, to show it; Tab goes
 on into its rows. Each category is a few groups, each under a heading
 in capitals. It opens at the category you left it at. It also
 lists the lasting choices you make elsewhere: the canvas, the monitor and
@@ -200,7 +200,8 @@ still resize.
 
 Where a double-click on a frame in the grid or the filmstrip opens it:
 **Loupe**, the default, or **Develop**. With **Alt** (**Option** on a
-Mac) held, a double-click opens it in the other one.
+Mac) held, a double-click opens it in the other one. A double-click on
+a frame in the filmstrip does the same in Library.
 
 ### Back to Library
 
@@ -305,12 +306,13 @@ drives are watched and need no rescan.
 
 How the filmstrip lays out its photos, and what each thumbnail shows. A
 right-click on the filmstrip's bar, on empty strip space, or on a
-thumbnail (under **Filmstrip**) has the same choices. See
+thumbnail (under **Filmstrip**) has the same choices, and so does
+**View › Filmstrip** in the menu bar. See
 [The filmstrip's layout](library.md#the-filmstrips-layout).
 
 | Row | Default | What it does |
 |---|---|---|
-| **Layout** | Flexible tiles | **Flexible tiles** adapts each tile to its photo's aspect ratio. **Fixed tiles** puts every photo in a tile of the same width. **Edge-to-edge** puts photos side by side at their own aspect ratio, with no text rows. |
+| **Layout** | Flexible-width tiles | **Flexible-width tiles** adapts each tile to its photo's aspect ratio. **Fixed-width tiles** puts every photo in a tile of the same width. **Edge-to-edge** puts photos side by side at their own aspect ratio, with no text rows. |
 | **Divider lines** | On | Shows a divider between thumbnails. |
 | **File names** | On | The line above a tile's photo: its name and kind. Off and greyed out under Edge-to-edge. |
 | **Ratings and flags** | Below the photo | Where each photo's stars and flag show. **Below the photo** puts them in the line under a tile's photo. **On the photo** puts them in a badge on its bottom left corner, and the filmstrip is shorter. **Hidden** shows them nowhere. Under Edge-to-edge, Below the photo is greyed out and they show on the photo. Without the line below, a stack's button moves onto the photo. |
@@ -339,7 +341,7 @@ frame while you crop.
 | Choice | The crop opens at |
 |---|---|
 | **Original** (default) | The frame's own shape, so dragging a corner keeps it |
-| **Last used** | The aspect you last picked from the **Aspect** list, on any frame, this session or an earlier one |
+| **Last used** | The aspect you last picked from the **Aspect** list, on any frame, this session or an earlier one. Turn **Portrait** against the frame, a tall crop on a wide frame, and later crops open that way up too; turn it back and each crop follows its frame |
 | **Free** | Any shape |
 
 Opening the crop changes nothing in the frame's edit until you drag,
@@ -481,9 +483,9 @@ and forward through the screens you have seen, as **Alt+←** and
 
 **Reset to defaults** sets it back to **Go back or forward**.
 
-With **Alt** held, the side buttons move between frames in the Loupe
-and Compare whatever this is set to, as **Alt** and the wheel over
-the picture do.
+With **Alt** held, the side buttons move between frames in the Loupe,
+Compare, and Develop whatever this is set to, as **Alt** and the wheel
+over the picture do.
 
 ## About
 

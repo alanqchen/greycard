@@ -96,9 +96,10 @@ and Diffusion, and a Lens blur by the picture's depth.
       the status line for lines that need more turn or shear
 - [ ] The LOOK section's line under a running fit signed off (PR 708):
       "Fitting look..."
-- [ ] Alt's frame step's words signed off (§1007): "In the Loupe and
-      Compare, previous or next frame (with Shift, added)", "wheel",
-      and "side buttons"; and whether it steps in Develop too
+- [ ] Alt's frame step's words signed off (§1007, §1012): "In the
+      Loupe, Compare, and Develop, previous or next frame (with Shift,
+      added)" (0.15.0 ships it without "and Develop"), "wheel", and
+      "side buttons"
 - [ ] Shortcuts under the Korean input: a table from the 2-set letters
       to the keys under them (issue 720)
 - [ ] Mimizan stays on the processor where the GPU is the slower of the
@@ -740,9 +741,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §1029)
-- [ ] An export written to a temporary name and renamed: a quit
-      during a slow write leaves a cut-off file under the final name
+      §1053)
 - [ ] Check that Immich reads greycard's XMPs from an external library:
       which fields land (keywords above all) and whether it writes back
       into the sidecar; an Immich in a container over a copied shoot
@@ -1051,14 +1050,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§1045, issue 647): register Help and Window menus with
+- [ ] Menu bar (§1069, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§1045): add Back/Forward (with navigation history),
+- [ ] Menu bar (§1069): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§1045): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§1069): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§1045)
+- [ ] In-window command palette on all platforms (§1069)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1098,9 +1097,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§1012)
+      through its tile sessions) (§1036)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§1012)
+      and Edit in carrying a position set by hand (§1036)
 
 ## Waiting
 
@@ -1496,6 +1495,8 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       frame on the 24 GB Mac run again on the landed build, the
       sessions seen let go; and an integrated GPU on Linux or Windows,
       which shares memory too and is left as it was
+- [ ] The film's GPU print in bands, for under the nine full-frame
+      planes it holds now (§1015): 3.7 GB at 102 MP
 - [ ] The background readers' memory measured on a Mac (§800): the
       log's buffer line beside the footprint, on 100 MP raws
 - [ ] §753 on Metal: the pan after a Detail move at 102 MP, and what

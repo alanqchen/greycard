@@ -1,14 +1,12 @@
-//! The filmstrip's look (§1041): even tiles, shaped tiles or pictures
-//! fitted side by side, a tile's name line, where a rating shows, and
-//! the edit badges, as chosen
-//! in the strip bar's menu and in Settings.
+//! Filmstrip layout and display preferences: fixed-width tiles, flexible-width tiles, or
+//! edge-to-edge frames, along with toggles for file names, ratings and flags,
+//! edit badges, and divider lines.
 //!
-//! The choices live in the window's `StripLook`, which draws the cells
-//! from them. This reads them for the row's arithmetic
-//! ([`strip::Look`]), keeps them in the settings file as they are
-//! made, and puts them back at the start. The row is laid out again
-//! by the window itself, which tells `strip-sized` of another look as
-//! of another height.
+//! The UI stores these options in the `StripLook` global. This module converts
+//! between `StripLook` and [`strip::Look`] for row layout math, restores saved
+//! choices at startup, and writes changes back to `settings.json`. Relayout is
+//! triggered from Slint via `strip-sized` whenever a geometry-affecting option
+//! changes.
 
 use std::rc::Rc;
 
@@ -18,7 +16,7 @@ use crate::panel::prefs::keep;
 use crate::strip::{Ratings, Tiling};
 use crate::{App, Shared, StripLook, StripRatings, StripTiling, settings, strip};
 
-/// The window's word for a layout, and the arithmetic's.
+/// Convert between the Rust layout enum and the Slint `StripTiling` enum.
 fn shown(tiling: Tiling) -> StripTiling {
     match tiling {
         Tiling::Even => StripTiling::Even,
@@ -35,7 +33,7 @@ fn read(tiling: StripTiling) -> Tiling {
     }
 }
 
-/// The window's word for where a rating shows, and the file's.
+/// Convert between the Rust ratings placement enum and Slint `StripRatings`.
 fn placed(ratings: Ratings) -> StripRatings {
     match ratings {
         Ratings::Below => StripRatings::Below,
@@ -52,7 +50,7 @@ fn place(ratings: StripRatings) -> Ratings {
     }
 }
 
-/// The look the row is laid out in, as the window has it.
+/// Current filmstrip layout geometry read from the `StripLook` global.
 pub(crate) fn look(app: &App) -> strip::Look {
     let look = app.global::<StripLook>();
     strip::Look::new(
@@ -63,7 +61,7 @@ pub(crate) fn look(app: &App) -> strip::Look {
     .with_dividers(look.get_dividers())
 }
 
-/// The look the last run left, onto the window.
+/// Apply saved filmstrip appearance settings to the window at startup.
 pub(crate) fn show(app: &App, kept: settings::StripLook) {
     let look = app.global::<StripLook>();
     look.set_tiling(shown(kept.layout));
@@ -73,8 +71,8 @@ pub(crate) fn show(app: &App, kept: settings::StripLook) {
     look.set_dividers(kept.dividers);
 }
 
-/// The window's choices, for the settings file: a tile's lines as
-/// chosen, whether or not the layout shows them.
+/// Read the user's saved filmstrip preferences from the window, preserving
+/// tile-only choices even while edge-to-edge mode is active.
 fn chosen(app: &App) -> settings::StripLook {
     let look = app.global::<StripLook>();
     settings::StripLook {
@@ -87,7 +85,7 @@ fn chosen(app: &App) -> settings::StripLook {
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
-    // A choice in the bar's menu or in Settings: kept as made.
+    // Persist filmstrip layout and display changes immediately.
     let (state, app_weak) = (state.clone(), app.as_weak());
     app.global::<StripLook>().on_chosen(move || {
         let Some(app) = app_weak.upgrade() else {

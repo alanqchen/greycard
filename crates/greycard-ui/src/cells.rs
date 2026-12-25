@@ -93,8 +93,8 @@ struct Shape {
     serial: i32,
     cache: Option<(Key, Rc<grid::Layout>)>,
     strip: Option<((i32, u32, strip::Look), Rc<strip::Layout>)>,
-    /// The strip's pictures' height and its look as last seen, to lay
-    /// the strip out at when either changes and hold it still against.
+    /// Last seen filmstrip image height and look, used as the baseline when
+    /// preserving scroll position across a resize or layout change.
     strip_made: Option<(f32, strip::Look)>,
 }
 
@@ -409,9 +409,8 @@ pub(crate) fn layout(
     made
 }
 
-/// The strip's layout of the rows by their shapes, at the pictures'
-/// height and in the look the window has now: the one last made when
-/// none has changed since, else made now.
+/// Return the cached filmstrip layout for the current shapes, image height,
+/// and look, rebuilding it if any of those inputs changed.
 pub(crate) fn strip_layout(app: &App) -> Rc<strip::Layout> {
     let (photo, look) = (app.get_strip_photo(), strip_look(app));
     let shared = shared(app);
@@ -433,10 +432,9 @@ pub(crate) fn strip_layout(app: &App) -> Rc<strip::Layout> {
     made
 }
 
-/// The strip's pictures took another height, or the strip another
-/// look: the layout as it was, to hold the strip still against, none
-/// at the first or when both are the ones already seen. What they are
-/// now is noted for the next.
+/// Return the previous filmstrip layout when image height or look has changed
+/// so scroll position can be preserved against it, or `None` on first layout
+/// or when neither changed. Updates the recorded `(height, look)` for next time.
 pub(crate) fn strip_resized(app: &App) -> Option<Rc<strip::Layout>> {
     let now = (app.get_strip_photo(), strip_look(app));
     let shared = shared(app);

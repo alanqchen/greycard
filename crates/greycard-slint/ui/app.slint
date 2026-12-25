@@ -36,7 +36,7 @@ export { MaskHandles, MaskPin, MasksState, PinIcon } from "stores/masks.slint";
 import { MasksState } from "stores/masks.slint";
 export { StripMarks } from "stores/marks.slint";
 export { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
-import { StripLook } from "stores/strip-look.slint";
+import { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
 export { MenuState } from "kit/menu.slint";
 import { MenuState } from "kit/menu.slint";
 export { FilterPresetState, FilterState } from "stores/filters.slint";
@@ -138,7 +138,7 @@ export component App inherits Window {
     out property <length> view-wide: view.width;
     out property <length> view-high: view.height;
     /// The filmstrip in the window, its bar and its cells, in logical
-    /// pixels: the pointer over it shows the bar's centre group (§1013).
+    /// pixels: the pointer over it shows the bar's centre group (§1037).
     /// None while the strip is put away, under the lightbox, or under a
     /// sheet.
     out property <length> strip-area-left: strip.absolute-position.x;
@@ -499,19 +499,16 @@ export component App inherits Window {
     /// needs.
     callback strip-sized();
     changed strip-photo => { root.strip-sized(); }
-    /// Over the cells: room for an open stack's band to reach. A
-    /// fitted strip draws its stack line on the pictures and starts
-    /// right under the bar.
+    /// Top padding above tile cells, leaving room for an open stack's band.
+    /// Edge-to-edge draws stack lines over the images and starts flush under the bar.
     property <length> strip-top-pad: StripLook.fitted ? 0px : 4px;
     property <length> strip-foot: max(Theme.space-3, ScrollBars.band - 2px);
-    /// A cell's height: the picture and what the strip's look puts
-    /// round it (§1041), its ring and its lines.
+    /// Total height of a filmstrip cell: image height plus ring and text rows.
     property <length> strip-cell-h: root.strip-photo + root.strip-cell-rest;
     property <length> strip-cell-rest: StripLook.rest;
-    /// From the strip's top to its pictures'.
+    /// Vertical offset from the top of the filmstrip to the top of each image.
     out property <length> strip-photo-top: root.strip-top-pad + StripLook.photo-top;
-    // Another look is another layout of the row: laid out and held
-    // still as under another height.
+    // Relayout and preserve scroll when any geometry-affecting look option changes.
     property <int> strip-look: StripLook.layout;
     changed strip-look => { root.strip-sized(); }
     /// The strip's cells, each its picture's shape: where a row's cell
@@ -741,7 +738,13 @@ export component App inherits Window {
     changed grid-open => {
         // Anything that leaves the grid leaves the map over it.
         if (!root.grid-open) { root.map-open = false; }
-        if (root.grid-open) { root.library-in-loupe = false; } else if (root.cull-mode) { root.library-in-loupe = true; }
+        if (root.grid-open) {
+            root.library-in-loupe = false;
+        } else if (root.cull-mode) {
+            root.library-in-loupe = true;
+            // The count may have changed under the grid.
+            root.library-compare = root.compare > 1 ? root.compare : 1;
+        }
         root.swap-strip();
         root.library-right-default();
         // A field or a slider in the panel lets go of the keys: the
@@ -1068,7 +1071,18 @@ export component App inherits Window {
     in property <bool> compare-developed: false;
     out property <bool> cull-mode: root.culling || root.cull-developed;
     changed cull-mode => {
-        if (root.cull-mode && !root.grid-open) { root.library-in-loupe = true; }
+        if (root.cull-mode && !root.grid-open) {
+            root.library-in-loupe = true;
+            root.library-compare = root.compare > 1 ? root.compare : 1;
+        }
+    }
+    // Loupe or Compare as it stands while Library shows it, however it
+    // is then left for Develop: by D, or by a paste, a reset, or a
+    // history step.
+    changed compare => {
+        if (root.cull-mode && !root.grid-open) {
+            root.library-compare = root.compare > 1 ? root.compare : 1;
+        }
     }
     /// The Loupe's Cull asked for, by its button.
     callback cull-asked();
@@ -1106,6 +1120,13 @@ export component App inherits Window {
         } else {
             root.library-view-to("loupe");
         }
+    }
+    /// Dispatches a filmstrip double-click (`row`, `alt` held) for the
+    /// active module. Unlisted modules keep the selection from the first
+    /// click.
+    function strip-double-clicked(row: int, alt: bool) {
+        if (root.lightbox || root.sheet-open()) { return; }
+        if (root.workspace == "library") { root.open-asked(alt); }
     }
     /// Which view Library comes back to from another module: "Last
     /// view", the one it was left in, or "Grid" (Settings).
@@ -1150,6 +1171,9 @@ export component App inherits Window {
     /// a photo's versions.
     in property <int> compare: 1;
     callback compare-changed(int);
+    /// Library's Last view comes back to Compare at this count: put up
+    /// as it was left, where the frames it showed still stand.
+    callback compare-returned(int);
     /// Whether a frame is kept on the left of the compare; asked for
     /// and let go by C and the pin, and with one kept, the two frames
     /// swapped (false), or the one beside kept and the next brought in
@@ -1178,7 +1202,7 @@ export component App inherits Window {
     /// show badges of their own.
     property <bool> develop-view: !root.cull-mode && !root.grid-open && !root.lightbox;
     /// The workspace on screen, the module lit (§756): "export" over
-    /// the export queue's frames (§1029), in its grid or its loupe,
+    /// the export queue's frames (§1053), in its grid or its loupe,
     /// "library" over the grid and over its Loupe and Compare, which
     /// are culling (`cull-mode`), else "develop". Read from the views'
     /// own flags, which stay the truth until each guard reads this; the
@@ -1192,6 +1216,10 @@ export component App inherits Window {
     /// Whether Library was left in its Loupe or Compare, so the module
     /// strip's Library and Ctrl+1 come back to it from Develop.
     property <bool> library-in-loupe;
+    /// Compare tile count (2 to 4) when leaving Library for Develop, so
+    /// returning to Library under "Last view" reopens Compare; 1 for
+    /// Loupe or Grid.
+    property <int> library-compare: 1;
     /// The Map module (§759): its sheet over Library's grid, which stays
     /// open under it, so Library's left panel and right sidebar are
     /// Map's too, and leaving the map for the grid is only this flag.
@@ -1221,7 +1249,7 @@ export component App inherits Window {
     /// to the middle, and with `closer` (a double-click) zoomed in when
     /// the map is far out.
     callback map-go-to-frame(int, bool);
-    /// The provider chosen names places (§1021): LOCATION's Fill in from
+    /// The provider chosen names places (§1045): LOCATION's Fill in from
     /// position is offered.
     in property <bool> map-places-on;
     /// A Fill in from position is out.
@@ -1304,7 +1332,7 @@ export component App inherits Window {
     in property <[bool]> map-unplaced;
     in property <int> map-unplaced-count;
     /// The map's Place button: the filter to the frames with no
-    /// position; while it asks for them, placing, and Done (§1023).
+    /// position; while it asks for them, placing, and Done (§1047).
     callback map-unplaced-asked();
     in property <bool> map-placing;
     callback map-placing-done();
@@ -1320,7 +1348,7 @@ export component App inherits Window {
     in property <bool> map-chosen-placed;
     callback map-lock-toggled();
     pure callback map-pin-at(length, length) -> int;
-    /// The map's right-click menus (§1039): what is at a point, the
+    /// The map's right-click menus (§1063): what is at a point, the
     /// pin's photos chosen first (`MapSheet.menu-asked`), and the
     /// chosen photos placed where the bare map's menu was opened.
     callback map-menu-asked(length, length) -> int;
@@ -1330,7 +1358,7 @@ export component App inherits Window {
     /// The pin being dragged, drawn as the map draws it.
     in property <image> map-pin-picture;
     in property <string> map-pin-readout;
-    /// A stack's card on the map (§1027): how many photos (0 for no
+    /// A stack's card on the map (§1051): how many photos (0 for no
     /// card), the place in it of the photo it shows and its row, the
     /// stack's spot in the map's pixels, whether a click pinned it up or
     /// a hover put it up, the pointer still on the stack, and the
@@ -1394,6 +1422,18 @@ export component App inherits Window {
         return !root.sheet-open() && !root.menu-shown()
             && !Typing.editing && Typing.boxes == 0
             && SliderKeys.holder == 0
+            && !SectionDrag.active && !FrameDrag.active;
+    }
+    /// The left, middle, or right button is down over the window, as
+    /// its own events tell it (`panel::side_buttons`), whatever
+    /// element has the press.
+    in property <bool> mouse-held;
+    /// Whether Alt's step of the frames may be asked now: as
+    /// `can-visit`, but that a slider only left with the keys after its
+    /// use holds nothing (`mouse-step` takes them back).
+    pure function can-mouse-step() -> bool {
+        return !root.sheet-open() && !root.menu-shown()
+            && !Typing.editing && Typing.boxes == 0
             && !SectionDrag.active && !FrameDrag.active;
     }
     changed screen => { root.screen-changed(); }
@@ -1511,7 +1551,7 @@ export component App inherits Window {
         // it as it is. From the lightbox, Library is the way out to the
         // grid, as Develop is to the frame.
         if (w == root.workspace && !root.lightbox) { return; }
-        // The Export module (§1029): the export queue's frames in the
+        // The Export module (§1053): the export queue's frames in the
         // grid, from wherever the window is.
         if (w == "export") {
             root.lightbox-leave();
@@ -1553,11 +1593,17 @@ export component App inherits Window {
                 root.lightbox-enter();
             } else if (root.library-return != "Grid" && root.library-in-loupe && !root.grid-open) {
                 root.cull-asked();
-                if (!root.cull-mode) { root.grid-open = true; }
+                if (!root.cull-mode) {
+                    root.grid-open = true;
+                } else if (root.library-compare > 1) {
+                    root.compare-returned(root.library-compare);
+                }
             } else {
                 root.grid-open = true;
             }
         } else if (w == "develop") {
+            root.library-compare = !root.grid-open && !root.lightbox
+                && root.compare > 1 ? root.compare : 1;
             root.library-in-lightbox = root.lightbox;
             root.lightbox-leave();
             root.grid-open = false;
@@ -1600,7 +1646,7 @@ export component App inherits Window {
     in-out property <[string]> keyword-completions: [];
     in-out property <int> keyword-pick: -1;
     in-out property <bool> collapsed-metadata: false;
-    /// Library's VIEW section folded (§1035; FOLDS keeps it).
+    /// Library's VIEW section folded (§1059; FOLDS keeps it).
     in-out property <bool> collapsed-view: false;
     /// METADATA's Location group folded, in every module (FOLDS keeps it).
     in-out property <bool> collapsed-meta-location: false;
@@ -1637,7 +1683,7 @@ export component App inherits Window {
     in property <string> library-note: "";
     /// A root chosen by its path, or every root for an empty one.
     callback library-root-picked(string);
-    /// The export queue's frames listed, the Export module's (§1029):
+    /// The export queue's frames listed, the Export module's (§1053):
     /// whether they are, and a press listing them.
     in property <bool> queue-view-on: false;
     callback queue-view-picked();
@@ -2030,7 +2076,13 @@ export component App inherits Window {
     // The spiral's path at a turn, on a tall crop or not, over a view
     // box of one by one.
     pure callback crop-spiral(int, bool) -> string;
-    changed crop-mode => { if (!root.crop-mode) { root.crop-draw-armed = false; } }
+    changed crop-mode => {
+        if (!root.crop-mode) {
+            root.crop-draw-armed = false;
+            // Left with Space held: its release zooms nothing.
+            if (root.hand-key) { root.hand-panned = true; }
+        }
+    }
     changed level-mode => { if (root.level-mode) { root.crop-draw-armed = false; } }
     changed guide-mode => { if (root.guide-mode != "") { root.crop-draw-armed = false; } }
     // Local adjustments: the list (Global first), which one the panel
@@ -2071,7 +2123,7 @@ export component App inherits Window {
     /// A set clicked in the module's left panel: its first photo.
     callback queue-set-picked(int);
     /// The Export module's lightbox: each photo as its set will write
-    /// it, by row of the grid, while As exported is on (§1029).
+    /// it, by row of the grid, while As exported is on (§1053).
     in property <[ExportLook]> export-looks;
     in-out property <bool> export-as-exported;
     callback export-looks-asked();
@@ -2699,6 +2751,14 @@ export component App inherits Window {
     // again.
     in property <[bool]> shape-failed: [];
     callback retry-shape(int);
+    // One per shape: its learned mask is asked for and not yet made,
+    // so it draws as nothing for now; and one per mask, while a shape
+    // of it waits so.
+    in property <[bool]> shape-pending: [];
+    in property <[bool]> adjustment-pending: [];
+    // A model is at work for the open frame, on a mask or on a look
+    // over the picture: the status line's bar runs.
+    in property <bool> masks-finding: false;
     in-out property <string> shape-mode: "Add";
     in-out property <[bool]> adjustment-on: [];
     // The shape being placed goes into the chosen mask rather than
@@ -2982,6 +3042,9 @@ export component App inherits Window {
     callback crop-turn-dragged(length, length, bool);
     callback crop-turn-released();
     callback geometry-changed();
+    /// The crop's Portrait switch turned by hand
+    /// (`CropSection::portrait-flipped`).
+    callback portrait-flipped();
     /// A change of the geometry over (`CropSection::geometry-settled`).
     callback geometry-settled();
     /// The Custom aspect being typed.
@@ -3468,6 +3531,15 @@ export component App inherits Window {
     // when the file said nothing.
     in property <string> shot-camera;
     in property <string> shot-exposure;
+    // The camera's own picture style, "Classic Chrome": from the
+    // library's index, empty when it holds none for the frame.
+    in property <string> shot-style;
+    // What the camera had set on top of the style, "DR400, Color +2":
+    // from the index too, empty for none.
+    in property <string> shot-settings;
+    // The exposure mode, the metering, the white balance, and a flash
+    // that fired: from the index too, empty for none.
+    in property <string> shot-taking;
     // "6000 \u{d7} 4000 \u{b7} 24 MP": the developed picture's size,
     // from the develop rather than the file, so a picture that is
     // not a raw reads the same way.
@@ -3535,7 +3607,7 @@ export component App inherits Window {
         ? (root.gamut-warning ? @tr("Proof: {} · gamut", root.proof-shown) : @tr("Proof: {}", root.proof-shown))
         : "";
     /// Which picture Cull shows, the camera's JPEG or the frame
-    /// developed, for the VIEW section (§1035) and the status line.
+    /// developed, for the VIEW section (§1059) and the status line.
     /// Empty outside Cull.
     out property <string> cull-badge: root.culling && !root.compare-developed
         // Cull's corner pill: the camera's own JPEG is on screen
@@ -4225,7 +4297,7 @@ export component App inherits Window {
     }
     /// Whether the export sheet can open now: a frame open, nothing
     /// developing or exporting. Culling too: its frames go out under
-    /// their sidecars' edits, as any frame not on screen does (§1032).
+    /// their sidecars' edits, as any frame not on screen does (§1056).
     pure function can-export() -> bool {
         return !root.export-open && !root.busy && !root.export-under-way && root.selected >= 0;
     }
@@ -4374,7 +4446,7 @@ export component App inherits Window {
         }
     }
     property <bool> frame-menu-from-strip: false;
-    function frame-menu-at(row: int, x: length, y: length, from-strip: bool, on-view: bool) {
+    function frame-menu-at(row: int, x: length, y: length, on-view: bool, from-strip: bool) {
         if (root.sheet-open()) { return; }
         root.frame-menu-from-strip = from-strip;
         root.menu-readout-x = x - view.absolute-position.x;
@@ -4474,11 +4546,11 @@ export component App inherits Window {
     changed strip-cell-rest => { root.ceilings(); }
     changed strip-top-pad => { root.ceilings(); }
     /// The left panel is off: hidden, or the Export queue module's with
-    /// nothing queued, which has nothing to list (§1029).
+    /// nothing queued, which has nothing to list (§1053).
     property <bool> left-empty: root.workspace == "export" && root.export-queue-sets == 0;
     property <bool> left-off: root.left-hidden || root.left-empty;
     // One least and one ceiling for each pane in every module and view
-    // (§1034): what a pane holds wraps to its width, never widens it.
+    // (§1058): what a pane holds wraps to its width, never widens it.
     property <length> left-w: root.left-off ? 0px : clamp(root.left-size, Theme.left-pane-least, root.left-most);
     property <length> right-w: root.right-hidden ? 0px : clamp(root.right-size, Theme.right-pane-least, root.right-most);
     // The panel's label column follows its width; Slint runs the
@@ -4505,7 +4577,7 @@ export component App inherits Window {
     in property <[SidebarEntry]> library-tools;
     in property <[SidebarEntry]> map-tools;
     in property <[SidebarEntry]> export-tools;
-    /// Map's tool lit (§1030): "location", the photo's card over
+    /// Map's tool lit (§1054): "location", the photo's card over
     /// LOCATION, or "info", Library's sidebar.
     in-out property <string> map-tool: "location";
     in-out property <bool> collapsed-location: false;
@@ -4550,7 +4622,7 @@ export component App inherits Window {
     /// The top bar, the module strip, and the tool strip put away, by
     /// Tab or by hand (F5, F9), each workspace's own as its panels are.
     /// Each leaves its handle. In this fork the lightbox, a view of
-    /// Library's (§1035), keeps them as they are.
+    /// Library's (§1059), keeps them as they are.
     in-out property <bool> top-hidden: false;
     in-out property <bool> modules-hidden: false;
     in-out property <bool> tools-hidden: false;
@@ -4566,7 +4638,7 @@ export component App inherits Window {
     /// Library's toolbar's height (the Export module's queue's too):
     /// none in Develop, on the map, or in the Export queue's lightbox,
     /// which keeps its own bar. Library's lightbox keeps the toolbar,
-    /// a view of Library's as the others are (§1035).
+    /// a view of Library's as the others are (§1059).
     out property <bool> library-bar-on: !(root.lightbox && root.queue-view-on)
         && (root.workspace == "library" || root.workspace == "export");
     out property <length> library-bar-h: !root.library-bar-on ? 0px
@@ -4641,11 +4713,20 @@ export component App inherits Window {
             || MapSettings.asking != "";
     }
 
-    /// Whether a frame is open in Library's Loupe or Compare, where
-    /// the side buttons may step the frames and Alt with the wheel or
-    /// the side buttons does.
+    /// Whether the picture is what the window shows: Library's Loupe
+    /// or Compare, or Develop, where Alt with the wheel or the side
+    /// buttons steps the frames.
     pure function frame-steps-here() -> bool {
-        return root.cull-mode && !root.grid-open && !root.lightbox;
+        return !root.grid-open && !root.lightbox;
+    }
+    /// The frames stepped by the mouse, as an arrow key steps them: the
+    /// Original turned back to the edit first, as any key does. A
+    /// slider that kept the keys gives them back.
+    function mouse-step(back: bool, shift: bool) {
+        if (SliderKeys.holder != 0) { keys.focus(); }
+        root.tip-text = "";
+        if (root.original-on) { root.original-off(); }
+        root.step(back ? -1 : 1, shift);
     }
     /// A mouse's back (true) or forward button pressed anywhere over
     /// the window, heard from the window's own events before any
@@ -4653,37 +4734,45 @@ export component App inherits Window {
     /// to the topmost TouchArea under the pointer whatever the button,
     /// so no element of ours sees every one.
     /// In the Loupe and Compare with `side-buttons` (Settings) on
-    /// "Frame", or with Alt held whatever the setting, it steps the
-    /// frames as the arrow keys do, and Shift extends the selection.
+    /// "Frame", or there and in Develop with Alt held whatever the
+    /// setting, it steps the frames as the arrow keys do, and Shift
+    /// extends the selection.
     /// Everywhere else it goes back or forward through the screens
     /// shown.
     /// Returns true if the press was handled. Returns false under a sheet,
     /// menu, text field, focused slider, or active drag so the event passes
-    /// through.
+    /// through. With Alt a focused slider does not count, and a press
+    /// made while another button is held (a stroke, a handle, a slider,
+    /// or a curve's point in hand) is taken and does nothing.
     public function side-button(back: bool, shift: bool, alt: bool) -> bool {
+        if (alt && root.frame-steps-here()) {
+            if (!root.can-mouse-step()) { return false; }
+            if (!root.mouse-held && !SliderHold.held) { root.mouse-step(back, shift); }
+            return true;
+        }
         if (!root.can-visit()) {
             return false;
         }
-        root.tip-text = "";
-        if (root.frame-steps-here() && (alt || root.side-buttons == "Frame")) {
-            root.step(back ? -1 : 1, shift);
+        if (root.frame-steps-here() && root.cull-mode && root.side-buttons == "Frame") {
+            root.mouse-step(back, shift);
         } else {
+            root.tip-text = "";
             root.visit(back);
         }
         return true;
     }
-    /// Alt and a wheel's click over the picture in the Loupe or
-    /// Compare (`Viewport.alt-steps`): the previous frame (true) or
+    /// Alt and a wheel's click over the picture in the Loupe, Compare,
+    /// or Develop (`Viewport.alt-steps`): the previous frame (true) or
     /// the next, as the arrow keys step, Shift adding. Under what
-    /// stops the side buttons it does nothing. Alt held for it is no
+    /// stops Alt's side buttons it does nothing. Alt held for it is no
     /// tap of Alt, so the drawn menu bar does not peek at its release.
     public function alt-step(back: bool, shift: bool) {
         root.alt-peek-cancel(false);
-        if (!root.can-visit() || !root.frame-steps-here()) {
+        if (!root.can-mouse-step() || !root.frame-steps-here()
+                || root.mouse-held || SliderHold.held) {
             return;
         }
-        root.tip-text = "";
-        root.step(back ? -1 : 1, shift);
+        root.mouse-step(back, shift);
     }
 
     // A value typed into a field, set or let go: the keys are the
@@ -4700,6 +4789,15 @@ export component App inherits Window {
     property <int> slider-passed: SliderKeys.passed;
     changed slider-passed => {
         if (root.export-open) { root.export-key-passed += 1; } else { keys.key-pressed(SliderKeys.passed-key); }
+    }
+    // A key let go of under a focused slider: the hand's, if it is up.
+    property <int> slider-let-go: SliderKeys.let-go;
+    changed slider-let-go => { root.hand-let-go(SliderKeys.let-go-text); }
+    // The keys gone from the slider to nobody here, the window left
+    // say: the release is never heard, as in `keys`' own loss of them.
+    property <int> slider-holder: SliderKeys.holder;
+    changed slider-holder => {
+        if (root.slider-holder == 0 && !keys.has-focus) { root.hand-key = false; }
     }
     property <int> export-keys-back;
     property <int> export-key-passed;
@@ -4794,6 +4892,16 @@ export component App inherits Window {
     property <bool> hand-key: false;
     in-out property <bool> shift-held: false;
     property <bool> hand-panned: false;
+    // The held key's text, its release's too whatever modifiers have
+    // come or gone since, which its chord would say.
+    property <string> hand-text;
+    function hand-let-go(text: string) -> bool {
+        if (!root.hand-key || text.to-lowercase() != root.hand-text) { return false; }
+        root.hand-key = false;
+        // A tap, not a hold that panned: the zoom, as ever.
+        if (!root.hand-panned) { root.zoom-key(1); }
+        return true;
+    }
     // Keys that are nobody's: arrows step files, ctrl+z undoes.
     forward-focus: keys;
     /// The menu bar's row drawn in the window where there is no native
@@ -4883,6 +4991,15 @@ export component App inherits Window {
     property <bool> check-left-panel: true;
     property <bool> check-right-panel: true;
     property <bool> check-filmstrip: true;
+    property <bool> check-strip-even: false;
+    property <bool> check-strip-shaped: true;
+    property <bool> check-strip-fitted: false;
+    property <bool> check-strip-names: true;
+    property <bool> check-strip-below: true;
+    property <bool> check-strip-photo: false;
+    property <bool> check-strip-hidden: false;
+    property <bool> check-strip-marks: true;
+    property <bool> check-strip-dividers: true;
     property <bool> check-top-bar: true;
     property <bool> picture-only: root.picture-only-active();
     property <bool> check-picture-only: false;
@@ -4919,6 +5036,30 @@ export component App inherits Window {
         root.check-show-mask = root.show-mask;
         root.check-tool-location = root.tool-lit == "location";
         root.check-map-locked = root.map-locked;
+        root.sync-strip-checks();
+    }
+    // Keep View > Filmstrip checkmarks synchronized with `StripLook`.
+    function sync-strip-checks() {
+        root.check-strip-even = StripLook.tiling == StripTiling.even;
+        root.check-strip-shaped = StripLook.tiling == StripTiling.shaped;
+        root.check-strip-fitted = StripLook.fitted;
+        root.check-strip-names = StripLook.names-on;
+        root.check-strip-below = StripLook.ratings-at == StripRatings.below;
+        root.check-strip-photo = StripLook.ratings-at == StripRatings.photo;
+        root.check-strip-hidden = StripLook.ratings-at == StripRatings.hidden;
+        root.check-strip-marks = StripLook.marks;
+        root.check-strip-dividers = StripLook.dividers;
+    }
+    // Watch every persisted look field so changes from context menus, Settings,
+    // or startup restore update the menu bar checkmarks.
+    property <int> strip-look-seen: StripLook.state-key;
+    changed strip-look-seen => { root.sync-strip-checks(); }
+    // Persist a View > Filmstrip pick, resync checkmarks, and restore keyboard
+    // focus after the submenu closes (`menu-done`).
+    function strip-look-picked() {
+        StripLook.chosen();
+        root.sync-strip-checks();
+        root.menu-done();
     }
     changed cull-move-on => { root.check-cull-move-on = root.cull-move-on; }
     changed bw-enabled => { root.check-bw = root.bw-enabled; }
@@ -5740,13 +5881,93 @@ export component App inherits Window {
                 shortcut: root.menu-key("F5", root.keys-rev, root.menu-live && !root.lightbox);
                 activated => { root.menu-chord("F5", false); root.check-top-bar = !root.top-hidden; }
             }
-            MenuItem {
+            Menu {
+                // Menu bar: View, the filmstrip shown and how it lays out its frames
                 title: @tr("Filmstrip");
-                enabled: root.bar-free && !(root.grid-open && root.lightbox);
-                checkable: true;
-                checked <=> root.check-filmstrip;
-                shortcut: root.menu-key("F6", root.keys-rev, root.menu-live && !(root.grid-open && root.lightbox));
-                activated => { root.menu-chord("F6", false); root.check-filmstrip = !root.strip-hidden; }
+                enabled: root.bar-free;
+                MenuItem {
+                    title: @tr("Show filmstrip");
+                    enabled: root.bar-free && !(root.grid-open && root.lightbox);
+                    checkable: true;
+                    checked <=> root.check-filmstrip;
+                    shortcut: root.menu-key("F6", root.keys-rev, root.menu-live && !(root.grid-open && root.lightbox));
+                    activated => {
+                        root.menu-chord("F6", false);
+                        root.check-filmstrip = !root.strip-hidden;
+                        root.menu-done();
+                    }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // The filmstrip's menu: every frame in a tile of one width
+                    title: @tr("Fixed-width tiles");
+                    checkable: true;
+                    checked <=> root.check-strip-even;
+                    activated => { StripLook.tiling = StripTiling.even; root.strip-look-picked(); }
+                }
+                MenuItem {
+                    // The filmstrip's menu: each frame in a tile as wide as it is
+                    title: @tr("Flexible-width tiles");
+                    checkable: true;
+                    checked <=> root.check-strip-shaped;
+                    activated => { StripLook.tiling = StripTiling.shaped; root.strip-look-picked(); }
+                }
+                MenuItem {
+                    // The filmstrip's menu: frames side by side at their own shape
+                    title: @tr("Edge-to-edge");
+                    checkable: true;
+                    checked <=> root.check-strip-fitted;
+                    activated => { StripLook.tiling = StripTiling.fitted; root.strip-look-picked(); }
+                }
+                MenuSeparator { }
+                MenuItem {
+                    // The filmstrip's menu: the line over a tile's frame
+                    title: @tr("File names");
+                    enabled: !StripLook.fitted;
+                    checkable: true;
+                    checked <=> root.check-strip-names;
+                    activated => { StripLook.names = !StripLook.names; root.strip-look-picked(); }
+                }
+                Menu {
+                    // The filmstrip's menu: where each frame shows its rating and flag
+                    title: @tr("Ratings and flags");
+                    MenuItem {
+                        // The filmstrip's menu, Ratings and flags: in the line under a tile's frame
+                        title: @tr("Below the frame");
+                        enabled: !StripLook.fitted;
+                        checkable: true;
+                        checked <=> root.check-strip-below;
+                        activated => { StripLook.ratings = StripRatings.below; root.strip-look-picked(); }
+                    }
+                    MenuItem {
+                        // The filmstrip's menu, Ratings and flags: as a badge on the frame's corner
+                        title: @tr("On the frame");
+                        checkable: true;
+                        checked <=> root.check-strip-photo;
+                        activated => { StripLook.ratings = StripRatings.photo; root.strip-look-picked(); }
+                    }
+                    MenuItem {
+                        // The filmstrip's menu, Ratings and flags: not shown
+                        title: @tr("Hidden");
+                        checkable: true;
+                        checked <=> root.check-strip-hidden;
+                        activated => { StripLook.ratings = StripRatings.hidden; root.strip-look-picked(); }
+                    }
+                }
+                MenuItem {
+                    // The filmstrip's menu: the badges on a frame's corner
+                    title: @tr("Edit badges");
+                    checkable: true;
+                    checked <=> root.check-strip-marks;
+                    activated => { StripLook.marks = !StripLook.marks; root.strip-look-picked(); }
+                }
+                MenuItem {
+                    // The filmstrip's menu: the 1 px divider line between thumbnails
+                    title: @tr("Divider lines");
+                    checkable: true;
+                    checked <=> root.check-strip-dividers;
+                    activated => { StripLook.dividers = !StripLook.dividers; root.strip-look-picked(); }
+                }
             }
             MenuItem {
                 title: @tr("Left panel");
@@ -5916,15 +6137,7 @@ export component App inherits Window {
             HeldKeys.modifiers = e.modifiers;
             HeldKeys.count += 1;
             if (root.alt-tap-released(e)) { return accept; }
-            let chord = root.key-chord(e.text, e.modifiers.control, e.modifiers.shift,
-                e.modifiers.alt, e.modifiers.meta);
-            if (chord == "Space" && root.hand-key) {
-                root.hand-key = false;
-                // A tap, not a hold that panned: the zoom, as ever.
-                if (!root.hand-panned) { root.zoom-key(1); }
-                return accept;
-            }
-            return reject;
+            return root.hand-let-go(e.text) ? accept : reject;
         }
         key-pressed(e) => {
             // Not a key a focused slider passed on: its release stays
@@ -6395,7 +6608,7 @@ export component App inherits Window {
                 root.workspace-asked(chord == "Ctrl+1" ? "library" : chord == "Ctrl+2" ? "develop" : "map");
                 return EventResult.accept;
             }
-            // Ctrl+Shift+X: the Export module (§1029), the number keys
+            // Ctrl+Shift+X: the Export module (§1053), the number keys
             // left for modules to come.
             if (chord == "Ctrl+Shift+X" && !root.sheet-open()) {
                 root.workspace-asked("export");
@@ -6455,7 +6668,12 @@ export component App inherits Window {
             // selection is on and develops that; V cycles the compare
             // view; C is the way in and out.
             if (root.cull-mode && !root.sheet-open() && chord == "Return") {
-                root.cull-leave();
+                // The export queue's view stays, on the queued frame.
+                if (root.queue-view-on) {
+                    root.cull-leave();
+                } else {
+                    root.workspace-asked("develop");
+                }
                 return EventResult.accept;
             }
             if (root.cull-mode && !root.grid-open && !root.sheet-open() && chord == "Esc") {
@@ -6675,20 +6893,34 @@ export component App inherits Window {
             // field with the focus has the key first and selects its
             // own text.
             if (chord == "Ctrl+A") { root.select-all(); return EventResult.accept; }
-            // With a tool that paints or places in hand, Space held is
-            // the hand, so a drag pans rather than paints; its zoom
-            // waits for the release, and a hold that panned has none.
-            // Passed on from a focused slider it zooms at once, as the
-            // release comes back to the slider, not here.
-            if (chord == "Space" && !root.grid-open && keys.has-focus
-                && (root.placing != "" || root.retouch-mode != "") && !root.placeholder) {
+            // With a tool that paints or places in hand, the crop open,
+            // or the level or a guide in hand, Space held is the hand,
+            // so a drag pans rather than paints; its zoom waits for the
+            // release, and a hold that panned has none, nor one begun
+            // in a drag of the crop, the level, or a guide, which a
+            // zoom would throw off.
+            // Passed on from a focused slider it zooms at once over a
+            // tool that paints or places. Over the crop's tools, whose
+            // own sliders are beside them, it is the hand there too: the
+            // slider keeps the keys, and passes the release on. Passed on
+            // from a button or a switch, whose releases are not, it
+            // zooms at once.
+            let crop-tool = root.crop-mode || root.level-mode || root.guide-mode != "";
+            if (chord == "Space" && !root.grid-open && !root.placeholder
+                && ((crop-tool && (keys.has-focus || SliderKeys.holder != 0))
+                    || (keys.has-focus && (root.placing != "" || root.retouch-mode != "")))) {
                 if (!repeat) {
                     root.hand-key = true;
-                    root.hand-panned = false;
+                    root.hand-text = text.to-lowercase();
+                    root.hand-panned = view.crop-dragging;
                 }
                 return EventResult.accept;
             }
-            if (chord == "Space" && !root.grid-open) { root.zoom-key(1); return EventResult.accept; }
+            // Held, one zoom: its repeats would go in and out.
+            if (chord == "Space" && !root.grid-open) {
+                if (!repeat) { root.zoom-key(1); }
+                return EventResult.accept;
+            }
             // In the Loupe, plus and minus zoom a step about the view's
             // center, the wheel's step; a tool in hand stays in hand.
             // The grid's and the lightbox's are theirs, above.
@@ -6733,7 +6965,10 @@ export component App inherits Window {
                 }
                 return EventResult.accept;
             }
-            if (chord == "Z" && !root.grid-open) { root.zoom-key(3); return EventResult.accept; }
+            if (chord == "Z" && !root.grid-open) {
+                if (!repeat) { root.zoom-key(3); }
+                return EventResult.accept;
+            }
             if (chord == "F" && !root.grid-open) { root.mat-key(); return EventResult.accept; }
             if (chord == "S" && !root.grid-open) {
                 root.proofing = !root.proofing;
@@ -6924,6 +7159,7 @@ export component App inherits Window {
                     pan(a, b) => { root.pan(a, b); }
                     zoom(a, b, c) => { root.zoom(a, b, c); }
                     wheel-pan(a, b) => { root.wheel-pan(a, b); }
+                    alt-wheel(e, held) => { return view.alt-wheel(e, held); }
                     toggle-zoom(a, b) => { root.toggle-zoom(a, b); }
                     focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
                     // As over the edit: the frame menu, and the middle
@@ -6981,6 +7217,7 @@ export component App inherits Window {
                         readout-menu.open(x, y);
                     }
                     hand: root.hand-key || (root.shift-held && !self.shift-holds);
+                    hand-space: root.hand-key;
                     hand-panned <=> root.hand-panned;
                     placeholder: root.placeholder;
                     original: root.original-on;
@@ -7077,7 +7314,7 @@ export component App inherits Window {
                     // The Original on its way runs the status line's bar, as
                     // the backslash's does.
                     busy: root.busy || root.export-running || root.import-running
-                        || (root.beside-on && root.beside-busy);
+                        || (root.beside-on && root.beside-busy) || root.masks-finding;
                     working: root.mask-working;
                     tool-hint: root.placing != "" || root.picking != "" || root.retouch-mode != ""
                         ? root.tool-hint : "";
@@ -7102,7 +7339,7 @@ export component App inherits Window {
                     focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
                     plate-hidden: root.all-hidden();
                     ctrl-click-menu: root.ctrl-click-menu;
-                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, false, true); }
+                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, true, false); }
                     menu-shown => { return root.menu-shown(); }
                 }
             }
@@ -7215,6 +7452,7 @@ export component App inherits Window {
                         adjustment-names <=> root.adjustment-names;
                         target <=> root.target;
                         adjustment-on <=> root.adjustment-on;
+                        adjustment-pending: root.adjustment-pending;
                         collapsed-adjustments <=> root.collapsed-adjustments;
                         target-changed(a) => { root.handles-down = false; root.target-changed(a); }
                         adjustment-toggled(a) => { root.adjustment-toggled(a); }
@@ -7239,6 +7477,7 @@ export component App inherits Window {
                         tool-clicked => { root.masks-popped = true; root.masks-popped-changed(); }
                         depth-offered: root.depth-offered;
                         shape-failed: root.shape-failed;
+                        shape-pending: root.shape-pending;
                         retry-shape(c) => { root.retry-shape(c); }
                         component-names <=> root.component-names;
                         component-on <=> root.component-on;
@@ -7381,7 +7620,7 @@ export component App inherits Window {
                         // The sections meet the panel's left side and
                         // the head above; the right keeps the bar's lane.
                         padding-right: ScrollBars.lane;
-                        // Library's Loupe: the photo's card (§1030), as
+                        // Library's Loupe: the photo's card (§1054), as
                         // the grid's right sidebar heads with it.
                         if root.shown-tab == "Cull": loupe-card := PhotoCard {
                             padding-top: Theme.space-2;
@@ -7389,6 +7628,9 @@ export component App inherits Window {
                             file-name: root.file-name;
                             file-companion: root.file-companion;
                             shot-camera: root.shot-camera;
+                            shot-style: root.shot-style;
+                            shot-settings: root.shot-settings;
+                            shot-taking: root.shot-taking;
                             shot-exposure: root.shot-exposure;
                             shot-size: root.shot-size;
                             shot-time: root.shot-time;
@@ -7414,7 +7656,7 @@ export component App inherits Window {
                                 index: i;
                                 drag: cull-stack.state;
                                 consider(at, top) => { cull-stack.consider(at, top); }
-                                // How Loupe and Compare show the frames (§1035).
+                                // How Loupe and Compare show the frames (§1059).
                                 if section == "view": view-section := ViewSection {
                                     reorderable: cull-stack.movable;
                                     reorder-started => { cull-stack.start(i); }
@@ -8237,6 +8479,7 @@ export component App inherits Window {
                                     aspect-typing <=> root.aspect-typing;
                                     geometry-settled => { root.geometry-settled(); }
                                     portrait <=> root.portrait;
+                                    portrait-flipped => { root.portrait-flipped(); }
                                     portrait-shown: root.portrait-shown;
                                     portrait-live: root.portrait-live;
                                     past-edge <=> root.geo-past-edge;
@@ -8595,7 +8838,7 @@ export component App inherits Window {
                             }
                         }
                         if root.shown-tab == "Info": VerticalLayout {
-                            // The photo's card (§1030), as over Develop's
+                            // The photo's card (§1054), as over Develop's
                             // other tabs, which the Info tab's head leaves out.
                             develop-card := PhotoCard {
                                 one-line: true;
@@ -8604,6 +8847,9 @@ export component App inherits Window {
                                 file-name: root.file-name;
                                 file-companion: root.file-companion;
                                 shot-camera: root.shot-camera;
+                                shot-style: root.shot-style;
+                                shot-settings: root.shot-settings;
+                                shot-taking: root.shot-taking;
                                 shot-exposure: root.shot-exposure;
                                 shot-size: root.shot-size;
                                 shot-time: root.shot-time;
@@ -8646,7 +8892,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                // Sync and Reset (§1014), held under the sections on
+                // Sync and Reset (§1038), held under the sections on
                 // the edit tabs as the head is held over them.
                 if root.shown-tab != "Info" && !root.culling: panel-foot := PanelFoot {
                     set-count: root.set-count;
@@ -8683,7 +8929,8 @@ export component App inherits Window {
                 recent-chosen(p) => { root.recent-chosen(p); }
                 recent-cleared => { root.recent-cleared(); }
                 menu-done => { root.menu-done(); }
-                collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); }
+                ctrl-click-menu: root.ctrl-click-menu;
+                collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); root.menu-done(); }
             }
         }
         // Filmstrip, in from the side strips and over the bottom one.
@@ -8707,19 +8954,15 @@ export component App inherits Window {
                 if (root.map-open && !ctrl && !shift) { root.map-go-to-frame(a, false); }
             }
             // As a double-click in the grid: Library's loupe on it, even
-            // with culling left on under the grid (§1032). Over the map,
+            // with culling left on under the grid (§1056). Over the map,
             // the frame's pin close up instead.
             frame-double-clicked(r, alt) => {
                 if (root.map-open) {
                     if (!root.sheet-open()) { root.map-go-to-frame(r, true); }
-                } else if (root.lightbox || root.sheet-open()) {
-                } else if (root.workspace == "library" && root.opens-develop(alt)) {
-                    root.workspace-asked("develop");
-                } else if (!root.grid-open) {
                 } else if (root.workspace == "export") {
-                    if (!root.cull-mode) { root.show-loupe(); }
+                    if (root.grid-open && !root.cull-mode && !root.lightbox && !root.sheet-open()) { root.show-loupe(); }
                 } else {
-                    root.show-loupe();
+                    root.strip-double-clicked(r, alt);
                 }
             }
             frame-middle-clicked(r) => {
@@ -8744,7 +8987,7 @@ export component App inherits Window {
             frame-menu(r, x, y) => {
                 root.strip-clicked = r != root.selected ? r : -1;
                 root.strip-clicked-menu = true;
-                root.frame-menu-at(r, x, y, true, false);
+                root.frame-menu-at(r, x, y, false, true);
             }
             drag-count(r) => { return root.frame-drag-count(r); }
             frame-dropped-on-folder(src, dst) => { root.frame-dropped-on-folder(src, dst); }
@@ -8774,7 +9017,7 @@ export component App inherits Window {
             bar-awake <=> root.strip-bar-awake;
             focus-keys => { keys.focus(); }
             menu-done => { root.menu-done(); }
-            collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); keys.focus(); }
+            collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); root.menu-done(); }
         }
         }
         Rectangle { height: root.edge-b; }
@@ -8857,6 +9100,8 @@ export component App inherits Window {
         menu-shown => { return root.menu-shown(); }
         depth-offered: root.depth-offered;
         shape-failed: root.shape-failed;
+        shape-pending: root.shape-pending;
+        adjustment-pending: root.adjustment-pending;
         retry-shape(c) => { root.retry-shape(c); }
         component-names <=> root.component-names;
         component-on <=> root.component-on;
@@ -8896,7 +9141,7 @@ export component App inherits Window {
     /// Library's own fold read until `swap-folds` has handed it over, so
     /// the grid is laid out once, at its width, on the way in.
     /// In the Export module, over the Loupe's develop panel too: PHOTO
-    /// and SET say what the frame will become, in either view (§1032).
+    /// and SET say what the frame will become, in either view (§1056).
     out property <bool> library-right: (root.grid-open && !root.lightbox
         && (root.folds-for == root.folds-of ? !root.right-hidden
             : root.folds-of == "export" ? !root.export-layout.hidden.right
@@ -9139,7 +9384,7 @@ export component App inherits Window {
         chip-button: root.map-chip-button;
         chip-clicked => { root.map-chip-clicked(); }
     }
-    // A pin let go over the strip has its position taken off (§1023):
+    // A pin let go over the strip has its position taken off (§1047):
     // the strip says so while one is over it, the pin drawn at the
     // pointer as over the map.
     if root.map-open && root.map-pin-dragging && root.map-pin-over-strip: Rectangle {
@@ -9216,16 +9461,19 @@ export component App inherits Window {
             VerticalLayout {
                 // As Develop's: the bar's lane on the right alone.
                 padding-right: ScrollBars.lane;
-                // The photo's card (§1030), as Develop's, leading with
+                // The photo's card (§1054), as Develop's, leading with
                 // when and which camera: over LOCATION on the Map, in
                 // INFO's place in Library and the Map's Info tool, and
-                // over the Export module's PHOTO (§1030).
+                // over the Export module's PHOTO (§1054).
                 if root.workspace != "export" || root.queue-photo != "": library-card := PhotoCard {
                     padding-top: Theme.space-2;
                     padding-bottom: Theme.space-2;
                     file-name: root.file-name;
                     file-companion: root.file-companion;
                     shot-camera: root.shot-camera;
+                    shot-style: root.shot-style;
+                    shot-settings: root.shot-settings;
+                    shot-taking: root.shot-taking;
                     shot-exposure: root.shot-exposure;
                     shot-size: root.shot-size;
                     shot-time: root.shot-time;
@@ -9263,7 +9511,7 @@ export component App inherits Window {
                     edit-set => { root.export-queue-edit(); }
                     focus-keys => { keys.focus(); }
                 }
-                // METADATA, but not under the Map's LOCATION (§1030):
+                // METADATA, but not under the Map's LOCATION (§1054):
                 // the Location tool is where alone, the Info tool the rest.
                 if root.workspace != "export" && !(root.workspace == "map" && root.map-tool == "location"): library-meta := MetaSection {
                     meta-fields: root.meta-fields;
@@ -9340,7 +9588,7 @@ export component App inherits Window {
                 clicked => { root.left-hidden = true; root.panes-by-hand(true, false, false); keys.focus(); }
             }
         }
-        // The Export queue module's sets (§1029), in place of the
+        // The Export queue module's sets (§1053), in place of the
         // sections: what it runs, in order.
         if root.workspace == "export": QueueSets {
             vertical-stretch: 0;
@@ -9419,7 +9667,7 @@ export component App inherits Window {
                 // Stretched, so the lists take the room; all else
                 // here keeps its height (a stretch of none), and the
                 // room the lists leave goes to the foot below them.
-                // The sections meet the pane's sides and top (§1018).
+                // The sections meet the pane's sides and top (§1042).
                 padding: 0;
                 // The spacing before the room at the foot is the gap
                 // at the bottom.
@@ -10621,7 +10869,7 @@ export component App inherits Window {
         listening-done => { root.binding-held = true; }
     }
 
-    // A map provider's prompt (§1012), over the settings sheet when it
+    // A map provider's prompt (§1036), over the settings sheet when it
     // was chosen there, and over the map when its terms changed.
     if MapSettings.asking != "": MapConsent { }
 
@@ -10680,14 +10928,14 @@ export component App inherits Window {
     frame-menu := FrameMenu {
         x: 0;
         y: 0;
-        from-strip: root.frame-menu-from-strip;
-        strip-look-changed => { StripLook.chosen(); root.menu-done(); }
-        collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); root.menu-done(); }
         can-add-readout: root.menu-add-readout;
         add-readout => {
             root.readout-add(root.menu-readout-x, root.menu-readout-y);
             root.menu-done();
         }
+        from-strip: root.frame-menu-from-strip;
+        strip-look-changed => { root.menu-done(); }
+        collapse-strip => { root.strip-hidden = true; root.panes-by-hand(false, false, true); root.menu-done(); }
         count: root.menu-count;
         paste-from: root.clip-from;
         paste-count: root.menu-paste-count;

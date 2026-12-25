@@ -2183,12 +2183,22 @@ fn focus_point_of(source: &RawSource, area: (usize, usize)) -> Option<crate::raw
     }
 }
 
+/// The exposure compensation the file records, in stops; none for a
+/// ratio over zero or one no camera offers.
+fn bias_of(exif: &::rawler::exif::Exif) -> Option<f64> {
+    exif.exposure_bias
+        .as_ref()
+        .filter(|r| r.d != 0)
+        .map(|r| f64::from(r.n) / f64::from(r.d))
+        .filter(|v| v.abs() <= 10.0)
+}
+
 /// What the frame was shot at, from the metadata: the EXIF tags, and
 /// rawler's own lens table for a lens name when the tag is empty.
 pub(crate) fn shot_of(metadata: &RawMetadata) -> Shot {
     let rational = |r: &::rawler::formats::tiff::Rational| {
         (r.d != 0)
-            .then(|| r.n as f32 / r.d as f32)
+            .then_some(r.n as f32 / r.d as f32)
             .filter(|v| v.is_finite() && *v > 0.0)
     };
     fn text(s: &Option<String>) -> Option<String> {
@@ -2978,6 +2988,9 @@ fn as_shot(wb: [f32; 4]) -> Option<[f64; 3]> {
     }
 }
 
+// The rest of the file comes after the tests; moving either is a diff of
+// its own.
+#[allow(clippy::items_after_test_module)]
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3847,6 +3860,63 @@ mod tests {
             assert_eq!(raw_end(&file), None);
             assert_eq!(judged_in(&dir, &file), Some(HALF_COPIED));
         }
+    }
+
+    /// An RW2-shaped file as a Panasonic DC-S1R writes one: one
+    /// directory, its StripOffsets the placeholder 0xFFFFFFFF, its
+    /// StripByteCounts the raw data's length, and its RawDataOffset
+    /// where the data starts, then `raw` to the end of the file.
+    /// `magic` is the header's: 85 for an RW2. No real raw's bytes: the
+    /// shape alone.
+    fn an_s1r_raw(raw: &[u8], magic: u16) -> Vec<u8> {
+        // Header 8, the directory 42, and the data at a round place.
+        let data = 64u32;
+        let mut f = b"II".to_vec();
+        f.extend_from_slice(&magic.to_le_bytes());
+        f.extend_from_slice(&8u32.to_le_bytes());
+        f.extend_from_slice(&3u16.to_le_bytes());
+        for (tag, value) in [
+            (0x0111u16, u32::MAX),
+            (0x0117, raw.len() as u32),
+            (0x0118, data),
+        ] {
+            f.extend_from_slice(&tag.to_le_bytes());
+            f.extend_from_slice(&4u16.to_le_bytes());
+            f.extend_from_slice(&1u32.to_le_bytes());
+            f.extend_from_slice(&value.to_le_bytes());
+        }
+        f.resize(data as usize, 0);
+        f.extend_from_slice(raw);
+        f
+    }
+
+    /// An RW2's raw data starts at its RawDataOffset, whatever its
+    /// StripOffsets says: a DC-S1R's file, whose StripOffsets is a
+    /// placeholder, is whole (issue 865); cut short, or ending in
+    /// zeros, it is still refused. In a TIFF that is no RW2 the tag is
+    /// MinSampleValue, and names no place.
+    #[test]
+    fn an_rw2_is_judged_from_its_raw_data_offset() {
+        const RW2: u16 = 85;
+        let dir = Scratch::new("rw2-raw-data-offset");
+        let data = raw_bytes(3 * TAIL);
+        let whole = an_s1r_raw(&data, RW2);
+        assert_eq!(raw_end(&whole), Some(whole.len() as u64));
+        assert_eq!(judged_in(&dir, &whole), None);
+
+        let cut = &whole[..whole.len() - PAST_END_SLACK as usize - 1];
+        assert_eq!(judged_in(&dir, cut), Some(RAF_HALF_COPIED));
+
+        let mut zero_tail = data.clone();
+        zero_tail[2 * TAIL..].fill(0);
+        let preallocated = an_s1r_raw(&zero_tail, RW2);
+        assert_eq!(judged_in(&dir, &preallocated), Some(HALF_COPIED));
+
+        let no_rw2 = an_s1r_raw(&data, 42);
+        assert_eq!(
+            raw_end(&no_rw2),
+            Some(u64::from(u32::MAX) + data.len() as u64)
+        );
     }
 
     /// A strip list longer than the walk reads gives no raw data, and
@@ -8422,6 +8492,8 @@ pub struct Probe {
     /// Seconds.
     pub exposure_time: Option<f64>,
     pub fnumber: Option<f64>,
+    /// How the camera was set to take it, beyond the exposure.
+    pub taking: crate::raw::Taking,
     /// When the frame was taken, as the file spells it:
     /// `DateTimeOriginal`, or `CreateDate` when only that is there,
     /// in EXIF's `YYYY:MM:DD HH:MM:SS`. Not parsed here; a consumer
@@ -8501,6 +8573,14 @@ impl Probe {
             iso: shot.iso,
             exposure_time: rational(&exif.exposure_time),
             fnumber: rational(&exif.fnumber),
+            taking: crate::raw::Taking {
+                bias: bias_of(exif),
+                program: exif.exposure_program,
+                metering: exif.metering_mode,
+                flash: exif.flash,
+                white_balance: exif.white_balance,
+                light_source: exif.light_source,
+            },
             taken,
             milliseconds,
             orientation: exif

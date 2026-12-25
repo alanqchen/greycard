@@ -1,5 +1,5 @@
 // Filmstrip header bar: the source menu and the count on the left, the
-// marks of the photos selected in the middle (§1013), and the filter and
+// marks of the photos selected in the middle (§1037), and the filter and
 // the button that shuts the filmstrip on the right.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
@@ -9,7 +9,7 @@ import { IconButton } from "../kit/mod.slint";
 import { StripFilter } from "filter.slint";
 import { FilterState } from "../stores/filters.slint";
 import { StripMarks } from "../stores/marks.slint";
-import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
+import { StripLookRows } from "../widgets/strip-look-menu.slint";
 import { SelectionMarks, MarksButton, MarkFlags, MarkStars, MarkLabels } from "../widgets/rating-controls.slint";
 import { PopoverCard } from "../kit/mod.slint";
 
@@ -29,6 +29,8 @@ export component StripBar inherits Rectangle {
     callback recent-chosen(string);
     callback recent-cleared();
     callback menu-done();
+    /// Whether Ctrl+click opens context menus (enabled on macOS).
+    in property <bool> ctrl-click-menu;
     callback collapse-strip();
 
     background: Theme.base;
@@ -48,101 +50,21 @@ export component StripBar inherits Rectangle {
     property <bool> marks-shown: !root.queue-view && StripMarks.count > 0
         && (StripMarks.pointer-in || marks.pressed || marks-button.pressed
             || marks-pop.is-open);
-    // A right-click on the bar, where none of its controls is: the
-    // filmstrip's look (§1041). File names stays in the menu under
-    // Fitted, which has no names, greyed and off, and comes back as
-    // chosen with the tiles.
+    // Right-click on empty strip bar space opens the filmstrip layout menu.
     TouchArea {
         pointer-event(e) => {
-            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+            if (e.kind == PointerEventKind.down
+                && (e.button == PointerEventButton.right
+                    || (root.ctrl-click-menu && e.button == PointerEventButton.left && e.modifiers.meta))) {
                 look-menu.open(self.mouse-x, self.mouse-y);
             }
         }
         look-menu := PopMenu {
-            look-even := PopItem {
-                // The filmstrip's menu: every photo in a tile of one width
-                text: @tr("Fixed tiles");
-                checkable: true;
-                checked: StripLook.tiling == StripTiling.even;
-                activated => { root.look-tiling(StripTiling.even); }
-            }
-            look-shaped := PopItem {
-                // The filmstrip's menu: each photo in a tile as wide as it is
-                text: @tr("Flexible tiles");
-                checkable: true;
-                checked: StripLook.tiling == StripTiling.shaped;
-                activated => { root.look-tiling(StripTiling.shaped); }
-            }
-            look-fitted := PopItem {
-                // The filmstrip's menu: photos side by side at their own shape
-                text: @tr("Edge-to-edge");
-                checkable: true;
-                checked: StripLook.fitted;
-                activated => { root.look-tiling(StripTiling.fitted); }
-            }
-            PopLine { }
-            look-names := PopItem {
-                // The filmstrip's menu: the line over a tile's photo
-                text: @tr("File names");
-                checkable: true;
-                enabled: !StripLook.fitted;
-                checked: StripLook.names-on;
-                activated => { StripLook.names = !StripLook.names; root.look-chosen(); }
-            }
-            PopSub {
-                // The filmstrip's menu: where each photo shows its rating and flag
-                text: @tr("Ratings and flags");
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: in the line under a tile's photo
-                    text: @tr("Below the photo");
-                    checkable: true;
-                    enabled: !StripLook.fitted;
-                    checked: StripLook.ratings-at == StripRatings.below;
-                    activated => { StripLook.ratings = StripRatings.below; root.look-chosen(); }
-                }
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
-                    text: @tr("On the photo");
-                    checkable: true;
-                    checked: StripLook.ratings-at == StripRatings.photo;
-                    activated => { StripLook.ratings = StripRatings.photo; root.look-chosen(); }
-                }
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: not shown
-                    text: @tr("Hidden");
-                    checkable: true;
-                    checked: StripLook.ratings-at == StripRatings.hidden;
-                    activated => { StripLook.ratings = StripRatings.hidden; root.look-chosen(); }
-                }
-            }
-            look-marks := PopItem {
-                // The filmstrip's menu: the badges on a photo's corner
-                text: @tr("Edit badges");
-                checkable: true;
-                checked: StripLook.marks;
-                activated => { StripLook.marks = !StripLook.marks; root.look-chosen(); }
-            }
-            look-dividers := PopItem {
-                // The filmstrip's menu: the 1 px divider line between thumbnails
-                text: @tr("Divider lines");
-                checkable: true;
-                checked: StripLook.dividers;
-                activated => { StripLook.dividers = !StripLook.dividers; root.look-chosen(); }
-            }
-            PopLine { }
-            PopItem {
-                text: @tr("Hide filmstrip");
-                activated => { root.collapse-strip(); }
+            StripLookRows {
+                done => { root.menu-done(); }
+                hide-strip => { root.collapse-strip(); }
             }
         }
-    }
-    function look-tiling(tiling: StripTiling) {
-        StripLook.tiling = tiling;
-        root.look-chosen();
-    }
-    function look-chosen() {
-        StripLook.chosen();
-        root.menu-done();
     }
     HorizontalLayout {
         x: 0px;

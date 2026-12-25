@@ -240,18 +240,18 @@ export global Theme {
     // where `hover` itself (opaque) would hide it. Grid cells only.
     out property <color> hover-veil: now.hover-veil;
     out property <color> pressed: now.pressed;
-    // A section's header (§1018): a band two steps above the panel, a
+    // A section's header (§1042): a band two steps above the panel, a
     // step lighter again under the pointer, and the fills of the
     // buttons on it, which must show on the lit band too.
     out property <color> head: now.head;
     out property <color> head-hover: now.head-hover;
     out property <color> head-control: now.head-control;
     out property <color> head-control-pressed: now.head-control-pressed;
-    /// An open section's body (§1018): half a step over the panel, under
+    /// An open section's body (§1042): half a step over the panel, under
     /// its header's band, so the open section reads as one raised
     /// region with no box drawn round it.
     out property <color> section-body: now.section-body;
-    /// The line under every section, open or folded (§1018): darker than
+    /// The line under every section, open or folded (§1042): darker than
     /// the panel, a groove between the bands, not another edge.
     out property <color> section-divider: now.section-divider;
     out property <color> border: now.border;
@@ -415,9 +415,9 @@ export global Theme {
     /// The room between two of a panel's sections, open or folded:
     /// each section carries it under itself (`Section.gap`), and what
     /// stands over a stack of them leaves the same. None: the sections
-    /// meet, a divider between them (§1018).
+    /// meet, a divider between them (§1042).
     out property <length> section-gap: 0px;
-    /// A section's header band (§1018).
+    /// A section's header band (§1042).
     out property <length> section-head: 28px;
     /// The thin strips along the window's left, right and bottom edges
     /// that fold the sidebars and the strip (§756), as Lightroom's.
@@ -431,10 +431,10 @@ export global Theme {
     /// bar's height, its controls with less room over and under them.
     out property <length> library-bar: 40px;
     /// A button on the strips and the top bar, and its icon: the one
-    /// size for every icon around the window's edge (§1034).
+    /// size for every icon around the window's edge (§1058).
     out property <length> strip-button: 36px;
     out property <length> strip-icon: 20px;
-    /// The side panes' widths (§1034), the one place they are set: a
+    /// The side panes' widths (§1058), the one place they are set: a
     /// drag on a pane's edge holds it to its least, and the window
     /// starts at, and a double-click on the edge goes back to, its
     /// default. Every module and view reads these; none has its own.
@@ -451,7 +451,7 @@ export global Theme {
     out property <length> banner: 40px;
     /// The bar over the strip (§756).
     out property <length> strip-head: 24px;
-    /// The edit panel's foot (§1014): a button's row, padded, a rule
+    /// The edit panel's foot (§1038): a button's row, padded, a rule
     /// over it.
     out property <length> panel-foot: control-height-sm + 2 * (space-1 + 2px) + 1px;
 

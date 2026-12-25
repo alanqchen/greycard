@@ -960,6 +960,7 @@ impl State {
                 badge_timer: slint::Timer::default(),
                 tags: tags::History::default(),
                 hold: None,
+                left: None,
                 placeholder: None,
                 // Previews come back to the UI thread as the worker's do.
                 prefetch: {
@@ -1135,6 +1136,7 @@ impl State {
                 crop_turn: None,
                 crop_start: Default::default(),
                 crop_last: "Free".into(),
+                crop_last_portrait: None,
                 crop_start_due: false,
                 crop_fit_due: None,
                 fill_choice: None,
@@ -1146,6 +1148,8 @@ impl State {
                 choosing: None,
                 part_pending: None,
                 landscape_pending: None,
+                people_asked: false,
+                landscape_asked: false,
                 landscape_offer: None,
                 part_asks: HashMap::new(),
                 part_dismissed: Default::default(),

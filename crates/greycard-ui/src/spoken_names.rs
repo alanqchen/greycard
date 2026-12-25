@@ -603,7 +603,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§1013) carry the flags' names too, and set rather than filter.
+    // (§1037) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

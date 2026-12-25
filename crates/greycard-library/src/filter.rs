@@ -815,7 +815,7 @@ fn number(value: &str, field: NumberField) -> Option<f64> {
     let parsed = match v.split_once('/') {
         Some((n, d)) => {
             let (n, d): (f64, f64) = (n.trim().parse().ok()?, d.trim().parse().ok()?);
-            (d != 0.0).then(|| n / d)?
+            (d != 0.0).then_some(n / d)?
         }
         None => v.parse().ok()?,
     };

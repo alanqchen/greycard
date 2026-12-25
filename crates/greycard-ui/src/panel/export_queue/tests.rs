@@ -301,6 +301,97 @@ fn the_queue_runs_in_order_and_each_entry_leaves_when_done() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// Under Overwrite if changed the queue asks about a file at an entry's
+/// name that no record of the frame's wrote. Answered with Use unique
+/// names it is left as it was and the export goes beside it, each run
+/// under a name of its own: no earlier copy is written over.
+#[test]
+fn a_queued_overwrite_if_changed_asks_and_writes_beside_each_time() {
+    let dir = crate::testing::scratch_dir("queue-if-changed");
+    let source = dir.join("frame.png");
+    image::RgbImage::new(32, 24).save(&source).unwrap();
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let theirs = out.join("frame.jpg");
+    std::fs::write(&theirs, b"someone's own").unwrap();
+    let app = crate::testing::window(1);
+    let (worker, heard) = crate::testing::heard_worker();
+    let state = crate::testing::state_with(&app, vec![source], worker.clone());
+    for run in 1..=2 {
+        {
+            let mut st = state.borrow_mut();
+            let mut a = entry(&st, &[0], None, "Full");
+            a.folder = Some(out.clone());
+            a.sheet.on_exists = export::OnExists::OverwriteIfChanged.name().into();
+            add(&mut st, &app, a);
+        }
+        app.invoke_export_queue_run();
+        // The file that is there is asked about: Use unique names.
+        let asked = app.global::<crate::OverwriteState>();
+        assert!(asked.get_open());
+        asked.invoke_answered(1);
+        let tally = crate::testing::run_set(&app, &heard);
+        assert_eq!((tally.exported, tally.skipped), (1, 0));
+        assert_eq!(std::fs::read(&theirs).unwrap(), b"someone's own");
+        assert!(out.join(format!("frame-{run}.jpg")).is_file());
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1 + run);
+    }
+    assert!(
+        worker.stop_all(std::time::Duration::from_secs(20)),
+        "the worker stops"
+    );
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// Two entries of one frame to one folder under Increment, what Keep
+/// both is: each gets a name of its own, and neither is written over.
+#[test]
+fn two_entries_to_one_folder_each_get_a_name() {
+    let dir = crate::testing::scratch_dir("queue-one-folder");
+    let source = dir.join("frame.png");
+    image::RgbImage::from_fn(64, 48, |x, y| {
+        image::Rgb([(x * 37) as u8, (y * 91) as u8, 90])
+    })
+    .save(&source)
+    .unwrap();
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::write(out.join("frame.jpg"), b"someone's own").unwrap();
+    let app = crate::testing::window(1);
+    let (worker, heard) = crate::testing::heard_worker();
+    let state = crate::testing::state_with(&app, vec![source], worker.clone());
+    {
+        let mut st = state.borrow_mut();
+        for quality in [95.0, 30.0] {
+            let mut a = entry(&st, &[0], None, "Full");
+            a.sheet.quality = quality;
+            a.folder = Some(out.clone());
+            a.sheet.on_exists = export::OnExists::Increment.name().into();
+            add(&mut st, &app, a);
+        }
+    }
+    app.invoke_export_queue_run();
+    for _ in 0..2 {
+        // The file that is there is asked about: Use unique names.
+        let asked = app.global::<crate::OverwriteState>();
+        assert!(asked.get_open());
+        asked.invoke_answered(1);
+        assert_eq!(crate::testing::run_set(&app, &heard).exported, 1);
+    }
+    assert_eq!(
+        std::fs::read(out.join("frame.jpg")).unwrap(),
+        b"someone's own"
+    );
+    let length = |name: &str| std::fs::metadata(out.join(name)).unwrap().len();
+    assert!(length("frame-1.jpg") > length("frame-2.jpg"), "in order");
+    assert_eq!(std::fs::read_dir(&out).unwrap().count(), 3);
+    assert!(
+        worker.stop_all(std::time::Duration::from_secs(20)),
+        "the worker stops"
+    );
+    crate::testing::remove_scratch(state, &dir);
+}
+
 /// Each set of a run is its own job, counted in its own frames, its
 /// place in the run its badge ("Queue 1/3"); the sets to come are rows
 /// of the jobs list, pending, and the queue's popover counts the run
@@ -467,7 +558,7 @@ fn a_stop_leaves_the_rest_queued() {
 /// A frame that fails is the set's failure as in any set: no line in
 /// its history, the rest of its entry written, and the queue goes on to
 /// the next. The failed frame stays queued in its entry, in place,
-/// marked with why (§1029), and the next Export now tries it again.
+/// marked with why (§1053), and the next Export now tries it again.
 /// The set's line in the left panel says so, in red.
 #[test]
 fn a_failed_frame_does_not_stop_the_queue() {

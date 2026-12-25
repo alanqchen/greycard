@@ -263,7 +263,7 @@ pub(crate) struct Settings {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) strip_photo: Option<f32>,
-    /// The strip's layout and what its cells carry (§1041). Written as
+    /// The strip's layout and what its cells carry (§1065). Written as
     /// a choice is made, and only when it is not the default.
     #[serde(
         deserialize_with = "strip_look_leniently",
@@ -454,6 +454,12 @@ pub(crate) struct Settings {
     /// `panel::crop::aspect_key` spells it ("3:2", "Custom 7:3"):
     /// what "Last used" opens under. Written as it is picked.
     pub(crate) crop_last: String,
+    /// The Portrait switch "Last used" opens with, where it was last
+    /// turned against the frame's way up: true for a tall crop even
+    /// on a wide frame, false for a wide one even on a tall frame.
+    /// None (and a file from before it) follows each frame. Written
+    /// as the switch is turned or a ratio picked.
+    pub(crate) crop_last_portrait: Option<bool>,
     /// The ratios typed in the crop's custom box and kept in its aspect
     /// list, as the box reads them ("7:3", "2.7:1"), the latest first, a
     /// few at most. Written as one is accepted.
@@ -814,12 +820,12 @@ where
     }
 }
 
-/// The filmstrip's look (§1041): its layout, tiles of one width, tiles
-/// as wide as their pictures, or pictures fitted side by side; a
-/// tile's line for the name and its line for the rating, which fitted
-/// pictures have neither of and leave as chosen, and where a rating
-/// and a flag show; and the edit badges on the picture. Shaped tiles
-/// with everything shown, ratings below, by default.
+/// Persisted filmstrip layout and thumbnail display options.
+///
+/// Edge-to-edge mode (`Tiling::Fitted`) hides the name and bottom rating rows
+/// without overwriting `names` or `ratings`, so those choices return if the
+/// user switches back to tiles. Defaults to flexible-width tiles with all elements
+/// shown and ratings below the photo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) struct StripLook {
     pub(crate) layout: crate::strip::Tiling,
@@ -847,16 +853,16 @@ impl StripLook {
     }
 }
 
-/// The strip's look from a file edited by hand: a layout that is no
-/// layout's name and a switch that is missing or no switch read as
-/// their defaults, and anything but an object as the default look.
+/// Lenient deserializer for `strip_look`: unknown layout/ratings values or
+/// wrongly typed switches fall back field-by-field to defaults, and any
+/// non-object value falls back to `StripLook::default()`.
 fn strip_look_leniently<'de, D>(d: D) -> Result<StripLook, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
     let default = StripLook::default();
     let serde_json::Value::Object(map) = serde_json::Value::deserialize(d)? else {
-        tracing::warn!("settings: strip_look is not a group of switches; the default");
+        tracing::warn!("settings: strip_look is not an object, using default");
         return Ok(default);
     };
     let switch = |key: &str, default: bool| match map.get(key) {
@@ -877,10 +883,10 @@ where
                 default.layout
             }),
     };
-    // A place by name; a switch from before there were three: on was
-    // the line below, off the picture's corner.
     let ratings = match map.get("ratings") {
         None => default.ratings,
+        // The switch it was before there were three places: on for the
+        // line below, off for the picture's corner.
         Some(serde_json::Value::Bool(true)) => crate::strip::Ratings::Below,
         Some(serde_json::Value::Bool(false)) => crate::strip::Ratings::Photo,
         Some(value) => value
@@ -1294,6 +1300,7 @@ impl Default for Settings {
             sync_shift: SyncShift::default(),
             crop_start: "Original".into(),
             crop_last: "Free".into(),
+            crop_last_portrait: None,
             crop_saved_aspects: Vec::new(),
             crop_overlay: "Thirds".into(),
             crop_overlay_turn: 0,
@@ -2207,6 +2214,7 @@ mod tests {
             },
             crop_start: "Last used".into(),
             crop_last: "Custom 7:3".into(),
+            crop_last_portrait: Some(true),
             crop_saved_aspects: vec!["7:3".into(), "2.7:1".into()],
             crop_overlay: "Golden spiral".into(),
             crop_overlay_turn: 3,

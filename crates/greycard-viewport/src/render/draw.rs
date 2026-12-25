@@ -95,7 +95,8 @@ struct Params {
     /// mid grey (`Guide::range`), in x and y: where the highlights ramp
     /// sits (`finish::highlights_span`). A typical frame's when there
     /// is no plane, as the CPU has it. In z a merge's headroom
-    /// (`finish::Kept`).
+    /// (`finish::Kept`). In w the stops a film took of the scene, which
+    /// the regions are read at (`Source::region_stops`).
     frame_range: [f32; 4],
     /// The target pixel this view's top left corner sits at, for a
     /// view drawn into part of the target (the compare view's tiles);
@@ -152,7 +153,8 @@ struct Params {
     /// In x the midtones (`Tone::midtones`): stops of shift by the
     /// guide plane's region, as the highlights and shadows are. In y
     /// the picture's acting grain Amount, which the masks' Amounts add
-    /// to (`Grain::drawn`).
+    /// to (`Grain::drawn`). Over a film's print, 1 in w and in z
+    /// where the white point pivots (`Source::whites_pivot`).
     tone: [f32; 4],
     /// The output sharpen: the picture's amount in x, and the draw's
     /// part in it in w (0 none, 1 the luminance, 2 the sharpened
@@ -274,6 +276,17 @@ enum Through {
     /// The developed picture stopped where the curves take it in: the
     /// encoded working-space values `tap` names, through no table.
     Tap(Tap),
+}
+
+/// The part of `rect` (x, y, width, height) inside a target of `size`;
+/// none where that is empty.
+pub(super) fn cut_to(rect: (u32, u32, u32, u32), size: (u32, u32)) -> Option<(u32, u32, u32, u32)> {
+    let (x, y, w, h) = rect;
+    let (w, h) = (
+        w.min(size.0.saturating_sub(x)),
+        h.min(size.1.saturating_sub(y)),
+    );
+    (w > 0 && h > 0).then_some((x, y, w, h))
 }
 
 impl Renderer {
@@ -564,7 +577,7 @@ impl Renderer {
             curve: match (v.source, v.display_curve) {
                 (Source::Scene(_), _) if profile.is_some() => 3.0,
                 (Source::Scene(_), greycard_edit::DisplayCurve::Channels) => 0.0,
-                (Source::Display | Source::Film, _) => 1.0,
+                (Source::Display | Source::Film(_), _) => 1.0,
                 (Source::Scene(_), greycard_edit::DisplayCurve::Agx) => 2.0,
             },
             contrast: v.light.tone.contrast,
@@ -644,7 +657,7 @@ impl Renderer {
                 self.frame_range[0],
                 self.frame_range[1],
                 v.source.headroom(),
-                0.0,
+                v.source.region_stops(),
             ],
             tile: [
                 ox as f32,
@@ -698,7 +711,22 @@ impl Renderer {
                     0.0
                 },
             ],
-            tone: [v.light.tone.midtones, grain_base, 0.0, 0.0],
+            // The whites' pivot, on a film's print where the print has it.
+            tone: {
+                let exposure = v.source.baseline(&v.light) + v.light.exposure;
+                let span = greycard_render::finish::highlights_span(
+                    [self.frame_range[0], self.frame_range[1]],
+                    exposure + v.source.region_stops(),
+                    v.light.tone.contrast,
+                );
+                let pivot = v.source.whites_pivot(span, v.light.tone.contrast);
+                [
+                    v.light.tone.midtones,
+                    grain_base,
+                    pivot,
+                    f32::from(v.source.is_film()),
+                ]
+            },
             osharp: [0.0; 4],
             osharp_taps: [0.0; 4],
             osharp_sigma: [0.0; 4],
@@ -1209,6 +1237,7 @@ impl Renderer {
         tiles: &[Tile],
         peaking: Option<[f32; 3]>,
     ) -> gpu::Texture {
+        let (width, height) = self.held(width, height);
         let target = match &self.target {
             Some(t) if t.width() == width && t.height() == height => t.clone(),
             _ => {
@@ -1236,7 +1265,14 @@ impl Renderer {
             Through::Encoded,
             Part::WHOLE,
         );
-        for tile in tiles {
+        // A tile laid out for a view past the target (`held`) is cut to
+        // it, and one wholly past it not drawn: wgpu refuses a viewport
+        // outside its target.
+        let tiles: Vec<_> = tiles
+            .iter()
+            .filter_map(|t| cut_to(t.rect, (width, height)).map(|rect| (t, rect)))
+            .collect();
+        for &(tile, rect) in &tiles {
             self.draw_source(
                 &mut encoder,
                 &target,
@@ -1244,7 +1280,7 @@ impl Renderer {
                 Some((tile.texture, tile.full)),
                 Through::Encoded,
                 Part {
-                    rect: Some(tile.rect),
+                    rect: Some(rect),
                     layer: Layer::Both,
                 },
             );
@@ -1255,10 +1291,10 @@ impl Renderer {
             // texels over its factor times the zoom.
             let planes: Vec<_> = tiles
                 .iter()
-                .filter_map(|t| {
+                .filter_map(|&(t, rect)| {
                     let zoom = t.view.zoom * self.factor_of(t.texture, t.full) as f32;
                     let blocks = magnify::blocked(t.view.zoom, t.view.pixel, t.view.blocks);
-                    shown_rect(&t.view, t.rect).map(|r| (r, zoom, blocks))
+                    shown_rect(&t.view, rect).map(|r| (r, zoom, blocks))
                 })
                 .take(MOST_RECTS)
                 .collect();
@@ -1611,9 +1647,18 @@ impl Renderer {
         }
     }
 
+    /// A view's size held to the device's largest texture: a window
+    /// past it (a runaway size on Windows, issue 839) would have us ask
+    /// for a target the device refuses, which ends the process. The
+    /// view is then drawn short and stretched over its place.
+    fn held(&self, width: u32, height: u32) -> (u32, u32) {
+        (width.min(self.most_target), height.min(self.most_target))
+    }
+
     /// Draw the view: `width` by `height` display pixels, `zoom` display
     /// pixels per image pixel, the image pixel `center` in the middle.
     pub fn render(&mut self, width: u32, height: u32, v: &View) -> (gpu::Texture, bool) {
+        let (width, height) = self.held(width, height);
         self.sync_sample(v);
         self.sync_levels(v.zoom);
         self.sync_wide(v);

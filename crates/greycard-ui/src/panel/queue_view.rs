@@ -126,7 +126,7 @@ pub(crate) fn refused(st: &State, what: &str) -> bool {
 }
 
 /// Where a set goes, as its heading in the Export module says it
-/// (§1029): the last folder's name, and whether it is a folder's (with
+/// (§1053): the last folder's name, and whether it is a folder's (with
 /// none, the files go next to each original).
 pub(crate) fn heading_place(entry: &Entry) -> (String, bool) {
     let leaf = |p: &std::path::Path| {
@@ -299,7 +299,7 @@ pub(crate) fn entering(st: &mut State) {
     });
 }
 
-/// Another workspace asked for from the Export module (§1029): out of
+/// Another workspace asked for from the Export module (§1053): out of
 /// it, to the view and the frame open before it was entered, in the
 /// workspace asked (`to`), the panel's tools as they were. A queue
 /// entered with nothing open, or a view that cannot be opened again (a
@@ -788,7 +788,7 @@ fn stale_at(st: &State, c: usize, r: Ref) -> bool {
     // not an edit: it is laid on the panel as the frame opens, and on
     // the export as it is made, and never written to the sidecar. A
     // frame queued seeded and read back unseeded, or the other way, is
-    // the same picture (§1032).
+    // the same picture (§1056).
     let mut queued = q.edit.clone();
     if seed {
         edit.noise.learned_strength = queued.noise.learned_strength;
@@ -1288,7 +1288,7 @@ mod tests {
         ids_of_cells(&st).get(st.current?).copied().flatten()
     }
 
-    /// The Export module (§1029): the strip foot's queue icon opens it
+    /// The Export module (§1053): the strip foot's queue icon opens it
     /// from Develop, its badge counting the sets, the icon lit while it
     /// is on screen. Its bar is the queue's, with no way back and no
     /// filter's tabs; the strip's Develop leaves it, to the frame open
@@ -1384,7 +1384,7 @@ mod tests {
     }
 
     /// Every frame of two entries in the queue's order, under a heading
-    /// for each set (§1029): its name (its format, and quality, with no
+    /// for each set (§1053): its name (its format, and quality, with no
     /// preset), its last folder, its count. A frame queued twice is two
     /// tiles, and the strip, which reads the same rows, has them flat in
     /// that order. Sets that say the same are still a heading each.
@@ -2263,6 +2263,28 @@ mod tests {
         teardown(s);
     }
 
+    /// Return in the queue's Loupe on the camera's picture goes to the
+    /// queued frame as it will export, and stays in the view.
+    #[test]
+    fn return_in_the_loupe_stays_in_the_queue() {
+        let s = setup("return", 2);
+        queue(&s, vec![entry(&s, &[0, 1], None, "JPEG")]);
+        open(&s);
+        s.app.set_grid_open(false);
+        s.app.invoke_select(0);
+        crate::testing::cull_toggled(&s.app);
+        assert!(s.state.borrow().culling.cull.is_some());
+        crate::testing::press(&s.app, slint::platform::Key::Return);
+        {
+            let st = s.state.borrow();
+            assert!(st.culling.cull.is_none());
+            assert_eq!(st.views.view, View::Queue);
+            assert_eq!(st.current, Some(0));
+            assert!(frozen(&st));
+        }
+        teardown(s);
+    }
+
     /// The Loupe over a queued frame has no tab bar: no develop tabs,
     /// and no Cull tab standing alone where the bar was. Out of the
     /// view the bar is back.
@@ -2915,7 +2937,7 @@ mod tests {
         s.app.invoke_queue_view_picked();
         land(&s);
         assert_eq!(s.state.borrow().views.view, View::Queue);
-        // This fork's queue is the Export module (§1029), which is
+        // This fork's queue is the Export module (§1053), which is
         // no screen of its own.
         assert_eq!(s.app.get_screen(), "export/");
         assert_eq!(

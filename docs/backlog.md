@@ -165,6 +165,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 
 ### Masks, fill, and models
 
+- [ ] Brush shapes beside the round one, an oval and a rectangle, for
+      quick redaction (issue 875)
 - [ ] Show mask as the mask itself in black and white, white where it
       acts, chosen beside the red, for judging an edge (issue 734)
 - [ ] Adding to and taking from an AI mask made obvious: a mask holds
@@ -240,9 +242,19 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (pixls, 2026-12-18)
 - [ ] An Object shape pasted or synced finds the thing it picked on
       the other frame, rather than the same spots (issue 770)
+- [ ] A preset applied to a mask: the sliders a mask has taken from it,
+      faded by the mask's Opacity (issue 873)
+- [ ] A mosaic and a solid color in a mask, to hide faces found by the
+      Parts mask, with a square brush for the rest (issue 875)
+- [ ] A Luminance shape's Low and High as one two-handle range slider,
+      as Depth's Near and Far are, the part the mask takes filled
+      between them and its fades visible (issue 885, §975)
 
 ### Develop tools and film
 
+- [ ] The presets applied to a frame listed in order, each with a switch
+      that takes it off and leaves the others and the frame's own
+      changes, the last applied winning (issue 893)
 - [ ] Reset in Color grading with one wheel enlarged clears that wheel
       alone, as Lightroom's does (issue 840)
 - [ ] The film data's download says why it failed in English, from the
@@ -471,6 +483,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Favorite film stocks in FILM, and saved pairs of film stock and
       paper, with groups or labels of the user's own, and a preview of
       a stock on hover in its menu (asked 2026-12-21).
+- [ ] A film reference white balance beside As shot, so the film's own
+      daylight balance sets the white (issue 255)
 
 ### Library, sidecars, culling, and search
 
@@ -509,8 +523,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A version's tile captioned with the photo's name beside the
       version's own, so it can be told apart in a collection
       (discussion 599)
-- [ ] The camera's style on the Info card, a line under camera and
-      lens (issue 616)
 - [ ] A catalog import's Write, and the index pass after it, stopped
       from the window; a word before a root far larger than the
       catalog is added, since the library lists every picture under
@@ -694,13 +706,32 @@ Requests nobody has agreed to yet. A line here is not a promise.
       (issue 351)
 - [ ] A choice of the name a new XMP sidecar gets, IMG_0001.xmp or
       IMG_0001.ext.xmp as digiKam and darktable write; one already
-      there keeps its name (issue 779)
+      there keeps its name; and forced for a raw-plus-JPEG pair, the
+      short name going to the raw and the long one to the JPEG, for
+      FastRawViewer (issue 779)
 - [ ] A raw's camera JPEG parted into a frame of its own for that pair
       alone, from its +JPEG mark, as unstacking does; and the RAW+JPEG
       switch from the Library, for a folder or all (issue 807)
 - [ ] A pick read from and written to `xmpDM:pick` (and `xmpDM:good`) in
       an XMP sidecar, beside `greycard:Flag`, so Lap and others see it
       (issue 824)
+- [ ] In the filter's text, a test for how a name starts or ends, and an
+      OR between tests of different kinds (discussion 837)
+- [ ] In the filter's text, a "does not contain" test for words (folder,
+      name, keyword), beside != for the exact value (discussion 837)
+- [ ] The focus scores read the photo drive on three threads while a frame is being opened; on a slow drive they should wait for the open (a tester's log: opens up to 12.5 s; that the scores cause it is inferred, issue 889)
+- [ ] A frame in a delete still under way can be opened, and ends in a file-not-found error in the log (issue 889)
+- [ ] An index pass without `--prune` over an unplugged drive marks its frames missing
+- [ ] The rows of a folder that is truly empty are never marked missing, so no prune forgets them
+- [ ] `--prune` with no folder forgets the marked frames of an unplugged drive that is not one of the library's folders
+- [ ] A command-line export with `--filter` stops the whole run on one damaged sidecar
+- [ ] A frame with an unreadable `.xmp` holding a Lightroom develop not yet taken exports undeveloped (as before this work)
+- [ ] No prune forgets the missing files of a server or share gone for good, since its paths answer with an error and not "not there" (a `library forget <folder>` command was the lean, not built)
+- [ ] A prune has no time limit on its looks at the disk, so a hung mount with missing files under it hangs the prune
+- [ ] A row marked missing whose file is there but is no frame here (a HEIF in PQ or HLG) is kept by every prune
+- [ ] The window takes a `.greycard` folder it cannot read for no sidecar
+- [ ] `develop` does not see a hard link to its source; our check waits to go on top of PR 907
+- [ ] Once a damaged list of the library's folders is replaced by a saved one with only some folders put back, a prune protects only those
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -833,6 +864,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       selection (discussion 774)
 - [ ] The Apple Photos library as a source on a Mac, as Photomator
       offers Files or Photos (issue 834)
+- [ ] A mask marked to be left out of an export, so one frame exports
+      with and without it (issue 875)
 
 ### Speed and memory
 
@@ -1206,6 +1239,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A held-key variant with one key that steps through sliders the
       user picks and orders in Settings, in place of a key a slider
       (issue 375, 2026-12-21)
+- [ ] Shift and a left drag on the picture zooms about the point
+      pressed, right in and left out, with no tool in hand (issue 874)
 
 ## Leftovers
 
@@ -1443,6 +1478,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Masks, fill, and models
 
+- [ ] The card asked before each load (§1027): not run on a real card,
+      Windows, or macOS; the hand tests on the 16 GB card are owed
+      (the note's table says what each load asks); whether the next
+      model reuses the last one's cached buffers is unmeasured; an
+      encoder or UNet short beside a merge is still refused, and a
+      decoder loaded short beside one can still crash as before
 - [ ] A model on the GPU waits while the remove's UNet opens ahead, 9 s
       on an M5, and the wait cannot be canceled when the frame is left;
       a runtime that hangs on a lost device holds the turn for good (§961)
@@ -1481,6 +1522,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] An AI mask made again under fills goes stale when a fill is
       remade at another size (512 against 1024), or when a fill that
       does not overlap the shape changes the picture it was found on
+- [ ] Hand test owed on Windows: the window moved between a 200% and a 100% monitor (Win+Shift+Arrow, maximized and not) keeps its size and its maximize; §1030 landed untried there (issue 839)
+- [ ] The command line's learned denoiser asks the card nothing before its load or run, 3.9 to 5.1 GiB: the largest load left unchecked (§1029)
+- [ ] The engine denoiser is loaded and warmed before its room is asked, and Depth asks at its load only, not before later runs (§1029)
+- [ ] A card that does not report its free memory (RADV, Macs, integrated GPUs) is never asked, so a full one can still crash a fill or a mask (§1029)
+- [ ] ONNX Runtime's WebGPU provider corrupts the heap when a buffer fails to allocate, where an error would let our CPU fallback run: report it upstream (§1029)
+- [ ] LaMa's asks are one card's and one driver's figures; with 2.2 to 2.7 GiB free it now takes the CPU where the card used to do (§1029)
 - [ ] A Fast fill losing the device on an integrated Radeon (RADV
       Renoir, 27 GiB unified): lost 4.5 s into the UNet's run, the
       fill left unmade; whether a tiled decoder or a UNet not kept
@@ -1509,9 +1556,31 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       stands
 - [ ] The surface fill (§943) gains nothing over a rippled backdrop,
       where the band does not decide the surface
+- [ ] A Fill whose window the crop cuts is made again at every crop
+      change (§729), about 8 s each on a wide window; make it once when
+      Crop closes, the old fill standing in meanwhile. Each crop tried
+      also leaves a fill file of about 161 MB that nothing prunes
+      (owner held the build 2026-12-22)
+- [ ] The editor crashes inside the model runtime when the card runs
+      out of memory under a generative removal that was let begin: the
+      check passed with 7.7 GiB free for a need of 7.1, another program
+      took memory before the load, and the failed allocation was not
+      survived (seen 2026-12-22 on Linux, WebGPU). Each load now asks
+      first (§1027), with no room kept beyond the need by the owner's
+      choice; a runtime kept in a process of its own would survive
+      the rest
 
 ### Develop tools and film
 
+- [ ] The Light sliders over a film's print, leftovers (§1013):
+      Midtones does not reach a face well over a dark frame's median,
+      with Film or without (a fixed middle for a print, or §661's bell
+      for every picture, which would move existing edits); Blacks'
+      ramp reads the print's own luminance; Whites' target over a
+      print is a rendered picture's, 3.27 stops over grey where a
+      print's white is 2.47; the droppers read the print's pixel;
+      the Whites pivot has no floor on a very dense slide; Whites
+      tried on a real film's print
 - [ ] A closed frame's thumbnail lays a film's grain at the reduced
       size, about 2.4 times rougher than the open frame's print
       reduced, so a tile changes look when the frame is left (§1009,
@@ -1540,9 +1609,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       no caller (§917)
 - [ ] The film on the GPU, what §928 left: the unfolded path for
       an encoded output with glare or the unsharp mask (declined to
-      the CPU today), the tables held by the model's parts in the
-      engine (6.6 MB uploaded again each print), and a lower peak
-      than 80 bytes a pixel if integrated cards run short
+      the CPU today), and the tables held by the model's parts in the
+      engine (6.6 MB uploaded again each print)
 - [ ] The film's GPU print is unmeasured on an integrated card: on
       lavapipe a submission ran 313 to 615 ms against the 250 ms
       budget while the rates were learned (§928)
@@ -1586,23 +1654,37 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The Negative's grey line (§991) takes a warm light on a white ground for grey: a sunset or a tungsten room with little sky loses up to a stop of its warmth in blue, as the percentiles alone lose most of it; no cheap guard held in review.
 - [ ] The Negative's grey line (§991) under a moving crop: the points still step when the only grey leaves the crop (0.9 stops in a forest with a 5% grey strip), and by 0.25 to 0.35 stops at three steps beside a wall of one hue; a frame that is one hue reads 0.4 to 1.2 stops off in blue.
 - [ ] The Negative's tests (§991) take 19 s where they took 5: the two crop tests convert whole frames and could run on smaller ones.
+- [ ] A converted scan (TIFF) can want more warmth than a picture's Temperature gives: the slider stops at +70 mired (12000 K) and a tester's sheet stayed blue there (Discord, 2026-12-22). A wider range for a frame Negative converts touches the slider, `offset_to`, and the hold in the develop, and changes rendering.
+- [ ] The Temperature's value on a picture is cut short at its end ("+70 mir...") in the panel.
+- [ ] A TIFF has no stand-in while it develops, so the frame before it stays up under the new frame's name until the develop lands; its kept edited picture could stand in, or an empty ground.
+- [ ] Film on a frame Negative converts prints the picture a second time; the guide says so, and nothing in the panel does (the owner held standing it down, 2026-12-22).
 
 ### Library, sidecars, culling, and search
 
+- [ ] An offline folder looked for until its drive is back, leftovers
+      (issue 877): a launch look that finds a root online after a read
+      marked it offline walks it but leaves its tiles dimmed until the
+      browser is rebuilt (as before the fix; give `take_launch` what
+      `take_built` has); a watcher build trusts a look made before
+      its watches were set, so a drive gone meanwhile is brought back
+      for a moment; a mount folder that stays, empty, when unmounted
+      reads as online; a look that never returns delays noticing a
+      share; the hand-off to the event loop and real mounts on macOS
+      and Windows are untested
 - [ ] Compare on Developed draws a frame with no edit from the camera's
       JPEG, and every frame from it at 1:1, as Compare versions does:
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
-      1:1, would make the pill true of every tile (§1031)
+      1:1, would make the pill true of every tile (§1055)
 - [ ] A position taken off on the map (Remove, or a pin dragged onto the
       strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§1023)
+      was looked up for the old spot, as a move replaces them? (§1047)
 - [ ] The map opening on the chosen photo when its position is outside
-      the view kept from the last run, at the same zoom (§1023)
+      the view kept from the last run, at the same zoom (§1047)
 - [ ] The map's faded pins tested against an indexed folder: the test
-      folders have no index, so `has!=gps` passes every file there (§1023)
+      folders have no index, so `has!=gps` passes every file there (§1047)
 - [ ] A map cluster topped by its newest photo rather than the last in
-      the list's order: wants the capture time as a pin property (§1026)
+      the list's order: wants the capture time as a pin property (§1050)
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over
@@ -1726,7 +1808,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Clear history, what is left (§760): on every selected frame;
       and a copy that synced between a clear and its Undo keeps the
       steps cleared (discussion 167)
-- [ ] Compare's `top` room, now always 0 (§1035): take the parameter
+- [ ] Compare's `top` room, now always 0 (§1059): take the parameter
       out of `tile_rects`, `offset_in_tile`, `cell` and `Cull::top`
 - [ ] The undo's develop test on a raw under a film is untested (the
       outcome hangs on the film pack's state), and the neighbors'
@@ -1737,6 +1819,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       main thread, as a folder opened later is (issue 641)
 - [ ] A root that is another program's package, or lies in one, is absorbed by a parent root added later: its rows are forgotten or go stale by the order of things, and no walk reaches it again; refuse the absorbing (needs words), and the same staleness holds for a frame opened by hand in a package (§920)
 
+- [ ] A Compare tile read too early (§1017): a develop that ends during a tile's first read, or while its second read is in flight, can leave the tile on the camera JPEG until it leaves the tiles and returns; the resend of the worker's tiles does not ask again for a develop the pool turned away meanwhile; after a failed second read a click on the tile no longer retries; no test for a develop ending mid-read, a waiting read dropped by a new list, or a filter change with a stale develop through the real pool; the extra read's cost on a slow share is unmeasured; not tried by hand in a window.
 - [ ] Compare on Developed, never-edited tiles (§921): a raw with a
       Lightroom XMP not yet taken shows our default, not Lightroom's
       edit; a change of the lens default leaves the tiles on the
@@ -1754,6 +1837,40 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       there has no orientation and no shifted dates until the next
       full save, and a frame with no sidecar whose reject is only in
       its XMP gets nothing written (a review, 2026-12-21)
+- [ ] Read 2026-12-22, not reproduced: an XMP that will not rename into
+      place (held open on Windows) fails the frame's sidecar save too,
+      and every later save of that frame
+- [ ] Read 2026-12-22, not reproduced: renaming a look replaces an edit
+      whose save had failed with the old file on disk
+- [ ] Read 2026-12-22, not reproduced: an edit made while a frame waits
+      in a slow move is lost when its folder is left and opened again
+      before the move lands; a save kept through a move that then fails
+      says nothing
+- [ ] Read 2026-12-22, not reproduced: Quit from a Mac's menu skips the
+      last retry of a failed save and a followed frame's write
+- [ ] Read 2026-12-22, not reproduced: moving rejects, Move back, moves,
+      deletes, and a look's rename wait on a hung share with no limit
+- [ ] Read 2026-12-22, not reproduced: Forget missing drops collection
+      references to frames on an unplugged drive that is not a root; it
+      wants the prune's rule for a drive away against a folder deleted
+- [ ] Read 2026-12-22, not reproduced: accented names do not match
+      across Unicode forms, and a name given in another case can make a
+      second row
+- [ ] Back from Develop to Compare (§1019): when a compared frame was
+      filtered out meanwhile, Compare opens afresh, steps to the next
+      frame, and leaves the selection at that one frame; the zoom is
+      still kept in several forms
+- [ ] An XMP owed to a frame, not written because another program held it, is forgotten at the quit
+- [ ] A folder opened through a link while frames move into it shows a moved frame's old edit until reread; the edit is still written
+- [ ] A new photo imported under a name a deleted frame's sidecar still holds opens with that edit and rating when the index is off or the old photo is forgotten; a camera JPEG beside a deleted JPEG's sidecar and the import's backup copy are unchecked; a raw whose bytes changed after indexing comes back from the card with a new name
+- [ ] While another program holds a frame's XMP open, the frame's edit is not saved either: chosen, and waits on a decision before it changes
+- [ ] A quit while another program holds the library's lock leaves a move or delete unwritten; a frame moved out of a folder left empty then keeps its old row, and the next launch adds a second
+- [ ] A saved frame's row that the library's lock keeps out for five seconds is only logged, and waits for the next pass over its folder
+- [ ] A view in a Lightroom catalog that recurses without end never returns from SQLite; waits on a progress handler, a rusqlite feature we do not turn on
+- [ ] A very long keyword in a Lightroom catalog is copied for each image that has it
+- [ ] Collections, stacks, and settings in our own data folder are read with no check for a regular file or a size
+- [ ] A sidecar past 256 MB is written whole with a log warning but is not read back; the largest seen is 5.4 MB
+- [ ] On Windows a link to a named pipe in a sidecar's place is not caught, and a pipe swapped in between the check and the open still holds the read
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1826,6 +1943,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       would hold it there whatever is added (issue 498's review)
 - [ ] A keyword holding `;` reads as two in Windows' `XPKeywords`; the
       XMP keeps it whole (issue 498)
+- [ ] An export writes over only what it made, leftovers (§1024): on
+      Windows a held rename is retried for up to 1.8 s without proving
+      our stale copy again; a link that appears at a free name at the
+      last moment is written through; the last-resort rename, on a
+      volume with neither no-replace method, has a gap of two calls
+      and is not logged; nothing run on Windows or macOS, nor on
+      network, FUSE, or exFAT volumes; no test of the hard-link
+      fallback or the 100-try bound
+- [ ] `greycard export` under Overwrite if changed adds a copy at each
+      run that keeps no record (`--no-sidecars`, or a setting in place
+      of the frame's edit); a refusal needs its words agreed (§1024)
 
 ### Speed and memory
 
@@ -1884,10 +2012,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The first open of a frame on a machine with no GPU: the
       demosaic (1.2 s at 45 MP) is most of a fresh base's 1.9 s on
       eight threads (§378, §386); with a GPU it runs there (§591, §606)
-- [ ] An AVX2-and-FMA path for the wavelet chain's taps behind a
-      feature check: about as much again on a desktop, nothing on the
-      Mac; declined twice (§128, §164), and the non-local means has
-      an AVX2 path since §999
 - [ ] `stack.rs`'s warp: rows written the way the lens correction's and
       `register.rs`'s (§963) were, with captured models re-read per
       pixel
@@ -1920,6 +2044,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       learned denoiser's cache: the key hashes the corrected mosaic
       bit for bit, and the two paths differ in the last bit (issue
       694)
+- [ ] The remove's UNet opened ahead while the develop before the
+      fill still prints a film, the shelf not yet let go: 18 to 19 GB
+      for eight seconds at 102 MP on 24 GB (§1014)
 - [ ] The background's memory gate counts no graphics memory: a card's
       own limit can still be passed by several develops at once (§947)
 - [ ] The worker thread's reads ahead, mask bases, and depth develops
@@ -1929,9 +2056,58 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       (§947)
 - [ ] A sparse read's buffer counts the file's whole length at the
       decoder's gate though only its pieces are touched (§947)
+- [ ] Read 2026-12-22, not reproduced: a panic while a grid tile's masks
+      are made leaves the tile waiting for the session and drops the
+      open frame's base
+- [ ] Read 2026-12-22, not reproduced: an out-of-memory error at a
+      shader's first build is hidden, and the viewport stays on the CPU
+      until a restart
+- [ ] Read 2026-12-22, not reproduced: settings pasted onto a frame
+      whose earlier edit is still being kept can leave the tile on the
+      picture before the paste
+- [ ] The masks cache on disk has no limit (§425), and cut-off
+      `.partial` cache files are left behind
 
 ### Platforms, packaging, and code health
 
+- [ ] Strokes from a file (§1025): the budget is per stroke, so many
+      costly strokes in one file can still stall the window (masks
+      are painted on its thread, switched-off brushes too); a budget
+      per edit or painting off the thread
+- [ ] Strokes from a file (§1025): a repair's measure costs segments
+      times the picture's area with no budget
+- [ ] No limit on the brushes, snapshots, or versions a file holds;
+      one must never drop a user's work, so mark the file unread on
+      truncation rather than cut at reading
+- [ ] Paths from an opened folder (§1028), for the owner: a
+      `.greycard` folder that is itself a link is still followed (a
+      sender can plant one, a user can have made one; saving beside
+      the raw when it leads out is the option written up); and on
+      Windows a Lightroom catalog's network roots are still looked up
+      (refusing them breaks a first import from a NAS unless the
+      window says why)
+- [ ] Paths from an opened folder (§1028), open gaps: an export
+      folder that is itself a link; a link planted after a run's first
+      save; hints to any folder under the roots; links to servers met
+      while listing; links under `/dev/shm`; our own write of a set
+      over 64 MB, which every machine then ignores; hints that cannot
+      be forgotten after a NAS root is removed; nothing run on Windows
+      or macOS
+- [ ] Read 2026-12-22, not reproduced: no limit on a mask's brush
+      shapes, on snapshots and versions, or on what a Lightroom
+      catalog claims; a `.gcd` read from an
+      endless device, and a JPEG or PNG head of 0xFF bytes, do not
+      end; checking export records takes quadratic time on the
+      window's thread
+- [ ] Read 2026-12-22: what we write into files a user then shares: a
+      carried set holds the host name and the absolute paths of frames
+      in other folders, sidecars hold the host name and export paths,
+      and an export with all metadata holds the whole edit, a person
+      mask's signature and face position included
+- [ ] Read 2026-12-22: the lens database is fetched as a tarball with
+      no pinned hash
+- [ ] Read 2026-12-22, not reproduced: on unified memory, a removal's
+      models stay held after the run
 - [ ] Tests leave their scratch folders in the temp folder: the
       import tests one each a run, and the fill's past-the-cap tests
       28 MB each, which on a tmpfs is memory until the next boot.
@@ -2066,19 +2242,31 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### The interface
 
+- [ ] Space's hand in Crop: not tried in the real window or with each
+      system's key repeat; a zoom key rebound to a shifted symbol can
+      miss its release when Shift is let go first
+- [ ] Translations: the drafts marked `# draft` in every catalog wait
+      for a native speaker each; three German wordings wait as
+      suggestions (the article in the counted panorama and focus stack
+      merges, and the sort's Fokus or Schärfe)
+- [ ] Translations: the export's progress and finished lines
+      (`queue::finished_line`, `progress_line`) and the parts' "on the
+      CPU" message still reach the window in English from the engine
+- [ ] Translations: nothing drafted was seen on screen; long labels may
+      not fit
 - [ ] Settings' other choices of three or more (Theme, scroll bar
       width, the profiles, where presets apply, crop aspect, the heal
-      method, export format and color space) as a `ChoiceRow` (§1041),
+      method, export format and color space) as a `ChoiceRow` (§1065),
       once the Filmstrip page has been lived with
-- [ ] The filmstrip's look (§1041): the bar's menu shuts after each
+- [ ] The filmstrip's look (§1065): the bar's menu shuts after each
       choice, so hiding both lines is two right-clicks
-- [ ] The filmstrip's look (§1041): a right-click on the bar's source,
+- [ ] The filmstrip's look (§1065): a right-click on the bar's source,
       count's marks or filter does not open the menu, only the bar's
       bare room does
-- [ ] The filmstrip's look (§1041): with no bottom line a rating's
+- [ ] The filmstrip's look (§1065): with no bottom line a rating's
       pill gives way to a stack's control on a picture too narrow for
       both, and every member of an open stack carries the control
-- [ ] The filmstrip's look (§1041): a fitted strip's reveal brings a
+- [ ] The filmstrip's look (§1065): a fitted strip's reveal brings a
       frame flush with the strip's edge, with nothing of its neighbor
       showing
 - [ ] One section open at a time, turned on (issue 669): after a tab
@@ -2106,14 +2294,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       checks only that the menus shut, not the flag
 - [ ] In-window menus (§907): the wheel does not scroll a parent menu
       while a submenu is open
-- [ ] In-window menus (§1043): a row that is off under a submenu neither
+- [ ] In-window menus (§1067): a row that is off under a submenu neither
       lights nor shuts the submenu, however long the pointer rests
-- [ ] In-window menus (§1043): the times (200 ms to open, 300 ms for a
+- [ ] In-window menus (§1067): the times (200 ms to open, 300 ms for a
       stop on the way and for a submenu to stay) are untried on a
       trackpad and under a screen reader's pointer
 - [ ] In-window menus (§907): no test of a dropdown at the window's bottom
       edge, of a resize, or of a scale change with a menu open
-- [ ] In-window menus (§1044): a menu opened while a popover it is not
+- [ ] In-window menus (§1068): a menu opened while a popover it is not
       in stands topmost would be placed from that popover's corner; none
       does today
 - [ ] In-window menus (§907): Esc closes every level where the system's
@@ -2176,7 +2364,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       header carries a copy of `Section`'s (§699)
 - [ ] `FilterBar`'s `stacked` layout in
       `crates/greycard-slint/ui/panel/filter.slint` has no user now
-      that the Loupe's FILTER section is gone; remove it (§1031)
+      that the Loupe's FILTER section is gone; remove it (§1055)
 - [ ] The clipping warning under focus peaking reads the picture
       before the output sharpen (§663)
 - [ ] Focus peaking measured once on the full-size picture, against
@@ -2193,9 +2381,20 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       beside it: the viewport's menu takes the open frame, so its
       Export and Edit in go to a frame that was not clicked, as its
       rating and Reset already did (a review, 2026-12-21)
+- [ ] Alt's step in Develop, leftovers (§1012): an arrow key pressed
+      in the middle of a Heal stroke opens the next frame with the
+      stroke live, and its points go into that frame's repair
+      (`patch_stroke` is not cleared at an open; before §1012); a test
+      for the right button held; `can-visit` written from
+      `can-mouse-step`; a try with a real mouse
 - [ ] The Info lines' leftovers (a review, 2026-12-21): a develop
       delivered and not yet drawn writes the last frame's size back
       over an offline frame's; a pick on a slow share whose read is
       given up stays blank though the index has its time; an offline
       frame shows no camera or exposure though the index may hold
       them; and a list left with no frame keeps the last one's lines
+- [ ] The surface at the window's true size (§1018): not tried on
+      Windows; a second "suboptimal" after a configure still skips the
+      frame, so another cause could blank the window; the Develop
+      view's texture takes its size through the same cast and can be a
+      pixel short; the least size set inside a scale change (issue 839)

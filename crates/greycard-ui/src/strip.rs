@@ -1,31 +1,26 @@
-//! The filmstrip's arithmetic: the cells side by side along the row
-//! in one of three layouts (§1041), where a cell is, what a scroll shows,
-//! the scroll that shows a frame, and the scroll that keeps the view
-//! still when shapes come in after the layout.
+//! Filmstrip row layout math: cell positions and widths for the three layout
+//! modes, visible-range queries, reveal scrolling, and scroll preservation when
+//! aspect ratios arrive late or the layout changes.
 //!
-//! Tiles have a pad at the row's ends, a line
-//! for the name above the picture and one for the rating below, each
-//! of which may be put away. Even tiles are one width, a landscape's
-//! at the row's height, each picture centered in its own. Shaped tiles
-//! are as wide as their pictures, never under the floor their lines
-//! need. Fitted: every cell its picture's shape and nothing else, a
-//! thin divider between one and the next.
+//! Tile layouts add end padding and optional text rows for the file name above
+//! and ratings/flags below. `Even` tiles share a uniform landscape width,
+//! centering narrower images and letterboxing wider ones. `Shaped` tiles adapt
+//! to each image's aspect ratio down to the minimum width required by the text
+//! rows. `Fitted` (edge-to-edge) places images side by side with no tile chrome
+//! and a thin divider between neighbors.
 //!
-//! The window draws the cells where this puts them, asked through its
-//! `strip-place` and the rest, so the numbers are tested here rather
-//! than left in a binding.
+//! The UI queries these coordinates through `strip-place` and related callbacks
+//! so all layout math is unit-tested in Rust.
 
 use crate::grid::UNKNOWN_ASPECT;
 
-/// The padding at the ends of a row of tiles, logical pixels: the
-/// theme's `space-2`.
+/// End padding for tile layouts in logical pixels (`Theme.space-2`).
 pub const PAD: f32 = 8.0;
-/// The divider between two cells, in every layout: between tiles a
-/// line the window draws, between fitted pictures the strip's ground.
+/// Divider width between adjacent cells in all layouts: a drawn border line
+/// between tiles, or the strip background between edge-to-edge frames.
 pub const DIVIDER: f32 = 1.0;
-/// How far a tile's picture is inset from the ring round it: the
-/// selection ring's width, so the ring and the hover's ground hug the
-/// picture.
+/// Selection ring inset around a tile's image so the ring and hover highlight
+/// hug the thumbnail.
 pub const RING: f32 = 2.0;
 /// The pictures' height, the row's, until a drag on the strip's top
 /// edge sets another: the default the window starts at and a
@@ -40,35 +35,30 @@ pub const LEAST_PHOTO: f32 = 60.0;
 /// take the strip.
 pub const NARROWEST: f32 = 0.5;
 pub const WIDEST: f32 = 3.0;
-/// The narrowest a tile with a line is, so its bottom line fits whole
-/// under the pointer: five 9 px stars (51 px), both flags (22 px) and
-/// an open stack's top control at "1/12" (35 px), with the gaps
-/// between them and the lines' 3 px either side, 121 px, and a little
-/// slack. That also shows a camera's twelve-character name whole,
-/// "_DSC0001.ARW" being 78 px in the theme's 11 px Noto Sans. A
-/// shaped tile meets it under any picture narrower than 4:3; an even
-/// one, 141 px at the default, only on a row dragged shorter.
+/// Minimum tile width when at least one text row is visible, ensuring the
+/// bottom row fits both 11 px flags, an open stack control ("1/12"), and five
+/// stars (shrinking from 11 px as needed) with 3 px horizontal padding.
+/// Shaped tiles hit this floor for frames narrower than 4:3, and even tiles
+/// hit it only when the strip is dragged shorter. Narrower images sit centered.
 pub const FLOOR: f32 = 124.0;
 
-/// How the strip lays its cells out (§1041).
+/// Filmstrip cell layout mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tiling {
-    /// Tiles of one width, a landscape's, each picture centered in
-    /// its own.
+    /// Uniform-width tiles sized to a 3:2 landscape frame.
     Even,
-    /// Tiles as wide as their pictures, never under the floor their
-    /// lines need: the strip as it was before it had a choice.
+    /// Aspect-adapted tiles with a minimum width when text rows are shown.
     #[default]
     Shaped,
-    /// No tile: each picture alone, a divider before the next.
+    /// Edge-to-edge thumbnails with no tile chrome or text rows.
     Fitted,
 }
 
 impl Tiling {
     pub const ALL: [Tiling; 3] = [Tiling::Even, Tiling::Shaped, Tiling::Fitted];
 
-    /// Its name in the settings file.
+    /// Serialized name in `settings.json`.
     pub const fn name(self) -> &'static str {
         match self {
             Tiling::Even => "even",
@@ -77,15 +67,15 @@ impl Tiling {
         }
     }
 
-    /// The tiling of that name, none for any other word.
+    /// Parse a serialized layout name, returning `None` for unknown values.
     pub fn named(name: &str) -> Option<Tiling> {
         Tiling::ALL.into_iter().find(|t| t.name() == name)
     }
 }
 
-/// Where a frame's rating and flag show (§1041): on a tile's line
-/// below its picture, on the picture's corner, or nowhere. An
-/// edge-to-edge picture has no line, so there `Below` reads as `Photo`.
+/// Placement of ratings and flags on filmstrip thumbnails. In edge-to-edge
+/// mode (`Tiling::Fitted`), `Below` is rendered as `Photo` because there is no
+/// bottom text row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Ratings {
@@ -98,7 +88,7 @@ pub enum Ratings {
 impl Ratings {
     pub const ALL: [Ratings; 3] = [Ratings::Below, Ratings::Photo, Ratings::Hidden];
 
-    /// Its name in the settings file.
+    /// Serialized name in `settings.json`.
     pub const fn name(self) -> &'static str {
         match self {
             Ratings::Below => "below",
@@ -107,21 +97,21 @@ impl Ratings {
         }
     }
 
-    /// The place of that name, none for any other word.
+    /// Parse a serialized placement name, returning `None` for unknown values.
     pub fn named(name: &str) -> Option<Ratings> {
         Ratings::ALL.into_iter().find(|r| r.name() == name)
     }
 }
 
-/// How the strip's cells are laid out and which lines they carry
-/// (§1041). The lines are a tile's: a fitted look has neither, so two
-/// looks that draw alike are equal.
+/// Geometry-affecting filmstrip appearance options. In `Tiling::Fitted` mode
+/// `names` and `ratings` are normalized to `false` so equivalent layouts compare
+/// equal in the layout cache.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Look {
     pub tiling: Tiling,
-    /// A tile's line above the picture: the file's name and kind.
+    /// Top text row showing the filename stem and file kind.
     pub names: bool,
-    /// A tile's line below it: the stars, the flag, the stack.
+    /// Bottom text row showing stars, flags, and the stack control.
     pub ratings: bool,
     /// Whether the 1 px divider separates adjacent frames.
     pub dividers: bool,
@@ -134,8 +124,7 @@ impl Default for Look {
 }
 
 impl Look {
-    /// `tiling` with the name's line and the rating's shown or not,
-    /// which a fitted look has neither of whatever is asked.
+    /// Construct a layout look, clearing tile-only text rows for `Tiling::Fitted`.
     pub const fn new(tiling: Tiling, names: bool, ratings: bool) -> Self {
         let tiles = !matches!(tiling, Tiling::Fitted);
         Look {
@@ -146,18 +135,18 @@ impl Look {
         }
     }
 
-    /// This look with divider lines turned on or off.
+    /// Return a copy of this look with divider lines enabled or disabled.
     pub const fn with_dividers(mut self, dividers: bool) -> Self {
         self.dividers = dividers;
         self
     }
 
-    /// The strip as it starts: shaped tiles with both lines.
+    /// Default startup look: flexible-width tiles with both text rows enabled.
     pub const fn start() -> Self {
         Look::new(Tiling::Shaped, true, true)
     }
 
-    /// Pictures side by side with a divider between, no line.
+    /// Edge-to-edge layout with no text rows.
     pub const fn fitted() -> Self {
         Look::new(Tiling::Fitted, false, false)
     }
@@ -166,37 +155,35 @@ impl Look {
         matches!(self.tiling, Tiling::Fitted)
     }
 
-    /// Whether a cell has a line above or below its picture.
+    /// Whether a cell displays at least one text row.
     pub const fn lines(self) -> bool {
         self.names || self.ratings
     }
 
-    /// The pad at the row's ends, and beside a frame a scroll reveals.
+    /// Horizontal end padding for the row and reveal margins.
     pub const fn pad(self) -> f32 {
         if self.is_fitted() { 0.0 } else { PAD }
     }
 
-    /// The gap between two cells: the divider's width when shown, else 0.
+    /// Horizontal gap between adjacent cells: `DIVIDER` when enabled, else 0.
     pub const fn gap(self) -> f32 {
         if self.dividers { DIVIDER } else { 0.0 }
     }
 
-    /// The room round a picture for its ring: a fitted picture's ring
-    /// is drawn over its own edge.
+    /// Selection ring inset around the image (0 in edge-to-edge mode, where the
+    /// ring is drawn over the image edge).
     pub const fn ring(self) -> f32 {
         if self.is_fitted() { 0.0 } else { RING }
     }
 
-    /// The narrowest a tile is: [`FLOOR`] where it has a line to fit.
+    /// Minimum tile width when at least one text row is visible.
     const fn floor(self) -> f32 {
         if self.lines() { FLOOR } else { 0.0 }
     }
 }
 
-/// How wide a picture of `aspect` is for its height, `aspect` height
-/// over width as the grid's shapes are (zero or less for not known,
-/// which is laid out as most cameras' 3:2 on its side), held to
-/// [`NARROWEST`] and [`WIDEST`].
+/// Width-to-height ratio clamped to `[NARROWEST, WIDEST]`. Input `aspect` is
+/// height/width (non-positive or non-finite values default to `UNKNOWN_ASPECT`).
 fn wide(aspect: f32) -> f32 {
     let aspect = if aspect.is_finite() && aspect > 0.0 {
         aspect
@@ -206,28 +193,25 @@ fn wide(aspect: f32) -> f32 {
     (1.0 / aspect).clamp(NARROWEST, WIDEST)
 }
 
-/// A picture's width for `aspect` at the row's height `photo`, in
-/// whole pixels.
+/// Image width in whole logical pixels for `aspect` at row height `photo`.
 pub fn photo_width(aspect: f32, photo: f32) -> f32 {
     (photo * wide(aspect)).round()
 }
 
-/// The long edge a strip whose pictures are `photo` high asks the
-/// thumbnail pool for, as the grid asks for its cells': a landscape's
-/// width at that height, most frames' longest, and never less than the
-/// default strip's [`THUMB_WIDTH`](crate::worker::THUMB_WIDTH), so a
-/// shorter strip keeps the pictures it has.
+/// Target thumbnail long edge for a strip of height `photo`, never smaller than
+/// [`THUMB_WIDTH`](crate::worker::THUMB_WIDTH) so shrinking the strip reuses
+/// cached thumbnails.
 pub fn render_size(photo: f32) -> u32 {
     crate::grid::render_size(photo / UNKNOWN_ASPECT).max(crate::worker::THUMB_WIDTH)
 }
 
-/// An even tile's width in a row `photo` high: a landscape's picture
-/// and the ring either side, and with a line never under [`FLOOR`].
+/// Uniform width of an `Even` tile at row height `photo`, respecting [`FLOOR`]
+/// when text rows are visible.
 pub fn even_width(photo: f32, look: Look) -> f32 {
     (photo_width(UNKNOWN_ASPECT, photo) + 2.0 * RING).max(look.floor())
 }
 
-/// A cell: its width, and its picture's width and height in it.
+/// Computed cell width and inner image dimensions.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Cell {
     pub width: f32,
@@ -235,13 +219,9 @@ pub struct Cell {
     pub high: f32,
 }
 
-/// The cell of a picture of `aspect` in a row `photo` high. The
-/// picture is at the row's height in every tiling but one case. Fitted,
-/// the cell is the picture's width. A shaped tile is the picture's
-/// and its ring's, or the floor when that is wider. An even tile is
-/// [`even_width`] whatever the picture, and a picture wider than its
-/// room is drawn at the room's width and as high as its shape makes
-/// it.
+/// Compute cell width and image dimensions for `aspect` at row height `photo`.
+/// Images use the full row height except in `Tiling::Even`, where panoramas
+/// wider than the tile's inner width are scaled down to fit horizontally.
 pub fn cell(aspect: f32, photo: f32, look: Look) -> Cell {
     let at_height = photo_width(aspect, photo);
     let whole = |width| Cell {
@@ -321,7 +301,7 @@ impl Layout {
     /// Row `row`'s picture in its cell: how far its ring sits in from
     /// the cell's left edge, none when the picture fills the cell, else
     /// half what the tile leaves, in whole pixels so the ring stays
-    /// sharp; and the picture's width and height inside the ring.
+    /// sharp, and the picture's width and height inside the ring.
     pub fn photo(&self, row: i32) -> Option<(f32, f32, f32)> {
         let r = usize::try_from(row).ok()?;
         let (w, p) = (*self.widths.get(r)?, self.photos[r]);
@@ -581,7 +561,7 @@ mod tests {
     }
 
     /// Fitted has no line to show, so the lines asked of it change
-    /// nothing; the lines put away leave tiles tiles.
+    /// nothing, and the lines put away leave tiles as tiles.
     #[test]
     fn a_look_has_the_room_its_layout_leaves() {
         assert_eq!(Look::start().tiling, Tiling::default());
@@ -753,6 +733,21 @@ mod tests {
         assert_eq!(s, 0.0);
     }
 
+    /// A fitted strip has no pad: a step right brings the next frame
+    /// in flush with the right edge.
+    #[test]
+    fn a_fitted_step_right_brings_the_next_frame_in_flush() {
+        let l = Layout::new(40, PHOTO, FITTED, |_| LANDSCAPE);
+        let view = 900.0;
+        let mut s = 0.0;
+        for row in 0..39 {
+            s = l.reveal_ahead(s, view, row);
+            assert!(whole(&l, s, view, row + 1), "after {row}");
+        }
+        let (left, width) = l.place(39).unwrap();
+        assert_eq!(left + width, s + view);
+    }
+
     #[test]
     fn a_frame_in_the_middle_of_the_view_moves_nothing() {
         let l = mixed();
@@ -779,7 +774,7 @@ mod tests {
         assert_eq!(l.reveal_ahead(500.0, view, 0), 0.0);
         assert_eq!(l.reveal_ahead(0.0, view, 39), l.max_scroll(view));
         // A row shorter than the view never moves.
-        let short = Layout::new(3, PHOTO, TILES, |_| LANDSCAPE);
+        let short = Layout::new(3, PHOTO, SHAPED, |_| LANDSCAPE);
         for row in 0..3 {
             assert_eq!(short.reveal_ahead(0.0, 1500.0, row), 0.0);
         }
@@ -837,7 +832,7 @@ mod tests {
         let (left, width) = l.place(20).unwrap();
         assert_eq!(l.reveal_centered(0.0, view, 20), left + width / 2.0 - 450.0);
         // A row shorter than the view does not move.
-        let short = Layout::new(3, PHOTO, TILES, |_| LANDSCAPE);
+        let short = Layout::new(3, PHOTO, SHAPED, |_| LANDSCAPE);
         for row in 0..3 {
             assert_eq!(short.reveal_centered(0.0, 1500.0, row), 0.0);
         }

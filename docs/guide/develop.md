@@ -69,15 +69,22 @@ pan and zoom straight away.
   held under the pointer. A wheel, a pinch, or a drag meanwhile takes
   over from where the glide has got to.
 - **Drag** to move the picture when you are zoomed in. With a tool in
-  hand that draws on the picture (a repair, or a mask's shape waiting
-  for its drag), hold **Space** and drag (**Shift** too, except with a
-  Linear or Radial waiting, where Shift holds the shape): the pointer
-  is a hand, the picture moves, and nothing is drawn. A tap of **Space**
-  still zooms. A **middle drag** moves the picture whatever is in hand,
-  the tool left as it was, and a middle click during any other drag
-  ends that drag where the pointer is.
+  hand that takes the drag (a repair, a mask's shape waiting for its
+  drag, the crop, its **Draw**, the level, or a perspective guide),
+  hold **Space** and drag: the pointer is a hand, the picture moves,
+  and nothing is drawn or cropped. **Shift** does the same over a
+  repair or a mask's shape, except a Linear or Radial, where it holds
+  the shape. A tap of **Space** still zooms. A **middle drag** moves the
+  picture whatever is in hand, the tool left as it was, and a middle
+  click during any other drag ends that drag where the pointer is.
 - A **mouse wheel** zooms a step in or out about the pointer with each
   click. A tilted wheel moves the picture sideways.
+- **Alt** (**Option** on a Mac) with the wheel moves to the previous
+  or next frame, and so does **Alt** with a mouse's back and forward
+  side buttons, even while a slider has the arrow keys. Add **Shift**
+  to add each frame to the selection. With a brush or a repair tool in
+  hand, the wheel changes its size instead, and over the middle handle
+  of a linear mask it bends the gradient.
 - A **two-finger scroll** on a touchpad moves the picture, in the
   direction your system scrolls.
 - **Ctrl** with any scroll (⌘ on a Mac) zooms smoothly about the
@@ -998,6 +1005,12 @@ Raw only. Develops the picture as a film would record it: a color or
 black and white negative printed on a paper, or a slide scanned as it
 is. The print takes the place of the display curve and the look.
 
+It is made for an ordinary photograph. Only middle grey is matched to
+the picture without it; contrast, blacks, and color are the stock's and
+the paper's own. On a frame that **Negative** converts, the converted
+picture is recorded on a second film and printed again, which tends to
+look flat.
+
 Its stocks are a download of about 14 MB, taken once. Until it is here
 the section names the data, its source, and its licenses, with a
 **Download**, the same one as in Settings, Models. When a newer greycard
@@ -1034,12 +1047,15 @@ repair has one: see [Hot pixels](#hot-pixels).)
 
 ## Downloads on first use
 
-Two Develop features download what they need the first time you use
+Four Develop features download what they need the first time you use
 them. Each shows you its license before it downloads:
 
 - the lens correction database, which is under a megabyte
 - the learned denoiser, 5 to 20 MB depending on the tier, and as much
   again for its X-Trans network
+- the film data, about 14 MB
+- the Depth model for Lens blur, about 1.34 GB, plus 669 MB more on a
+  Mac
 
 Each one is downloaded once.
 **Download all** in Settings, Models downloads the denoiser's tiers with

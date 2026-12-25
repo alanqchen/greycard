@@ -270,7 +270,7 @@ export struct ThumbCell {
 
 /// A heading of the grid: a row of its own, full width, above the
 /// frames it heads. `row` is the first of them, by the list's number.
-/// The Export module's (§1029) is a set's: its name (`text`), the last
+/// The Export module's (§1053) is a set's: its name (`text`), the last
 /// folder it goes to (`place`, after a folder's icon when `folder`;
 /// else in words, next to each original), and its frames (`count`, and in words
 /// `photos`).
@@ -295,10 +295,9 @@ export struct GridPlace {
     pic: length,
 }
 
-/// Where a frame's cell sits along the strip: its left edge from the
-/// row's start, and its width, a tile's or its picture's (§1041); and
-/// its picture in it, how far the ring sits in from the cell's left
-/// edge and the picture's width and height inside the ring.
+/// Horizontal placement and image geometry for a filmstrip cell: its x offset
+/// and width along the row, followed by the image ring inset and image size
+/// inside the ring.
 export struct StripPlace {
     x: length,
     width: length,
@@ -411,7 +410,7 @@ export struct GeotagRow {
     far: bool,
 }
 
-/// One item of the strip's filter pill's summary (§1013), drawn as an
+/// One item of the strip's filter pill's summary (§1037), drawn as an
 /// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
 /// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
 /// label whose code is `value`); "text", "facets"; "dot" between
@@ -747,7 +746,7 @@ export struct QueueRow {
     failed: bool,
 }
 
-/// How a queued photo will come out of its set's export (§1029), drawn
+/// How a queued photo will come out of its set's export (§1053), drawn
 /// over its tile in the lightbox when As exported is on: the border
 /// round the picture, as a share of the picture's long edge (0 for
 /// none), and the watermark, its text or its picture, its width and

@@ -54,22 +54,23 @@ editor:
 | Feature | Graphics memory, or the CPU | Download | Not available |
 |---|---|---|---|
 | **Learned denoiser** | 2 to 5 GB; a smaller card runs it in smaller pieces, slower. Without a GPU, on the CPU, slower again | 5 to 20 MB a tier, as much again for X-Trans raws, and up to 8 GB of saved results | |
-| **Learned masks** | Sky 0.8 GiB, Object 2.5, People 4.4, Subject and Background 5.9; a card short of it runs the mask on the CPU. There a People shape takes several seconds, an iris about thirty | Sky 96 MB, Subject 114 MB, Object 184 MB, People 1.04 GB | |
+| **Learned masks** | Sky 0.8 GiB, Object 2.5, People 4.4, Subject and Background 5.9; a card short of it runs the mask on the CPU. There a People shape takes several seconds, an iris about thirty | Sky 96 MB, Subject 114 MB, Object 184 MB, People 1.04 GB, Depth 1.34 GB (669 MB more on a Mac) | |
 | **Patch fill** (the eraser) | 2 GB, or on the CPU about 3.5 GB of memory | 210 MB | |
 | **Generative remove** | 6.3 GiB, and 16-bit floats in shaders: on NVIDIA, a GTX 16 or RTX 20 series card or newer | 5.5 GB, and 390 MB for **Fast** | Intel Macs, Windows on ARM, ARM64 Linux, machines without a GPU, and older NVIDIA cards |
 
 - **The processor.** The AI features run on ONNX Runtime. The copy
   that comes with greycard needs AVX2: most Intel Core processors from
   2013 on, and AMD's from 2015 on. On an older one, and on Windows on
-  ARM, greycard offers Microsoft's runtime instead (about 9 MB on
-  Linux, 80 MB on Windows) and runs the models on the CPU alone,
+  ARM, greycard offers Microsoft's runtime instead (a 139 MB
+  download, of which about 24 MB is kept on Linux and 16 MB on
+  Windows) and runs the models on the CPU alone,
   slower ([On an older processor](guide/masks.md#on-an-older-processor),
   [On Windows on ARM](guide/masks.md#on-windows-on-arm)).
 - **On an Intel Mac**, the denoiser and the Sky mask run through Core
   ML; Subject, Background, Object, People, and the patch fill run on
   the CPU alone ([On an Intel Mac](guide/masks.md#on-an-intel-mac)).
-- **Every model** at once is about 7.5 GB, 5.9 of it the generative
-  remove. With them and full caches, plan on 25 GB.
+- **Every model** at once is about 9 GB, 5.9 of it the generative
+  remove. With them and full caches, plan on 26 GB.
 
 ## Before you start
 
@@ -78,7 +79,10 @@ editor:
   Samsung, Hasselblad X2D 100C, and GoPro HERO9 Black raws.
   Nikon's High Efficiency raws (TicoRAW) don't open yet; only a build
   from source with the `nikon-he` feature reads them
-  ([building.md](building.md)).
+  ([building.md](building.md)). Canon CRW raws open, without their date
+  or ISO.
+- **HEIC and HEIF.** They open on a Mac, and on Linux and Windows with
+  libheif installed. A PQ or HLG (HDR) one does not.
 - **Large pictures.** A JPEG, PNG, or TIFF of more than 500 megapixels
   is refused.
 - **Copies or a backup.** greycard never changes a raw file, but it is
@@ -165,14 +169,15 @@ Your edits are saved as you go, in a `.gcd` file beside each raw. Copy
 those along with the raws to move a shoot.
 
 Work that takes a while (an export, an import, a backup, a merge, a
-model download, the library's index) runs in the background as a
-**job**. While there are jobs, the right of the top bar says what the
+model download, the library's index, the masks of frames you pasted
+onto) runs in the background as a **job**. While there are jobs, the right of the top bar says what the
 first one is doing, such as "Exporting" or "Indexing", with how many
 more run or wait beside it, and a ring that fills as the work goes and
 turns while it can't say how far it is. Click it for the jobs list:
 each job's name, where it has got, and a bar. A square stops a job
 that can stop. A job waiting for another to finish, such as a second
-merge, is dimmed until it starts; a waiting index pass can be taken
+merge, or for the open frame to be closed, as the masks of other
+frames do, is dimmed until it starts; a waiting index pass can be taken
 off with its **×**. A finished job leaves the list a few seconds
 later. A job where something did not go turns the ring and its words
 red, and stays on the list until its **×** dismisses it.
@@ -288,8 +293,8 @@ shows your own.
 | Ctrl+A | Select every frame shown |
 | Ctrl+click | Add a frame to the selection, or take it out |
 | Shift+click | Select every frame from the open one to this one (with Ctrl, added) |
-| Alt+wheel | In the Loupe and Compare, previous or next frame (with Shift, added) |
-| Alt+side buttons | In the Loupe and Compare, previous or next frame (with Shift, added) |
+| Alt+wheel | In the Loupe, Compare, and Develop, previous or next frame (with Shift, added) |
+| Alt+side buttons | In the Loupe, Compare, and Develop, previous or next frame (with Shift, added) |
 
 **Alt+←** and **Alt+→**, the two arrows at the left of the top bar,
 **Back** and **Forward** in the **View** menu, or a mouse's back and
@@ -302,8 +307,8 @@ filter does not count as a new screen. To have the mouse's buttons
 move between frames in the Loupe and Compare instead, set **Mouse side
 buttons in Loupe and Compare views** in Settings to **Previous or next
 frame**. Whatever it is set to, **Alt** with the side buttons, or
-with the wheel over the picture, moves between frames in the Loupe
-and Compare (Alt is Option on a Mac).
+with the wheel over the picture, moves between frames in the Loupe,
+Compare, and Develop (Alt is Option on a Mac).
 
 ### Views
 

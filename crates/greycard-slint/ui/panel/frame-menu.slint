@@ -1,6 +1,6 @@
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { CollectionChoice, CollectionHeld } from "../structs.slint";
-import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
+import { StripLookRows } from "../widgets/strip-look-menu.slint";
 import { MenuFit } from "../theme.slint";
 
 // The frame menu: what a right-click over a frame in the strip, the
@@ -539,74 +539,9 @@ export component FrameMenu inherits Rectangle {
         if root.from-strip: PopLine { }
         if root.from-strip: PopSub {
             text: @tr("Filmstrip");
-            PopItem {
-                text: @tr("Fixed tiles");
-                checkable: true;
-                checked: StripLook.tiling == StripTiling.even;
-                activated => { StripLook.tiling = StripTiling.even; root.strip-look-changed(); }
-            }
-            PopItem {
-                text: @tr("Flexible tiles");
-                checkable: true;
-                checked: StripLook.tiling == StripTiling.shaped;
-                activated => { StripLook.tiling = StripTiling.shaped; root.strip-look-changed(); }
-            }
-            PopItem {
-                text: @tr("Edge-to-edge");
-                checkable: true;
-                checked: StripLook.fitted;
-                activated => { StripLook.tiling = StripTiling.fitted; root.strip-look-changed(); }
-            }
-            PopLine { }
-            PopItem {
-                text: @tr("File names");
-                checkable: true;
-                enabled: !StripLook.fitted;
-                checked: StripLook.names-on;
-                activated => { StripLook.names = !StripLook.names; root.strip-look-changed(); }
-            }
-            PopSub {
-                // The filmstrip's menu: where each photo shows its rating and flag
-                text: @tr("Ratings and flags");
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: in the line under a tile's photo
-                    text: @tr("Below the photo");
-                    checkable: true;
-                    enabled: !StripLook.fitted;
-                    checked: StripLook.ratings-at == StripRatings.below;
-                    activated => { StripLook.ratings = StripRatings.below; root.strip-look-changed(); }
-                }
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: as a badge on the photo's corner
-                    text: @tr("On the photo");
-                    checkable: true;
-                    checked: StripLook.ratings-at == StripRatings.photo;
-                    activated => { StripLook.ratings = StripRatings.photo; root.strip-look-changed(); }
-                }
-                PopItem {
-                    // The filmstrip's menu, Ratings and flags: not shown
-                    text: @tr("Hidden");
-                    checkable: true;
-                    checked: StripLook.ratings-at == StripRatings.hidden;
-                    activated => { StripLook.ratings = StripRatings.hidden; root.strip-look-changed(); }
-                }
-            }
-            PopItem {
-                text: @tr("Edit badges");
-                checkable: true;
-                checked: StripLook.marks;
-                activated => { StripLook.marks = !StripLook.marks; root.strip-look-changed(); }
-            }
-            PopItem {
-                text: @tr("Divider lines");
-                checkable: true;
-                checked: StripLook.dividers;
-                activated => { StripLook.dividers = !StripLook.dividers; root.strip-look-changed(); }
-            }
-            PopLine { }
-            PopItem {
-                text: @tr("Hide filmstrip");
-                activated => { root.collapse-strip(); }
+            StripLookRows {
+                done => { root.strip-look-changed(); }
+                hide-strip => { root.collapse-strip(); }
             }
         }
         // Last, after a separator, as a destructive entry goes.

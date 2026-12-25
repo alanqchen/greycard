@@ -50,14 +50,16 @@ on it to put it back in the panel.
 
 The list stays put while the sections scroll under it, so **Global**
 or another mask is one click away from any slider. It shows up to six
-rows, fewer in a short window, and scrolls inside itself past them.
+rows, fewer in a short window, and scrolls inside itself past them. Drag
+its bottom edge to show more, up to twelve; double-click the edge to
+go back.
 Click its title to fold it to one line, which names what you are
 editing.
 
 With a mask chosen, you see, top to bottom:
 
 1. **MASK**, headed with the mask's name: its name field, **Show
-   mask**, **Invert**, **Refine edge**, and **Opacity**, then **Shapes**, one row
+   mask**, **Invert**, **Refine edge**, and **Opacity**, then one row
    per shape in the mask, the chosen shape's settings when it has
    any, and **Add a shape**, the buttons that add another shape.
 2. **The mask's own sliders:** **WHITE BALANCE**, **LIGHT**,
@@ -77,10 +79,13 @@ no edit yet shows its red: **Show mask** turns on when you choose it
 or give it a shape, and while you are drawing a shape.
 
 The first move of a slider in the mask's own sections turns **Show
-mask** off, so you see the edit rather than the red; reset them and
-it turns back on. A shape's settings, such as **Feather** or a range,
-**Invert**, **Refine edge**, and the brush leave it as it is, since
-those are about the shape.
+mask** off, so you see the edit rather than the red. It stays off,
+even with the sliders back at zero, until you turn it on, take up a
+drawing tool, give a mask with no edit a shape, or choose another mask
+with no edit yet. A drawing tool put down with nothing drawn leaves
+it as it was before. A shape's settings, such as **Feather** or a
+range, **Invert**, **Refine edge**, and the brush leave it as it is,
+since those are about the shape.
 
 **Invert** flips the whole mask: the adjustment then acts everywhere
 the shapes are not.
@@ -135,6 +140,11 @@ its kind, such as "+ Radial".
   above it have made.
 - Deleting the last shape leaves the mask empty, as **New mask** makes
   it.
+- A small turning ring on a row means a model is still finding that
+  shape. Until it is done the shape covers nothing and the mask's
+  sliders show nothing for it. The mask's row in the masks list shows
+  the same ring, and the status line's bar runs with its words
+  ("finding the sky...").
 - A warning sign on a row means a learned shape could not be made. Click
   it to try again.
 
@@ -358,14 +368,14 @@ you were on another tab, the outlines come back when you return to
 the status line says so. Nothing stops a paste or sync onto many
 pictures: each one asks when you open it. After a paste or sync onto
 several pictures, a person clicked on one of them brings up **Use this
-person on all N pictures** under the shapes: press it and greycard
+person on all N frames** under the shapes: press it and greycard
 looks for that person on the other pictures that still have the mask
 as it came, by their clothes, hair and skin and by where they stood on
 the picture you clicked, and gives it to them where it finds them
 (each picture's history gets a step, "Person from" the picture you
 clicked, that undoes on its own). Where it can't tell, the picture
 keeps asking, and the status line counts them ("used this person on 6
-of 8 pictures; 2 not found"); the cross beside it puts the offer away.
+of 8 frames; 2 not found"); the cross beside it puts the offer away.
 An export with a People
 shape that hasn't found its person writes the mask empty and says so
 in its result line and the log ("a People mask needs a person picked",
@@ -620,3 +630,9 @@ to take.
 A Subject, Background, Sky, Landscape or People mask copied onto another frame is
 made again for that frame, from that frame's own picture. A paste of
 masks onto the frame on screen shows at once.
+
+The other frames' masks are made in the background, so their
+thumbnails show the edit: a job, **Find masks on other photos**, counts
+the frames on the jobs list at the right of the top bar. It runs while
+the grid or Cull shows, and waits, dimmed, while a frame is open in
+Develop or the Loupe, where the model's time goes to that frame.

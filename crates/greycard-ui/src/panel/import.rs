@@ -1444,6 +1444,7 @@ mod tests {
             total: 0,
             date_seq: 1,
             folder: String::new(),
+            title: String::new(),
         }
     }
 

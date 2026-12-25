@@ -17,6 +17,8 @@ export component MasksFloat inherits Rectangle {
     callback docked();
     in property <bool> depth-offered;
     in property <[bool]> shape-failed;
+    in property <[bool]> shape-pending;
+    in property <[bool]> adjustment-pending;
     callback retry-shape(int);
 
     in-out property <[string]> adjustment-names;
@@ -138,6 +140,8 @@ export component MasksFloat inherits Rectangle {
             menu-shown => { return root.menu-shown(); }
             depth-offered: root.depth-offered;
             shape-failed: root.shape-failed;
+            shape-pending: root.shape-pending;
+            adjustment-pending: root.adjustment-pending;
             retry-shape(c) => { root.retry-shape(c); }
             component-names <=> root.component-names;
             component-on <=> root.component-on;

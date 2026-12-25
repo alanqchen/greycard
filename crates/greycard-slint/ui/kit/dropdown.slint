@@ -41,9 +41,8 @@ export component DropdownButton inherits Rectangle {
     in property <string> text;
     in property <string> current: "";
     in property <[MenuOption]> options: [];
-    /// Why each of `options` cannot be chosen, by index: one with words
-    /// is greyed in the menu and takes no click. The owner says the
-    /// words where the row shows them.
+    /// Per-option disable reasons indexed parallel to `options`. Any non-empty
+    /// entry disables that item in the popup menu.
     in property <[string]> why-not: [];
     in property <[string]> items: [];
     /// Plain entries under the choices, after a separator: what the
@@ -123,16 +122,15 @@ export component DropdownButton inherits Rectangle {
     }
 }
 
-/// A setting that picks one of several, on one line as a switch's row
-/// is: its name, and at the switches' column a `DropdownButton` saying
-/// the choice. For three choices or more, where a row of segments
-/// would take the sheet's width.
+/// Single-line settings row pairing a label with a `DropdownButton` aligned to
+/// the toggle column (`Toggle.column`). Used for settings with three or more
+/// options where a segmented control would be too wide.
 export component ChoiceRow inherits Rectangle {
     in property <string> label;
-    /// Where the button starts, the column a section's switches share
-    /// (`Toggle.column`); the label's width when 0.
+    /// Horizontal offset for the button to align with neighboring toggles, or
+    /// 0 to place it directly after the label.
     in property <length> column: 0px;
-    /// The choice's key, and its words on the button.
+    /// Selected option key and display label shown on the button.
     in property <string> current;
     in property <string> value;
     in property <[MenuOption]> options;

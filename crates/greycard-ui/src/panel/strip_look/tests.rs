@@ -105,7 +105,7 @@ fn a_cell_draws_the_lines_its_look_has() {
     let cells_drawn = drawn(&app, "Filmstrip::cell");
     assert_eq!(cells_drawn, 6);
     assert_eq!(drawn(&app, "Filmstrip::name-text"), 6);
-    assert_eq!(drawn(&app, "Filmstrip::strip-stack"), 0, "no stack");
+    assert_eq!(drawn(&app, "Filmstrip::cell-stack"), 0, "no stack");
     let lefts = |app: &App| {
         let mut xs: Vec<(f32, f32)> = ElementHandle::find_by_element_id(app, "Filmstrip::cell")
             .map(|e| (e.absolute_position().x, e.size().width))
@@ -133,7 +133,7 @@ fn a_cell_draws_the_lines_its_look_has() {
     settle();
     assert_eq!(drawn(&app, "Filmstrip::name-text"), 0);
     assert_eq!(
-        ElementHandle::find_by_element_id(&app, "Filmstrip::strip-stars").count(),
+        ElementHandle::find_by_element_id(&app, "Filmstrip::cell-stars").count(),
         0
     );
     assert_eq!(lefts(&app), placed(&app));
@@ -145,7 +145,7 @@ fn a_cell_draws_the_lines_its_look_has() {
     assert_eq!(lefts(&app)[1].0 - lefts(&app)[0].0, 137.0);
 }
 
-/// On the photo, or edge to edge, a rating and a flag are read on the
+/// On the frame, or edge to edge, a rating and a flag are read on the
 /// picture, the stars as a count, and a frame with neither shows
 /// nothing there. Hidden hides them in every layout.
 #[test]
@@ -235,7 +235,7 @@ fn a_stacks_control_shows_wherever_the_ratings_are() {
     let (_state, _worker) = state_for(&app, folder(3));
     let look = app.global::<StripLook>();
     settle();
-    assert_eq!(drawn(&app, "Filmstrip::strip-stack"), 1, "on the line");
+    assert_eq!(drawn(&app, "Filmstrip::cell-stack"), 1, "on the line");
     assert_eq!(drawn(&app, "Filmstrip::over-stack"), 0);
     for (tiling, ratings) in [
         (Tiling::Shaped, StripRatings::Photo),
@@ -333,8 +333,8 @@ fn the_bars_menu_chooses_the_look() {
     assert_eq!(
         said(&app),
         vec![
-            row("Fixed tiles", false, true),
-            row("Flexible tiles", true, true),
+            row("Fixed-width tiles", false, true),
+            row("Flexible-width tiles", true, true),
             row("Edge-to-edge", false, true),
             row("File names", true, true),
             row("Ratings and flags", false, true),
@@ -369,7 +369,7 @@ fn the_bars_menu_chooses_the_look() {
     place(&app, "Below the photo");
     assert_eq!(super::look(&app), strip::Look::default());
     open(&app);
-    pick(&app, "Fixed tiles");
+    pick(&app, "Fixed-width tiles");
     assert_eq!(
         super::look(&app),
         strip::Look::new(Tiling::Even, true, true)
@@ -408,11 +408,46 @@ fn the_bars_menu_chooses_the_look() {
     // Back in tiles the name's line is as it was chosen, and the
     // ratings stay hidden.
     open(&app);
-    pick(&app, "Flexible tiles");
+    pick(&app, "Flexible-width tiles");
     open(&app);
     let rows = said(&app);
     assert!(rows.contains(&row("File names", true, true)), "{rows:?}");
     assert_eq!(look.get_ratings(), StripRatings::Hidden);
+}
+
+/// A Mac's Control+click on the bar opens the filmstrip's menu, as a
+/// right-click does, and is a plain click where the setting is off.
+#[test]
+fn a_control_click_on_the_bar_opens_the_filmstrips_menu() {
+    let app = strip(6);
+    let (_state, _worker) = state_for(&app, folder(6));
+    settle();
+    let bar = ElementHandle::find_by_element_id(&app, "StripBar::summary")
+        .next()
+        .expect("the bar's count");
+    let (x, y) = (
+        bar.absolute_position().x + bar.size().width - 4.0,
+        bar.absolute_position().y + bar.size().height / 2.0,
+    );
+    let meta = slint::platform::Key::Meta;
+    let control_click = |app: &App| {
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: meta.into() });
+        crate::testing::click(app, x, y);
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: meta.into() });
+        settle();
+    };
+    let menu_up = |app: &App| crate::testing::count_menu_entries(app, "Fixed-width tiles") > 0;
+    // What `install` sets on a Mac, set here on any platform.
+    app.set_ctrl_click_menu(true);
+    control_click(&app);
+    assert!(menu_up(&app), "the menu opens");
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    settle();
+    app.set_ctrl_click_menu(false);
+    control_click(&app);
+    assert!(!menu_up(&app), "a plain click opens nothing");
 }
 
 /// Right-clicking a filmstrip thumbnail includes the Filmstrip submenu

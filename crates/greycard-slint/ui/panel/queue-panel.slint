@@ -1,5 +1,5 @@
-// The Export queue module's right panel (§1029): PHOTO, the queued photo
-// on screen (its name on the photo's card above, §1030) with the size its
+// The Export queue module's right panel (§1053): PHOTO, the queued photo
+// on screen (its name on the photo's card above, §1054) with the size its
 // file will be and the way to its edit;
 // and SET, a summary of its set's settings as the Export dialog names
 // them.
@@ -58,7 +58,7 @@ export component QueuePanel inherits VerticalLayout {
         collapsed <=> root.collapsed-photo;
         keep-switch-room: false;
         body-spacing: Theme.space-2;
-        // Its name is the photo's card's, over the section (§1030): here
+        // Its name is the photo's card's, over the section (§1054): here
         // what the queue says of it.
         if root.failure != "" || root.stale: HorizontalLayout {
             alignment: start;

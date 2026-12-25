@@ -30,10 +30,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use greycard_core::decode::Probe;
 use greycard_core::geo::Gps;
-use greycard_core::raw::{Shot, camera_name};
+use greycard_core::raw::{Shot, Taking, camera_name};
 use greycard_edit::baseline::FrameStart;
 use greycard_edit::meta::{Meta, Position};
-use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 
 pub mod bursts;
 pub mod carry;
@@ -116,6 +116,12 @@ impl Error {
             _ => None,
         }
     }
+
+    /// Whether another connection held the library's lock past the wait
+    /// for it: nothing was written, and the same write may go later.
+    pub fn is_locked(&self) -> bool {
+        matches!(self, Error::Db(e) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy))
+    }
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -127,7 +133,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = POSITION_FROM + 1;
+pub const SCHEMA_VERSION: i32 = TAKING_AGAIN_FROM + 1;
+
 /// The version the step that reads keywords again for their paths
 /// steps from: the one number to change when the step is renumbered.
 /// Every row with keywords, and every row with an XMP beside it and no
@@ -143,12 +150,25 @@ pub(crate) const EDIT_MARKS_FROM: i32 = 38;
 
 /// The version the step that reads a Panasonic RW2's EXIF again for
 /// its GPS steps from: the one number to change when the step is
-/// renumbered, [`SCHEMA_VERSION`] following it.
+/// renumbered.
 pub(crate) const RW2_GPS_FROM: i32 = 39;
+
+/// The version the step that adds what Info says of how a frame was
+/// taken steps from: the one number to change when the step is
+/// renumbered. `style_settings` holds
+/// what a Fujifilm frame had set on top of its film simulation
+/// (`CameraStyle::settings`), and the rest `greycard_core::raw::Taking`; each is
+/// NULL where the file does not say.
+pub(crate) const TAKING_FROM: i32 = 40;
 
 /// The version this fork's step that adds the frame's position as the
 /// sidecar says it steps from, after upstream's.
-pub(crate) const POSITION_FROM: i32 = RW2_GPS_FROM + 1;
+pub(crate) const POSITION_FROM: i32 = TAKING_FROM + 1;
+
+/// The version this fork's step that adds [`TAKING_FROM`]'s columns to
+/// a library this fork stamped 41 before upstream took that number steps
+/// from. Any other library has them by then, and it does nothing.
+pub(crate) const TAKING_AGAIN_FROM: i32 = POSITION_FROM + 1;
 
 /// The step from [`KEYWORD_PATHS_FROM`]. Embedded words are read again
 /// only where they named keywords: a packet that holds paths and no
@@ -401,7 +421,12 @@ macro_rules! taken_at {
 /// reads, so every Panasonic RW2 row with no position has its EXIF
 /// read again, once ([`RW2_GPS_FROM`]).
 ///
-/// Schema 41, this fork's, adds the frame's position as the sidecar
+/// Schema 41 adds what Info says of how a frame was taken
+/// (`style_settings` to `light_source`). Where the step adds them,
+/// every row's EXIF is read again, and every RAF's maker note, once
+/// ([`TAKING_FROM`], [`WHEN_ADDED`]).
+///
+/// Schema 42, this fork's, adds the frame's position as the sidecar
 /// says it: the one put there (`hand_lat`, `hand_lon`, `hand_alt`), or
 /// that the camera's is withheld (`hand_gone`); and the frame's
 /// position, which is that over the camera's (`pos_lat`, `pos_lon`,
@@ -417,6 +442,11 @@ macro_rules! taken_at {
 /// before upstream's took 39 and 40, lacks `edit_marks`: the step
 /// from [`RW2_GPS_FROM`] adds it where it is missing, as
 /// [`EDIT_MARKS_FROM`]'s does. This step is [`POSITION_FROM`]'s.
+///
+/// Schema 43, this fork's, adds nothing to most libraries: one this
+/// fork wrote at 41, before upstream's took that number, has the
+/// position and lacks upstream's 41, which this step adds and has read
+/// ([`TAKING_AGAIN_FROM`]).
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -668,6 +698,10 @@ const MIGRATIONS: &[(i32, &str)] = &[
         "UPDATE files SET exif_unread = 1 WHERE make LIKE 'Panasonic%'
              AND lower(name) LIKE '%.rw2' AND gps_lat IS NULL;",
     ),
+    // How the camera was set comes in NULL (`COLUMNS_ADDED`); where it is
+    // added, every row's EXIF is read again once, and every RAF's maker
+    // note, which reads where its EXIF does not (`WHEN_ADDED`).
+    (TAKING_FROM, ""),
     // This fork's step: the position's columns come in
     // (`COLUMNS_ADDED`), and where they do every sidecar is read once
     // more (`WHEN_ADDED`). A row of this fork's from before 36 whose
@@ -677,6 +711,9 @@ const MIGRATIONS: &[(i32, &str)] = &[
         "UPDATE files SET exif_unread = 1 WHERE gps_read = 0
              AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
     ),
+    // The columns of `TAKING_FROM` where a library of this fork's went
+    // past it without them (`COLUMNS_ADDED`, `WHEN_ADDED`).
+    (TAKING_AGAIN_FROM, ""),
 ];
 
 /// The statements a step runs only where it added its columns
@@ -695,6 +732,11 @@ const WHEN_ADDED: &[(i32, &str)] = &[
         "UPDATE files SET sidecar_hash = NULL WHERE sidecar IS NOT NULL
              AND (edited <> 0 OR id IN (SELECT file FROM versions));",
     ),
+    (
+        TAKING_FROM,
+        "UPDATE files SET exif_unread = 1;
+         UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf';",
+    ),
     // A library this fork stamped 39 before upstream took it.
     (
         RW2_GPS_FROM,
@@ -704,6 +746,12 @@ const WHEN_ADDED: &[(i32, &str)] = &[
     (
         POSITION_FROM,
         "UPDATE files SET sidecar_hash = NULL WHERE sidecar_hash IS NOT NULL;",
+    ),
+    // A library this fork stamped 41 before upstream took it.
+    (
+        TAKING_AGAIN_FROM,
+        "UPDATE files SET exif_unread = 1;
+         UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf';",
     ),
 ];
 
@@ -741,6 +789,13 @@ const COLUMNS_ADDED: &[(i32, &str, &str, &str)] = &[
         "edit_marks",
         "INTEGER NOT NULL DEFAULT 0",
     ),
+    (TAKING_FROM, "files", "style_settings", "TEXT"),
+    (TAKING_FROM, "files", "exposure_bias", "REAL"),
+    (TAKING_FROM, "files", "program", "INTEGER"),
+    (TAKING_FROM, "files", "metering", "INTEGER"),
+    (TAKING_FROM, "files", "flash", "INTEGER"),
+    (TAKING_FROM, "files", "white_balance", "INTEGER"),
+    (TAKING_FROM, "files", "light_source", "INTEGER"),
     (27, "files", "style_failed", "TEXT"),
     (27, "files", "exif_unread", "INTEGER"),
     (27, "files", "own_render", "INTEGER NOT NULL DEFAULT 0"),
@@ -792,6 +847,14 @@ const COLUMNS_ADDED: &[(i32, &str, &str, &str)] = &[
         "pos_alt",
         concat!("REAL GENERATED ALWAYS AS (", pos!(alt), ") VIRTUAL"),
     ),
+    // A library this fork stamped 41 before upstream took it.
+    (TAKING_AGAIN_FROM, "files", "style_settings", "TEXT"),
+    (TAKING_AGAIN_FROM, "files", "exposure_bias", "REAL"),
+    (TAKING_AGAIN_FROM, "files", "program", "INTEGER"),
+    (TAKING_AGAIN_FROM, "files", "metering", "INTEGER"),
+    (TAKING_AGAIN_FROM, "files", "flash", "INTEGER"),
+    (TAKING_AGAIN_FROM, "files", "white_balance", "INTEGER"),
+    (TAKING_AGAIN_FROM, "files", "light_source", "INTEGER"),
 ];
 
 /// Add any columns in [`COLUMNS_ADDED`] for migration `from` that are missing from their table,
@@ -851,6 +914,21 @@ fn first_step(tx: &rusqlite::Transaction<'_>, version: i32) -> rusqlite::Result<
 /// from schema 8.
 const META_SCHEMA: &str =
     "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL);";
+
+/// What the develop keys in the rows were made under; none when the
+/// library does not say, or has no `meta` table yet.
+fn made_under(conn: &Connection) -> Result<Option<String>> {
+    if !conn.table_exists(None, "meta")? {
+        return Ok(None);
+    }
+    Ok(conn
+        .query_row(
+            "SELECT value FROM meta WHERE name = 'develop_keys'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
 
 /// The lens database the editor develops with, named as
 /// `Edit::develop_key` takes it (where it was found and when it was
@@ -1005,6 +1083,13 @@ CREATE TABLE IF NOT EXISTS files (
     sidecar_size  INTEGER,
     sidecar_unsure INTEGER,
     edit_marks    INTEGER NOT NULL DEFAULT 0,
+    style_settings TEXT,
+    exposure_bias REAL,
+    program       INTEGER,
+    metering      INTEGER,
+    flash         INTEGER,
+    white_balance INTEGER,
+    light_source  INTEGER,
     hand_lat      REAL,
     hand_lon      REAL,
     hand_alt      REAL,
@@ -1114,7 +1199,9 @@ const COLUMNS: &str = "files.id, files.path, files.size, files.mtime, files.hash
     files.maker, files.style, files.style_fixed, files.peripheral, files.edited, \
     files.turns, files.exported, files.mosaic, files.taken_at, files.shift, files.focus, \
     files.camera_frame, files.lift, files.own_render, files.style_recipe, files.bracket, \
-    files.shot, files.gps_lat, files.gps_lon, files.gps_alt";
+    files.shot, files.gps_lat, files.gps_lon, files.gps_alt, files.style_settings, \
+    files.exposure_bias, files.program, files.metering, files.flash, files.white_balance, \
+    files.light_source";
 
 /// The columns [`RowMeta`] is read from, in the order `row_meta`
 /// reads them, after the path.
@@ -1282,6 +1369,8 @@ pub struct Exif {
     pub aperture: Option<f64>,
     /// Seconds.
     pub shutter: Option<f64>,
+    /// How the camera was set to take it, beyond the exposure.
+    pub taking: Taking,
     /// `YYYY-MM-DD HH:MM:SS`, as far as the file said; lexically
     /// ordered. The camera's own time, never moved by a shift: a list
     /// and the date filter read [`Entry::taken_at`] and
@@ -1390,6 +1479,9 @@ pub struct StyleTags {
     /// DR100 (`CameraStyle::recipe`), `None` for neutral frames,
     /// DR > 100%, D-Range Priority, and other makers.
     pub recipe: Option<String>,
+    /// What was set on top of the style, in words to show
+    /// (`CameraStyle::settings`).
+    pub settings: Option<String>,
     /// The frame's place in a sequence the camera shot, a bracket's
     /// shot: read from the maker note with the style.
     pub sequence: Option<greycard_core::decode::Sequence>,
@@ -1409,8 +1501,20 @@ impl StyleTags {
             peripheral: style.peripheral_correction,
             camera_frame,
             recipe: style.recipe.clone(),
+            settings: style.settings.clone(),
             sequence,
         }
+    }
+
+    /// The style without its maker, "Reala Ace" of "Fujifilm Reala
+    /// Ace", to show beside a camera that names the maker already.
+    /// None with no style, and for a maker whose one rendering has no
+    /// name of its own ("Hasselblad").
+    pub fn style_name(&self) -> Option<&str> {
+        self.style
+            .as_deref()?
+            .strip_prefix(self.maker.as_deref()?)?
+            .strip_prefix(' ')
     }
 
     /// The camera's frame as its column holds it.
@@ -1476,6 +1580,7 @@ impl Exif {
             focal: probe.focal_length,
             aperture: probe.fnumber,
             shutter: probe.exposure_time,
+            taking: probe.taking,
             taken: probe.taken.as_deref().and_then(normalize_taken),
             style: StyleTags::default(),
             mosaic: None,
@@ -1927,6 +2032,18 @@ pub fn mtime_of(metadata: &std::fs::Metadata) -> i64 {
         .unwrap_or(0)
 }
 
+/// What [`Library::prune_missing_but`] did with the missing files.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Pruned {
+    pub forgotten: usize,
+    /// Those in a folder the caller kept.
+    pub kept: usize,
+    /// Those left because the file is there after all, or a look at it
+    /// failed otherwise than "not there": the next pass over its folder
+    /// says which.
+    pub back: usize,
+}
+
 /// Now, in seconds, for `missing_since`.
 pub(crate) fn now_secs() -> i64 {
     SystemTime::now()
@@ -2292,7 +2409,7 @@ impl Library {
         // then finds the schema made. The first cut had both make
         // it, and the second got "database is locked".
         {
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let tx = index::begin(&mut conn)?;
             // Judged again under the write lock: the other opener may
             // have made it while this one waited.
             let now = State::read(&tx)?;
@@ -3029,6 +3146,16 @@ impl Library {
             .optional()?)
     }
 
+    /// The folders a network path read from a file may be under and still
+    /// be asked about: the roots kept beside the library, and the folders
+    /// the index holds files in, each of which the user opened.
+    pub fn trusted_folders(&self) -> Result<greycard_core::network::Trusted> {
+        let roots = roots::Roots::load(&roots::Roots::path_beside(self.path())).unwrap_or_default();
+        let mut trusted = greycard_core::network::Trusted::new(roots.list());
+        trusted.add(self.folders()?);
+        Ok(trusted)
+    }
+
     /// The file with this id, if the index holds it. Nothing is asked
     /// of the disk, which is what a caller on the window's thread
     /// wants when it has the id already.
@@ -3487,12 +3614,57 @@ impl Library {
         Ok(out)
     }
 
-    /// Forget every file in the library last found missing; how many
-    /// went.
+    /// Forget every file in the library last found missing and still not
+    /// there; how many went.
     pub fn prune_missing(&mut self) -> Result<usize> {
-        Ok(self
+        Ok(self.prune_missing_but(|_| false)?.forgotten)
+    }
+
+    /// [`Library::prune_missing`], the files of each folder `keep` is
+    /// true of left as they are. It is asked once a folder with files
+    /// missing, before anything is written, so it may look at the disk.
+    pub fn prune_missing_but(&mut self, keep: impl Fn(&Path) -> bool) -> Result<Pruned> {
+        let rows = self
             .conn
-            .execute("DELETE FROM files WHERE missing_since IS NOT NULL", [])?)
+            .prepare(
+                "SELECT folder, path, id FROM files WHERE missing_since IS NOT NULL \
+                 ORDER BY folder",
+            )?
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, Vec<u8>>(0)?,
+                    r.get::<_, Vec<u8>>(1)?,
+                    r.get::<_, i64>(2)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut pruned = Pruned::default();
+        let mut go = Vec::new();
+        for folder in rows.chunk_by(|a, b| a.0 == b.0) {
+            if keep(&path_from_bytes(&folder[0].0)) {
+                pruned.kept += folder.len();
+                continue;
+            }
+            for (_, path, id) in folder {
+                // Found gone once, and maybe back since: its drive
+                // connected again, and no pass over it yet.
+                if index::is_file_or_unsure(&path_from_bytes(path)) {
+                    pruned.back += 1;
+                } else {
+                    go.push((path, id));
+                }
+            }
+        }
+        let tx = self.conn.transaction()?;
+        for (path, id) in go {
+            pruned.forgotten += tx
+                .prepare_cached(
+                    "DELETE FROM files WHERE id = ? AND path = ? AND missing_since IS NOT NULL",
+                )?
+                .execute(params![id, path])?;
+        }
+        tx.commit()?;
+        Ok(pruned)
     }
 
     /// Take every develop key out: what they were made under changed
@@ -3522,19 +3694,17 @@ impl Library {
 
     /// [`Library::settle_develop_keys`] against `under`, given.
     pub fn settle_develop_keys_under(&mut self, under: &str) -> Result<Option<usize>> {
-        let tx = self.conn.transaction()?;
-        // A library made at this schema before the table was part of it.
-        tx.execute_batch(META_SCHEMA)?;
-        let was: Option<String> = tx
-            .query_row(
-                "SELECT value FROM meta WHERE name = 'develop_keys'",
-                [],
-                |r| r.get(0),
-            )
-            .optional()?;
-        if was.as_deref() == Some(under) {
+        // Asked before the lock is taken: most launches end here.
+        if made_under(&self.conn)?.as_deref() == Some(under) {
             return Ok(None);
         }
+        // And again under it: another editor may have settled them.
+        let tx = index::begin(&mut self.conn)?;
+        if made_under(&tx)?.as_deref() == Some(under) {
+            return Ok(None);
+        }
+        // A library made at this schema before the table was part of it.
+        tx.execute_batch(META_SCHEMA)?;
         let cleared = tx.execute(
             "UPDATE files SET develop_key = NULL WHERE develop_key IS NOT NULL",
             [],
@@ -3556,22 +3726,23 @@ impl Library {
     /// path whose file is already gone still finds its row while its
     /// folder is there. The keywords go with the rows.
     pub fn forget(&mut self, paths: &[PathBuf]) -> Result<usize> {
-        let tx = self.conn.transaction()?;
+        // Keyed first: neither the lock nor the map below is held across
+        // a look at the disk.
+        let keys: Vec<PathBuf> = paths.iter().map(|p| canonical_file(p)).collect();
+        let tx = index::begin(&mut self.conn)?;
         let mut gone = 0;
         {
             let mut stmt = tx.prepare_cached("DELETE FROM files WHERE path = ?")?;
             // A frame the editor deleted has no archive write owed any
             // more (§233): its pending rows go with its row.
             let mut pending = tx.prepare_cached("DELETE FROM pending WHERE frame = ?")?;
-            for p in paths {
-                let key = path_bytes(&canonical_file(p));
+            for p in &keys {
+                let key = path_bytes(p);
                 gone += stmt.execute(params![key])?;
                 pending.execute(params![key])?;
             }
         }
         tx.commit()?;
-        // Keyed first: the map is not held across a look at the disk.
-        let keys: Vec<PathBuf> = paths.iter().map(|p| canonical_file(p)).collect();
         let mut given_up = index::given_up_files();
         for p in keys.iter().chain(paths) {
             given_up.remove(p);
@@ -3585,7 +3756,7 @@ impl Library {
     pub fn clear_pending_under(&mut self, root: &Path) -> Result<usize> {
         let root = nearest_canonical(root);
         let rows = self.pending_all()?;
-        let tx = self.conn.transaction()?;
+        let tx = index::begin(&mut self.conn)?;
         let mut gone = 0;
         {
             let mut stmt = tx.prepare_cached(
@@ -3624,7 +3795,7 @@ impl Library {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let tx = self.conn.transaction()?;
+        let tx = index::begin(&mut self.conn)?;
         let moved = {
             let id: Option<i64> = tx
                 .prepare_cached("SELECT id FROM files WHERE path = ?")?
@@ -3902,6 +4073,14 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entry> {
             focal: row.get(10)?,
             aperture: row.get(11)?,
             shutter: row.get(12)?,
+            taking: Taking {
+                bias: row.get(42)?,
+                program: row.get(43)?,
+                metering: row.get(44)?,
+                flash: row.get(45)?,
+                white_balance: row.get(46)?,
+                light_source: row.get(47)?,
+            },
             taken: row.get(13)?,
             style: StyleTags {
                 maker: row.get(21)?,
@@ -3910,6 +4089,7 @@ fn entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<Entry> {
                 peripheral: row.get::<_, Option<i64>>(24)?.map(|v| v != 0),
                 camera_frame: camera_frame_of_column(row.get(32)?),
                 recipe: row.get(35)?,
+                settings: row.get(41)?,
                 sequence: sequence_of_columns(row.get(36)?, row.get(37)?),
             },
             mosaic: row
@@ -4017,6 +4197,24 @@ mod tests {
     /// A phone's frame at its start, its own render on, is no develop;
     /// with the own render turned off it is one, so the frame shows its
     /// edited mark and a picture of ours, not the phone's JPEG.
+    #[test]
+    fn a_style_is_named_without_its_maker() {
+        let tags = |maker: Option<&str>, style: Option<&str>| StyleTags {
+            maker: maker.map(Into::into),
+            style: style.map(Into::into),
+            ..Default::default()
+        };
+        let named = |maker, style| tags(maker, style).style_name().map(str::to_string);
+        assert_eq!(
+            named(Some("Fujifilm"), Some("Fujifilm Reala Ace")).as_deref(),
+            Some("Reala Ace")
+        );
+        // One rendering, which its maker gives no name; and none read.
+        assert_eq!(named(Some("Hasselblad"), Some("Hasselblad")), None);
+        assert_eq!(named(Some("Fujifilm"), None), None);
+        assert_eq!(named(None, None), None);
+    }
+
     #[test]
     fn turning_a_phones_own_render_off_is_an_edit() {
         let raw = Path::new("IMG_0001.DNG");

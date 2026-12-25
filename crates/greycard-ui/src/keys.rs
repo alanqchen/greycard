@@ -170,12 +170,16 @@ const POINTER: &[Binding] = &[
         &[],
         "Alt+wheel",
         // Keys sheet: Alt and the wheel, or Alt and the side buttons
-        marked::tr!("In the Loupe and Compare, previous or next frame (with Shift, added)"),
+        marked::tr!(
+            "In the Loupe, Compare, and Develop, previous or next frame (with Shift, added)"
+        ),
     ),
     shown(
         &[],
         "Alt+side buttons",
-        marked::tr!("In the Loupe and Compare, previous or next frame (with Shift, added)"),
+        marked::tr!(
+            "In the Loupe, Compare, and Develop, previous or next frame (with Shift, added)"
+        ),
     ),
 ];
 
@@ -1117,6 +1121,18 @@ thread_local! {
     static KEYMAP: RefCell<Keymap> = RefCell::new(Keymap::default());
 }
 
+/// One action moved to `chord`, for another module's tests.
+#[cfg(test)]
+pub(crate) fn set_for_tests(id: &str, chord: &str) {
+    assert!(KEYMAP.with(|m| m.borrow_mut().set(id, chord)));
+}
+
+/// The defaults back, after [`set_for_tests`].
+#[cfg(test)]
+pub(crate) fn reset_for_tests() {
+    KEYMAP.with(|m| m.borrow_mut().reset());
+}
+
 fn with_map<R>(f: impl FnOnce(&Keymap) -> R) -> R {
     KEYMAP.with(|m| f(&m.borrow()))
 }
@@ -1578,15 +1594,14 @@ pub(crate) fn load(app: &App, saved: &BTreeMap<String, String>) {
     app.set_keys_rev(app.get_keys_rev() + 1);
 }
 
-/// The menu bar's shortcut for the key whose default chord is
-/// `default` (§756): the chord that key is bound to now, as Slint's
-/// keys, when it holds Ctrl (Cmd on a Mac), Alt or Meta, or is Tab or a
-/// function key. None for any other single key, which stays the window's alone, for an action bound to
-/// no key, while `live` is false, so the menu never takes a chord
-/// from a field or from the Settings sheet recording one, and for a
-/// chord another action was moved onto, which the keys give that action
-/// first (`Keymap::resolve`): the menu catches its chord before the
-/// keys do, and would run this item in its place.
+/// Return the Slint shortcut for the action whose default chord is `default`.
+///
+/// Only modifier chords (`Ctrl`/`Cmd`, `Alt`, `Meta`) plus bare `Tab` and
+/// function keys (`F1`–`F24`) are returned. Other bare single keys stay in
+/// the window key handler. Returns empty when `live` is false (e.g., while a
+/// text field or shortcut recorder has focus), when the action is unbound,
+/// when another action has been rebound onto the same chord, or when Windows'
+/// menu would refuse it on the active keyboard layout ([`layout`]).
 pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
     menu_keys_on(default, live, cfg!(target_os = "macos"))
 }
@@ -1598,6 +1613,17 @@ pub(crate) fn menu_keys(default: &str, live: bool) -> slint::Keys {
 /// each repeat would run the item again. The window's key handler
 /// does it there, once.
 fn menu_keys_on(default: &str, live: bool, mac: bool) -> slint::Keys {
+    menu_keys_but(default, live, mac, layout::refuses)
+}
+
+/// [`menu_keys_on`], with `refuses` saying which shortcuts the menu does
+/// not take.
+fn menu_keys_but(
+    default: &str,
+    live: bool,
+    mac: bool,
+    refuses: impl Fn(&slint::Keys) -> bool,
+) -> slint::Keys {
     if !live {
         return slint::Keys::default();
     }
@@ -1614,6 +1640,7 @@ fn menu_keys_on(default: &str, live: bool, mac: bool) -> slint::Keys {
     });
     now.filter(|c| !(mac && (NOT_MAC.contains(&c.as_str()) || is_menu_bare_key(c))))
         .and_then(|c| menu_chord_keys(&c))
+        .filter(|k| !refuses(k))
         .unwrap_or_default()
 }
 
@@ -1717,6 +1744,13 @@ fn changed(app: &App, state: &Rc<Shared>) {
     show(app, "");
     show_bindings(app);
     app.set_keys_rev(app.get_keys_rev() + 1);
+}
+
+/// The menu's shortcuts asked for again if the keyboard layout changed.
+pub(crate) fn follow_layout(app: &App) {
+    if layout::changed() {
+        app.set_keys_rev(app.get_keys_rev() + 1);
+    }
 }
 
 /// The Settings sheet's Keys section: a press taken as an action's
@@ -1853,6 +1887,7 @@ pub(crate) fn install(app: &App) {
     }
 }
 
+mod layout;
 pub(crate) mod menu_repeat;
 
 #[cfg(test)]

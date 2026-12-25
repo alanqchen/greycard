@@ -144,6 +144,45 @@ export component MaskEmptyPicker inherits VerticalLayout {
     }
 }
 
+// A model at work on a mask or a shape, in its row: a throbber where
+// a row's icons are, a quarter of a ring in the accent turning once a
+// second on its track, as the jobs' ring turns while it cannot say how
+// far it has got.
+component Finding inherits Rectangle {
+    width: Theme.control-height - 4px;
+    property <angle> from: mod(animation-tick() / 1ms, 1000) / 1000 * 360deg;
+    // On a view box of 20 with a radius of 8: the stroke stays inside.
+    property <float> start-x: 10 + 8 * sin(self.from);
+    property <float> start-y: 10 - 8 * cos(self.from);
+    property <float> end-x: 10 + 8 * sin(self.from + 90deg);
+    property <float> end-y: 10 - 8 * cos(self.from + 90deg);
+    Path {
+        width: Theme.icon;
+        height: Theme.icon;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: transparent;
+        stroke: Theme.border-strong;
+        stroke-width: 1.5px;
+        commands: "M 10 2 A 8 8 0 1 1 10 18 A 8 8 0 1 1 10 2";
+    }
+    Path {
+        width: Theme.icon;
+        height: Theme.icon;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: transparent;
+        stroke: Theme.accent;
+        stroke-width: 1.5px;
+        stroke-line-cap: round;
+        commands: "M " + root.start-x + " " + root.start-y + " A 8 8 0 0 1 " + root.end-x + " " + root.end-y;
+    }
+}
+
 // The list: Global, then each mask with its switch, the chosen one
 // with its bin; then New mask. It never scrolls with the sections
 // under it. Left to the window, it holds at most six rows, and fewer
@@ -160,12 +199,18 @@ export component AdjustmentsList inherits Section {
     // warning in its row asks for it again.
     in property <[bool]> shape-failed;
     callback retry-shape(int);
+    // One per shape: its learned mask is asked for and not yet made,
+    // and a throbber in its row turns until it is.
+    in property <[bool]> shape-pending;
     // No section follows it in its own stack: the block round it in
     // the panel has its own room under it, and the float has none.
     gap: 0px;
     in-out property <[string]> adjustment-names;
     in-out property <int> target;
     in-out property <[bool]> adjustment-on;
+    // One per mask: a shape of it waits on its model, which its row
+    // says whichever mask is chosen.
+    in property <[bool]> adjustment-pending;
     in-out property <bool> collapsed-adjustments;
     callback target-changed(int);
     callback adjustment-toggled(int);
@@ -584,11 +629,14 @@ export component AdjustmentsList inherits Section {
                     spacing: 2px;
                     property <bool> on: i == root.target;
                     property <bool> lit: i == 0 || root.adjustment-on[i - 1];
+                    property <bool> finding: i > 0 && root.adjustment-pending[i - 1];
                     property <bool> on-switch;
                     mask-item := Rectangle {
                         visible: i > 0;
                         accessible-role: button;
                         accessible-label: name;
+                        // Masks list: a mask's row while a shape of it is found, to a screen reader
+                        accessible-description: finding ? @tr("This mask is being made.") : "";
                         // Its key, for automation: its place, 0 Global.
                         accessible-id: i;
                         accessible-action-default => {
@@ -656,6 +704,7 @@ export component AdjustmentsList inherits Section {
                                     horizontal-stretch: 1;
                                     overflow: elide;
                                 }
+                                if finding: Finding { }
                                 if on && i > 0: mask-bin := IconButton {
                                     width: Theme.control-height - 4px;
                                     height: parent.height;
@@ -721,6 +770,7 @@ export component AdjustmentsList inherits Section {
                             property <bool> s-on: si == root.component;
                             property <bool> s-lit: root.component-on[si];
                             property <bool> s-inv: root.shape-invert[si];
+                            property <bool> s-finding: root.shape-pending[si] && !root.shape-failed[si];
                             height: Theme.control-height - 4px;
                             border-radius: Theme.radius-sm;
                             background: s-on ? Theme.selection : (shape-row.has-hover ? Theme.hover : transparent);
@@ -743,6 +793,8 @@ export component AdjustmentsList inherits Section {
                                 property <bool> skip;
                                 accessible-role: button;
                                 accessible-label: sname;
+                                // Masks tab: a shape's row while a model finds it, to a screen reader
+                                accessible-description: s-finding ? @tr("This mask is being made.") : "";
                                 accessible-item-selectable: true;
                                 accessible-item-selected: s-on;
                                 accessible-action-default => { root.component-changed(si); }
@@ -812,6 +864,9 @@ export component AdjustmentsList inherits Section {
                                 // A learned shape whose model failed on
                                 // every try draws as nothing, which only
                                 // this warning says; a press asks again.
+                                // A learned shape asked for and not yet
+                                // made draws as nothing too, for now.
+                                if s-finding: Finding { width: 20px; }
                                 if si < root.shape-failed.length && root.shape-failed[si]: retry-button := Rectangle {
                                     width: 20px;
                                     accessible-role: button;

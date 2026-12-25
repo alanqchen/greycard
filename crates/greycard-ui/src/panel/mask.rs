@@ -779,9 +779,9 @@ fn made_at_once(kind: &str) -> bool {
 /// What the status line says once a shape made at once is in.
 fn made_hint(kind: &str) -> String {
     match kind {
-        "Subject" => tr!("finding subject"),
-        "Background" => tr!("finding background"),
-        "Sky" => tr!("finding sky"),
+        "Subject" => tr!("finding the subject..."),
+        "Background" => tr!("finding the background..."),
+        "Sky" => tr!("finding the sky..."),
         "Color" => {
             tr!("Click a color in the photo to target it, or press Esc to keep skin tones")
         }
@@ -1371,6 +1371,79 @@ pub(crate) fn show_failed(st: &State, app: &App, edit: &Edit) {
     }
 }
 
+/// Whether the mask of `shape` at `key` is asked of the worker and not
+/// yet answered: its model is at work, and until it answers the shape
+/// draws as nothing. Not one that failed, which its row's warning says;
+/// nor a quiet ask, a raster drawn meanwhile asked for again or a try
+/// again of one that failed, which the user is shown nothing of.
+///
+/// A Depth shape reads the frame's one map, asked by the first live
+/// Depth shape: every Depth shape waits while that ask is out.
+pub(crate) fn pending(st: &State, key: Key, shape: &Shape) -> bool {
+    let d = &st.develop;
+    let out = |key: &Key| !d.masks_failed.contains_key(key) && !d.quiet.contains(key);
+    if shape.is_depth() {
+        return d.asked.iter().any(|(k, s)| s.is_depth() && out(k));
+    }
+    d.asked
+        .get(&key)
+        .is_some_and(|s| *s == asked_as(shape) && out(&key))
+}
+
+/// Whether a model is at work for the open frame: a mask asked for and
+/// not yet answered (as [`pending`] has it), or the picture looked over
+/// for the Landscape button or the People menu. The status line's bar
+/// runs while one is.
+pub(crate) fn finding(st: &State) -> bool {
+    let d = &st.develop;
+    d.asked
+        .keys()
+        .any(|key| !d.masks_failed.contains_key(key) && !d.quiet.contains(key))
+        || (d.landscape_pending.is_some() && d.landscape_asked)
+        || (d.part_pending.is_some() && d.people_asked)
+}
+
+/// Which of `edit`'s shapes wait on their model, where they are listed:
+/// one per row of the chosen mask's shapes, one per mask of the list (a
+/// mask waits while a shape of it does, which its row says with its
+/// shapes folded away or another mask chosen), and the status line's
+/// bar. Set only when they change, as the failed rows are.
+pub(crate) fn show_pending(st: &State, app: &App, edit: &Edit) {
+    let of_mask = |a: &Adjustment| -> Vec<bool> {
+        a.mask
+            .components
+            .iter()
+            .enumerate()
+            .map(|(i, c)| pending(st, (a.id, i), &c.shape))
+            .collect()
+    };
+    let shapes = st
+        .develop
+        .target
+        .and_then(|i| edit.adjustments.get(i))
+        .map(of_mask)
+        .unwrap_or_default();
+    let masks: Vec<bool> = edit
+        .adjustments
+        .iter()
+        .map(|a| of_mask(a).contains(&true))
+        .collect();
+    if !app.get_shape_pending().iter().eq(shapes.iter().copied()) {
+        app.set_shape_pending(ModelRc::new(VecModel::from(shapes)));
+    }
+    if !app
+        .get_adjustment_pending()
+        .iter()
+        .eq(masks.iter().copied())
+    {
+        app.set_adjustment_pending(ModelRc::new(VecModel::from(masks)));
+    }
+    let finding = finding(st);
+    if app.get_masks_finding() != finding {
+        app.set_masks_finding(finding);
+    }
+}
+
 /// The mask at `key` that failed for good is asked for again from its
 /// row: the next draw asks for it once, as the user's own ask, not a
 /// quiet try again, so it shows once made and a failure is said. Its
@@ -1708,31 +1781,31 @@ pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> boo
 pub(crate) fn working(st: &State) -> String {
     let waiting = st.sheets.fetching || st.sheets.fetch.is_some();
     if st.develop.landscape_pending.is_some() && !waiting {
-        return tr!("finding landscape");
+        return tr!("finding the landscape...");
     }
     if st.develop.part_pending.is_some() && !waiting {
-        return tr!("finding people");
+        return tr!("finding the people...");
     }
     st.develop
         .asked
         .iter()
         .filter(|(k, _)| !st.develop.quiet.contains(k) && !st.develop.masks_failed.contains_key(k))
         .min_by_key(|(k, _)| **k)
-        .map(|(_, shape)| finding(shape))
+        .map(|(_, shape)| finding_words(shape))
         .unwrap_or_default()
 }
 
 /// The words for a learned shape being found: a whole sentence a
 /// kind, as the status line's are, since the noun's article is the
 /// sentence's in other languages.
-fn finding(shape: &Shape) -> String {
+fn finding_words(shape: &Shape) -> String {
     match shape {
-        Shape::Subject {} => tr!("finding subject"),
-        Shape::Background {} => tr!("finding background"),
-        Shape::Sky { .. } => tr!("finding sky"),
-        Shape::Landscape { .. } => tr!("finding landscape"),
-        Shape::Part { .. } => tr!("finding people"),
-        _ => tr!("finding object"),
+        Shape::Subject {} => tr!("finding the subject..."),
+        Shape::Background {} => tr!("finding the background..."),
+        Shape::Sky { .. } => tr!("finding the sky..."),
+        Shape::Landscape { .. } => tr!("finding the landscape..."),
+        Shape::Part { .. } => tr!("finding the people..."),
+        _ => tr!("finding the object..."),
     }
 }
 
@@ -1789,25 +1862,31 @@ fn unedited(st: &State, app: &App) -> bool {
 }
 
 /// The tool is down: the toggle as it was before [`tool_in_hand`]
-/// comes back, unless the mask has no edit yet, where the red the tool
-/// put up stays, with Show mask on to say so. The toggle and its key
-/// take it down as ever, and the first move of a look slider does
-/// ([`look_edited`]).
+/// comes back, unless a shape drawn with it has let that go
+/// ([`shape_drawn`]).
 pub(crate) fn tool_down(st: &mut State, app: &App) {
     if st.develop.placing.is_some() {
         return;
     }
-    let Some(was) = st.develop.show_mask_kept.take() else {
-        return;
-    };
-    if !unedited(st, app) {
+    if let Some(was) = st.develop.show_mask_kept.take() {
         app.set_show_mask(was);
+    }
+}
+
+/// The tool in hand has drawn into the chosen mask. With no edit in it
+/// yet the red the tool put up stays once the tool is down, with Show
+/// mask on to say so: the toggle kept from before is let go. The
+/// toggle and its key take it down as ever, and the first move of a
+/// look slider does ([`look_edited`]).
+fn shape_drawn(st: &mut State, app: &App) {
+    if unedited(st, app) {
+        st.develop.show_mask_kept = None;
     }
 }
 
 /// The chosen mask shows while it has no edit yet: a shape made at
 /// once by its button or found by a model has come into it, as one a
-/// tool placed does ([`tool_down`]), or it was just made or chosen. One
+/// tool placed does ([`shape_drawn`]), or it was just made or chosen. One
 /// with an edit leaves the toggle as it is.
 pub(crate) fn shape_landed(st: &mut State, app: &App) {
     if unedited(st, app) {
@@ -1863,17 +1942,17 @@ fn dropper_retargeted(st: &mut State, app: &App, was: Option<usize>) -> bool {
     }
 }
 
-/// A panel control has changed with a mask chosen. Show mask follows
-/// the mask's edit, as Lightroom's overlay does: a look slider moved
-/// off its default turns it off, so the edit is seen, and the last one
-/// put back, the mask with no edit again, turns it on. Between those
-/// the toggle and its key are the user's, and what they set stands
-/// until the next such move. Shape and range controls leave the look
-/// as it was and so leave the overlay alone.
+/// A panel control has changed with a mask chosen: a look slider moved
+/// turns Show mask off, so the edit is seen, and nothing the look does
+/// turns it on again. A slider back at its default is a mask with no
+/// edit, but one dragged from one side of zero to the other passes
+/// there too, and the red would flash. Off, it stays off until the
+/// toggle or its key, a tool taken up, a shape, or another mask chosen
+/// ([`shape_landed`]). Shape and range controls leave the look as it
+/// was and so leave the overlay alone.
 ///
-/// Every look change that leaves an edit hides it, not only the first:
-/// the toggle turned on by hand is for a look, and the next drag hides
-/// it again. A tool in hand has its kept toggle dropped, so the tool
+/// Every look change hides it, not only the first: the toggle turned
+/// on by hand is for a look, and the next drag hides it again. A tool in hand has its kept toggle dropped, so the tool
 /// going down does not bring the overlay back over the edit.
 ///
 /// The Opacity is not a look slider here: it leaves the overlay as it
@@ -1888,9 +1967,8 @@ pub(crate) fn look_edited(st: &mut State, app: &App) {
     if before == now {
         return;
     }
-    let show = now == Look::default();
-    if app.get_show_mask() != show {
-        app.set_show_mask(show);
+    if app.get_show_mask() {
+        app.set_show_mask(false);
     }
     st.develop.show_mask_kept = None;
 }
@@ -2214,13 +2292,17 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let edit = read_edit(&app, &st.develop.edit, st.develop.target);
             st.develop.edit = edit;
             let was = st.develop.target;
+            let red = (app.get_show_mask(), st.develop.show_mask_kept);
             app.set_shape_lit(-1);
             let target = (i > 0).then(|| i as usize - 1);
             st.develop.target = target.filter(|&t| t < st.develop.edit.adjustments.len());
             let develop = dropper_retargeted(&mut st, &app, was);
             app.set_component(0);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
-            shape_landed(&mut st, &app);
+            let chosen = st.develop.target != was;
+            if chosen {
+                shape_landed(&mut st, &app);
+            }
             crate::panel::parts::rearm(&mut st, &app);
             drop(st);
             if develop {
@@ -2228,6 +2310,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             app.window().request_redraw();
             brush_follows_choice(&state, &app);
+            // The chosen mask's own row clicked again chooses nothing:
+            // Show mask is left as it was, though a brush there was
+            // taken up again.
+            if !chosen {
+                app.set_show_mask(red.0);
+                state.borrow_mut().develop.show_mask_kept = red.1;
+            }
         });
     }
     // A tab: away from Masks the global look is what the panel edits
@@ -2590,7 +2679,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             {
                 shape.enabled = !shape.enabled;
             }
-            show_edit(&st, &st.develop.edit, &app, st.develop.target);
+            // Only the one list this touches, as the shape's invert
+            // does: the whole panel's `show_edit` makes the rows anew,
+            // and the row under the pointer would lose its hover, and
+            // the shape its light on the picture, at the press.
+            if let Some(a) = st.develop.edit.adjustments.get(i) {
+                app.set_component_on(component_on(&a.mask));
+            }
             drop(st);
             app.invoke_view_changed();
         });
@@ -3189,6 +3284,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 placing.boxed = false;
                 st.develop.placing = Some(placing);
+                shape_drawn(&mut st, &app);
                 drop(st);
                 app.invoke_view_changed();
                 return;
@@ -3221,6 +3317,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     | Shape::Unknown => true,
                 });
             if drawn {
+                shape_drawn(&mut st, &app);
                 st.develop.fresh_mask = None;
                 let named = st
                     .develop

@@ -37,7 +37,7 @@ import { ComboBox, LineEdit } from "std-widgets.slint";
 import { MapSettings } from "../stores/map.slint";
 import { StripLook, StripRatings, StripTiling } from "../stores/strip-look.slint";
 import { MapLink } from "map-consent.slint";
-import { ChoiceRow, DropdownButton, PopoverCard } from "../kit/mod.slint";
+import { ChoiceRow, DropdownButton, MenuOption, PopoverCard } from "../kit/mod.slint";
 import { Toggle, PanelButton, Segmented, ScrollPane, Meter, Heading, Rule, IconChoice, TextField } from "../controls.slint";
 
 // The Language row's first choice, in the window's language: the Rust
@@ -141,12 +141,25 @@ export component SettingsSheet inherits Rectangle {
     // up.
     property <length> grid-label-w: max(root.label-w, filter-bar-toggle.label-preferred, wheel-resizes-toggle.label-preferred,
         double-click-measure.preferred-width, library-return-measure.preferred-width);
-    // The filmstrip's Display toggles (§1041), sharing one label column.
+    // The filmstrip's rows, sharing one label column.
     property <length> strip-label-w: max(root.label-w, strip-layout-row.label-preferred,
         strip-dividers-toggle.label-preferred, strip-names-toggle.label-preferred,
         strip-ratings-row.label-preferred, strip-marks-toggle.label-preferred);
     // Settings, Filmstrip: why a rating can't show below the photo
     property <string> no-room-below: @tr("Edge-to-edge has no space below the thumbnail.");
+    // The Filmstrip page's choices, by key.
+    property <[MenuOption]> strip-layouts: [
+        // Settings: the filmstrip's three layouts
+        { key: "even", label: @tr("Fixed-width tiles") },
+        { key: "shaped", label: @tr("Flexible-width tiles") },
+        { key: "fitted", label: @tr("Edge-to-edge") },
+    ];
+    property <[MenuOption]> strip-rating-places: [
+        // Settings, Filmstrip: where each photo shows its rating and flag
+        { key: "below", label: @tr("Below the photo") },
+        { key: "photo", label: @tr("On the photo") },
+        { key: "hidden", label: @tr("Hidden") },
+    ];
     // Settings: where a double-click on a photo in Library opens it
     property <string> double-click-label: @tr("Double-click opens");
     // Settings: the view Library comes back to from another module
@@ -1305,14 +1318,9 @@ export component SettingsSheet inherits Rectangle {
                                         // Settings: how the filmstrip lays out its photos
                                         label: @tr("Layout");
                                         column: root.strip-label-w + Theme.space-2;
-                                        options: [
-                                            // Settings: the filmstrip's three layouts
-                                            { key: "even", label: @tr("Fixed tiles") },
-                                            { key: "shaped", label: @tr("Flexible tiles") },
-                                            { key: "fitted", label: @tr("Edge-to-edge") },
-                                        ];
+                                        options: root.strip-layouts;
                                         current: StripLook.fitted ? "fitted" : StripLook.tiling == StripTiling.even ? "even" : "shaped";
-                                        value: StripLook.fitted ? @tr("Edge-to-edge") : StripLook.tiling == StripTiling.even ? @tr("Fixed tiles") : @tr("Flexible tiles");
+                                        value: root.strip-layouts[StripLook.tiling == StripTiling.even ? 0 : StripLook.fitted ? 2 : 1].label;
                                         selected(c) => {
                                             StripLook.tiling = c == "fitted" ? StripTiling.fitted : c == "even" ? StripTiling.even : StripTiling.shaped;
                                             StripLook.chosen();
@@ -1350,13 +1358,8 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
-                                // File names is the tiles' top line, which
-                                // Edge-to-edge has not: off and greyed there,
-                                // and the choice comes back with the tiles.
-                                // Ratings and flags: below a tile's photo, on
-                                // the photo or hidden. Edge-to-edge has no
-                                // line, so Below stands down there and the
-                                // choice comes back with the tiles.
+                                // File names and Below-the-photo ratings are disabled in
+                                // Edge-to-edge mode and restored when switching back to tiles.
                                 strip-names-toggle := Toggle {
                                     label: @tr("File names");
                                     column: root.strip-label-w + Theme.space-2;
@@ -1370,17 +1373,12 @@ export component SettingsSheet inherits Rectangle {
                                     strip-ratings-row := ChoiceRow {
                                         label: @tr("Ratings and flags");
                                         column: root.strip-label-w + Theme.space-2;
-                                        options: [
-                                            // Settings, Filmstrip: where each photo shows its rating and flag
-                                            { key: "below", label: @tr("Below the photo") },
-                                            { key: "photo", label: @tr("On the photo") },
-                                            { key: "hidden", label: @tr("Hidden") },
-                                        ];
+                                        options: root.strip-rating-places;
                                         why-not: [StripLook.fitted ? root.no-room-below : "", "", ""];
                                         current: StripLook.ratings-at == StripRatings.below ? "below"
                                             : StripLook.ratings-at == StripRatings.photo ? "photo" : "hidden";
-                                        value: StripLook.ratings-at == StripRatings.below ? @tr("Below the photo")
-                                            : StripLook.ratings-at == StripRatings.photo ? @tr("On the photo") : @tr("Hidden");
+                                        value: root.strip-rating-places[StripLook.ratings-at == StripRatings.below ? 0
+                                            : StripLook.ratings-at == StripRatings.photo ? 1 : 2].label;
                                         selected(c) => {
                                             StripLook.ratings = c == "below" ? StripRatings.below : c == "photo" ? StripRatings.photo : StripRatings.hidden;
                                             StripLook.chosen();
@@ -2060,7 +2058,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§1038): only once MapTiler's API key works
+                            // Settings › Map › Usage (§1062): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2692,7 +2690,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§1038), under its bar, or over it
+    // MapTiler usage's detail card (§1062), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2734,7 +2732,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§1038) goes down on a click anywhere off
+    // A pinned usage card (§1062) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.
