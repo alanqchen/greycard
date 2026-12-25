@@ -123,7 +123,9 @@ pub struct Drawn {
 pub const PIN_W: f32 = 52.0;
 pub const PIN_H: f32 = 56.0;
 const CARD: f32 = 44.0;
-const RADIUS: f32 = 8.0;
+/// The card's corners: the window's `Theme.radius-md`, as its grid's
+/// cells have. Drawn here, so the theme's own is not read.
+const RADIUS: f32 = 6.0;
 const TAIL_W: f32 = 12.0;
 
 /// A cluster's canvas: the front card over a back one up and to the
