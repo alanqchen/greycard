@@ -508,6 +508,7 @@ pub fn plan(
             // The position a geotagger put in the XMP, read by the
             // worker as the sidecars are, or not at all.
             read_position: write_sidecars,
+            settle_position: false,
             seed_blend: seed,
             ours: None,
             out: PathBuf::new(),

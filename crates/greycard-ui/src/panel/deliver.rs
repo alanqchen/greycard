@@ -2878,6 +2878,10 @@ fn start_set_beside(
                         None => sidecar.meta.position,
                     },
                     read_position: reads_position(st, &source),
+                    // A removed position read beside a frame the window
+                    // does not list, its file not opened.
+                    settle_position: st.file_by_path(&source).is_none()
+                        && sidecar.meta.position == greycard_edit::meta::Position::Removed,
                     source,
                     edit,
                     version,

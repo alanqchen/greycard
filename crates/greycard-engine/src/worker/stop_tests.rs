@@ -409,6 +409,7 @@ fn export_set(
                 said: Default::default(),
                 position: Default::default(),
                 read_position: false,
+                settle_position: false,
                 seed_blend: false,
                 ours: None,
                 moved_from: None,

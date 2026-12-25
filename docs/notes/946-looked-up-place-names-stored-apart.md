@@ -116,16 +116,18 @@ position stays the camera's and the looked-up names stay automatic. If
 the camera has no GPS, the point becomes a hand-set position, as a
 geotagger's does. A position removed in greycard also stays removed
 when the camera's point comes back in an XMP. If the photo is not opened
-(for example, when reading ahead or exporting a photo that was never
-opened) or cannot be read, the camera's GPS is unknown. The point is
+(the export sheet's read of a photo the window does not list) or cannot
+be read, the camera's GPS is unknown. The point is
 then taken as a hand-set position, as it was before this change, with
 two exceptions. If the photo already has names looked up for the
 camera's position, the camera has a GPS, so the point is most likely a
 copy of it, and the position and names are kept. And a removed position
-is never brought back on an unknown: a read that would not open the
-photo reads its GPS for this one case, and if that fails the position
-stays removed. Bringing back a place the user took off a photo is the
-worse mistake of the two.
+is never brought back on an unknown. Bringing back a place the user
+took off a photo is the worse mistake of the two. The export sheet's
+read runs on the window's thread and never opens the photo, so it
+leaves a removed position removed, and the export's worker reads the
+sidecar again with the photo opened before it writes. A point another
+tool set since is then exported, and a copy of the camera's is not.
 
 **A hand-set point another tool wrote again.** A tool that rewrites the
 XMP may round the point or leave out its altitude. A point within about

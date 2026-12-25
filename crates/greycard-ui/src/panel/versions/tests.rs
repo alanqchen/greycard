@@ -425,6 +425,7 @@ fn an_export_from_a_version_is_named_for_it() {
         time_shift: 0,
         said: Default::default(),
         read_position: false,
+        settle_position: false,
         seed_blend: false,
         ours: None,
         out: named[1].0.clone(),

@@ -50,6 +50,14 @@ pub struct Frame {
     /// without reading it, so a large set on a share does not hold the
     /// window up.
     pub read_position: bool,
+    /// Whether [`Self::position`] is a removed one from a read that did
+    /// not open the frame's file (`on_disk::read_words`, the window's
+    /// read of a frame it does not list). Such a read cannot tell a
+    /// point another tool put in the XMP since from a copy of the
+    /// camera's GPS, and leaves the position removed. The worker reads
+    /// the sidecar again, the file opened, before the fingerprint
+    /// ([`Frame::take_position`]).
+    pub settle_position: bool,
     /// A raw with no sidecar yet: its learned-denoiser blend is seeded
     /// from its ISO, as its first open would.
     pub seed_blend: bool,
@@ -72,7 +80,15 @@ impl Frame {
     /// The position beside the frame's source into its words, when the
     /// frame asks for it ([`Self::read_position`]); a frame that does
     /// not keeps whatever its words hold.
+    /// Before it, a removed position a read without the file left is
+    /// settled ([`Self::settle_position`]).
     pub fn take_position(&mut self) {
+        if self.settle_position {
+            use greycard_edit_io::on_disk::{Fresh, Lift, peek_sidecar};
+            // Nothing is written or said: only the position is taken.
+            let (sidecar, _) = peek_sidecar(&self.source, Fresh::default(), Lift::Left);
+            self.position = sidecar.meta.position;
+        }
         if self.read_position {
             self.said.position = greycard_edit_io::xmp::position_beside(&self.source);
         }
@@ -1089,6 +1105,7 @@ mod tests {
             time_shift: 0,
             said: Default::default(),
             read_position: false,
+            settle_position: false,
             seed_blend: false,
             ours: None,
             out: dir.join("X-1.jpg"),
@@ -1324,6 +1341,7 @@ mod tests {
             time_shift: 0,
             said: Default::default(),
             read_position: false,
+            settle_position: false,
             seed_blend: false,
             position: Default::default(),
             ours,
@@ -1522,6 +1540,60 @@ mod tests {
             resolve(&set, &frame, "then"),
             Resolved::Skipped(out.clone())
         );
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A removed position, with a point another tool put in the XMP
+    /// since: the window's read for an export does not open the file
+    /// and leaves it removed, and the worker settles it with the file
+    /// read. The camera here has no GPS, so the point is the tool's.
+    #[test]
+    fn a_removed_position_left_by_the_window_s_read_is_settled_by_the_worker() {
+        use greycard_edit::meta::Position;
+        use greycard_edit_io::on_disk::{Fresh, read_words};
+        let dir = crate::testing::scratch_dir("queue-settle-position");
+        let source = dir.join("a.dng");
+        crate::testing::linear_dng(&source, 8, 8, "Make", "Model");
+        let mut s = greycard_edit::Sidecar::default();
+        s.meta.position = Position::Removed;
+        s.save(&source).unwrap();
+        std::fs::write(
+            greycard_edit_io::xmp::long_path(&source),
+            r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/"
+   exif:GPSLatitude="60,0N" exif:GPSLongitude="5,0E"/></rdf:RDF></x:xmpmeta>"#,
+        )
+        .unwrap();
+        let beside = read_words(&source, Fresh::default(), Default::default());
+        assert_eq!(beside.meta.position, Position::Removed, "the window's read");
+        let frame = |settle_position| Frame {
+            source: source.clone(),
+            edit: Edit::default(),
+            version: None,
+            turn: 0,
+            time_shift: 0,
+            said: Default::default(),
+            read_position: false,
+            settle_position,
+            seed_blend: false,
+            position: beside.meta.position,
+            ours: None,
+            out: dir.join("a.jpg"),
+            moved_from: None,
+        };
+        let mut left = frame(false);
+        left.take_position();
+        assert_eq!(
+            left.position,
+            Position::Removed,
+            "a frame that does not ask"
+        );
+        let mut settled = frame(true);
+        settled.take_position();
+        let Position::Set(at) = settled.position else {
+            panic!("the tool's point: {:?}", settled.position);
+        };
+        assert!((at.lat - 60.0).abs() < 1e-6 && (at.lon - 5.0).abs() < 1e-6);
         crate::testing::remove_dir_retry(&dir);
     }
 }

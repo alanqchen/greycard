@@ -614,7 +614,6 @@ fn load(
     // a packet that carries `tiff:Orientation` at all, so a
     // folder whose XMPs are silent about it opens without
     // reading a byte of any raw.
-    let removed = sidecar.meta.position == greycard_edit::meta::Position::Removed;
     let took = xmp::adopt_said(
         f,
         &mut sidecar,
@@ -634,11 +633,11 @@ fn load(
                 .ok()
         },
         // The camera's GPS, to compare with a point in the XMP (§946).
-        // A read that doesn't open the photo passes `Unread`, except
-        // for a removed position: only the camera's GPS tells a copy
-        // of it, which stays removed, from a point another tool set.
+        // A read that doesn't open the photo passes `Unread`, which
+        // leaves a removed position removed. An export settles it on
+        // the worker (`queue::Frame::settle_position`).
         || {
-            if opens || removed {
+            if opens {
                 camera_point(f, say)
             } else {
                 CameraPoint::Unread

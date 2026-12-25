@@ -302,6 +302,7 @@ mod tests {
             time_shift: 0,
             said: Box::new(said_of(meta)),
             read_position: false,
+            settle_position: false,
             seed_blend: false,
             position: Default::default(),
             ours: None,
@@ -391,6 +392,7 @@ mod tests {
         .unwrap();
         let mut asks = Frame {
             read_position: true,
+            settle_position: false,
             ..frame(&source, &meta)
         };
         assert_eq!(of(&s, &asks), base, "not read until taken");
