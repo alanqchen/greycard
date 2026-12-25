@@ -1014,7 +1014,7 @@ fn a_theme_card_sets_the_palette() {
     let charcoal = app.global::<crate::Theme>().get_surface();
     let chosen = |t: &crate::Theme| (t.get_selection(), t.get_focus_ring());
     let charcoal_chosen = chosen(&app.global::<crate::Theme>());
-    const CARD: &str = "SettingsSheet::built-in-card";
+    const CARD: &str = "ThemeSection::built-in-card";
     assert_eq!(
         crate::testing::count_id(&app, CARD),
         crate::settings::THEMES.len()

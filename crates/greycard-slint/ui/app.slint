@@ -10479,16 +10479,18 @@ export component App inherits Window {
         import-started => { root.import-started(); }
     }
 
-    // The settings sheet, over everything, until closed.
-    // The theme editor, over the window and under its sheets.
+    // The theme editor, over the window and under the settings sheet.
     if ThemeEditorState.open: theme-editor := ThemeEditorFloat {
         view-w: root.width;
         view-h: root.height;
+        // Esc is its own from the start.
+        init => { self.focus(); }
     }
     if ThemeEditorState.open && ThemeEditorState.picking != "": theme-color-picker := ThemeColorPicker { }
     if ThemeEditorState.open && ThemeEditorState.window-picking: theme-window-pick := ThemeWindowPick {
         init => { self.focus(); }
     }
+    // The settings sheet, over everything, until closed.
     if root.settings-open: SettingsSheet {
         settings-open <=> root.settings-open;
         category <=> root.settings-category;

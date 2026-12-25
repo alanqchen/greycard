@@ -4212,19 +4212,6 @@ msgstr "시스템"
 msgid "Press a key"
 msgstr "키를 누르십시오"
 
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "차콜"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "회색"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "밝게"
-
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4357,23 +4344,6 @@ msgstr "지각"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Relative"
 msgstr "상대"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Theme"
-msgstr "테마"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "New theme..."
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Duplicate..."
-msgstr "마스크 복제"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Delete {}?"
-msgstr "{}을(를) 삭제하시겠습니까?"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -5137,6 +5107,36 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Apply"
 msgstr "적용"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Charcoal"
+msgstr "차콜"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Grey"
+msgstr "회색"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "밝게"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Theme"
+msgstr "테마"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "New theme..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+#, fuzzy
+msgid "Duplicate..."
+msgstr "마스크 복제"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Delete {}?"
+msgstr "{}을(를) 삭제하시겠습니까?"
 
 #. Spoken by a screen reader: a swatch, with its color's name
 #: crates/greycard-slint/ui/panel/theme-editor.slint
@@ -12474,7 +12474,6 @@ msgid "Slider fill"
 msgstr "슬라이더"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-#: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
 msgstr ""
 
@@ -12566,6 +12565,10 @@ msgid "Another theme has this name."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
+msgid "Type a name for the theme."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Could not save the theme: the themes folder is full."
 msgstr ""
 
@@ -12576,7 +12579,6 @@ msgid "Could not save the theme. See the log."
 msgstr "사이드카를 이동할 수 없습니다. 로그를 확인하십시오."
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-#: crates/greycard-ui/src/panel/themes/editor/tests.rs
 #, fuzzy
 msgid "No theme color here"
 msgstr "제외한 사진을 이동하시겠습니까?"

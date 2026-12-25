@@ -78,9 +78,9 @@ export component ThemeEditor inherits VerticalLayout {
     property <length> label-w: 96px;
     // A pick from the window that went to one of the two colors:
     // they are at the top.
-    property <string> found: ThemeEditorState.found;
-    changed found => {
-        if (self.found == "background" || self.found == "accent") {
+    property <int> found-ticket: ThemeEditorState.found-ticket;
+    changed found-ticket => {
+        if (ThemeEditorState.found == "background" || ThemeEditorState.found == "accent") {
             pane.content-y = 0px;
         }
     }
@@ -166,8 +166,9 @@ export component ThemeEditor inherits VerticalLayout {
             // A pick from the window that went to this row brings it
             // into view, a moment later, once it has its place.
             property <bool> found: ThemeEditorState.found == row.key;
+            property <int> found-ticket: ThemeEditorState.found-ticket;
             init => { if (self.found) { bring.running = true; } }
-            changed found => { if (self.found) { bring.running = true; } }
+            changed found-ticket => { if (self.found) { bring.running = true; } }
             bring := Timer {
                 interval: 30ms;
                 running: false;
@@ -293,6 +294,7 @@ export component ThemeEditorFloat inherits Rectangle {
     border-color: Theme.border-strong;
     drop-shadow-blur: 12px;
     drop-shadow-color: Theme.shadow-md;
+    forward-focus: keys;
     // Its presses and its wheel are its own, not the window's under it.
     TouchArea {
         scroll-event(e) => { return accept; }
@@ -300,7 +302,12 @@ export component ThemeEditorFloat inherits Rectangle {
     keys := FocusScope {
         key-pressed(e) => {
             if (e.text == Key.Escape) {
-                ThemeEditorState.cancel-asked();
+                // The picker first, which is over the editor.
+                if (ThemeEditorState.picking != "") {
+                    ThemeEditorState.picking = "";
+                } else {
+                    ThemeEditorState.cancel-asked();
+                }
                 return accept;
             }
             return reject;
@@ -396,6 +403,9 @@ export component ThemeColorPicker inherits Rectangle {
             hsv(root.hue, root.saturation, root.brightness));
     }
     init => { root.read(ThemeEditorState.pick-now); }
+    // Another swatch pressed while it is open: it goes to that color.
+    property <string> picking: ThemeEditorState.picking;
+    changed picking => { root.read(ThemeEditorState.pick-now); }
     TouchArea {
         clicked => { ThemeEditorState.picking = ""; }
     }
@@ -544,10 +554,10 @@ export component ThemeColorPicker inherits Rectangle {
                             } else {
                                 ThemeEditorState.color-typed(ThemeEditorState.picking, text);
                             }
-                            // Taken: the area and the strip go to it.
-                            if (text == ThemeEditorState.pick-hex) {
-                                root.read(ThemeEditorState.pick-now);
-                            }
+                            // The area and the strip go to the color
+                            // taken, which is the one before where
+                            // the text is no color.
+                            root.read(ThemeEditorState.pick-now);
                         }
                         focus-left => { self.text = ThemeEditorState.pick-hex; }
                     }
@@ -565,12 +575,12 @@ export component ThemeWindowPick inherits Rectangle {
     forward-focus: keys;
     // The drawing the colors are read from was made at the window's
     // size. At another size it names the wrong places, so picking ends.
-    changed width => { ThemeEditorState.window-picking = false; }
-    changed height => { ThemeEditorState.window-picking = false; }
+    changed width => { ThemeEditorState.window-pick-ended(); }
+    changed height => { ThemeEditorState.window-pick-ended(); }
     keys := FocusScope {
         key-pressed(e) => {
             if (e.text == Key.Escape) {
-                ThemeEditorState.window-picking = false;
+                ThemeEditorState.window-pick-ended();
             }
             // No other key reaches the window while it is picked from.
             return accept;
@@ -578,6 +588,8 @@ export component ThemeWindowPick inherits Rectangle {
     }
     over := TouchArea {
         mouse-cursor: MouseCursor.crosshair;
+        // The drawing is of the window as it was: nothing under scrolls.
+        scroll-event(e) => { return accept; }
         moved => { ThemeEditorState.window-pick-moved(self.mouse-x, self.mouse-y); }
         pointer-event(e) => {
             if (e.kind == PointerEventKind.move) {

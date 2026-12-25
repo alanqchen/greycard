@@ -4255,19 +4255,6 @@ msgstr "Systeem"
 msgid "Press a key"
 msgstr "Druk op een toets"
 
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Charcoal"
-msgstr "Antraciet"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Grey"
-msgstr "Grijs"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgctxt "theme"
-msgid "Light"
-msgstr "Licht"
-
 #. Settings, Filmstrip: why a rating can't show below the photo
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Edge-to-edge has no space below the thumbnail."
@@ -4402,23 +4389,6 @@ msgstr "Perceptueel"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Relative"
 msgstr "Relatief"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Theme"
-msgstr "Thema"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "New theme..."
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-#, fuzzy
-msgid "Duplicate..."
-msgstr "Masker dupliceren"
-
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Delete {}?"
-msgstr "{} verwijderen?"
 
 #. Appearance: the heading over the rows that are not the theme
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -5188,6 +5158,36 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/sync-sheet.slint
 msgid "Apply"
 msgstr "Toepassen"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Charcoal"
+msgstr "Antraciet"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Grey"
+msgstr "Grijs"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgctxt "theme"
+msgid "Light"
+msgstr "Licht"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Theme"
+msgstr "Thema"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "New theme..."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+#, fuzzy
+msgid "Duplicate..."
+msgstr "Masker dupliceren"
+
+#: crates/greycard-slint/ui/panel/theme-cards.slint
+msgid "Delete {}?"
+msgstr "{} verwijderen?"
 
 #. Spoken by a screen reader: a swatch, with its color's name
 #: crates/greycard-slint/ui/panel/theme-editor.slint
@@ -12827,7 +12827,6 @@ msgid "Slider fill"
 msgstr "Schuifregelaars"
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-#: crates/greycard-ui/src/panel/themes/editor/tests.rs
 msgid "Header"
 msgstr ""
 
@@ -12919,6 +12918,10 @@ msgid "Another theme has this name."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
+msgid "Type a name for the theme."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/themes/editor.rs
 msgid "Could not save the theme: the themes folder is full."
 msgstr ""
 
@@ -12929,7 +12932,6 @@ msgid "Could not save the theme. See the log."
 msgstr "De sidecars konden niet worden verplaatst; zie de log."
 
 #: crates/greycard-ui/src/panel/themes/editor.rs
-#: crates/greycard-ui/src/panel/themes/editor/tests.rs
 #, fuzzy
 msgid "No theme color here"
 msgstr "De afgewezen foto's verplaatsen?"

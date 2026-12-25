@@ -39,7 +39,7 @@ fn a_new_theme_is_tried_on_the_window_and_cancel_drops_it() {
     let charcoal = (theme.get_surface(), theme.get_accent());
     app.set_settings_category("Appearance".into());
     app.invoke_settings_asked();
-    click_id(&app, "SettingsSheet::theme-new-button");
+    click_id(&app, "ThemeSection::theme-new-button");
     assert!(state.get_open());
     assert!(!app.get_settings_open());
     assert_eq!(count_id(&app, "ThemeEditor::editor-save"), 1);
@@ -140,7 +140,7 @@ fn a_theme_is_saved_with_the_colors_set() {
     );
     app.set_settings_category("Appearance".into());
     app.invoke_settings_asked();
-    assert!(keyed(&app, "SettingsSheet::custom-card", "zone-0").is_some());
+    assert!(keyed(&app, "ThemeSection::custom-card", "zone-0").is_some());
     crate::settings::use_file(None);
 }
 
@@ -167,6 +167,19 @@ fn a_theme_is_edited_in_place() {
     // Its own name is not another theme's.
     state.invoke_details_changed();
     assert_eq!(state.get_name_note(), "");
+    // A name of spaces is none, and Save says so and keeps the editor.
+    state.set_name("  ".into());
+    state.invoke_details_changed();
+    state.invoke_save_asked();
+    assert!(state.get_open());
+    assert_eq!(
+        state.get_name_note(),
+        crate::tr!("Type a name for the theme.")
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join("themes").join("dusk.toml")).unwrap(),
+        DUSK
+    );
 
     // Another theme chosen: the editor goes, and that theme is on.
     app.set_theme("Grey".into());
@@ -279,6 +292,14 @@ fn the_picker_moves_a_color_on_the_window() {
     let kept = theme.get_accent();
     let window = app.window().size().to_logical(app.window().scale_factor());
     crate::testing::click(&app, window.width - 4.0, window.height - 4.0);
+    assert_eq!(state.get_picking(), "");
+    assert!(state.get_open());
+    assert_eq!(theme.get_accent(), kept);
+
+    // Esc shuts the picker first and keeps the editor, then cancels.
+    state.invoke_pick_asked("background".into());
+    crate::testing::settle(&app);
+    crate::testing::press(&app, slint::platform::Key::Escape);
     assert_eq!(state.get_picking(), "");
     assert!(state.get_open());
     assert_eq!(theme.get_accent(), kept);
@@ -403,9 +424,15 @@ fn a_color_is_picked_from_the_window() {
         }
     }
     let header = header.expect("a section's header in the right panel");
+    let found_before = state.get_found_ticket();
     state.invoke_window_pick_pressed(1200.0, header);
     assert_eq!(state.get_found(), "section_header");
     assert!(state.get_more_open());
+    // The same color again is one more pick, and is scrolled to again.
+    state.invoke_window_pick_asked();
+    state.invoke_window_pick_pressed(1200.0, header);
+    assert_eq!(state.get_found(), "section_header");
+    assert_eq!(state.get_found_ticket(), found_before + 2);
 
     // Where the pointer is off the drawing there is no theme color.
     state.invoke_window_pick_asked();

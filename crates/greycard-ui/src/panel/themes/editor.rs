@@ -97,9 +97,15 @@ fn window_pick_pressed(app: &App, x: f32, y: f32) {
     if key != "background" && key != "accent" {
         state.set_more_open(true);
     }
-    // Emptied first, so the same color picked twice is found twice.
-    state.set_found("".into());
     state.set_found(key.into());
+    state.set_found_ticket(state.get_found_ticket().wrapping_add(1));
+}
+
+/// Picking from the window ended with no color picked.
+fn window_pick_ended(app: &App) {
+    app.global::<crate::ThemeEditorState>()
+        .set_window_picking(false);
+    SHOT.with(|s| *s.borrow_mut() = None);
 }
 
 /// A group's heading under More colors, by its key in [`themes::GROUPS`].
@@ -259,8 +265,9 @@ fn palette_in_force(app: &App) -> Option<themes::Palette> {
 }
 
 /// New theme...: a theme with no name yet and the two colors and the
-/// appearance of the theme in force, so the window does not change as
-/// the editor opens.
+/// appearance of the theme in force. Every other color follows the
+/// two, so the window changes as far as the theme in force set its
+/// own.
 fn asked_new(app: &App) {
     let Some(palette) = palette_in_force(app) else {
         return;
@@ -302,7 +309,10 @@ fn asked_duplicate(app: &App, key: &str) {
     let source = match built_in {
         Some(at) => built_in_palette(app, at).map(|palette| {
             // The name as the card shows it.
-            let name = crate::i18n::text(crate::settings::THEMES[at]);
+            let name = match crate::settings::THEMES[at] {
+                "Light" => crate::i18n::text_in("theme", "Light", &[]),
+                name => crate::i18n::text(name),
+            };
             // A built-in color under its floor is set at the floor,
             // which is where the editor would draw it anyway.
             let (held, _) = Theme::matching(&name, &palette).palette();
@@ -371,7 +381,13 @@ fn save(app: &App) {
     }) else {
         return;
     };
-    if with_library(|library| library.name_taken(&theme.name, id.as_deref())) {
+    state.set_note("".into());
+    let name = themes::sanitized(&theme.name);
+    if name.is_empty() {
+        state.set_name_note(tr!("Type a name for the theme.").into());
+        return;
+    }
+    if with_library(|library| library.name_taken(&name, id.as_deref())) {
         state.set_name_note(tr!("Another theme has this name.").into());
         return;
     }
@@ -408,9 +424,19 @@ pub(crate) fn close(app: &App) {
     state.set_open(false);
 }
 
+/// Whether the editor is open on the theme `id` of the folder.
+pub(crate) fn is_editing(id: &str) -> bool {
+    EDITING.with(|e| {
+        e.borrow()
+            .as_ref()
+            .and_then(|editing| editing.id.as_deref())
+            .is_some_and(|editing| editing.eq_ignore_ascii_case(id))
+    })
+}
+
 /// Cancel, Esc and the close button: the changes dropped, and the
 /// theme that was in force back on the window.
-fn cancel(app: &App) {
+pub(crate) fn cancel(app: &App) {
     close(app);
     // No theme of that name any more is the first theme, as at the start.
     let _ = choose(app, &app.get_theme());
@@ -461,6 +487,7 @@ pub(crate) fn install(app: &App) {
         });
     });
     state.on_window_pick_asked(with_app(window_pick_asked));
+    state.on_window_pick_ended(with_app(window_pick_ended));
     let weak = app.as_weak();
     state.on_window_pick_moved(move |x, y| {
         if let Some(app) = weak.upgrade() {

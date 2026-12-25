@@ -1,0 +1,274 @@
+// The Theme section of the Appearance page: the themes as cards, New
+// theme... and Import..., a card's menu, and the question Delete...
+// asks.
+
+import { Theme, Tones } from "../theme.slint";
+import { ThemeEntry } from "../structs.slint";
+import { ThemeEditorState } from "../stores/theme-editor.slint";
+import { IconButton } from "../kit/button.slint";
+import { PopMenu, PopItem, PopLine } from "../kit/menu.slint";
+import { PanelButton, Heading } from "../controls.slint";
+
+/// A theme as a card on the Appearance page: a small picture of the
+/// window in the theme's own colors, whatever theme is in force, and
+/// its name under it. The picture is the left strip, the canvas with
+/// a frame on it, and the right panel with a line each of text,
+/// secondary text and the accent.
+component ThemeCard inherits Rectangle {
+    in property <Tones> tones;
+    in property <string> name;
+    /// The built-in theme's name or the file's id, for automation.
+    in property <string> key;
+    in property <bool> chosen;
+    callback picked();
+    /// The menu asked for at a point of the window, by a right-click
+    /// or by the card's More button.
+    callback menu(length, length);
+    property <length> inset: 6px;
+    border-radius: Theme.radius-md;
+    border-width: self.chosen || keys.has-focus ? 2px : 1px;
+    border-color: keys.has-focus ? Theme.focus-ring : self.chosen ? Theme.accent : Theme.border;
+    background: touch.has-hover ? Theme.hover : Theme.raised;
+    animate background { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-id: root.key;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.picked(); }
+    Rectangle {
+        x: root.inset;
+        y: root.inset;
+        width: root.width - 2 * root.inset;
+        height: root.height - 2 * root.inset - words.height - Theme.space-1;
+        border-radius: Theme.radius-sm;
+        border-width: 1px;
+        border-color: root.tones.border;
+        background: root.tones.canvas;
+        clip: true;
+        Rectangle {
+            x: 0;
+            width: parent.width * 14%;
+            background: root.tones.base;
+        }
+        Rectangle {
+            x: parent.width * 26%;
+            y: parent.height * 20%;
+            width: parent.width * 38%;
+            height: parent.height * 60%;
+            background: root.tones.text-muted;
+        }
+        Rectangle {
+            x: parent.width * 76%;
+            width: parent.width * 24%;
+            background: root.tones.surface;
+            Rectangle { x: 4px; y: 6px; width: parent.width - 8px; height: 2px; background: root.tones.text; }
+            Rectangle { x: 4px; y: 12px; width: parent.width - 14px; height: 2px; background: root.tones.text-secondary; }
+            Rectangle { x: 4px; y: 18px; width: parent.width - 10px; height: 2px; background: root.tones.accent; }
+        }
+    }
+    words := Text {
+        // Said by the card, which it names.
+        accessible-role: none;
+        x: root.inset;
+        y: root.height - root.inset - self.height;
+        width: root.width - 2 * root.inset - Theme.control-height-sm;
+        text: root.name;
+        color: Theme.text;
+        font-size: Theme.font-sm;
+        font-weight: root.chosen ? Theme.weight-medium : Theme.weight-regular;
+        overflow: elide;
+    }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.picked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    // Over the focus scope, which would otherwise take the press.
+    touch := TouchArea {
+        property <bool> asked-menu;
+        mouse-cursor: MouseCursor.pointer;
+        pointer-event(e) => {
+            if (e.kind != PointerEventKind.down) { return; }
+            self.asked-menu = e.button == PointerEventButton.right;
+            if (self.asked-menu) {
+                root.menu(self.absolute-position.x + self.mouse-x,
+                    self.absolute-position.y + self.mouse-y);
+            }
+        }
+        clicked => {
+            if (self.asked-menu) { return; }
+            keys.focus();
+            root.picked();
+        }
+    }
+    more := IconButton {
+        x: root.width - self.width - 2px;
+        y: root.height - self.height - 2px;
+        accessible-id: root.key;
+        icon: @image-url("../icons/ellipsis.svg");
+        label: @tr("More");
+        focusable: true;
+        clicked => {
+            root.menu(self.absolute-position.x, self.absolute-position.y + self.height);
+        }
+    }
+}
+
+export component ThemeSection inherits VerticalLayout {
+    /// The theme in force: a built-in one's name or a file's id.
+    in-out property <string> theme;
+    callback chosen();
+    /// The themes in the themes folder, after the built-in ones.
+    in property <[ThemeEntry]> custom-themes;
+    /// A line under the heading, shown while it is not empty: a file
+    /// that could not be imported, or how many in the folder could
+    /// not be read.
+    in property <string> note;
+    /// The page's own: how far its rows sit in, and the gap between
+    /// them.
+    in property <length> indent;
+    in property <length> row-gap;
+    /// Import... clicked: the host asks for a theme file.
+    callback import-asked();
+    /// A theme from the folder, by its id: its file shown in the file
+    /// manager, and the theme deleted after Delete was confirmed.
+    callback reveal-asked(string);
+    callback delete-asked(string);
+    /// The theme whose menu is up or was last, a built-in one by its
+    /// name as its id, and whether it is a built-in one, which can
+    /// only be duplicated.
+    property <ThemeEntry> menu-theme;
+    property <bool> menu-built-in;
+    /// The theme Delete... asked about and has no answer for yet, or
+    /// one with no id.
+    property <ThemeEntry> deleting-theme;
+    // The built-in themes, by the names the settings keep and by the
+    // words shown, in the order of `Theme.built-in-tones`.
+    property <[string]> built-in-themes: ["Charcoal", "Grey", "Light", "Lambda"];
+    property <[string]> built-in-theme-words: [@tr("Charcoal"), @tr("Grey"), @tr("theme" => "Light"), "Lambda"];
+    property <int> columns: 3;
+    HorizontalLayout {
+        VerticalLayout {
+            alignment: center;
+            Heading { text: @tr("Theme").to-uppercase(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        theme-new-button := PanelButton {
+            text: @tr("New theme...");
+            clicked => { ThemeEditorState.asked-new(); }
+        }
+        Rectangle { width: Theme.space-2; }
+        theme-import-button := PanelButton {
+            text: @tr("Import...");
+            clicked => { root.import-asked(); }
+        }
+    }
+    VerticalLayout {
+        padding-left: root.indent;
+        spacing: root.row-gap;
+        if root.note != "": theme-note-text := Text {
+            text: root.note;
+            font-size: Theme.font-xs;
+            color: Theme.warn-yellow;
+            wrap: word-wrap;
+        }
+        // The themes as cards in rows of `theme-columns`:
+        // the built-in ones, then the folder's.
+        theme-cards := Rectangle {
+            property <length> gap: Theme.space-2;
+            property <length> card-w: (self.width - (root.columns - 1) * self.gap) / root.columns;
+            property <length> card-h: 88px;
+            property <int> count: root.built-in-themes.length + root.custom-themes.length;
+            height: Math.ceil(self.count / root.columns) * (self.card-h + self.gap) - self.gap;
+            for name[i] in root.built-in-themes: built-in-card := ThemeCard {
+                x: Math.mod(i, root.columns) * (theme-cards.card-w + theme-cards.gap);
+                y: Math.floor(i / root.columns) * (theme-cards.card-h + theme-cards.gap);
+                width: theme-cards.card-w;
+                height: theme-cards.card-h;
+                tones: Theme.built-in-tones[i];
+                name: root.built-in-theme-words[i];
+                key: name;
+                chosen: root.theme == name;
+                            picked => {
+                    root.theme = name;
+                    root.chosen();
+                }
+                menu(x, y) => {
+                    root.menu-theme = { id: name };
+                    root.menu-built-in = true;
+                    theme-menu.open(x - theme-cards.absolute-position.x,
+                        y - theme-cards.absolute-position.y);
+                }
+            }
+            for entry[i] in root.custom-themes: custom-card := ThemeCard {
+                property <int> at: root.built-in-themes.length + i;
+                x: Math.mod(self.at, root.columns) * (theme-cards.card-w + theme-cards.gap);
+                y: Math.floor(self.at / root.columns) * (theme-cards.card-h + theme-cards.gap);
+                width: theme-cards.card-w;
+                height: theme-cards.card-h;
+                tones: entry.tones;
+                name: entry.name;
+                key: entry.id;
+                chosen: root.theme == entry.id;
+                            picked => {
+                    root.theme = entry.id;
+                    root.chosen();
+                }
+                menu(x, y) => {
+                    root.menu-theme = entry;
+                    root.menu-built-in = false;
+                    theme-menu.open(x - theme-cards.absolute-position.x,
+                        y - theme-cards.absolute-position.y);
+                }
+            }
+            // One menu for the cards, placed where it was asked for.
+            theme-menu := PopMenu {
+                if !root.menu-built-in: PopItem {
+                    text: @tr("Edit...");
+                    activated => { ThemeEditorState.asked-edit(root.menu-theme.id); }
+                }
+                PopItem {
+                    text: @tr("Duplicate...");
+                    activated => { ThemeEditorState.asked-duplicate(root.menu-theme.id); }
+                }
+                if !root.menu-built-in: PopLine { }
+                if !root.menu-built-in: PopItem {
+                    text: @tr("Reveal in file manager");
+                    activated => { root.reveal-asked(root.menu-theme.id); }
+                }
+                if !root.menu-built-in: PopLine { }
+                if !root.menu-built-in: PopItem {
+                    text: @tr("Delete...");
+                    activated => { root.deleting-theme = root.menu-theme; }
+                }
+            }
+        }
+        if root.deleting-theme.id != "": HorizontalLayout {
+            spacing: Theme.space-2;
+            theme-delete-words := Text {
+                text: @tr("Delete {}?", root.deleting-theme.name);
+                color: Theme.text;
+                font-size: Theme.font-sm;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            theme-delete-cancel := PanelButton {
+                text: @tr("Cancel");
+                clicked => { root.deleting-theme = {}; }
+            }
+            theme-delete-button := PanelButton {
+                text: @tr("Delete");
+                clicked => {
+                    root.delete-asked(root.deleting-theme.id);
+                    root.deleting-theme = {};
+                }
+            }
+        }
+    }
+}

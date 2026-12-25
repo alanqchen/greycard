@@ -67,14 +67,19 @@ export global ThemeEditorState {
     /// key, a group by its key, or every color for an empty key.
     callback follow-asked(string);
     /// Pick from the window is on: the pointer names the color under
-    /// it, and a press goes to that color's row. Turned off to leave.
-    in-out property <bool> window-picking;
+    /// it, and a press goes to that color's row.
+    in property <bool> window-picking;
     /// The words for the color under the pointer.
     in property <string> window-pick-words;
     /// The color a pick from the window went to, by the key `picking`
     /// takes, or empty. Its row is marked and scrolled into view.
     in-out property <string> found;
+    /// One more at each pick from the window that went to a color, so
+    /// the same color picked again is scrolled to again.
+    in property <int> found-ticket;
     callback window-pick-asked();
+    /// Esc or a change of the window's size while picking from it.
+    callback window-pick-ended();
     /// The pointer at a point of the window while picking from it,
     /// and a press there.
     callback window-pick-moved(length, length);
