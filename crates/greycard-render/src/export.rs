@@ -1711,6 +1711,7 @@ pub struct Origin {
 /// (`queue::Frame::take_position`).
 /// The author and the copyright are the settings'.
 pub fn said_of(meta: &greycard_edit::Meta) -> Rights {
+    use greycard_edit::meta::Text;
     let label = match meta.label {
         greycard_edit::meta::Label::None => "",
         l => l.name(),
@@ -1719,7 +1720,11 @@ pub fn said_of(meta: &greycard_edit::Meta) -> Rights {
         .with_frame(
             &meta.title,
             &meta.caption,
-            [&meta.sublocation, &meta.city, &meta.state, &meta.country],
+            Text::PLACE.map(|t| meta.shown(t)),
+        )
+        // Which place names were looked up rather than typed (§1070).
+        .with_place_looked_up(
+            Text::PLACE.map(|t| meta.is_automatic(t) && !meta.shown(t).is_empty()),
         )
         .with_keywords(
             greycard_edit::meta::flat_words(&meta.keywords)
@@ -1878,7 +1883,15 @@ pub fn encode(
         None
     };
     let (w, h) = (rendered.width, rendered.height);
-    let mut rights = origin.said.clone().over(&settings.rights);
+    // Looked-up place names give away the location as the point does,
+    // so they go when the position does (§1070).
+    let said = origin.said.clone();
+    let said = if settings.remove_location {
+        said.without_place_looked_up()
+    } else {
+        said
+    };
+    let mut rights = said.over(&settings.rights);
     if settings.remove_location {
         // Neither the frame's nor the camera's (§759).
         rights.position = None;
@@ -2092,6 +2105,47 @@ pub const SOFTWARE: &str = concat!("greycard ", env!("CARGO_PKG_VERSION"));
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An export writes the place names a photo shows (§1070): typed, or
+    /// looked up where nothing is typed. With the position left out, the
+    /// looked-up names are left out too and the typed ones stay.
+    #[test]
+    fn an_export_without_its_position_leaves_out_the_names_looked_up_from_it() {
+        use greycard_edit::meta::{Found, Text};
+        let mut meta = greycard_edit::Meta::default();
+        assert!(meta.set_found(Found {
+            names: greycard_edit::meta::PlaceNames {
+                sublocation: "Bryggen".into(),
+                city: "Bergen".into(),
+                state: "Vestland".into(),
+                country: "Norway".into()
+            },
+            ..Found::default()
+        }));
+        meta.set_text(Text::Country, "Norge");
+        meta.set_text(Text::Sublocation, "");
+        let said = said_of(&meta);
+        assert_eq!(said.sublocation, None, "kept empty");
+        assert_eq!(said.city.as_deref(), Some("Bergen"));
+        assert_eq!(said.country.as_deref(), Some("Norge"));
+        assert_eq!(said.place_looked_up, [false, true, true, false]);
+        let over = said.clone().over(&Rights::default());
+        assert_eq!(over.place_looked_up, said.place_looked_up);
+        // A field this side leaves unsaid takes the other side's mark.
+        let under = Rights {
+            sublocation: Some("Under".into()),
+            place_looked_up: [true, false, false, false],
+            ..Rights::default()
+        };
+        assert_eq!(
+            said.clone().over(&under).place_looked_up,
+            [true, true, true, false]
+        );
+        let bare = said.without_place_looked_up();
+        assert_eq!((bare.city, bare.state), (None, None));
+        assert_eq!(bare.country.as_deref(), Some("Norge"), "typed stays");
+        assert_eq!(bare.place_looked_up, [false; 4]);
+    }
 
     /// A frame too large to hold is cut at twice the export's size, or
     /// as near it as the limit allows, always larger than the export

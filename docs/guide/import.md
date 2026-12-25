@@ -287,6 +287,11 @@ and says so when a catalog is from another version.
 
 - Ratings, picks and rejects, color labels, keywords (with their full
   path, such as `Places/Scotland/Skye`), titles and captions.
+- Where a photo was taken: a position set on Lightroom's map, and the
+  place names. Names Lightroom looked up from the position show dimmed
+  and follow the pin, as greycard's own do. Names you typed there are
+  typed here. A photo whose GPS you deleted in Lightroom shows the
+  camera's position again.
 - A capture time you corrected in Lightroom, as a
   [shift](culling.md#shift-capture-time) on the frame, so it sorts and
   groups by the time you set there; the camera's own time stays in the

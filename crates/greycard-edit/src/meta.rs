@@ -35,6 +35,9 @@
 use greycard_core::geo::Gps;
 use serde::{Deserialize, Deserializer, Serialize};
 
+mod point;
+pub use point::CameraPoint;
+
 /// The most stars a frame can carry.
 pub const STARS: u8 = 5;
 
@@ -247,6 +250,148 @@ pub struct Meta {
     /// raises the write floor ([`crate::levels`]).
     #[serde(deserialize_with = "loose", skip_serializing_if = "Option::is_none")]
     pub position: Option<Place>,
+    /// Place fields the user cleared to hide a looked-up name (§1070).
+    /// Not written while none is.
+    #[serde(deserialize_with = "loose", skip_serializing_if = "Blank::is_none")]
+    pub place_blank: Blank,
+    /// Place names looked up for the position (§1070). The four place
+    /// fields above hold only what was typed or read from a file. Not
+    /// written while empty. A file holding this or `place_blank` gets
+    /// this fork's write floor for them ([`crate::levels::PLACE`]).
+    #[serde(deserialize_with = "found", skip_serializing_if = "Option::is_none")]
+    pub place_found: Option<Found>,
+}
+
+/// Which place fields the user cleared while they showed a looked-up
+/// name (§1070). A cleared field stays empty through later lookups until
+/// the user types into it or resets it ([`Meta::reset_place`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Blank {
+    #[serde(deserialize_with = "loose", skip_serializing_if = "std::ops::Not::not")]
+    pub sublocation: bool,
+    #[serde(deserialize_with = "loose", skip_serializing_if = "std::ops::Not::not")]
+    pub city: bool,
+    #[serde(deserialize_with = "loose", skip_serializing_if = "std::ops::Not::not")]
+    pub state: bool,
+    #[serde(deserialize_with = "loose", skip_serializing_if = "std::ops::Not::not")]
+    pub country: bool,
+}
+
+impl Blank {
+    pub fn is_none(&self) -> bool {
+        *self == Blank::default()
+    }
+
+    /// Whether `field` is cleared. Always false for the title and caption.
+    pub fn has(&self, field: Text) -> bool {
+        match field {
+            Text::Sublocation => self.sublocation,
+            Text::City => self.city,
+            Text::State => self.state,
+            Text::Country => self.country,
+            Text::Title | Text::Caption => false,
+        }
+    }
+
+    fn set(&mut self, field: Text, on: bool) {
+        match field {
+            Text::Sublocation => self.sublocation = on,
+            Text::City => self.city = on,
+            Text::State => self.state = on,
+            Text::Country => self.country = on,
+            Text::Title | Text::Caption => {}
+        }
+    }
+}
+
+/// Place names a provider returned for a position (§1070), with the
+/// position they belong to (the camera's or one set by hand) and the
+/// provider's credit, which its terms require us to keep with stored
+/// answers. They apply only while the photo still has that position
+/// ([`Meta::found`]), so readers need nothing outside the meta. Moving
+/// or removing the position drops them ([`Meta::set_position`]).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Found {
+    /// The position the names belong to. Not written for the camera's.
+    #[serde(
+        rename = "at",
+        deserialize_with = "found_at",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub of: Option<Place>,
+    /// Written as the record's own keys, `sublocation` to `country`.
+    #[serde(flatten)]
+    pub names: PlaceNames,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub credit: String,
+}
+
+impl Found {
+    /// The name for a place field. Empty for the title and caption.
+    pub fn name(&self, field: Text) -> &str {
+        self.names.get(field)
+    }
+}
+
+/// The four names of a place, each empty where there is none: the
+/// place within the city, the city, the state or province, and the
+/// country, as IPTC's location has them. What a lookup answers, what a
+/// Lightroom catalog holds, and what [`Found`] stores.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlaceNames {
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub sublocation: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub city: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub state: String,
+    #[serde(deserialize_with = "text", skip_serializing_if = "String::is_empty")]
+    pub country: String,
+}
+
+impl PlaceNames {
+    /// The name for a place field. Empty for the title and caption.
+    pub fn get(&self, field: Text) -> &str {
+        match field {
+            Text::Sublocation => &self.sublocation,
+            Text::City => &self.city,
+            Text::State => &self.state,
+            Text::Country => &self.country,
+            Text::Title | Text::Caption => "",
+        }
+    }
+
+    /// Whether there is no name at all.
+    pub fn is_empty(&self) -> bool {
+        self.iter().all(|(_, name)| name.is_empty())
+    }
+
+    /// Each place field with its name, in [`Text::PLACE`]'s order.
+    pub fn iter(&self) -> impl Iterator<Item = (Text, &str)> {
+        Text::PLACE
+            .into_iter()
+            .map(|field| (field, self.get(field)))
+    }
+}
+
+/// Reads `Found::of`. The camera's position is written as no key at
+/// all, so the key must hold a point. Anything else (a word, a point
+/// off the earth) reads as withheld, and [`found`] then drops the
+/// record instead of attaching it to the camera's position.
+fn found_at<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Place>, D::Error> {
+    Ok(match loose::<D, Option<Place>>(d)? {
+        at @ Some(Place::At(_)) => at,
+        _ => Some(Place::Withheld),
+    })
+}
+
+/// Reads `place_found`. A record this build can't read, or one for no
+/// position, reads as none.
+fn found<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Found>, D::Error> {
+    Ok(loose::<D, Option<Found>>(d)?.filter(|f| f.of != Some(Place::Withheld)))
 }
 
 /// What a frame's position says when one is said here.
@@ -636,6 +781,19 @@ pub struct Laid {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
     pub caption: Option<String>,
+    /// The position and the typed place names a catalog gave (§1071).
+    /// A position laid as the camera's is not recorded, since a frame
+    /// still on the camera's position is open to the next import anyway.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub position: Option<Place>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub sublocation: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub city: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub state: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
+    pub country: Option<String>,
 }
 
 impl Laid {
@@ -657,6 +815,11 @@ impl Laid {
             keywords: moved(&before.keywords, &after.keywords),
             title: moved(&before.title, &after.title),
             caption: moved(&before.caption, &after.caption),
+            position: moved(&before.position, &after.position).flatten(),
+            sublocation: moved(&before.sublocation, &after.sublocation),
+            city: moved(&before.city, &after.city),
+            state: moved(&before.state, &after.state),
+            country: moved(&before.country, &after.country),
         }
     }
 
@@ -669,14 +832,29 @@ impl Laid {
             keywords: self.keywords.or_else(|| earlier.keywords.clone()),
             title: self.title.or_else(|| earlier.title.clone()),
             caption: self.caption.or_else(|| earlier.caption.clone()),
+            position: self.position.or(earlier.position),
+            sublocation: self.sublocation.or_else(|| earlier.sublocation.clone()),
+            city: self.city.or_else(|| earlier.city.clone()),
+            state: self.state.or_else(|| earlier.state.clone()),
+            country: self.country.or_else(|| earlier.country.clone()),
         }
     }
 
     /// `theirs` laid over `ours` where the field is Lightroom's (laid,
     /// and still at the value laid) or empty in `ours`, and `ours` kept
     /// everywhere else; and what that laid, to record in its place.
-    /// The capture time's shift and the location are `ours`, always: an
-    /// import lays neither.
+    /// The capture time's shift is `ours`, always: the import lays it
+    /// itself, after this.
+    ///
+    /// The location follows the same rule (§1071), with one difference.
+    /// A position or a typed place name an import laid and that was
+    /// emptied here since (the position put back to the camera's, the
+    /// name deleted) stays empty, where another field emptied here takes
+    /// the catalog's again. The record of what was laid is kept for it,
+    /// which is how the next import knows. A place field cleared over a
+    /// looked-up name stays cleared too. Looked-up names in `theirs` are
+    /// stored when they belong to the position that results and no
+    /// other provider's names are stored for it.
     pub fn over(&self, ours: &Meta, theirs: &Meta) -> (Meta, Laid) {
         fn pick<T: PartialEq + Clone + Default>(
             laid: &Option<T>,
@@ -698,17 +876,63 @@ impl Laid {
         let (keywords, k) = pick(&self.keywords, &ours.keywords, &theirs.keywords);
         let (title, t) = pick(&self.title, &ours.title, &theirs.title);
         let (caption, c) = pick(&self.caption, &ours.caption, &theirs.caption);
+        // Laid by an import and emptied here since: kept empty, and
+        // the record with it.
+        fn located<T: PartialEq + Clone + Default>(
+            laid: &Option<T>,
+            ours: &T,
+            theirs: &T,
+        ) -> (T, Option<T>) {
+            let emptied = *ours == T::default() && laid.as_ref().is_some_and(|l| l != ours);
+            if emptied {
+                (ours.clone(), laid.clone())
+            } else {
+                pick(laid, ours, theirs)
+            }
+        }
+        let (position, p) = located(&self.position.map(Some), &ours.position, &theirs.position);
+        let place = |field: Text, laid: &Option<String>| {
+            if ours.place_blank.has(field) {
+                (String::new(), None)
+            } else {
+                located(
+                    laid,
+                    &ours.text(field).to_string(),
+                    &theirs.text(field).to_string(),
+                )
+            }
+        };
+        let (sublocation, ps) = place(Text::Sublocation, &self.sublocation);
+        let (city, pc) = place(Text::City, &self.city);
+        let (state, pt) = place(Text::State, &self.state);
+        let (country, pk) = place(Text::Country, &self.country);
+        let mut meta = Meta {
+            rating,
+            flag,
+            label,
+            keywords,
+            title,
+            caption,
+            time_shift: ours.time_shift,
+            ..ours.clone()
+        };
+        // Drops our looked-up names when the position moves.
+        meta.set_position(position);
+        meta.sublocation = sublocation;
+        meta.city = city;
+        meta.state = state;
+        meta.country = country;
+        if let Some(found) = &theirs.place_found
+            && found.of == meta.position
+            && meta
+                .place_found
+                .as_ref()
+                .is_none_or(|own| own.credit == found.credit)
+        {
+            meta.place_found = Some(found.clone());
+        }
         (
-            Meta {
-                rating,
-                flag,
-                label,
-                keywords,
-                title,
-                caption,
-                time_shift: ours.time_shift,
-                ..ours.clone()
-            },
+            meta,
             Laid {
                 rating: r,
                 flag: f,
@@ -716,6 +940,11 @@ impl Laid {
                 keywords: k,
                 title: t,
                 caption: c,
+                position: p.flatten(),
+                sublocation: ps,
+                city: pc,
+                state: pt,
+                country: pk,
             },
         )
     }
@@ -816,12 +1045,12 @@ impl Text {
         Text::ALL.get(index).copied()
     }
 
+    /// The location's four, from the place within the city outward.
+    pub const PLACE: [Text; 4] = [Text::Sublocation, Text::City, Text::State, Text::Country];
+
     /// Whether the field is one of the location's four.
     pub fn is_place(self) -> bool {
-        matches!(
-            self,
-            Text::Sublocation | Text::City | Text::State | Text::Country
-        )
+        Text::PLACE.contains(&self)
     }
 }
 
@@ -898,14 +1127,119 @@ impl Meta {
     }
 
     /// Set one of the frame's words as typed: [`typed`]'s form, trimmed.
+    ///
+    /// For a place field (§1070), clearing a field that shows a looked-up
+    /// name marks it cleared, and any text marks it typed, even text that
+    /// equals the looked-up name. A name a preset or the user sets is
+    /// theirs, and an export with Remove location keeps it.
     pub fn set_text(&mut self, field: Text, text: &str) {
-        *self.text_mut(field) = typed(field, text);
+        self.lay_text(field, typed(field, text), false);
     }
 
     /// Set one of the frame's words as a file gives it: trimmed, and
     /// nothing else, as the `.gcd`'s own are read.
+    ///
+    /// Place fields follow [`Meta::set_text`]'s rule, except that the
+    /// looked-up name itself leaves an automatic field automatic. We
+    /// write that name to the XMP, so reading it back must not turn it
+    /// into a typed value.
     pub fn put_text(&mut self, field: Text, text: &str) {
-        *self.text_mut(field) = text.trim().to_string();
+        self.lay_text(field, text.trim().to_string(), true);
+    }
+
+    fn lay_text(&mut self, field: Text, text: String, from_file: bool) {
+        if field.is_place() {
+            if text.is_empty() {
+                if !self.looked_up(field).is_empty() {
+                    self.place_blank.set(field, true);
+                }
+            } else if from_file && self.is_automatic(field) && text == self.looked_up(field) {
+                return;
+            } else {
+                self.place_blank.set(field, false);
+            }
+        }
+        *self.text_mut(field) = text;
+    }
+
+    /// The looked-up place names, if they belong to the photo's current
+    /// position (§1070).
+    pub fn found(&self) -> Option<&Found> {
+        self.place_found
+            .as_ref()
+            .filter(|f| f.of == self.position && f.of != Some(Place::Withheld))
+    }
+
+    /// The looked-up name for `field` at the current position, or "".
+    fn looked_up(&self, field: Text) -> &str {
+        self.found().map_or("", |f| f.name(field))
+    }
+
+    /// Whether a place field shows the looked-up name: nothing typed in
+    /// it, and not cleared.
+    pub fn is_automatic(&self, field: Text) -> bool {
+        field.is_place() && self.text(field).is_empty() && !self.place_blank.has(field)
+    }
+
+    /// The text shown and exported for a field (§1070): the
+    /// typed text, or for an automatic place field the looked-up name.
+    /// Every reader of the place fields should use this.
+    pub fn shown(&self, field: Text) -> &str {
+        if self.is_automatic(field) {
+            self.looked_up(field)
+        } else {
+            self.text(field)
+        }
+    }
+
+    /// Return a place field to automatic, dropping the typed text or the
+    /// cleared mark. Does nothing unless [`Meta::can_reset`], so a reset
+    /// over several photos keeps the typed name on a photo with no
+    /// lookup. Returns whether anything changed.
+    pub fn reset_place(&mut self, field: Text) -> bool {
+        if !self.can_reset(field) {
+            return false;
+        }
+        self.place_blank.set(field, false);
+        self.text_mut(field).clear();
+        true
+    }
+
+    /// Whether a reset would bring back a looked-up name: the field is
+    /// typed or cleared, and the current position has a name for it.
+    pub fn can_reset(&self, field: Text) -> bool {
+        !self.is_automatic(field) && !self.looked_up(field).is_empty()
+    }
+
+    /// Set the position (§1070). Looked-up names for any other position
+    /// are dropped, so a moved or removed pin leaves no trace of the old
+    /// place in memory or in the file. Removing the position also drops
+    /// the cleared marks, since there is nothing left for them to hide.
+    /// Returns whether anything changed.
+    pub fn set_position(&mut self, at: Option<Place>) -> bool {
+        let before = (self.position, self.place_found.is_some(), self.place_blank);
+        self.position = at;
+        if self.place_found.as_ref().is_some_and(|f| f.of != at) {
+            self.place_found = None;
+        }
+        if at == Some(Place::Withheld) {
+            self.place_blank = Blank::default();
+        }
+        before != (self.position, self.place_found.is_some(), self.place_blank)
+    }
+
+    /// Store looked-up names. Returns false and stores nothing when they
+    /// belong to another position (the photo moved while the lookup was
+    /// out) or are already stored.
+    pub fn set_found(&mut self, found: Found) -> bool {
+        if found.of != self.position || found.of == Some(Place::Withheld) {
+            return false;
+        }
+        if self.place_found.as_ref() == Some(&found) {
+            return false;
+        }
+        self.place_found = Some(found);
+        true
     }
 
     fn text_mut(&mut self, field: Text) -> &mut String {
@@ -1141,10 +1475,20 @@ impl Field {
             Field::Keywords => a.meta.keywords == b.meta.keywords,
             Field::Title => a.meta.title == b.meta.title,
             Field::Caption => a.meta.caption == b.meta.caption,
-            Field::Sublocation => a.meta.sublocation == b.meta.sublocation,
-            Field::City => a.meta.city == b.meta.city,
-            Field::State => a.meta.state == b.meta.state,
-            Field::Country => a.meta.country == b.meta.country,
+            Field::Sublocation => {
+                a.meta.sublocation == b.meta.sublocation
+                    && a.meta.place_blank.sublocation == b.meta.place_blank.sublocation
+            }
+            Field::City => {
+                a.meta.city == b.meta.city && a.meta.place_blank.city == b.meta.place_blank.city
+            }
+            Field::State => {
+                a.meta.state == b.meta.state && a.meta.place_blank.state == b.meta.place_blank.state
+            }
+            Field::Country => {
+                a.meta.country == b.meta.country
+                    && a.meta.place_blank.country == b.meta.place_blank.country
+            }
             Field::Turn => a.turn == b.turn,
             Field::TimeShift => a.meta.time_shift == b.meta.time_shift,
             Field::Credit => a.meta.credit == b.meta.credit,
@@ -1166,14 +1510,30 @@ impl Field {
             Field::Keywords => into.meta.keywords = from.meta.keywords.clone(),
             Field::Title => into.meta.title = from.meta.title.clone(),
             Field::Caption => into.meta.caption = from.meta.caption.clone(),
-            Field::Sublocation => into.meta.sublocation = from.meta.sublocation.clone(),
-            Field::City => into.meta.city = from.meta.city.clone(),
-            Field::State => into.meta.state = from.meta.state.clone(),
-            Field::Country => into.meta.country = from.meta.country.clone(),
+            Field::Sublocation => {
+                into.meta.sublocation = from.meta.sublocation.clone();
+                into.meta.place_blank.sublocation = from.meta.place_blank.sublocation;
+            }
+            Field::City => {
+                into.meta.city = from.meta.city.clone();
+                into.meta.place_blank.city = from.meta.place_blank.city;
+            }
+            Field::State => {
+                into.meta.state = from.meta.state.clone();
+                into.meta.place_blank.state = from.meta.place_blank.state;
+            }
+            Field::Country => {
+                into.meta.country = from.meta.country.clone();
+                into.meta.place_blank.country = from.meta.place_blank.country;
+            }
             Field::Turn => into.turn = from.turn,
             Field::TimeShift => into.meta.time_shift = from.meta.time_shift,
             Field::Credit => into.meta.credit = from.meta.credit.clone(),
-            Field::Position => into.meta.position = from.meta.position,
+            // Looked-up names go wherever their position goes (§1070).
+            Field::Position => {
+                into.meta.position = from.meta.position;
+                into.meta.place_found = from.meta.place_found.clone();
+            }
         }
     }
 
@@ -1189,10 +1549,12 @@ impl Field {
             Field::Keywords => serde_json::to_string(&facts.meta.keywords),
             Field::Title => serde_json::to_string(&facts.meta.title),
             Field::Caption => serde_json::to_string(&facts.meta.caption),
-            Field::Sublocation => serde_json::to_string(&facts.meta.sublocation),
-            Field::City => serde_json::to_string(&facts.meta.city),
-            Field::State => serde_json::to_string(&facts.meta.state),
-            Field::Country => serde_json::to_string(&facts.meta.country),
+            Field::Sublocation => {
+                place_json(&facts.meta.sublocation, facts.meta.place_blank.sublocation)
+            }
+            Field::City => place_json(&facts.meta.city, facts.meta.place_blank.city),
+            Field::State => place_json(&facts.meta.state, facts.meta.place_blank.state),
+            Field::Country => place_json(&facts.meta.country, facts.meta.place_blank.country),
             // By where it stands: a baseline a whole turn round
             // (`Sidecar::owed_taken_off`) was the turn it stands at.
             Field::Turn => serde_json::to_string(&(facts.turn % 4)),
@@ -1240,6 +1602,17 @@ impl Field {
             Field::Credit => &mut times.credit,
             Field::Position => &mut times.position,
         }
+    }
+}
+
+/// A place field's value for [`Field::value_hash`]. An uncleared field
+/// hashes as its text alone, as it did before fields could be cleared
+/// (§1070).
+fn place_json(text: &str, blank: bool) -> serde_json::Result<String> {
+    if blank {
+        serde_json::to_string(&(text, true))
+    } else {
+        serde_json::to_string(text)
     }
 }
 
@@ -1390,6 +1763,18 @@ pub fn join(a: Side, b: Side) -> (Facts, Times) {
             *field.of_mut(&mut times) = sb.clone();
         }
     }
+    // Looked-up names (§1070) are not a field with a time of their own.
+    // They belong to the position, and a lookup stamps nothing. If it
+    // did, a lookup on a copy that hadn't yet seen a position removed
+    // elsewhere would count as the newer write and bring it back. The
+    // joined position keeps whichever copy's names match it.
+    if facts.meta.found().is_none() {
+        facts.meta.place_found = [a.facts, b.facts]
+            .into_iter()
+            .filter_map(|f| f.meta.place_found.as_ref())
+            .find(|f| f.of == facts.meta.position && f.of != Some(Place::Withheld))
+            .cloned();
+    }
     (facts, times)
 }
 
@@ -1431,6 +1816,11 @@ pub enum Change {
     /// What was said of the position here taken back, so the camera's
     /// GPS, or another tool's XMP, stands again (the map's Camera's).
     CameraPosition,
+    /// Looked-up names for a photo's position (§1070). Ignored if the
+    /// photo has moved since.
+    Found(Box<Found>),
+    /// A place field returned to automatic (§1070).
+    Automatic(Text),
 }
 
 impl Change {
@@ -1522,9 +1912,11 @@ impl Change {
             }
             Change::RemoveKeyword(word) => meta.remove_keyword(word),
             Change::Text(field, text) => {
-                let was = meta.text(*field).to_string();
+                // Clearing a field that shows a looked-up name changes
+                // only its cleared mark.
+                let was = (meta.text(*field).to_string(), meta.place_blank.has(*field));
                 meta.set_text(*field, text);
-                meta.text(*field) != was
+                (meta.text(*field), meta.place_blank.has(*field)) != (was.0.as_str(), was.1)
             }
             Change::TimeShift(by) => {
                 let was = meta.time_shift;
@@ -1533,11 +1925,10 @@ impl Change {
             }
             Change::ClearTimeShift => std::mem::take(&mut meta.time_shift) != 0,
             Change::Preset(p) => p.apply(meta),
-            Change::Position(to) => {
-                let to = Some(to.map_or(Place::Withheld, Place::At));
-                std::mem::replace(&mut meta.position, to) != to
-            }
-            Change::CameraPosition => meta.position.take().is_some(),
+            Change::Position(to) => meta.set_position(Some(to.map_or(Place::Withheld, Place::At))),
+            Change::CameraPosition => meta.set_position(None),
+            Change::Found(found) => meta.set_found((**found).clone()),
+            Change::Automatic(field) => meta.reset_place(*field),
         }
     }
 
@@ -1761,6 +2152,106 @@ pub fn lightroom_paths(keywords: &[String]) -> Vec<String> {
 mod tests {
     use super::*;
 
+    /// A position removed here.
+    const GONE: Option<Place> = Some(Place::Withheld);
+
+    /// A position set by hand.
+    fn set(at: Gps) -> Option<Place> {
+        Some(Place::At(at.into()))
+    }
+
+    /// A Lightroom import's location is laid as its other fields are
+    /// (§1071): over what an earlier import laid or a frame that says
+    /// nothing, and never over what was set here since.
+    #[test]
+    fn an_imports_location_goes_over_lightrooms_and_not_over_ours() {
+        let point = |lat| set(Gps::new(lat, 5.0, None).unwrap());
+        let names = |of, city: &str, credit: &str| Found {
+            of,
+            names: PlaceNames {
+                city: city.into(),
+                ..Default::default()
+            },
+            credit: credit.into(),
+        };
+        let mut first = Meta::default();
+        first.set_position(point(60.0));
+        first.set_text(Text::City, "Bergen");
+        // Over a frame that says nothing: laid, and recorded.
+        let (laid_on, laid) = Laid::default().over(&Meta::default(), &first);
+        assert_eq!(
+            (laid_on.position, laid_on.city.as_str()),
+            (point(60.0), "Bergen")
+        );
+        assert_eq!(laid.position, point(60.0));
+        assert_eq!(laid.city.as_deref(), Some("Bergen"));
+        let back: Laid = serde_json::from_value(serde_json::to_value(&laid).unwrap()).unwrap();
+        assert_eq!(back, laid, "the record reads back");
+
+        // The catalog moved since: Lightroom's still, so it follows.
+        let mut second = Meta::default();
+        second.set_position(point(61.0));
+        second.set_text(Text::City, "Voss");
+        let (moved, relaid) = laid.over(&laid_on, &second);
+        assert_eq!((moved.position, moved.city.as_str()), (point(61.0), "Voss"));
+        assert_eq!(relaid.position, point(61.0));
+
+        // Moved and renamed here since: ours, kept, and no longer laid.
+        let mut ours = laid_on.clone();
+        ours.set_position(point(10.0));
+        ours.set_text(Text::City, "Mine");
+        let (kept, record) = laid.over(&ours, &second);
+        assert_eq!((kept.position, kept.city.as_str()), (point(10.0), "Mine"));
+        assert_eq!((record.position, record.city), (None, None));
+
+        // Emptied here since: kept empty through this import and the
+        // next, whatever the catalog says by then.
+        let mut emptied = laid_on.clone();
+        emptied.set_position(None);
+        emptied.set_text(Text::City, "");
+        assert!(!emptied.place_blank.city, "no looked-up name under it");
+        let (kept, record) = laid.over(&emptied, &first);
+        assert_eq!((kept.position, kept.city.as_str()), (None, ""));
+        assert_eq!(record, laid, "the record stays, for the next import");
+        let (kept, _) = record.over(&kept, &second);
+        assert_eq!((kept.position, kept.city.as_str()), (None, ""));
+
+        // A field cleared here stays cleared.
+        let mut cleared = Meta::default();
+        cleared.set_position(point(60.0));
+        assert!(cleared.set_found(names(point(60.0), "Bergen", "© A")));
+        cleared.set_text(Text::City, "");
+        assert!(cleared.place_blank.city);
+        let mut typed = Meta::default();
+        typed.set_position(point(60.0));
+        typed.set_text(Text::City, "Voss");
+        let (still, _) = Laid::default().over(&cleared, &typed);
+        assert_eq!(
+            (still.shown(Text::City), still.place_blank.city),
+            ("", true)
+        );
+
+        // Looked-up names come with their position, replace an earlier
+        // import's, and leave another provider's alone.
+        let mut theirs = Meta::default();
+        theirs.set_position(point(60.0));
+        assert!(theirs.set_found(names(point(60.0), "Bergen", "Lightroom")));
+        let (found, _) = Laid::default().over(&Meta::default(), &theirs);
+        assert_eq!(found.shown(Text::City), "Bergen");
+        let mut newer = theirs.clone();
+        newer.place_found = Some(names(point(60.0), "Bjørgvin", "Lightroom"));
+        let (renamed, _) = Laid::default().over(&found, &newer);
+        assert_eq!(renamed.shown(Text::City), "Bjørgvin");
+        let mut own = Meta::default();
+        own.set_position(point(60.0));
+        assert!(own.set_found(names(point(60.0), "Ours", "© A")));
+        let (kept, _) = Laid::default().over(&own, &theirs);
+        assert_eq!(kept.shown(Text::City), "Ours");
+        // Names for a position the frame did not take are not stored.
+        let (apart, _) = Laid::default().over(&ours, &theirs);
+        assert_eq!((apart.position, &apart.place_found), (point(10.0), &None));
+    }
+
     /// [`normalize`] as it was before the set: every word against
     /// every kept one.
     fn normalize_pairwise(words: Vec<String>) -> Vec<String> {
@@ -1872,6 +2363,289 @@ mod tests {
         let out = normalize(words);
         assert_eq!(out.len(), 200_000 / 3 + 1);
         assert_eq!(out[1], "Word 3");
+    }
+
+    fn bergen() -> Gps {
+        Gps::new(60.39, 5.32, None).unwrap()
+    }
+
+    fn found_at(of: Option<Place>) -> Found {
+        Found {
+            of,
+            names: PlaceNames {
+                sublocation: "Bryggen".into(),
+                city: "Bergen".into(),
+                state: "Vestland".into(),
+                country: "Norway".into(),
+            },
+            credit: "© A".into(),
+        }
+    }
+
+    /// A place field shows the typed text, else the looked-up name for
+    /// the current position, else nothing. The four fields themselves
+    /// hold only typed text (§1070).
+    #[test]
+    fn a_place_shows_what_was_typed_or_what_was_looked_up() {
+        let at = set(bergen());
+        let mut m = Meta::default();
+        assert!(!m.set_found(found_at(at)), "looked up for another position");
+        assert_eq!(m.place_found, None);
+        assert!(m.set_position(at));
+        assert!(m.set_found(found_at(at)));
+        assert!(!m.set_found(found_at(at)), "kept already");
+        assert_eq!(m.shown(Text::City), "Bergen");
+        assert_eq!(m.city, "", "nothing typed");
+        assert!(m.is_automatic(Text::City) && !m.can_reset(Text::City));
+
+        m.set_text(Text::City, " Oslo ");
+        assert_eq!((m.shown(Text::City), m.city.as_str()), ("Oslo", "Oslo"));
+        assert!(m.can_reset(Text::City));
+        assert!(m.reset_place(Text::City));
+        assert_eq!((m.shown(Text::City), m.city.as_str()), ("Bergen", ""));
+        assert!(!m.reset_place(Text::City), "the lookup's already");
+
+        // The looked-up name read back from a file stays automatic. The
+        // same name set by the user or a preset is typed.
+        m.put_text(Text::City, "Bergen");
+        assert!(m.is_automatic(Text::City));
+        m.set_text(Text::City, "Bergen");
+        assert_eq!(m.city, "Bergen");
+        assert!(!m.is_automatic(Text::City) && m.can_reset(Text::City));
+        assert!(m.reset_place(Text::City));
+
+        // The title and caption have no lookup.
+        m.set_text(Text::Title, "T");
+        assert_eq!(m.shown(Text::Title), "T");
+        assert!(!m.can_reset(Text::Title) && !m.reset_place(Text::Title));
+    }
+
+    /// A field cleared over a looked-up name stays empty through later
+    /// lookups until it is typed into or reset.
+    #[test]
+    fn a_place_emptied_over_a_name_looked_up_stays_empty() {
+        let at = set(bergen());
+        let mut m = Meta {
+            position: at,
+            ..Meta::default()
+        };
+        m.set_found(found_at(at));
+        m.set_text(Text::Sublocation, "");
+        assert_eq!(m.shown(Text::Sublocation), "");
+        assert!(m.place_blank.sublocation && m.can_reset(Text::Sublocation));
+        assert_eq!(m.shown(Text::City), "Bergen", "the others are the lookup's");
+
+        // Moved and looked up again: still empty.
+        let away = set(Gps::new(59.91, 10.75, None).unwrap());
+        m.set_position(away);
+        m.set_found(found_at(away));
+        assert_eq!(m.shown(Text::Sublocation), "");
+
+        assert!(m.reset_place(Text::Sublocation));
+        assert_eq!(m.shown(Text::Sublocation), "Bryggen");
+        m.set_text(Text::Sublocation, "");
+        m.set_text(Text::Sublocation, "The wharf");
+        assert!(!m.place_blank.sublocation, "typed into");
+
+        // With no lookup, a reset does nothing and the typed text stays.
+        let mut typed = Meta::default();
+        typed.set_text(Text::City, "Oslo");
+        assert!(!typed.can_reset(Text::City) && !typed.reset_place(Text::City));
+        assert_eq!(typed.city, "Oslo");
+
+        // With no lookup, clearing a field just empties it.
+        let mut bare = Meta::default();
+        bare.set_text(Text::City, "Oslo");
+        bare.set_text(Text::City, "");
+        assert_eq!(bare, Meta::default());
+    }
+
+    /// Moving, removing or resetting the position to the camera's drops
+    /// the old looked-up names, so the file keeps neither them nor the
+    /// old point. Typed text stays.
+    #[test]
+    fn a_position_changed_takes_the_names_looked_up_with_it() {
+        let at = set(bergen());
+        let start = || {
+            let mut m = Meta {
+                position: at,
+                ..Meta::default()
+            };
+            m.set_found(found_at(at));
+            m.set_text(Text::Country, "Norge");
+            m
+        };
+        for to in [GONE, None, set(Gps::new(59.91, 10.75, None).unwrap())] {
+            let mut m = start();
+            assert!(m.set_position(to));
+            assert_eq!(m.place_found, None, "{to:?}");
+            assert_eq!(m.shown(Text::City), "", "{to:?}");
+            assert_eq!(m.shown(Text::Country), "Norge", "{to:?}");
+            let json = serde_json::to_string(&m).unwrap();
+            assert!(
+                !json.contains("Bergen") && !json.contains("60.39"),
+                "{json}"
+            );
+        }
+        // Removing the position also drops the cleared marks, so no
+        // Reset is offered with nothing to bring back.
+        let mut m = start();
+        assert!(
+            Change::Text(Text::City, String::new()).apply(&mut m),
+            "clearing a looked-up name is a change"
+        );
+        assert!(!Change::Text(Text::City, String::new()).apply(&mut m));
+        assert!(m.place_blank.city && m.can_reset(Text::City));
+        m.set_position(set(Gps::new(59.91, 10.75, None).unwrap()));
+        assert!(m.place_blank.city, "a move keeps it");
+        assert!(!m.can_reset(Text::City), "no name here yet");
+        m.set_position(GONE);
+        assert!(m.place_blank.is_none());
+
+        let mut m = start();
+        assert!(!m.set_position(at), "where it is");
+        assert!(m.place_found.is_some());
+
+        // Names for the camera's position, then a position set by hand.
+        let mut m = Meta::default();
+        assert!(Change::Found(Box::new(found_at(None))).apply(&mut m));
+        assert_eq!(m.shown(Text::City), "Bergen");
+        assert!(m.set_position(at));
+        assert_eq!(m.shown(Text::City), "");
+    }
+
+    /// Looked-up names and cleared marks are written beside the four
+    /// place fields, left out when empty, and read loosely. A record for
+    /// no position is not read.
+    #[test]
+    fn the_names_looked_up_are_written_apart_from_what_was_typed() {
+        let at = set(bergen());
+        let mut m = Meta {
+            position: at,
+            ..Meta::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&Meta::default()).unwrap(),
+            serde_json::to_string(&Meta {
+                place_found: None,
+                place_blank: Blank::default(),
+                ..Meta::default()
+            })
+            .unwrap()
+        );
+        assert!(!serde_json::to_string(&m).unwrap().contains("place_"));
+        m.set_found(found_at(at));
+        m.set_text(Text::State, "");
+        let v = serde_json::to_value(&m).unwrap();
+        assert_eq!(v.get("city"), None, "nothing typed");
+        assert_eq!(v["place_found"]["city"], "Bergen");
+        assert_eq!(v["place_found"]["at"]["lat"], 60.39);
+        assert_eq!(v["place_blank"], serde_json::json!({"state": true}));
+        let back: Meta = serde_json::from_value(v).unwrap();
+        assert_eq!(back, m);
+
+        let camera = found_at(None);
+        let v = serde_json::to_value(&camera).unwrap();
+        assert_eq!(v.get("at"), None, "the camera's is no key");
+        assert_eq!(serde_json::from_value::<Found>(v).unwrap(), camera);
+
+        let odd: Meta = serde_json::from_str(
+            r#"{"place_found": {"at": "removed", "city": "X"}, "place_blank": 7}"#,
+        )
+        .unwrap();
+        assert_eq!(odd, Meta::default());
+        for at in [r#""camera""#, "7", r#"{"lat": 200.0, "lon": 0.0}"#] {
+            let text = format!(r#"{{"place_found": {{"at": {at}, "city": "X"}}}}"#);
+            let odd: Meta = serde_json::from_str(&text).unwrap();
+            assert_eq!(odd, Meta::default(), "{at}");
+        }
+        let odd: Meta = serde_json::from_str(r#"{"place_found": "x", "rating": 2}"#).unwrap();
+        assert_eq!((odd.place_found, odd.rating), (None, 2));
+    }
+
+    /// Joining two copies keeps the looked-up names with their position,
+    /// and a cleared mark with its field. A lookup stamps no time, so a
+    /// lookup on a copy that hasn't seen a removal can't undo it.
+    #[test]
+    fn two_copies_join_the_names_with_the_position() {
+        let here = set(bergen());
+        let away = set(Gps::new(59.91, 10.75, None).unwrap());
+        let side = |facts, times| Side {
+            facts,
+            times,
+            knows: &[],
+        };
+        let mut a = Facts::default();
+        a.meta.position = here;
+        let mut ta = Times::default();
+        ta.stamp(&Facts::default(), &a, 10, "aa");
+        let placed = ta.clone();
+        let before = a.clone();
+        a.meta.set_found(found_at(here));
+        ta.stamp(&before, &a, 30, "ab");
+        assert_eq!(ta, placed, "a lookup is no field's change");
+
+        let mut b = Facts::default();
+        b.meta.position = away;
+        let mut oslo = found_at(away);
+        oslo.names.city = "Oslo".into();
+        b.meta.set_found(oslo);
+        b.meta.set_text(Text::Sublocation, "");
+        let mut tb = Times::default();
+        tb.stamp(&Facts::default(), &b, 20, "bb");
+        assert!(
+            !tb.sublocation.is_unset(),
+            "a part kept empty is a value set"
+        );
+        for (joined, _) in [
+            join(side(&a, &ta), side(&b, &tb)),
+            join(side(&b, &tb), side(&a, &ta)),
+        ] {
+            assert_eq!(joined.meta.position, away);
+            assert_eq!(joined.meta.shown(Text::City), "Oslo");
+            assert!(joined.meta.place_blank.sublocation);
+            assert_eq!(joined.meta.found().map(|f| f.of), Some(away));
+        }
+
+        // Same position on both, names on one: the names are kept,
+        // whichever copy is newer.
+        let mut c = Facts::default();
+        c.meta.position = here;
+        let mut tc = Times::default();
+        tc.stamp(&Facts::default(), &c, 5, "cc");
+        for (joined, _) in [
+            join(side(&c, &tc), side(&a, &ta)),
+            join(side(&a, &ta), side(&c, &tc)),
+        ] {
+            assert_eq!(joined.meta.shown(Text::City), "Bergen");
+        }
+
+        // Removed on one copy, looked up later on the other: removed,
+        // with no names.
+        let mut gone = Facts::default();
+        gone.meta.position = GONE;
+        let mut tg = Times::default();
+        tg.stamp(&c, &gone, 20, "gg");
+        for (joined, _) in [
+            join(side(&gone, &tg), side(&a, &ta)),
+            join(side(&a, &ta), side(&gone, &tg)),
+        ] {
+            assert_eq!(joined.meta.position, GONE);
+            assert_eq!(joined.meta.place_found, None);
+        }
+
+        // Hashes are unchanged for values without the new data.
+        let mut plain = a.clone();
+        plain.meta.city = "Bergen".into();
+        let hash = |json: String| blake3::hash(json.as_bytes()).to_hex()[..8].to_string();
+        assert_eq!(
+            Field::City.value_hash(&plain),
+            hash(serde_json::to_string("Bergen").unwrap())
+        );
+        assert_eq!(
+            Field::Position.value_hash(&plain),
+            hash(serde_json::to_string(&here).unwrap())
+        );
     }
 
     /// The browser's badges are drawn from these numbers in

@@ -494,7 +494,8 @@ fn scalar_value(
         Prop::Label => (meta.label != Label::None).then(|| meta.label.name().to_string()),
         Prop::Sublocation | Prop::City | Prop::State | Prop::Country => prop
             .place()
-            .map(|t| meta.text(t))
+            // The shown name (§1070), looked up where nothing is typed.
+            .map(|t| meta.shown(t))
             .filter(|t| !t.is_empty())
             .map(str::to_string),
         Prop::Flag => match meta.flag {
@@ -1217,8 +1218,12 @@ impl Packet {
             out.credit.email.clone_from(&c.email);
             out.credit.website.clone_from(&c.website);
         }
+        // The position goes in before the place names (§1070): one that
+        // moves the photo drops the names looked up for the old place,
+        // and the packet's own names then count as typed. A looked-up
+        // name we wrote, read back, stays automatic (`Meta::put_text`).
         if self.has(Prop::Position) {
-            out.position = self.meta.position;
+            out.set_position(self.meta.position);
         }
         for prop in Prop::PLACE {
             if self.has(prop)
@@ -3872,6 +3877,66 @@ mod tests {
  </rdf:RDF>
 </x:xmpmeta>
 "#;
+
+    /// A looked-up name (§1070) is written to the XMP for other tools,
+    /// and reading it back leaves it automatic. A name another tool
+    /// changed becomes typed. A position moved in the packet drops the
+    /// looked-up names, and the packet's own names become typed.
+    #[test]
+    fn a_name_looked_up_is_written_and_said_back_is_not_typed() {
+        use greycard_edit::meta::{Found, Text};
+        let here = Position::new(38.7139, -9.1394, Some(12.5)).unwrap();
+        let at = Some(Place::At(here));
+        let mut meta = Meta {
+            position: at,
+            ..Meta::default()
+        };
+        assert!(meta.set_found(Found {
+            of: at,
+            names: greycard_edit::meta::PlaceNames {
+                sublocation: "Alfama".into(),
+                city: "Lisbon".into(),
+                country: "Portugal".into(),
+                ..Default::default()
+            },
+            ..Found::default()
+        }));
+        meta.set_text(Text::Sublocation, "");
+        meta.set_text(Text::State, "Lisboa");
+        let xml = fresh(&meta, None);
+        assert!(
+            xml.contains("<photoshop:City>Lisbon</photoshop:City>"),
+            "{xml}"
+        );
+        assert!(xml.contains("<photoshop:State>Lisboa</photoshop:State>"));
+        assert!(!xml.contains("Alfama"), "kept empty:\n{xml}");
+
+        let back = read(&xml).unwrap().over(&meta);
+        assert_eq!(back, meta, "nothing moves, the position neither");
+        assert_eq!(back.city, "", "not typed");
+
+        // Another tool changed the city: typed. The rest stay automatic.
+        let edited = xml.replace(">Lisbon<", ">Lisboa<");
+        let back = read(&edited).unwrap().over(&meta);
+        assert_eq!(
+            (back.city.as_str(), back.shown(Text::City)),
+            ("Lisboa", "Lisboa")
+        );
+        assert!(back.is_automatic(Text::Country));
+        assert_eq!(back.position, at);
+
+        // The position moved in the packet: only its names remain.
+        let there = Position::new(38.6667, -9.1394, Some(12.5)).unwrap();
+        let moved = xml.replace(&position_text(here), &position_text(there));
+        assert_ne!(moved, xml);
+        let back = read(&moved).unwrap().over(&meta);
+        assert_eq!(back.position, Some(Place::At(there)));
+        assert_eq!(back.place_found, None);
+        assert_eq!(
+            (back.city.as_str(), back.country.as_str()),
+            ("Lisbon", "Portugal")
+        );
+    }
 
     /// A position and a keyword path written together over digiKam's
     /// geotagged packet with its tag list: each property once, both read

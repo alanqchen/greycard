@@ -26,22 +26,20 @@ Nominatim allows one request a second for a whole application, summed
 over its users, and discourages lookups from apps, so it is no default
 either. A self-hosted Photon server is a later option.
 
-**When a frame is placed, and only fields that are ours.** A frame
-given a position by hand (a drop on the map, a dragged pin, a typed or
-copied position, the camera's given back) has its place looked up for
-where it now is, while the provider chosen names places. A field is
-written where it is empty, or where it still reads the name looked up
-for where the frame was: a pin moved from Paris to Sydney trades
-Paris's names for Sydney's, and a field with no name at the new place
-is emptied. What was typed, or came with the file, stays. The names
-join the position's own undo step while it is the last one, so one
-undo takes back a drop and its names together; a step taken in the
-meantime leaves them a step of their own. An answer for a frame moved
-again before it came is dropped, for the later move's lookup to fill.
-Nothing is looked up at import, or for a frame whose position only
-came with the file. LOCATION's Fill in from position does the same
-for the chosen frames' empty fields, for frames placed before a key
-was given, or placed by the camera.
+**When a photo is placed.** A photo given a position by hand (dropped
+on the map, a dragged pin, a typed or copied position, or the camera's
+position restored) gets its place looked up for the new position, if
+the chosen provider names places. The names are stored apart from the
+typed text and shown where nothing is typed (§1070), so typed text and
+text from the file stay, and moving or removing the position drops its
+names. The names join the position's undo step while it is still the
+latest, so one undo reverts a drop and its names together. If another
+step was taken in the meantime, the names get a step of their own. An
+answer for a photo that moved again before it arrived is dropped, and
+the later move's lookup fills it. Nothing is looked up at import, or
+for a photo whose position came only from the file. LOCATION's Fill in
+from position does the same for chosen photos that have no names yet:
+photos placed before a key was given, or placed by the camera.
 
 **One request a place.** MapTiler's reverse lookup returns a feature
 for each kind of place at the point, each with the larger places
@@ -59,7 +57,7 @@ MapTiler's credit in the file as its terms ask. Frames taken within
 that of each other share one request.
 
 **Written together, undone together.** The lookups run one after
-another off the window's thread. The fields are written once every
+another off the window's thread. The names are stored once every
 answer is in, and the writes are joined into one undo step, though
 each frame gets its own names; a frame in two joined steps goes back
 to where it was before the first. A refused key, a spent allowance or

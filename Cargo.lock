@@ -2579,6 +2579,7 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "tracing",
+ "tracing-subscriber",
  "ureq",
  "wgpu",
  "windows-native-keyring-store",

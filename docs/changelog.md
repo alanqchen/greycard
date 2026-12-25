@@ -89,10 +89,18 @@ design note behind it.
   a double-click zooms in close. A click on the bare map clears the selection
   ([§1036](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1036-the-map-workspace-as-built.md)).
 - With a MapTiler key, a photo dropped on the map, or its pin moved, gets its place names
-  (location, city, state, country) filled in, in the same undo as the move; names you typed
-  stay. LOCATION's **Fill in from position** fills photos placed before. Settings › Map says
-  which providers can
+  (location, city, state, country) filled in, in the same undo as the move. LOCATION's
+  **Fill in from position** fills photos placed before. Settings › Map says which providers can
   ([§1045](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1045-place-names-from-maptiler.md)).
+- A looked-up place name shows dimmed and follows the pin. Move the pin and it changes, remove
+  the position and it goes. A name you type stays. Clear a field to keep it blank, and the
+  **Reset** button beside it brings the looked-up name back. An export with **Remove location**
+  leaves the looked-up names out
+  ([§1070](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1070-looked-up-place-names-stored-apart.md)).
+- A Lightroom catalog import brings each photo's position and place names. A photo placed on
+  Lightroom's map is placed here, and the names Lightroom looked up show dimmed, as greycard's
+  own do
+  ([§1071](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1071-a-lightroom-catalogs-position-and-place-names.md)).
 - A **Terrain** view shows contours, hill shading and trails, from MapTiler's Outdoor map. The
   view switcher offers only the views your provider has
   ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-terrain-and-the-place-shown-once.md)).

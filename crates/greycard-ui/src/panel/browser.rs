@@ -3802,6 +3802,7 @@ pub(crate) fn step_tags_at(
     back: bool,
     at: Option<tags::Reach>,
 ) -> Option<usize> {
+    let latest = at.is_none();
     let step = match (back, at) {
         (true, None) => st.culling.tags.undo(),
         (false, None) => st.culling.tags.redo(),
@@ -3828,12 +3829,30 @@ pub(crate) fn step_tags_at(
         .filter(|(f, tags)| st.sidecars[*f].meta.time_shift != tags.time_shift)
         .map(|(f, _)| *f)
         .collect();
+    // The files a redo puts at a position set by hand.
+    let placed: Vec<usize> = landing
+        .iter()
+        .filter(|(f, tags)| {
+            !back
+                && matches!(tags.position, Some(meta::Place::At(_)))
+                && st.sidecars[*f].meta.position != tags.position
+        })
+        .map(|(f, _)| *f)
+        .collect();
     for (f, tags) in landing {
         if st.sidecars[f].read_only() {
             say_newer(st);
             continue;
         }
         tags.put(&mut st.sidecars[f].meta);
+    }
+    // A position made again comes back without names when its step was
+    // undone before the lookup answered. They are looked up now and
+    // joined to the step. Only for the latest step with nothing left to
+    // redo: the names are a change, and a change drops what was undone.
+    if !placed.is_empty() && latest && st.culling.tags.redo_order().is_none() {
+        let placed: Vec<usize> = placed.iter().flat_map(|&f| st.cells_of_file(f)).collect();
+        crate::panel::map::names_follow(st, app, &placed, st.culling.tags.last_id());
     }
     let next = tags_shown(st, app, &cells, &was_shown, &files);
     if !shifted.is_empty() {
@@ -3980,7 +3999,9 @@ pub(crate) fn meta_on_frames(
             crate::rows::Request::Keyword
         }
         meta::Change::Text(meta::Text::Title, _) => crate::rows::Request::Title,
-        meta::Change::Text(..) => crate::rows::Request::Words,
+        meta::Change::Text(..) | meta::Change::Found(_) | meta::Change::Automatic(_) => {
+            crate::rows::Request::Words
+        }
         meta::Change::TimeShift(_) | meta::Change::ClearTimeShift => {
             crate::rows::Request::TimeShift
         }
@@ -4038,24 +4059,18 @@ fn meta_on(
         return;
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
-    // A position given by hand: where each frame was, so its place
-    // names can follow it (§1045).
+    // A position set by hand: look up place names for the new position
+    // (§1045, §1070).
     let placing = matches!(
         change,
         meta::Change::Position(_) | meta::Change::CameraPosition
     )
-    .then(|| {
-        let was: Vec<_> = frames
-            .iter()
-            .map(|&c| (c, crate::panel::map::known_position(&st, c)))
-            .collect();
-        (was, st.culling.tags.last_id())
-    });
+    .then(|| st.culling.tags.last_id());
     let (settled, next) = set_meta(&mut st, app, frames, change);
-    if let Some((was, before)) = placing {
+    if let Some(before) = placing {
         // The position's own step, when it moved anything.
         let step = st.culling.tags.last_id().filter(|&id| Some(id) != before);
-        crate::panel::map::names_follow(&st, app, &was, step);
+        crate::panel::map::names_follow(&st, app, frames, step);
     }
     // The frames the key took out of the filtered list. Without a
     // word they are simply gone from the strip and the grid, and read

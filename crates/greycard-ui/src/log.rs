@@ -44,7 +44,7 @@ pub fn kept(n: usize) -> String {
 /// Of the library crate, the catalog import, whose night-long write
 /// says how far it is, and the listing and the export record, which
 /// were the editor's and keep its lines.
-const OURS: [&str; 14] = [
+const OURS: [&str; 15] = [
     "greycard_ui",
     "greycard_film",
     "greycard_core",
@@ -56,6 +56,7 @@ const OURS: [&str; 14] = [
     "greycard_render",
     "greycard_engine",
     "greycard_viewport",
+    "greycard_map",
     "greycard_library::lightroom_catalog",
     "greycard_library::files",
     "greycard_library::export_record",
@@ -374,6 +375,7 @@ mod tests {
         assert!(spec.contains("greycard_core=info"), "{spec}");
         assert!(spec.contains("greycard_engine=info"), "{spec}");
         assert!(spec.contains("greycard_viewport=info"), "{spec}");
+        assert!(spec.contains("greycard_map=info"), "{spec}");
         assert!(
             spec.contains("greycard_library::lightroom_catalog=info"),
             "{spec}"

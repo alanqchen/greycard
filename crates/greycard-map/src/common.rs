@@ -54,11 +54,19 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 /// Moves `map` to look at `camera`, north up and flat, at once.
 pub(crate) fn jump(map: &mut Map, camera: Camera) -> Result<()> {
+    look(map, LatLng::new(camera.lat, camera.lon)?, camera.zoom);
+    Ok(())
+}
+
+/// Moves `map` to look at `center` from `zoom`, north up and flat, at
+/// once: `center` as another map's camera has it, in whichever copy of
+/// the world that camera is.
+pub(crate) fn look(map: &mut Map, center: LatLng, zoom: f64) {
     let update = CameraUpdate {
         mode: CameraUpdateMode::Jump,
         camera: CameraOptions {
-            center: Some(LatLng::new(camera.lat, camera.lon)?),
-            zoom: Some(camera.zoom),
+            center: Some(center),
+            zoom: Some(zoom),
             bearing: Some(0.0),
             pitch: Some(0.0),
             ..CameraOptions::default()
@@ -66,7 +74,6 @@ pub(crate) fn jump(map: &mut Map, camera: Camera) -> Result<()> {
         ..CameraUpdate::default()
     };
     map.update_camera(&update);
-    Ok(())
 }
 
 /// The window's glide curve (`Motion.glide`, Slint's `ease-out-quad`).

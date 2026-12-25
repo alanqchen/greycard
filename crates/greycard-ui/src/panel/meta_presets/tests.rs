@@ -232,3 +232,56 @@ fn a_preset_over_several_photos_asks_active_or_all() {
     assert_eq!(rights(&state), ["© 2026 A", "", ""]);
     assert_eq!(onto_name("anything"), "ask");
 }
+
+/// A place field shows the looked-up name, dimmed, where nothing is
+/// typed (§1070). Typed over or cleared, the row offers Reset, which
+/// brings the looked-up name back.
+#[test]
+fn a_place_row_shows_the_name_looked_up_and_gives_itself_back() {
+    use greycard_edit::meta::{Found, Text};
+    let app = window(1);
+    let (state, _worker) = state_for(&app, folder(1));
+    app.invoke_select(0);
+    assert!(state.borrow_mut().sidecars[0].meta.set_found(Found {
+        of: None,
+        names: greycard_edit::meta::PlaceNames {
+            city: "Lisbon".into(),
+            country: "Portugal".into(),
+            ..Default::default()
+        },
+        ..Found::default()
+    }));
+    let row = |key: &str| {
+        crate::panel::words::show_frame_words(&state.borrow(), &app);
+        let f = app.get_meta_fields().iter().find(|f| f.key == key).unwrap();
+        (f.value.to_string(), f.automatic, f.resettable)
+    };
+    let meta = || state.borrow().sidecars[0].meta.clone();
+    assert_eq!(row("city"), ("Lisbon".into(), true, false));
+    assert_eq!(row("state"), (String::new(), false, false), "none found");
+
+    // The looked-up name typed in by hand is the user's.
+    app.invoke_meta_field_typed("city".into(), "Lisbon".into());
+    app.invoke_meta_field_edited("city".into(), "Lisbon".into());
+    assert_eq!(meta().city, "Lisbon");
+    assert_eq!(row("city"), ("Lisbon".into(), false, true));
+
+    app.invoke_meta_field_typed("city".into(), "Lisboa".into());
+    app.invoke_meta_field_edited("city".into(), "Lisboa".into());
+    assert_eq!(meta().city, "Lisboa");
+    assert_eq!(row("city"), ("Lisboa".into(), false, true));
+    app.invoke_meta_field_reset("city".into());
+    assert_eq!(row("city"), ("Lisbon".into(), true, false));
+
+    // Cleared: stays empty until reset.
+    app.invoke_meta_field_typed("country".into(), "".into());
+    app.invoke_meta_field_edited("country".into(), "".into());
+    assert!(meta().place_blank.country);
+    assert_eq!(row("country"), (String::new(), false, true));
+    app.invoke_meta_field_reset("country".into());
+    assert_eq!(row("country"), ("Portugal".into(), true, false));
+    assert_eq!(meta().shown(Text::Country), "Portugal");
+    // Each reset is its own undo step.
+    app.invoke_undo();
+    assert!(meta().place_blank.country);
+}

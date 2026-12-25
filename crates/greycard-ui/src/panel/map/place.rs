@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use greycard_edit::meta::{Change, Place};
+use greycard_edit::meta::Change;
 use greycard_map::Gps;
 use slint::ComponentHandle;
 
@@ -101,7 +101,7 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     app.on_position_camera(on(|_| Some(Change::CameraPosition)));
     app.on_position_copied(on(|st| {
         let file = st.cells.get(st.current?)?.file;
-        position_of(st, file).map(put)
+        super::file_position(st, file, super::Reach::Read).map(put)
     }));
     app.on_map_lock_toggled({
         let app_weak = app.as_weak();
@@ -154,17 +154,25 @@ pub(super) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
-            // A faded pin's frame isn't in the list: no card for it.
-            let row = if x < 0.0 { -1 } else { pin_at(x, y) };
-            let row = if i64::from(row) >= super::FADED {
-                -1
-            } else {
-                row
-            };
-            if app.get_map_hover_row() != row {
-                app.set_map_hover_row(row);
+            // What is under the pointer is asked and not waited for: the
+            // answer comes with a pump (`hover_answered`). Off the map,
+            // or with no map, nothing is under it.
+            let asked = LIVE.with(|l| {
+                let mut l = l.borrow_mut();
+                let Some(view) = l.view.as_mut() else {
+                    return false;
+                };
+                if x < 0.0 {
+                    view.hover_end();
+                    false
+                } else {
+                    view.hover(f64::from(x), f64::from(y));
+                    true
+                }
+            });
+            if !asked {
+                hover_answered(&app, &greycard_map::Hit::Nothing);
             }
-            super::stack::hovered(&app, x, y);
         }
     });
     {
@@ -255,8 +263,23 @@ fn menu_asked(
     1
 }
 
+/// The pointer is over `hit` on the map: the pin's row for the cursor
+/// and the photo's card, and a stack's card after a rest.
+pub(super) fn hover_answered(app: &App, hit: &greycard_map::Hit) {
+    // A faded pin's frame isn't in the list: no card for it.
+    let row = match hit {
+        greycard_map::Hit::Pin(row) if *row < super::FADED => *row as i32,
+        _ => -1,
+    };
+    if app.get_map_hover_row() != row {
+        app.set_map_hover_row(row);
+    }
+    super::stack::hovered(app, hit);
+}
+
 /// The row whose pin the map draws at `x`, `y`, -1 for none (a
-/// cluster, the bare map).
+/// cluster, the bare map). Waits for the map's thread, so it is for a
+/// press.
 fn pin_at(x: f32, y: f32) -> i32 {
     let hit = LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -400,26 +423,6 @@ fn placed_keys(st: &State) -> Vec<Key> {
         .collect()
 }
 
-/// Where `file` was taken, as the frame has it now: a position put on
-/// it by hand, else the camera's, from the index or the file itself.
-pub(crate) fn position_of(st: &State, file: usize) -> Option<Gps> {
-    let hand = st.sidecars.get(file).and_then(|s| s.meta.position);
-    let camera = || {
-        let indexed = st
-            .views
-            .index_reader
-            .as_ref()
-            .zip(st.views.index_ids.get(file).copied().flatten())
-            .and_then(|(lib, id)| lib.gps_of(&[id]).ok()?.get(&id).copied());
-        indexed.or_else(|| super::on_disk(st.files.get(file)?))
-    };
-    match hand {
-        Some(Place::At(at)) => Some(at.into()),
-        Some(Place::Withheld) => None,
-        None => camera(),
-    }
-}
-
 /// Whether any of `files` has a position put on it by hand, set or
 /// removed: what the LOCATION tool's Camera's button undoes.
 pub(crate) fn any_by_hand(st: &State, files: &[usize]) -> bool {
@@ -435,6 +438,7 @@ mod tests {
     use super::*;
     use crate::panel::browser::show_set;
     use crate::testing::{folder, press, settle, state_for, window};
+    use greycard_edit::meta::Place;
     use slint::platform::Key as Pressed;
 
     /// Frames `0..n` of `folder(n)` open, the first on screen and the

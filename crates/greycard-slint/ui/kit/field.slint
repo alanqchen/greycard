@@ -25,6 +25,9 @@ export component TextField inherits Rectangle {
     in property <bool> read-only;
     /// The photos chosen differ here: the hint, in italics, says so.
     in property <bool> mixed;
+    /// The text wasn't typed here (a looked-up name), so it is dimmed
+    /// until the field has focus.
+    in property <bool> quiet;
     /// What is typed can't be taken (a key turned down, a number out of
     /// range): a red edge, focused or not, until it is cleared. The
     /// reason goes in words beside the field.
@@ -158,7 +161,7 @@ export component TextField inherits Rectangle {
                 single-line: true;
                 font-size: root.font-size;
                 font-weight: root.font-weight;
-                color: root.read-only ? Theme.text-secondary : Theme.text;
+                color: root.read-only || (root.quiet && !self.has-focus) ? Theme.text-secondary : Theme.text;
                 vertical-alignment: center;
                 changed has-focus => {
                     if (self.has-focus) {

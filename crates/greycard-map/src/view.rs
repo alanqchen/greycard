@@ -1,50 +1,58 @@
 //! The map module's map: a continuous mln-rs map drawing into textures
 //! of the window's own wgpu device, which the window shows as images.
 //!
-//! The map lives on the window's thread, which drives it (§1066): mln-rs
-//! loads and lays out tiles on its own workers, and the window takes in
-//! what they finished and draws a frame in [`MapView::pump`]. It draws
-//! into a ring of [`RING`] textures this crate makes on the window's
-//! device and lends it, so a frame never leaves the GPU. A wake tells
-//! the window there is something to pump: the workers finished
-//! something, or a call here changed the map. While the map moves on
-//! its own (a glide, a fade, labels waiting to be placed), a pump says
-//! when the next is due.
+//! The map lives on a thread of its own, which drives it (§1066): mln-rs
+//! loads and lays out tiles on its workers, and the map's thread takes
+//! in what they finished and draws a frame, so a frame slow to draw (a
+//! zoom's new tiles) never holds up the window. The window's calls here
+//! are asks sent to that thread, which takes in every ask waiting
+//! before it draws: a run of scroll notches made during one slow frame
+//! is one zoom on the next. It draws a frame only once the window has
+//! taken the last, so it draws no faster than the window shows. It
+//! draws into a ring of [`RING`] textures made here on the window's
+//! device and lent it, so a frame never leaves the GPU, and wakes the
+//! window when one is finished.
 //!
-//! The window keeps showing a frame's texture until the next one comes,
-//! so the frame stays held (no frame draws into its texture) until then,
-//! and is given back when the next is taken: by then the window's draws
-//! of it are on the queue, which the map's next frame into it waits
-//! behind.
+//! The window takes the newest finished frame in [`MapView::pump`] and
+//! keeps showing its texture until the next one comes, so the frame
+//! stays held (no frame draws into its texture) until then, and is
+//! given back once the next is taken: by then the window's draws of it
+//! are on the queue, which the map's next frame into it waits behind.
+//!
+//! The window asks where places are drawn of a map of its own, with no
+//! target and no style, kept at the camera of the frame it shows: what
+//! it asks agrees with what is on the screen, and needs no answer from
+//! the map's thread. Only a hit test asks that thread, and waits.
+//!
+//! This file is the window's side. The thread's, and what passes
+//! between the two, is in `thread`.
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::cell::Cell;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use mln_rs::mln_engine::camera::CameraDelta;
-use mln_rs::mln_engine::map::{MapEvent, MapMode};
-use mln_rs::mln_engine::tile_store::TileOperation;
-use mln_rs::mln_style::bitmap::PremultipliedImage;
+use mln_rs::mln_engine::map::MapMode;
 use mln_rs::mln_style::geo::{LatLng, WrapMode};
-use mln_rs::mln_style::image::StyleImage;
 use mln_rs::mln_style::size::Size;
-use mln_rs::{
-    AcquiredFrame, BorrowedRing, BuiltinSourcesExt, ConsumerSync, Context, DemandMode, Device,
-    FrameDisposition, GpuSync, LogicalExtent, Map, MapOptions, MapTarget, SyncKind, SyncKinds,
-};
+use mln_rs::{Context, LogicalExtent, Map, MapOptions};
 
-use crate::common::{Error, Result, glide, hit, jump, prepare};
+use crate::common::{Error, Result, look, prepare};
 use crate::pin::{Photo, PinImage, draw};
 use crate::provider::Style;
-use crate::still::geojson;
 use crate::style::{FRAMES, Palette, with_photo_pins};
 use crate::{Camera, Gps, Hit, Net, Pin};
+
+mod thread;
+
+use thread::{Ask, Drawn, Out, Start, locked, run};
 
 /// Textures in the ring: one the window shows, one a frame draws into,
 /// and one finished and waiting to be taken.
 pub const RING: usize = 3;
 
-/// What the window wakes for: called on any thread, it must only
+/// What the window wakes for: called on the map's thread, it must only
 /// schedule [`MapView::pump`] on the window's.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
@@ -65,17 +73,6 @@ pub type OnTiles = Box<dyn Fn(TileNews)>;
 /// done.
 pub type OnImages = Box<dyn Fn(Vec<PinImage>)>;
 
-/// What a pump came to: the newest frame, to show in place of the last
-/// (`None` where none has finished since), and when to pump again while
-/// the map moves on its own (`None` to wait for a wake).
-pub struct Pumped {
-    pub frame: Option<wgpu::Texture>,
-    pub again: Option<Instant>,
-}
-
-/// A frame's time apart from the next while the map moves on its own.
-const FRAME: Duration = Duration::from_millis(16);
-
 /// The window's wgpu device, which the map draws on.
 #[derive(Clone)]
 pub struct Gpu {
@@ -84,31 +81,51 @@ pub struct Gpu {
     pub queue: wgpu::Queue,
 }
 
-/// A live map on the window's device.
+/// A live map on the window's device, drawn on a thread of its own.
 pub struct MapView {
-    // Dropped in this order: the frame the window holds, then the map.
-    held: Option<AcquiredFrame>,
-    map: Map,
+    asks: Sender<Ask>,
+    out: Arc<Mutex<Out>>,
+    /// Where places are drawn, at the shown frame's camera.
+    mirror: Map,
+    /// The mirror is at a frame's camera: one has been shown.
+    shown: bool,
     context: Context,
     gpu: Gpu,
     textures: Vec<wgpu::Texture>,
-    /// Wakes the window, once until the next pump.
-    wake: Waking,
+    /// Which ring `textures` is, as the frames name theirs.
+    ring: u64,
     watch: Option<(OnTiles, OnImages)>,
-    /// Tiles were failing at the last news.
-    failing: bool,
+    hover: Hover,
+    /// Disconnected once the map's thread has ended and let the map go.
+    gone: Receiver<()>,
+    /// The map's thread was found stopped, and said so.
+    stopped: Cell<bool>,
     width: u32,
     height: u32,
     pixel_ratio: f32,
-    timing: crate::timing::Timing,
+}
+
+/// The pointer's hit tests, which the window does not wait for: one
+/// asked at a time, the newest point kept for when its answer comes.
+#[derive(Default)]
+struct Hover {
+    /// The number of the last point asked. An answer under another
+    /// number is to a point the pointer has since left the map from.
+    asked: u64,
+    /// An answer is still to come.
+    waiting: bool,
+    /// The newest point the pointer reached while one was waiting.
+    next: Option<(f64, f64)>,
+    /// The answer the last pump took, until the window takes it.
+    answer: Option<Hit>,
 }
 
 impl MapView {
     /// A map of `width` by `height` logical pixels at `pixel_ratio` on
     /// `gpu`, drawing the base built into the binary in `palette`'s
     /// colours until a style is loaded, asking the network only as `net`
-    /// allows. `wake` is called, from any thread, whenever
-    /// [`pump`](Self::pump) has something to do.
+    /// allows. `wake` is called, on the map's thread, whenever
+    /// [`pump`](Self::pump) has something to take.
     pub fn new(
         gpu: Gpu,
         width: u32,
@@ -120,48 +137,83 @@ impl MapView {
     ) -> Result<MapView> {
         let (width, height) = (width.max(1), height.max(1));
         let context = net.context()?;
-        let options = MapOptions {
+        let mirror = context.create_map(MapOptions {
             size: Size::new(width, height),
             pixel_ratio,
-            map_mode: MapMode::Continuous,
+            map_mode: MapMode::Static,
             ..MapOptions::default()
-        };
-        let mut map = context.create_map(options)?;
+        })?;
         let mut style: serde_json::Value =
             serde_json::from_str(&crate::style::offline(palette)).expect("the base is JSON");
         with_photo_pins(&mut style);
-        map.set_style_json(&style.to_string())?;
-
         let textures = ring(&gpu.device, width, height, pixel_ratio);
-        let device = Device::webgpu(
-            gpu.instance.clone(),
-            gpu.device.clone(),
-            gpu.queue.clone(),
-            wgpu::TextureFormat::Rgba8Unorm,
-        );
-        map.set_target(MapTarget::Borrowed {
-            size: Size::new(width, height),
-            ring: borrowed(&textures),
-            device,
-            producer_sync_kinds: SyncKinds::of(&[SyncKind::QueueOrder]),
-        })?;
-        let wake = Waking::new(wake);
-        map.set_waker(Some(wake.waker()));
-        wake.wake();
-        Ok(MapView {
-            held: None,
-            map,
-            context,
-            gpu,
-            textures,
-            wake,
-            watch: None,
-            failing: false,
+        let out = Arc::new(Mutex::new(Out::default()));
+        let (asks, rx) = mpsc::channel();
+        let (made_tx, made) = mpsc::sync_channel(1);
+        let start = Start {
+            context: context.clone(),
+            gpu: gpu.clone(),
+            textures: textures.clone(),
             width,
             height,
             pixel_ratio,
-            timing: crate::timing::Timing::default(),
+            style: style.to_string(),
+        };
+        let to_self = asks.clone();
+        let thread_out = Arc::clone(&out);
+        let (going, gone) = mpsc::channel::<()>();
+        std::thread::Builder::new()
+            .name("map".into())
+            .spawn(move || {
+                run(start, rx, to_self, thread_out, wake, made_tx);
+                // Dropped after the map, on a panic too.
+                drop(going);
+            })
+            .map_err(|e| Error(format!("the map's thread: {e}")))?;
+        made.recv()
+            .map_err(|_| Error("the map's thread stopped".into()))??;
+        Ok(MapView {
+            asks,
+            out,
+            mirror,
+            shown: false,
+            context,
+            gpu,
+            textures,
+            ring: 0,
+            watch: None,
+            hover: Hover::default(),
+            gone,
+            stopped: Cell::new(false),
+            width,
+            height,
+            pixel_ratio,
         })
+    }
+
+    /// Sends the map's thread `ask`. A thread that has stopped (it
+    /// panicked) is an error the first time only: the map shows its
+    /// last frame from then on, and every move of the pointer saying so
+    /// again would fill the log.
+    fn ask(&self, ask: Ask) -> Result<()> {
+        match self.asks.send(ask) {
+            Ok(()) => Ok(()),
+            Err(_) if self.stopped.replace(true) => Ok(()),
+            Err(_) => Err(Error(
+                "the map's thread stopped, so the map stays as it is".into(),
+            )),
+        }
+    }
+
+    /// The map let go of, waiting up to `wait` for its thread to have
+    /// dropped it: for the window's close, so the thread is not still
+    /// drawing on the window's device while the process goes down. A
+    /// thread slower than `wait` is left, as a dropped view's is.
+    pub fn close(self, wait: Duration) {
+        let _ = self.asks.send(Ask::Quit);
+        if self.gone.recv_timeout(wait) == Err(RecvTimeoutError::Timeout) {
+            tracing::warn!("map: its thread was still drawing after {wait:?}");
+        }
     }
 
     /// `on` told when tiles start failing to load, and when they load
@@ -173,82 +225,53 @@ impl MapView {
         self.watch = Some((on, images));
     }
 
-    /// Takes in what the workers finished, draws a frame if the map has
-    /// changed, and takes the newest finished one.
-    pub fn pump(&mut self) -> Result<Pumped> {
-        self.wake.rearm();
-        let start = Instant::now();
-        let result = self.map.render(DemandMode::IfChanged)?;
-        if result.disposition == FrameDisposition::Rendered {
-            self.timing.add(start.elapsed());
-        }
-        let events = self.map.drain_events();
-        self.tell(&events);
-        let frame = match self.map.acquire_frame()? {
-            Some(frame) => {
-                let texture = self.textures[frame.slot()].clone();
-                self.give_back();
-                self.held = Some(frame);
-                Some(texture)
+    /// The newest frame the map's thread finished, to show in place of
+    /// the last (`None` where none has since), and its news told.
+    pub fn pump(&mut self) -> Option<wgpu::Texture> {
+        let (taken, ready, news, wanted, hover) = {
+            let mut out = locked(&self.out);
+            out.woken = false;
+            let hover = out.hover.take();
+            let taken = out.ready.take();
+            let taken_any = taken.is_some();
+            let ready = taken.filter(|r| r.ring == self.ring);
+            if let Some(r) = &ready {
+                out.shown = Some(r.id);
             }
-            None => None,
+            (
+                taken_any,
+                ready,
+                std::mem::take(&mut out.news),
+                std::mem::take(&mut out.wanted),
+                hover,
+            )
         };
-        let again = if result.needs_repaint || self.map.has_pending_update() {
-            Some(Instant::now() + FRAME)
-        } else {
-            self.map.repaint_at()
-        };
-        Ok(Pumped { frame, again })
-    }
-
-    /// The map's events, told the window as it asked in
-    /// [`watch`](Self::watch).
-    fn tell(&mut self, events: &[MapEvent]) {
-        let Some((on, images)) = &self.watch else {
-            return;
-        };
-        let wanted: Vec<PinImage> = events
-            .iter()
-            .filter_map(|e| match e {
-                MapEvent::StyleImageMissing { id } => PinImage::parse(id),
-                _ => None,
-            })
-            .collect();
-        if !wanted.is_empty() {
-            images(wanted);
+        if let Some((asked, hit)) = hover {
+            self.hover.waiting = false;
+            if asked == self.hover.asked {
+                self.hover.answer = Some(hit);
+            }
+            if let Some((x, y)) = self.hover.next.take() {
+                self.hover(x, y);
+            }
         }
-        for event in events {
-            let news = match event {
-                MapEvent::LoadingFailed(_)
-                | MapEvent::TileAction {
-                    op: TileOperation::Error,
-                    ..
-                } => TileNews::Failed,
-                MapEvent::TileAction {
-                    op: TileOperation::LoadFromNetwork,
-                    ..
-                } => TileNews::Loaded,
-                _ => continue,
-            };
-            let now = news == TileNews::Failed;
-            if std::mem::replace(&mut self.failing, now) != now {
+        if let Some((on, images)) = &self.watch {
+            if !wanted.is_empty() {
+                images(wanted);
+            }
+            for news in news {
                 on(news);
             }
         }
-    }
-
-    /// Gives the frame the window showed back to the map.
-    fn give_back(&mut self) {
-        if let Some(old) = self.held.take()
-            && let Err(e) = self
-                .map
-                .release_frame(old, ConsumerSync::of(GpuSync::of(SyncKind::QueueOrder)))
-        {
-            tracing::warn!("map: a frame given back by dropping it: {}", e.error);
-            if let Some(frame) = e.frame {
-                let _ = self.map.discard_frame(frame);
-            }
+        // The map's thread waits for a frame to be taken before it draws
+        // the next: told it was, it draws what changed meanwhile.
+        if taken {
+            let _ = self.asks.send(Ask::Wake);
         }
+        let ready = ready?;
+        look(&mut self.mirror, ready.center, ready.zoom);
+        self.shown = true;
+        Some(self.textures[ready.slot].clone())
     }
 
     /// The size the map is drawn at, in logical pixels.
@@ -263,17 +286,20 @@ impl MapView {
         if (width, height, pixel_ratio) == (self.width, self.height, self.pixel_ratio) {
             return Ok(());
         }
-        // A ring is not replaced while the window holds one of its frames.
-        self.give_back();
         let textures = ring(&self.gpu.device, width, height, pixel_ratio);
         let extent = LogicalExtent {
             size: Size::new(width, height),
             scale_factor: f64::from(pixel_ratio),
         };
-        self.map.set_ring(extent, borrowed(&textures))?;
+        self.mirror.set_size(Size::new(width, height))?;
+        self.ring += 1;
+        self.ask(Ask::Ring {
+            ring: self.ring,
+            extent,
+            textures: textures.clone(),
+        })?;
         self.textures = textures;
         (self.width, self.height, self.pixel_ratio) = (width, height, pixel_ratio);
-        self.wake.wake();
         Ok(())
     }
 
@@ -297,11 +323,13 @@ impl MapView {
     /// Draws `style`, made by [`prepare_style`](Self::prepare_style), in
     /// place of the map's, with the base under it where it allowed and
     /// the frames over it. The frames' source is new, so
-    /// [`set_pins`](Self::set_pins) them again after.
+    /// [`set_pins`](Self::set_pins) them again after. Waits for the
+    /// map's thread to take it, to say whether it could.
     pub fn set_style(&mut self, style: &Prepared) -> Result<()> {
-        self.map.set_style_json(&style.0)?;
-        self.wake.wake();
-        Ok(())
+        let (tx, rx) = mpsc::sync_channel(1);
+        self.ask(Ask::Style(style.0.clone(), tx))?;
+        rx.recv()
+            .map_err(|_| Error("the map's thread stopped".into()))?
     }
 
     /// Draws the pin image `which` from `photo` (and a cluster's back
@@ -316,36 +344,26 @@ impl MapView {
         palette: &Palette,
     ) -> Result<()> {
         let drawn = draw(which, photo, under, palette, self.pixel_ratio);
-        let pixels = PremultipliedImage::from_vec(Size::new(drawn.width, drawn.height), drawn.rgba);
-        let image = StyleImage::new(
-            which.id(),
-            pixels,
-            self.pixel_ratio.clamp(1.0, 4.0),
-            false,
-            Vec::new(),
-            Vec::new(),
-            None,
-            None,
-            None,
-        )
-        .map_err(|e| Error(format!("a pin's image: {e}")))?;
-        self.map.set_style_image(image)?;
-        self.wake.wake();
-        Ok(())
+        self.ask(Ask::Image(
+            which,
+            Drawn {
+                width: drawn.width,
+                height: drawn.height,
+                rgba: drawn.rgba,
+                pixel_ratio: self.pixel_ratio,
+            },
+        ))
     }
 
     /// The frames the map shows, replacing those it showed.
     pub fn set_pins(&mut self, pins: &[Pin]) -> Result<()> {
-        self.map.set_geojson_source_data(FRAMES, geojson(pins)?)?;
-        self.wake.wake();
-        Ok(())
+        self.ask(Ask::Pins(pins.to_vec()))
     }
 
     /// Looks at `camera`, north up and flat, at once.
     pub fn jump(&mut self, camera: Camera) -> Result<()> {
-        jump(&mut self.map, camera)?;
-        self.wake.wake();
-        Ok(())
+        LatLng::new(camera.lat, camera.lon)?;
+        self.ask(Ask::Jump(camera))
     }
 
     /// Moves to `camera`, north up and flat, over `time` on the
@@ -355,15 +373,16 @@ impl MapView {
     /// the screen at the end as a straight ease's would. A drag or a
     /// zoom by hand while it runs stops it there.
     pub fn glide(&mut self, camera: Camera, time: Duration, zooming: bool) -> Result<()> {
-        let from = zooming.then(|| self.map.camera().zoom);
-        glide(&mut self.map, camera, time, from)?;
-        self.wake.wake();
-        Ok(())
+        LatLng::new(camera.lat, camera.lon)?;
+        self.ask(Ask::Glide(camera, time, zooming))
     }
 
-    /// Where the map looks now.
+    /// Where the frame shown looks, or an error before one is.
     pub fn camera(&self) -> Result<Camera> {
-        let now = self.map.camera();
+        if !self.shown {
+            return Err(Error("no frame shown yet".into()));
+        }
+        let now = self.mirror.camera();
         Ok(Camera {
             lat: now.center.latitude(),
             lon: wrapped(now.center.longitude()),
@@ -374,93 +393,136 @@ impl MapView {
     /// Drags the map's content `dx`, `dy` logical pixels. The map never
     /// turns or tilts, so only a drag and a zoom move it.
     pub fn pan(&mut self, dx: f64, dy: f64) -> Result<()> {
-        self.map.apply_camera_delta(&CameraDelta {
+        self.ask(Ask::Delta(Box::new(CameraDelta {
             offset: Some(mln_rs::mln_style::geometry::Point::new(dx, dy)),
             ..CameraDelta::default()
-        })?;
-        self.wake.wake();
-        Ok(())
+        })))
     }
 
     /// Zooms in `levels` (out where negative) keeping the place under
     /// `x`, `y` where it is: a scroll's or a pinch's zoom.
     pub fn zoom_at(&mut self, x: f64, y: f64, levels: f64) -> Result<()> {
-        self.map.apply_camera_delta(&CameraDelta {
+        self.ask(Ask::Delta(Box::new(CameraDelta {
             scale: Some(2f64.powf(levels)),
             anchor: Some(mln_rs::mln_style::geometry::Point::new(x, y)),
             ..CameraDelta::default()
-        })?;
-        self.wake.wake();
-        Ok(())
+        })))
     }
 
     /// The place under `x`, `y` (logical pixels from the map's top left)
-    /// as the map stands now: where a drop puts a photo.
+    /// in the frame shown: where a drop puts a photo.
     pub fn position_at(&self, x: f64, y: f64) -> Result<Option<Gps>> {
-        let at = self.map.view_converter().lat_lng_for_pixel(
+        if !self.shown {
+            return Ok(None);
+        }
+        let at = self.mirror.view_converter().lat_lng_for_pixel(
             &mln_rs::mln_style::geometry::Point::new(x, y),
             WrapMode::Wrapped,
         )?;
         Ok(Gps::new(at.latitude(), at.longitude(), None))
     }
 
-    /// Where `at` is drawn, in logical pixels from the map's top left: a
-    /// lasso's test of a pin.
+    /// Where `at` is drawn in the frame shown, in logical pixels from the
+    /// map's top left: a lasso's test of a pin.
     pub fn point_of(&self, at: Gps) -> Result<(f64, f64)> {
+        if !self.shown {
+            return Err(Error("no frame shown yet".into()));
+        }
         let p = self
-            .map
+            .mirror
             .view_converter()
             .pixel_for_lat_lng(&LatLng::new(at.lat, at.lon)?);
         Ok((p.x, p.y))
     }
 
-    /// The topmost pin or cluster the last frame drew at `x`, `y`.
-    pub fn hit(&mut self, x: f64, y: f64) -> Result<Hit> {
-        hit(&mut self.map, x, y)
+    /// Asks what is under the pointer at `x`, `y` without waiting for
+    /// the map's thread: the answer comes with a wake, for
+    /// [`hover_answer`](Self::hover_answer) after the pump. The pointer
+    /// moves many times in a frame, and [`hit`](Self::hit) on each move
+    /// would hold the window for as long as a frame takes to draw. While
+    /// an answer is still to come only the newest point is kept, and
+    /// asked when it does.
+    pub fn hover(&mut self, x: f64, y: f64) {
+        if self.hover.waiting {
+            self.hover.next = Some((x, y));
+            return;
+        }
+        self.hover.asked += 1;
+        self.hover.waiting = self.ask(Ask::Hover(self.hover.asked, x, y)).is_ok();
     }
 
-    /// How long the frames drawn lately took, for a log line.
-    pub fn timing(&mut self) -> Option<crate::timing::Summary> {
-        self.timing.summary()
+    /// The pointer left the map: an answer still to come is not for it.
+    pub fn hover_end(&mut self) {
+        self.hover.asked += 1;
+        self.hover.next = None;
+        self.hover.answer = None;
+    }
+
+    /// What was under the pointer where [`hover`](Self::hover) last
+    /// asked, once, when the last pump brought the answer.
+    pub fn hover_answer(&mut self) -> Option<Hit> {
+        self.hover.answer.take()
+    }
+
+    /// The topmost pin or cluster the last frame drew at `x`, `y`. Waits
+    /// for the map's thread, which may be drawing a frame, so it is for
+    /// a press and not for the pointer's moves.
+    pub fn hit(&mut self, x: f64, y: f64) -> Result<Hit> {
+        let (tx, rx) = mpsc::sync_channel(1);
+        self.ask(Ask::Hit(x, y, tx))?;
+        rx.recv()
+            .map_err(|_| Error("the map's thread stopped".into()))?
+    }
+}
+
+impl Drop for MapView {
+    /// The map's thread told to let the map go: not waited for, as the
+    /// window may be closing.
+    fn drop(&mut self) {
+        let _ = self.asks.send(Ask::Quit);
     }
 }
 
 /// A style document made by [`MapView::prepare_style`], ready to draw.
 pub struct Prepared(String);
 
-/// The window's wake, called once until the pump it asks for begins:
-/// the map's workers and this crate's own calls between two pumps ask
-/// for one, not one each.
-#[derive(Clone)]
-struct Waking {
-    wake: Wake,
-    asked: Arc<AtomicBool>,
-}
-
-impl Waking {
-    fn new(wake: Wake) -> Waking {
-        Waking {
-            wake,
-            asked: Arc::new(AtomicBool::new(false)),
+impl Prepared {
+    /// Each layer's type and how many the style has of it, most first:
+    /// what a style asks the map to draw, for a log or a measurement.
+    pub fn layer_kinds(&self) -> Vec<(String, usize)> {
+        let mut kinds: Vec<(String, usize)> = Vec::new();
+        for kind in self.layers().iter().filter_map(|l| l["type"].as_str()) {
+            match kinds.iter_mut().find(|(k, _)| k == kind) {
+                Some((_, n)) => *n += 1,
+                None => kinds.push((kind.to_string(), 1)),
+            }
         }
+        kinds.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+        kinds
     }
 
-    /// Asks for a pump, unless one is asked already.
-    fn wake(&self) {
-        if !self.asked.swap(true, Ordering::SeqCst) {
-            (self.wake)();
+    /// The style without its layers of the types `kinds` ("symbol",
+    /// "fill-extrusion"), apart from the frames' own: to measure what a
+    /// kind of layer costs.
+    #[must_use]
+    pub fn without(&self, kinds: &[&str]) -> Prepared {
+        let Ok(mut style) = serde_json::from_str::<serde_json::Value>(&self.0) else {
+            return Prepared(self.0.clone());
+        };
+        if let Some(layers) = style["layers"].as_array_mut() {
+            layers.retain(|l| {
+                l["source"].as_str() == Some(FRAMES)
+                    || !l["type"].as_str().is_some_and(|t| kinds.contains(&t))
+            });
         }
+        Prepared(style.to_string())
     }
 
-    /// The pump has begun: the next change asks again.
-    fn rearm(&self) {
-        self.asked.store(false, Ordering::SeqCst);
-    }
-
-    /// The same, as the map's waker, called from its workers.
-    fn waker(&self) -> Wake {
-        let waking = self.clone();
-        Arc::new(move || waking.wake())
+    fn layers(&self) -> Vec<serde_json::Value> {
+        serde_json::from_str::<serde_json::Value>(&self.0)
+            .ok()
+            .and_then(|s| s["layers"].as_array().cloned())
+            .unwrap_or_default()
     }
 }
 
@@ -471,8 +533,6 @@ fn wrapped(lon: f64) -> f64 {
 }
 
 /// The ring's textures, in pixels, which the window can show as images.
-/// `style` (JSON) with the frames' pins drawn as photos in `palette`'s
-/// colours; as it was if it isn't JSON, for mln-rs to say why.
 fn ring(device: &wgpu::Device, width: u32, height: u32, pixel_ratio: f32) -> Vec<wgpu::Texture> {
     let size = wgpu::Extent3d {
         width: physical(width, pixel_ratio),
@@ -499,15 +559,6 @@ fn ring(device: &wgpu::Device, width: u32, height: u32, pixel_ratio: f32) -> Vec
 
 fn physical(logical: u32, pixel_ratio: f32) -> u32 {
     ((logical as f32 * pixel_ratio).round() as u32).max(1)
-}
-
-fn borrowed(textures: &[wgpu::Texture]) -> BorrowedRing {
-    let size = textures[0].size();
-    BorrowedRing::webgpu(mln_rs::mln_webgpu::BorrowedTextures {
-        textures: textures.to_vec(),
-        size: mln_rs::mln_gfx::Size::new(size.width, size.height),
-        depth_textures: Vec::new(),
-    })
 }
 
 #[cfg(test)]

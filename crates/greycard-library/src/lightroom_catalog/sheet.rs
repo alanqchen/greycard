@@ -471,6 +471,16 @@ impl Report {
                 ),
             );
         }
+        if self.positions + self.places > 0 {
+            out.line(
+                "location",
+                format!(
+                    "{} with a position, {} with place names",
+                    count(self.positions, "file", "files"),
+                    grouped(self.places)
+                ),
+            );
+        }
         if self.copies > 0 {
             let mut copies = format!(
                 "{}, {} found, each a version named for it",

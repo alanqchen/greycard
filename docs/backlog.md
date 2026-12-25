@@ -1676,15 +1676,26 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the edit's picture is kept only for a frame with an edit and only
       at the view's size. A develop of its own for those frames, and at
       1:1, would make the pill true of every tile (§1055)
-- [ ] A position taken off on the map (Remove, or a pin dragged onto the
-      strip) leaves the place names; clear the ones still reading what
-      was looked up for the old spot, as a move replaces them? (§1047)
 - [ ] The map opening on the chosen photo when its position is outside
       the view kept from the last run, at the same zoom (§1047)
 - [ ] The map's faded pins tested against an indexed folder: the test
       folders have no index, so `has!=gps` passes every file there (§1047)
 - [ ] A map cluster topped by its newest photo rather than the last in
       the list's order: wants the capture time as a pin property (§1050)
+- [ ] A double-click on a map pin opening its photo in Develop, as one
+      in the grid does. The second click of a slow pair still pins the
+      stack's card (§1051)
+- [ ] A right-click on a map pin showing the photo menu the grid and
+      the strip show, with Remove location in it, in place of the menu
+      of that one item (§1063)
+- [ ] A position of exactly 0,0 read from another tool's `.xmp` taken
+      as no position, as the camera's own is. One typed in LOCATION
+      stays (§1036)
+- [ ] A Lightroom catalog's location, the rest (§1071): a GPS deleted
+      in Lightroom carried as a removed position, the value
+      `locationDataOrigination` takes for names typed there (wants a
+      catalog that has one), and a credit set here kept by a forced
+      import
 - [ ] A focus bracket's run (§910) is still split by a picture of
       another name beside a shot, and by a camera HEIF or TIFF of
       the same name: only the same-name JPEG is passed over

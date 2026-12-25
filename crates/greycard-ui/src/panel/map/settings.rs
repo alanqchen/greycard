@@ -206,7 +206,7 @@ fn checked_words(checked: &Checked, name: &str) -> String {
 /// Settings sheet's Map category with them.
 pub(crate) fn apply(app: &App) {
     apply_net(app);
-    super::places::show_ready(app);
+    super::lookup::show_ready(app);
     super::show_views(app);
 }
 

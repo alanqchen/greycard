@@ -31,7 +31,9 @@ use serde_json::Value;
 use super::*;
 use crate::levels::{FILE_LEVELS, KNOWN, POSITION_LEVEL};
 use crate::line::{HeadAt, LineOut, Snapshot, SnapshotOut, Step, StepOut};
-use crate::meta::{CopyrightStatus, Credit, Flag, Label, Laid, Set, Times};
+use crate::meta::{
+    Blank, CopyrightStatus, Credit, Flag, Found, Label, Laid, PlaceNames, Set, Times,
+};
 use crate::sync::Revision;
 use crate::xmp::{Adopted, Culled};
 
@@ -260,6 +262,36 @@ fn census() -> Vec<(&'static str, &'static str)> {
             time_shift,
             credit,
             position,
+            place_blank,
+            place_found,
+        }
+    ));
+    all.extend(fields!(
+        "Blank",
+        Blank {
+            sublocation,
+            city,
+            state,
+            country,
+        }
+    ));
+    all.extend(fields!(
+        "Found",
+        Found {
+            of as "at",
+            credit,
+        } never {
+            // Its names' keys, flattened: `PlaceNames` below.
+            names,
+        }
+    ));
+    all.extend(fields!(
+        "Found",
+        PlaceNames {
+            sublocation,
+            city,
+            state,
+            country,
         }
     ));
     all.extend(fields!(
@@ -309,6 +341,11 @@ fn census() -> Vec<(&'static str, &'static str)> {
             keywords,
             title,
             caption,
+            position,
+            sublocation,
+            city,
+            state,
+            country,
         }
     ));
     all.extend(fields!(
@@ -517,6 +554,26 @@ const LATER: &[(&str, &str, Since)] = &[
         "PublicDomain",
         Since::Fork(crate::levels::CREDIT),
     ),
+    // This fork: looked-up place names and cleared place fields (§1070).
+    ("Meta", "place_blank", Since::Fork(crate::levels::PLACE)),
+    ("Meta", "place_found", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "sublocation", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "city", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "state", Since::Fork(crate::levels::PLACE)),
+    ("Blank", "country", Since::Fork(crate::levels::PLACE)),
+    ("Found", "at", Since::Fork(crate::levels::PLACE)),
+    ("Found", "sublocation", Since::Fork(crate::levels::PLACE)),
+    ("Found", "city", Since::Fork(crate::levels::PLACE)),
+    ("Found", "state", Since::Fork(crate::levels::PLACE)),
+    ("Found", "country", Since::Fork(crate::levels::PLACE)),
+    ("Found", "credit", Since::Fork(crate::levels::PLACE)),
+    // This fork: the location a Lightroom import laid (§1071). Dropped,
+    // the position and the names stay as they are and count as ours.
+    ("Laid", "position", Since::Dropped(LAID)),
+    ("Laid", "sublocation", Since::Dropped(LAID)),
+    ("Laid", "city", Since::Dropped(LAID)),
+    ("Laid", "state", Since::Dropped(LAID)),
+    ("Laid", "country", Since::Dropped(LAID)),
     // When each was set. `fork_floor` reads the meta, not its times, so
     // a credit cleared is written at the floor its other
     // fields give, and an older build drops the time.
@@ -532,6 +589,9 @@ const LATER: &[(&str, &str, Since)] = &[
 ];
 
 /// What a meta time this fork adds costs when an older build drops it.
+const LAID: &str = "the next Lightroom import keeps the frame's position and place names where it \
+                    would have replaced them with the catalog's";
+
 const CLEARED: &str = "a join with a copy that still holds the value brings it back: the clear is \
                        undone, nothing typed is lost";
 
@@ -579,7 +639,12 @@ fn every_later_level_is_a_file_level() {
         }
         if let Since::Fork(n) = since {
             assert!(
-                [crate::levels::CREDIT, crate::levels::POSITION].contains(n),
+                [
+                    crate::levels::CREDIT,
+                    crate::levels::POSITION,
+                    crate::levels::PLACE
+                ]
+                .contains(n),
                 "{t}.{k}: fork level {n} is not one fork_floor reads off the meta"
             );
         }
@@ -640,14 +705,22 @@ fn full() -> Value {
                  "state": "Vestland", "country": "Norway", "time_shift": 60,
                  "credit": {"creator": ["A"], "copyright": "C", "status": "Copyrighted",
                             "rights_url": "https://r", "email": "a@b", "website": "https://w"},
-                 "position": {"lat": 60.397, "lon": 5.324, "alt": 12.5}},
+                 "position": {"lat": 60.397, "lon": 5.324, "alt": 12.5},
+                 "place_blank": {"sublocation": true, "city": true, "state": true,
+                                 "country": true},
+                 "place_found": {"at": {"lat": 60.397, "lon": 5.324, "alt": 12.5},
+                                 "sublocation": "Bryggen", "city": "Bergen",
+                                 "state": "Vestland", "country": "Norway",
+                                 "credit": "© A"}},
         "meta_at": meta_at,
         "turn": 1,
         "xmp": {"file": "a.xmp", "len": 3, "hash": "h", "place": true, "paths": true},
         "xmp_shared": {"rating": 2, "label": "Red"},
         "turn_owed": 1,
         "lightroom": {"rating": 3, "flag": "pick", "label": "red", "keywords": ["k"],
-                      "title": "T", "caption": "C"},
+                      "title": "T", "caption": "C",
+                      "position": {"lat": 60.39, "lon": 5.32},
+                      "sublocation": "S", "city": "Ci", "state": "St", "country": "Co"},
         "saved": 4,
         "revisions": ["0123456789abcdef0123456789abcdef 1 host"],
         "absorbed": ["00112233445566778899aabbccddeeff"],
@@ -681,8 +754,9 @@ fn full_unrecorded() -> Value {
 fn keys_outside_states(v: &Value, out: &mut BTreeSet<String>) {
     const STATES: [&str; 2] = ["current", "edit"];
     const MAPS: [&str; 4] = ["removed", "snapshots_removed", "cleared", "sources"];
-    // A value written as an object of its own: the meta's position.
-    const LEAVES: [&str; 1] = ["position"];
+    // A value written as an object of its own: the meta's position,
+    // and the one its looked-up names belong to.
+    const LEAVES: [&str; 2] = ["position", "at"];
     let step: BTreeSet<&str> = census()
         .into_iter()
         .filter(|(t, _)| *t == "Step")

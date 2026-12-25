@@ -18,37 +18,41 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use greycard_edit::meta::Place;
 use greycard_map::provider::Style;
-use greycard_map::{
-    Camera, Gps, Gpu, Hit, MapView, Net, Photo, Pin, PinImage, Provider, Theme, View,
-};
+use greycard_map::{Camera, Gps, Gpu, MapView, Net, Photo, PinImage, Provider, Theme, View};
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 
 use crate::filter;
-use crate::panel::browser::{chosen_frames, show_set};
 use crate::settings::Settings;
 use crate::{App, Shared, State, tr};
 use greycard_gpu::wgpu;
 
 mod consent;
+mod lookup;
 mod mini;
+mod pins;
 mod place;
-mod places;
-pub(crate) use places::names_follow;
+mod positions;
+mod select;
+pub(crate) use lookup::names_follow;
 mod seek;
 mod settings;
 mod stack;
 mod usage;
 pub(crate) use mini::show as show_mini;
+use pins::{fit, keep_camera, pins};
+pub(crate) use pins::{refresh_faded, show_pins};
 pub(crate) use place::any_by_hand;
+pub(crate) use positions::{
+    Reach, file_position, known_position, located, refresh_positions, show_located,
+};
 pub(crate) use seek::go_to;
+use select::{choose_rows, clicked, lassoed};
 
 /// What the map keeps across runs, in the settings file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -316,18 +320,29 @@ pub(crate) fn device_ready(instance: &wgpu::Instance, device: &wgpu::Device, que
     });
 }
 
-/// The map and the device let go of while the window's thread still
-/// runs: mln-rs's session and wgpu's device each reach thread-locals as
-/// they drop, which are gone by the time this one's destructor runs.
+/// How long the window's close waits for the map's thread to let the
+/// map go. A frame takes a few milliseconds, and a slow one under a
+/// tenth of a second.
+const SHUT_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// The map, the device and the network let go of while the process
+/// still runs: wgpu's device reaches thread-locals as it drops, which
+/// are gone by the time this one's destructor runs, and the network's
+/// thread is joined by its last holder as it drops, which panics if
+/// that is this thread once the process is exiting (§1066). The map's
+/// thread is waited for first, for a moment, since it holds both.
 pub(crate) fn shut() {
     keep_camera();
     let (view, gpu) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
         (l.view.take(), l.gpu.take())
     });
-    drop(view);
+    if let Some(view) = view {
+        view.close(SHUT_WAIT);
+    }
     drop(gpu);
     mini::shut();
+    LIVE.with(|l| l.borrow().net.shut());
 }
 
 /// The tile cache's limit unless the user sets one, in megabytes.
@@ -350,7 +365,7 @@ const FIT_MOST: f64 = 15.0;
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<crate::worker::Worker>) {
     place::install(app, state, worker);
     seek::install(app, state);
-    places::install(app, state);
+    lookup::install(app, state);
     let kept = Settings::load_untouched().map.settled();
     LIVE.with(|l| {
         let mut l = l.borrow_mut();
@@ -662,65 +677,26 @@ fn waker(app: &App) -> greycard_map::Wake {
     })
 }
 
-/// The map pumped (§1066): the newest frame it finished, as the sheet's
-/// picture, and the next pump set for when the map moves on its own.
+/// The map pumped (§1066): the newest frame its thread finished, as the
+/// sheet's picture, with the stack's card moved to match.
 fn pump(app: &App) {
-    let pumped = LIVE.with(|l| {
+    let (frame, hover) = LIVE.with(|l| {
         let mut l = l.borrow_mut();
-        let view = l.view.as_mut()?;
-        let pumped = view.pump();
-        if let Some(summary) = view.timing() {
-            tracing::info!("map: frames on the window's thread: {summary}");
-        }
-        match pumped {
-            Ok(p) => Some(p),
-            Err(e) => {
-                tracing::warn!("map: {e}");
-                None
-            }
-        }
+        let Some(view) = l.view.as_mut() else {
+            return (None, None);
+        };
+        (view.pump(), view.hover_answer())
     });
-    let Some(pumped) = pumped else {
-        return;
-    };
-    if let Some(at) = pumped.again {
-        again(app, at);
-    }
-    if let Some(texture) = pumped.frame {
+    if let Some(texture) = frame {
         stack::moved(app);
         match slint::Image::try_from(texture) {
             Ok(image) => app.set_map_picture(image),
             Err(e) => tracing::warn!("map: the frame was not taken: {e:?}"),
         }
     }
-}
-
-thread_local! {
-    /// The pump set for when the map moves on its own, and when.
-    static AGAIN: RefCell<(slint::Timer, Option<std::time::Instant>)> =
-        RefCell::new((slint::Timer::default(), None));
-}
-
-/// A pump at `at`, unless one is set sooner.
-fn again(app: &App, at: std::time::Instant) {
-    AGAIN.with(|a| {
-        let mut a = a.borrow_mut();
-        if a.0.running() && a.1.is_some_and(|set| set <= at) {
-            return;
-        }
-        a.1 = Some(at);
-        let app_weak = app.as_weak();
-        a.0.start(
-            slint::TimerMode::SingleShot,
-            at.saturating_duration_since(std::time::Instant::now()),
-            move || {
-                AGAIN.with(|a| a.borrow_mut().1 = None);
-                if let Some(app) = app_weak.upgrade() {
-                    pump(&app);
-                }
-            },
-        );
-    });
+    if let Some(hit) = hover {
+        place::hover_answered(app, &hit);
+    }
 }
 
 /// The window's theme by its name ("Light", or one of the dark ones):
@@ -855,500 +831,11 @@ fn restyle(app: &App) {
     });
 }
 
-/// The index's positions for the files of the list, read again: at the
-/// list's build, and after a pass of the index's.
-pub(crate) fn refresh_positions(st: &State) {
-    let mut ids: Vec<i64> = st.views.index_ids.iter().flatten().copied().collect();
-    ids.sort_unstable();
-    ids.dedup();
-    let indexed = match &st.views.index_reader {
-        Some(lib) if !ids.is_empty() => lib.gps_of(&ids).unwrap_or_else(|e| {
-            tracing::warn!("map: positions: {e}");
-            HashMap::new()
-        }),
-        _ => HashMap::new(),
-    };
-    LIVE.with(|l| l.borrow_mut().indexed = indexed);
-}
-
-/// Whether cell `c`'s frame has a position, as far as is known: put on
-/// it by hand, else the camera's from the index or a read of the file.
-pub(crate) fn located(st: &State, c: usize) -> bool {
-    known_position(st, c).is_some()
-}
-
-/// Where cell `c`'s frame was taken, as far as is known without reading
-/// a file: put on it by hand, else the camera's from the index or a
-/// read the map already made.
-pub(crate) fn known_position(st: &State, c: usize) -> Option<Gps> {
-    file_position(st, st.cells.get(c)?.file)
-}
-
-/// [`known_position`] by file.
-fn file_position(st: &State, file: usize) -> Option<Gps> {
-    match st.sidecars.get(file).and_then(|s| s.meta.position) {
-        Some(Place::At(at)) => Some(at.into()),
-        Some(Place::Withheld) => None,
-        None => LIVE.with(|l| {
-            let l = l.borrow();
-            st.views
-                .index_ids
-                .get(file)
-                .copied()
-                .flatten()
-                .and_then(|id| l.indexed.get(&id).copied())
-                .or_else(|| l.read.get(st.files.get(file)?).copied().flatten())
-        }),
-    }
-}
-
-/// Every row's pin mark put out again, where it moved.
-pub(crate) fn show_located(st: &State, app: &App) {
-    let model = app.get_thumbs();
-    for (row, &c) in st.views.shown.iter().enumerate() {
-        let want = located(st, c);
-        if let Some(mut t) = model.row_data(row)
-            && t.located != want
-        {
-            t.located = want;
-            model.set_row_data(row, t);
-        }
-    }
-}
-
-/// The rows' pins: every row of the list whose file has a position, its
-/// id the row, chosen as the row is. Files neither in the index nor
-/// read yet are sent to be read, and come in a later call.
-fn pins(st: &State, app: &App) -> Vec<Pin> {
-    placed(st, app).0
-}
-
-/// [`pins`], and for each row of the list whether it is known to have
-/// no position (a file still being read is not).
-fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
-    let mut unplaced = vec![false; st.views.shown.len()];
-    let files: Vec<(usize, usize)> = st
-        .views
-        .shown
-        .iter()
-        .enumerate()
-        .filter_map(|(row, &c)| Some((row, st.cells.get(c)?.file)))
-        .collect();
-    let id_of = |file: usize| st.views.index_ids.get(file).copied().flatten();
-    let indexed: HashMap<i64, Gps> = match &st.views.index_reader {
-        Some(lib) => {
-            let mut ids: Vec<i64> = files.iter().filter_map(|&(_, f)| id_of(f)).collect();
-            ids.sort_unstable();
-            ids.dedup();
-            lib.gps_of(&ids).unwrap_or_else(|e| {
-                tracing::warn!("map: positions: {e}");
-                HashMap::new()
-            })
-        }
-        None => HashMap::new(),
-    };
-    let chosen = chosen_frames(st);
-    let mut unread = Vec::new();
-    let pins: Vec<Pin> = LIVE.with(|l| {
-        let l = l.borrow();
-        files
-            .iter()
-            .filter_map(|&(row, file)| {
-                // The sidecar in hand has the last word: a position set
-                // or removed by hand there, before the index has it.
-                let hand = st.sidecars.get(file).and_then(|s| s.meta.position);
-                let at = match (
-                    hand,
-                    id_of(file).filter(|_| st.views.index_reader.is_some()),
-                ) {
-                    (Some(Place::At(at)), _) => Some(at.into()),
-                    (Some(Place::Withheld), _) => None,
-                    (None, Some(id)) => indexed.get(&id).copied(),
-                    (None, None) => {
-                        let path = st.files.get(file)?;
-                        match l.read.get(path) {
-                            Some(at) => *at,
-                            None => {
-                                unread.push(path.clone());
-                                return None;
-                            }
-                        }
-                    }
-                };
-                let Some(at) = at else {
-                    unplaced[row] = true;
-                    return None;
-                };
-                Some(Pin {
-                    id: row as i64,
-                    key: st.views.shown[row] as i64,
-                    at,
-                    selected: chosen.binary_search(&st.views.shown[row]).is_ok(),
-                    current: st.current == Some(st.views.shown[row]),
-                    faded: false,
-                })
-            })
-            .collect()
-    });
-    if !unread.is_empty() {
-        read_later(app, unread);
-    }
-    // While placing, the others the filter would show, faded.
-    let faded = LIVE.with(|l| l.borrow().faded.clone());
-    let pins = pins.into_iter().chain(faded.into_iter().filter_map(|file| {
-        Some(Pin {
-            id: FADED + file as i64,
-            key: file as i64,
-            at: file_position(st, file)?,
-            selected: false,
-            current: false,
-            faded: true,
-        })
-    }));
-    let lifted = LIVE.with(|l| l.borrow().lifted);
-    let pins: Vec<Pin> = pins.filter(|p| Some(p.id) != lifted).collect();
-    (pins, unplaced)
-}
-
-/// While the filter asks for the frames with no position, the files it
-/// would show without that, and doesn't: placed already, drawn faded
-/// for where they are (§1047). Made with the list, as the index's answer
-/// costs a query.
-pub(crate) fn refresh_faded(st: &State) {
-    let faded = if filter::placing(&st.views.filter.text) {
-        let mut others = st.views.filter.clone();
-        others.text = filter::without_placing(&others.text);
-        let index = crate::library::index_pass_of(st, &others, false);
-        let frames: Vec<filter::Frame<'_>> = st
-            .files
-            .iter()
-            .zip(&st.sidecars)
-            .enumerate()
-            .map(|(i, (path, s))| filter::Frame {
-                path,
-                meta: &s.meta,
-                index: index.get(i).copied().unwrap_or(true),
-            })
-            .collect();
-        let shown: std::collections::HashSet<usize> = st
-            .views
-            .shown
-            .iter()
-            .filter_map(|&c| st.cells.get(c).map(|cell| cell.file))
-            .collect();
-        others
-            .apply(&frames)
-            .into_iter()
-            .filter(|f| !shown.contains(f))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    LIVE.with(|l| l.borrow_mut().faded = faded);
-}
-
-/// The position read from the file at `path` for the map, when the
-/// map has read it: for a file the index has no row for yet.
-pub(crate) fn read_position(path: &std::path::Path) -> Option<Gps> {
-    LIVE.with(|l| l.borrow().read.get(path).copied().flatten())
-}
-
-/// Where the files on disk say `path` was taken: another tool's word
-/// in the XMP beside it, else the camera's in the file. A read of both,
-/// so not on the window's thread for a list of them.
-fn on_disk(path: &Path) -> Option<Gps> {
-    greycard_edit_io::xmp::gps_beside(path)
-        .map(Gps::from)
-        .or_else(|| greycard_library::gps_of_path(path))
-}
-
-/// Reads `paths`' positions on a thread of its own, then shows the pins
-/// again. One read at a time; what a later call finds unread waits for
-/// the next.
-fn read_later(app: &App, mut paths: Vec<PathBuf>) {
-    if LIVE.with(|l| std::mem::replace(&mut l.borrow_mut().reading, true)) {
-        return;
-    }
-    paths.sort();
-    paths.dedup();
-    let app_weak = app.as_weak();
-    std::thread::spawn(move || {
-        let read: Vec<(PathBuf, Option<Gps>)> = paths
-            .into_iter()
-            .map(|p| {
-                let at = on_disk(&p);
-                (p, at)
-            })
-            .collect();
-        let _ = app_weak.upgrade_in_event_loop(move |app| {
-            let state = LIVE.with(|l| {
-                let mut l = l.borrow_mut();
-                l.reading = false;
-                l.read.extend(read);
-                l.state.upgrade()
-            });
-            // The rows' GPS too, which read these when the index
-            // has not.
-            if let Some(state) = state {
-                crate::panel::words::show_frame_words(&state.borrow(), &app);
-                show_located(&state.borrow(), &app);
-            }
-        });
-    });
-}
-
-fn hash_of(pins: &[Pin]) -> u64 {
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    for p in pins {
-        (
-            p.id,
-            p.at.lat.to_bits(),
-            p.at.lon.to_bits(),
-            p.selected,
-            p.current,
-        )
-            .hash(&mut h);
-    }
-    h.finish()
-}
-
-/// The list's pins on the map, while it is shown: after the list or the
-/// selection changes. The first time there are pins, the map is fitted
-/// to them.
-pub(crate) fn show_pins(st: &State, app: &App) {
-    let placing = filter::placing(&st.views.filter.text);
-    if app.get_map_placing() != placing {
-        app.set_map_placing(placing);
-    }
-    if !app.get_map_open() || LIVE.with(|l| l.borrow().view.is_none()) {
-        return;
-    }
-    let (pins, unplaced) = placed(st, app);
-    stack::kept(app, &pins);
-    stack::show(st, app);
-    let chosen_placed = pins.iter().any(|p| p.selected);
-    if app.get_map_chosen_placed() != chosen_placed {
-        app.set_map_chosen_placed(chosen_placed);
-    }
-    let count = unplaced.iter().filter(|&&u| u).count() as i32;
-    if app.get_map_unplaced_count() != count {
-        app.set_map_unplaced_count(count);
-    }
-    let now = app.get_map_unplaced();
-    if now.row_count() != unplaced.len() || now.iter().zip(&unplaced).any(|(a, &b)| a != b) {
-        app.set_map_unplaced(slint::ModelRc::new(slint::VecModel::from(unplaced)));
-    }
-    let hash = hash_of(&pins);
-    let fit_now = LIVE.with(|l| {
-        let mut l = l.borrow_mut();
-        if l.pins_hash == Some(hash) {
-            return false;
-        }
-        l.pins_hash = Some(hash);
-        if let Some(view) = &mut l.view
-            && let Err(e) = view.set_pins(&pins)
-        {
-            tracing::warn!("map: pins: {e}");
-        }
-        let first = !l.fitted && !pins.is_empty();
-        l.fitted |= first;
-        // Where the last run left the map, while it shows any of these.
-        first
-            && !(l.kept.camera.is_some() && l.view.as_ref().is_some_and(|v| any_in_view(v, &pins)))
-    });
-    let reading = LIVE.with(|l| l.borrow().reading);
-    app.set_map_note(
-        if pins.is_empty() && !st.views.shown.is_empty() && !reading {
-            // Over the map: no photo in the folder or collection has a position
-            tr!("None of these photos has a position").into()
-        } else {
-            "".into()
-        },
-    );
-    // Show on map: the chosen frames' pins in view, in place of the
-    // first fit to them all. None of them placed: the map as it was,
-    // the frames chosen for a drag from the strip.
-    // Positions still being read wait for them.
-    if LIVE.with(|l| l.borrow().centre) {
-        let chosen: Vec<_> = pins.iter().filter(|p| p.selected).map(|p| p.at).collect();
-        if !chosen.is_empty() || !reading {
-            LIVE.with(|l| l.borrow_mut().centre = false);
-        }
-        if !chosen.is_empty() {
-            fit_to(&chosen);
-            return;
-        }
-    }
-    if fit_now {
-        fit(st, app);
-    }
-}
-
-/// Whether any of `pins` is drawn inside `view`.
-fn any_in_view(view: &MapView, pins: &[Pin]) -> bool {
-    let (w, h) = view.size();
-    pins.iter().any(|p| {
-        view.point_of(p.at).is_ok_and(|(x, y)| {
-            (0.0..f64::from(w)).contains(&x) && (0.0..f64::from(h)).contains(&y)
-        })
-    })
-}
-
-/// Where the map looks now, kept for the next run.
-fn keep_camera() {
-    let camera = LIVE.with(|l| l.borrow().view.as_ref().and_then(|v| v.camera().ok()));
-    let Some(c) = camera else {
-        return;
-    };
-    let kept = Some([c.lat, c.lon, c.zoom]);
-    LIVE.with(|l| l.borrow_mut().kept.camera = kept);
-    Settings::change(|s| s.map.camera = kept);
-}
-
-/// Every pin in view.
-fn fit(st: &State, app: &App) {
-    let points: Vec<_> = pins(st, app).iter().map(|p| p.at).collect();
-    fit_to(&points);
-}
-
-/// `points` in view.
-fn fit_to(points: &[Gps]) {
-    let (w, h) = LIVE.with(|l| l.borrow().view.as_ref().map_or((0, 0), MapView::size));
-    if let Some(camera) = Camera::fitting(points, f64::from(w), f64::from(h), FIT_PAD, FIT_MOST) {
-        with_view(|v| v.jump(camera));
-    }
-}
-
-/// `rows` chosen, the first of them open; `adding` to the chosen ones
-/// already, as Ctrl or Shift has a click.
-fn choose_rows(state: &Rc<Shared>, app: &App, rows: &[i64], adding: bool) {
-    let Some(&first) = rows.first() else {
-        return;
-    };
-    // Nothing chosen to add to (the bare map clicked): the first of
-    // them opens, as without Ctrl.
-    let adding = adding && state.borrow().current.is_some();
-    if !adding {
-        app.invoke_frame_clicked(first as i32, false, false);
-    }
-    let mut st = state.borrow_mut();
-    // A faded pin's frame isn't in the list, so isn't chosen.
-    let mut cells: Vec<usize> = rows
-        .iter()
-        .filter(|&&r| r < FADED)
-        .filter_map(|&r| st.views.shown.get(r as usize).copied())
-        .collect();
-    if adding {
-        cells.extend(chosen_frames(&st));
-    }
-    cells.sort_unstable();
-    cells.dedup();
-    st.views.picked = cells;
-    show_set(&mut st, app);
-}
-
-/// A lasso drawn on the map, `x`, `y` its newest point: begun (0),
-/// drawn on (1), or closed (2), when every pin inside it is chosen
-/// and the lasso is put away, so the next drag moves the map again.
-fn lassoed(state: &Rc<Shared>, app: &App, x: f64, y: f64, phase: i32, adding: bool) {
-    let points = LIVE.with(|l| {
-        let mut l = l.borrow_mut();
-        if phase == 0 {
-            l.lasso.clear();
-        }
-        l.lasso.push((x, y));
-        if phase == 2 {
-            std::mem::take(&mut l.lasso)
-        } else {
-            l.lasso.clone()
-        }
-    });
-    if phase != 2 {
-        let mut path = String::new();
-        for (i, (x, y)) in points.iter().enumerate() {
-            path.push_str(&format!(
-                "{} {x:.1} {y:.1} ",
-                if i == 0 { 'M' } else { 'L' }
-            ));
-        }
-        if points.len() > 2 {
-            path.push('Z');
-        }
-        app.set_map_lasso_path(path.into());
-        return;
-    }
-    app.set_map_lasso_path("".into());
-    app.set_map_lasso(false);
-    let caught: Vec<i64> = {
-        let st = state.borrow();
-        let pins = pins(&st, app);
-        LIVE.with(|l| {
-            let l = l.borrow();
-            let Some(view) = &l.view else {
-                return Vec::new();
-            };
-            pins.iter()
-                .filter(|p| {
-                    view.point_of(p.at)
-                        .is_ok_and(|at| greycard_map::inside(&points, at))
-                })
-                .map(|p| p.id)
-                .collect()
-        })
-    };
-    if !caught.is_empty() {
-        choose_rows(state, app, &caught, adding);
-    }
-}
-
-/// A click on the map: a pin's row clicked as the grid's would be, a
-/// cluster's rows chosen with the first of them open, the bare map the
-/// set let go of.
-fn clicked(state: &Rc<Shared>, app: &App, x: f64, y: f64, ctrl: bool, shift: bool) {
-    let hit = LIVE.with(|l| l.borrow_mut().view.as_mut().map(|v| v.hit(x, y)));
-    match hit {
-        // A faded pin's frame isn't in the list: a click on it chooses
-        // nothing.
-        Some(Ok(Hit::Pin(id))) if id >= FADED => {}
-        Some(Ok(Hit::Pin(row))) if ctrl || shift => {
-            stack::end(app);
-            app.invoke_frame_clicked(row as i32, ctrl, shift);
-        }
-        // A lone pin is a stack of one: a second click on it chosen
-        // pins its card up.
-        Some(Ok(Hit::Pin(row))) => stack::clicked(state, app, vec![row], false),
-        Some(Ok(Hit::Cluster(rows))) => stack::clicked(state, app, rows, ctrl || shift),
-        Some(Ok(Hit::Nothing)) => {
-            stack::end(app);
-            bare_clicked(state, app, ctrl, shift);
-        }
-        None => {}
-        Some(Err(e)) => tracing::warn!("map: hit: {e}"),
-    }
-}
-
-/// A plain click on the bare map: nothing chosen any more, no pin lit
-/// and no frame open (in culling, whose panel is no frame's, the set
-/// back to the frame on screen, as Escape has it).
-fn bare_clicked(state: &Rc<Shared>, app: &App, ctrl: bool, shift: bool) {
-    if ctrl || shift {
-        return;
-    }
-    let mut st = state.borrow_mut();
-    if st.culling.cull.is_some() {
-        drop(st);
-        if app.get_set_count() > 1 {
-            app.invoke_set_collapsed();
-        }
-        return;
-    }
-    crate::panel::browser::deselect(&mut st, app);
-}
-
 #[cfg(test)]
 mod theme_tests {
     use super::*;
     use greycard_map::style::Palette;
+    use slint::Model;
 
     #[test]
     fn the_map_follows_the_window_s_theme() {
@@ -1397,111 +884,5 @@ mod theme_tests {
         LIVE.with(|l| l.borrow().net.set_online(false));
         show_views(&app);
         assert_eq!(views(&app), ["street"], "offline: the one plain map");
-    }
-}
-
-#[cfg(test)]
-mod chosen_tests {
-    use super::*;
-    use crate::panel::browser::chosen_frames;
-    use crate::testing::{folder, settle, state_for, window};
-
-    /// Frames `0..n` of `folder(n)` listed, the first open and the
-    /// first two chosen, the launch's own open done.
-    fn listed(n: usize) -> (App, Rc<Shared>) {
-        let app = window(n);
-        let (state, _worker) = state_for(&app, folder(n));
-        state.borrow_mut().launch.setup_ran = true;
-        app.invoke_select(0);
-        {
-            let mut st = state.borrow_mut();
-            st.views.picked = vec![0, 1];
-            show_set(&mut st, &app);
-        }
-        (app, state)
-    }
-
-    fn chosen_rows(app: &App) -> Vec<usize> {
-        let model = app.get_thumbs();
-        (0..model.row_count())
-            .filter(|&r| model.row_data(r).is_some_and(|t| t.chosen))
-            .collect()
-    }
-
-    /// The lasso button readies one lasso: drawn and closed, it is put
-    /// away, and the next drag moves the map.
-    #[test]
-    fn a_lasso_drawn_puts_the_lasso_away() {
-        let (app, _state) = listed(3);
-        app.set_map_lasso(true);
-        app.invoke_map_lassoed(10.0, 10.0, 0, false);
-        app.invoke_map_lassoed(60.0, 10.0, 1, false);
-        app.invoke_map_lassoed(60.0, 60.0, 1, false);
-        assert!(app.get_map_lasso(), "still on while it is drawn");
-        assert!(!app.get_map_lasso_path().is_empty());
-        app.invoke_map_lassoed(10.0, 60.0, 2, false);
-        assert!(!app.get_map_lasso());
-        assert!(app.get_map_lasso_path().is_empty());
-    }
-
-    #[test]
-    fn a_click_on_the_bare_map_chooses_nothing_and_keeps_the_edit() {
-        let (app, state) = listed(3);
-        app.set_exposure(0.7);
-        bare_clicked(&state, &app, true, false);
-        assert_eq!(state.borrow().current, Some(0), "Ctrl adds nothing");
-        bare_clicked(&state, &app, false, false);
-        let st = state.borrow();
-        assert_eq!(st.current, None);
-        assert_eq!(chosen_frames(&st), Vec::<usize>::new());
-        assert_eq!(chosen_rows(&app), Vec::<usize>::new());
-        assert_eq!(app.get_selected(), -1);
-        assert_eq!(app.get_file_name(), "");
-        assert_eq!(
-            st.sidecars[0].current().light.exposure,
-            0.7,
-            "the edit left is saved"
-        );
-    }
-
-    #[test]
-    fn an_arrow_from_nothing_chosen_lands_on_an_end() {
-        let (app, state) = listed(3);
-        bare_clicked(&state, &app, false, false);
-        app.invoke_step(1, false);
-        assert_eq!(state.borrow().current, Some(0));
-        bare_clicked(&state, &app, false, false);
-        app.invoke_step(-1, false);
-        assert_eq!(state.borrow().current, Some(2));
-    }
-
-    #[test]
-    fn a_view_of_one_photo_with_nothing_chosen_opens_the_first() {
-        let (app, state) = listed(3);
-        app.set_grid_open(true);
-        app.set_map_open(true);
-        settle(&app);
-        bare_clicked(&state, &app, false, false);
-        // Develop, by whatever way.
-        app.set_grid_open(false);
-        settle(&app);
-        assert_eq!(state.borrow().current, Some(0));
-        assert_eq!(app.get_selected(), 0);
-        // The loupe's Cull.
-        app.set_grid_open(true);
-        settle(&app);
-        bare_clicked(&state, &app, false, false);
-        app.invoke_cull_asked();
-        assert_eq!(state.borrow().current, Some(0));
-    }
-
-    #[test]
-    fn a_cluster_added_to_nothing_chosen_is_chosen_whole() {
-        let (app, state) = listed(3);
-        bare_clicked(&state, &app, false, false);
-        choose_rows(&state, &app, &[1, 2], true);
-        let st = state.borrow();
-        assert_eq!(st.current, Some(1));
-        assert_eq!(chosen_frames(&st), [1, 2]);
     }
 }

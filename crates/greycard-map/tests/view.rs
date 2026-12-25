@@ -1,6 +1,7 @@
 //! The live map on a device of the test's own, as on the window's: its
-//! frames come through the wakes, into the ring's textures, and follow a
-//! drag and a zoom. Its pins are photos, drawn as the map asks for them.
+//! frames come from its thread through the wakes, into the ring's
+//! textures, and follow a drag and a zoom. Its pins are photos, drawn as
+//! the map asks for them.
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -75,12 +76,25 @@ fn frame(live: &mut Live) -> wgpu::Texture {
                     .unwrap();
             }
         }
-        if let Some(t) = live.map.pump().unwrap().frame {
+        if let Some(t) = live.map.pump() {
             return t;
         }
         let _ = live.wakes.recv_timeout(Duration::from_millis(50));
     }
     panic!("no frame came");
+}
+
+/// Pumps until the map answers the pointer's hit test, or for a while
+/// when none comes.
+fn hover(live: &mut Live) -> Option<Hit> {
+    for _ in 0..10 {
+        live.map.pump();
+        if let Some(hit) = live.map.hover_answer() {
+            return Some(hit);
+        }
+        let _ = live.wakes.recv_timeout(Duration::from_millis(50));
+    }
+    None
 }
 
 /// The pixel at `x`, `y` of `texture`.
@@ -171,6 +185,21 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
         "the pin at the centre"
     );
     assert_eq!(live.map.hit(128.0, 106.0).unwrap(), Hit::Pin(42));
+    // The pointer's hit test is not waited for: its answer comes with
+    // a pump. Of points asked while one is out, the newest is answered.
+    assert_eq!(hover(&mut live), None, "nothing asked");
+    live.map.hover(4.0, 4.0);
+    live.map.hover(60.0, 200.0);
+    live.map.hover(128.0, 106.0);
+    assert_eq!(hover(&mut live), Some(Hit::Nothing), "the first point");
+    assert_eq!(hover(&mut live), Some(Hit::Pin(42)), "then the newest");
+    assert_eq!(hover(&mut live), None, "the one between was dropped");
+    // Once the pointer has left, an answer still to come is not told.
+    live.map.hover(128.0, 106.0);
+    live.map.hover_end();
+    assert_eq!(hover(&mut live), None);
+    live.map.hover(128.0, 106.0);
+    assert_eq!(hover(&mut live), Some(Hit::Pin(42)), "and asked again");
 
     // Dragged 60 px right, the pin follows: on a frame after the drag,
     // which may not be the first one taken.
@@ -198,17 +227,18 @@ fn the_live_map_draws_its_pins_and_follows_a_drag_and_a_zoom() {
     let under = live.map.position_at(128.0, 128.0).unwrap().unwrap();
     assert!(under.lon < 0.0 && under.lat.abs() < 1e-6, "{under:?}");
 
-    // A zoom in about the pin keeps it there.
+    // A zoom in about the pin keeps it there. The camera is the shown
+    // frame's, so it comes with a frame drawn after the zoom.
     live.map.zoom_at(188.0, 128.0, 1.0).unwrap();
-    let camera = live.map.camera().unwrap();
-    assert!((camera.zoom - 5.0).abs() < 1e-9, "{camera:?}");
     let mut texture = frame(&mut live);
     for _ in 0..20 {
-        if blue(pixel(&gpu, &texture, 188, 106)) {
+        if (live.map.camera().unwrap().zoom - 5.0).abs() < 1e-9 {
             break;
         }
         texture = frame(&mut live);
     }
+    let camera = live.map.camera().unwrap();
+    assert!((camera.zoom - 5.0).abs() < 1e-9, "{camera:?}");
     assert!(
         blue(pixel(&gpu, &texture, 188, 106)),
         "the pin zoomed about"
@@ -252,7 +282,7 @@ fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
             if asked.contains(&want) {
                 return Ok(());
             }
-            live.map.pump().unwrap();
+            live.map.pump();
             let _ = live.wakes.recv_timeout(Duration::from_millis(50));
         }
         Err(asked)
@@ -279,4 +309,91 @@ fn a_cluster_asks_for_its_top_photo_and_the_one_behind_it() {
         every: true,
     };
     asks_for(&mut live, every).unwrap();
+}
+
+/// The map's thread draws a frame only once the window has taken the
+/// last: asks taken in meanwhile are drawn as one, and nothing is drawn
+/// for a window that is not pumping.
+#[test]
+fn a_frame_waits_to_be_taken_before_the_next_is_drawn() {
+    let Some(gpu) = gpu() else {
+        eprintln!("skipped: no device to draw on");
+        return;
+    };
+    let mut live = view(&gpu, 256, 256);
+    live.map
+        .jump(Camera {
+            lat: 0.0,
+            lon: 0.0,
+            zoom: 4.0,
+        })
+        .unwrap();
+    // Until the map is still: a frame, then no wake for a while.
+    loop {
+        live.map.pump();
+        if live.wakes.recv_timeout(Duration::from_millis(400)).is_err() {
+            break;
+        }
+    }
+    // The first pan is drawn and its frame left for the window, which
+    // its wake says. The two after it wait for that frame to be taken.
+    // The hit waits for the map's thread to have taken them in, and the
+    // sleep gives it the time it would need to draw them if it did not
+    // wait. Too short a sleep can only let a fault pass.
+    live.map.pan(10.0, 0.0).unwrap();
+    live.wakes
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the first pan's wake");
+    live.map.pan(10.0, 0.0).unwrap();
+    live.map.pan(10.0, 0.0).unwrap();
+    live.map.hit(1.0, 1.0).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    let east = |live: &Live| live.map.camera().unwrap().lon;
+    let before = east(&live);
+    assert!(live.map.pump().is_some(), "the first pan's frame");
+    let first = east(&live);
+    assert!(first < before, "the map moved under the drag: {first}");
+    // Taking it let the next be drawn, with both pans that waited.
+    let mut texture = None;
+    for _ in 0..40 {
+        let _ = live.wakes.recv_timeout(Duration::from_millis(50));
+        texture = live.map.pump();
+        if texture.is_some() {
+            break;
+        }
+    }
+    assert!(texture.is_some(), "a frame once the first was taken");
+    let second = east(&live);
+    assert!(
+        ((before - second) / (before - first) - 3.0).abs() < 0.01,
+        "the two pans that waited came in one frame: {before} {first} {second}"
+    );
+}
+
+/// Closed, the view waits for its thread to have let the map go: the
+/// window's close then finds nothing still drawing on its device.
+#[test]
+fn a_closed_map_s_thread_has_let_go_of_it() {
+    let Some(gpu) = gpu() else {
+        eprintln!("skipped: no device to draw on");
+        return;
+    };
+    let wake: greycard_map::Wake = std::sync::Arc::new(|| {});
+    let mut map = MapView::new(
+        gpu.clone(),
+        256,
+        256,
+        1.0,
+        &Palette::DARK,
+        &Net::new(),
+        wake.clone(),
+    )
+    .expect("a live map");
+    map.pan(10.0, 0.0).unwrap();
+    assert!(
+        std::sync::Arc::strong_count(&wake) > 1,
+        "held by its thread"
+    );
+    map.close(Duration::from_secs(30));
+    assert_eq!(std::sync::Arc::strong_count(&wake), 1);
 }
