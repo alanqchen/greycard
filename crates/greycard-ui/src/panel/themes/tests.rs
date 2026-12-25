@@ -233,6 +233,14 @@ fn a_cards_menu_deletes_its_theme_after_asking() {
     assert_eq!(crate::testing::count_id(&app, CARD), 1);
     assert!(file.exists());
 
+    // Escape is Cancel, and is the question's alone: Settings stays.
+    ask_delete();
+    assert_eq!(crate::testing::count_id(&app, ASK), 1);
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    assert_eq!(crate::testing::count_id(&app, ASK), 0);
+    assert!(app.get_settings_open());
+    assert!(file.exists());
+
     // Deleted while the editor is open on it: the editor goes too,
     // or its Save would write the theme back.
     let editor = app.global::<crate::ThemeEditorState>();

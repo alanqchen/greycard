@@ -145,8 +145,10 @@ export component ThemeSection inherits VerticalLayout {
     property <ThemeEntry> menu-theme;
     property <bool> menu-built-in;
     /// The theme Delete... asked about and has no answer for yet, or
-    /// one with no id.
+    /// one with no id, and where each one's card is among the cards.
     property <ThemeEntry> deleting-theme;
+    property <int> menu-at;
+    property <int> deleting-at;
     // The built-in themes, by the names the settings keep and by the
     // words shown, in the order of `Theme.built-in-tones`.
     property <[string]> built-in-themes: ["Charcoal", "Grey", "Light", "Lambda"];
@@ -184,10 +186,21 @@ export component ThemeSection inherits VerticalLayout {
             property <length> card-w: (self.width - (root.columns - 1) * self.gap) / root.columns;
             property <length> card-h: 88px;
             property <int> count: root.built-in-themes.length + root.custom-themes.length;
-            height: Math.ceil(self.count / root.columns) * (self.card-h + self.gap) - self.gap;
+            // The delete question opens a row under the row of its
+            // card, so it is in view where the menu was, and the rows
+            // after it move down.
+            property <bool> asking: root.deleting-theme.id != "";
+            property <int> ask-row: Math.floor(root.deleting-at / root.columns);
+            property <length> ask-h: 28px;
+            pure function row-y(at: int) -> length {
+                Math.floor(at / root.columns) * (self.card-h + self.gap)
+                    + (self.asking && Math.floor(at / root.columns) > self.ask-row ? self.ask-h + self.gap : 0px)
+            }
+            height: Math.ceil(self.count / root.columns) * (self.card-h + self.gap) - self.gap
+                + (self.asking ? self.ask-h + self.gap : 0px);
             for name[i] in root.built-in-themes: built-in-card := ThemeCard {
                 x: Math.mod(i, root.columns) * (theme-cards.card-w + theme-cards.gap);
-                y: Math.floor(i / root.columns) * (theme-cards.card-h + theme-cards.gap);
+                y: theme-cards.row-y(i);
                 width: theme-cards.card-w;
                 height: theme-cards.card-h;
                 tones: Theme.built-in-tones[i];
@@ -208,7 +221,7 @@ export component ThemeSection inherits VerticalLayout {
             for entry[i] in root.custom-themes: custom-card := ThemeCard {
                 property <int> at: root.built-in-themes.length + i;
                 x: Math.mod(self.at, root.columns) * (theme-cards.card-w + theme-cards.gap);
-                y: Math.floor(self.at / root.columns) * (theme-cards.card-h + theme-cards.gap);
+                y: theme-cards.row-y(self.at);
                 width: theme-cards.card-w;
                 height: theme-cards.card-h;
                 tones: entry.tones;
@@ -221,6 +234,7 @@ export component ThemeSection inherits VerticalLayout {
                 }
                 menu(x, y) => {
                     root.menu-theme = entry;
+                    root.menu-at = self.at;
                     root.menu-built-in = false;
                     theme-menu.open(x - theme-cards.absolute-position.x,
                         y - theme-cards.absolute-position.y);
@@ -244,29 +258,48 @@ export component ThemeSection inherits VerticalLayout {
                 if !root.menu-built-in: PopLine { }
                 if !root.menu-built-in: PopItem {
                     text: @tr("Delete...");
-                    activated => { root.deleting-theme = root.menu-theme; }
+                    activated => {
+                        root.deleting-at = root.menu-at;
+                        root.deleting-theme = root.menu-theme;
+                    }
                 }
             }
-        }
-        if root.deleting-theme.id != "": HorizontalLayout {
-            spacing: Theme.space-2;
-            theme-delete-words := Text {
-                text: @tr("Delete {}?", root.deleting-theme.name);
-                color: Theme.text;
-                font-size: Theme.font-sm;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-            }
-            theme-delete-cancel := PanelButton {
-                text: @tr("Cancel");
-                clicked => { root.deleting-theme = {}; }
-            }
-            theme-delete-button := PanelButton {
-                text: @tr("Delete");
-                clicked => {
-                    root.delete-asked(root.deleting-theme.id);
-                    root.deleting-theme = {};
+            if theme-cards.asking: theme-delete-keys := FocusScope {
+                x: 0;
+                y: (theme-cards.ask-row + 1) * (theme-cards.card-h + theme-cards.gap);
+                width: parent.width;
+                height: theme-cards.ask-h;
+                // Escape is Cancel. Enter does nothing: a theme's file
+                // is not deleted by a key held a moment too long.
+                init => { self.focus(); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.deleting-theme = {};
+                        return accept;
+                    }
+                    reject
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    theme-delete-words := Text {
+                        text: @tr("Delete {}?", root.deleting-theme.name);
+                        color: Theme.text;
+                        font-size: Theme.font-sm;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    theme-delete-cancel := PanelButton {
+                        text: @tr("Cancel");
+                        clicked => { root.deleting-theme = {}; }
+                    }
+                    theme-delete-button := PanelButton {
+                        text: @tr("Delete");
+                        clicked => {
+                            root.delete-asked(root.deleting-theme.id);
+                            root.deleting-theme = {};
+                        }
+                    }
                 }
             }
         }
