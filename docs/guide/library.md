@@ -141,8 +141,10 @@ the window's green button does.
 
 ### Thumbnails show the edit
 
-An edited frame shows its edit in the filmstrip, the grid, the Loupe
-and Compare, not the camera's JPEG. Reset a frame's edit and the
+An edited frame shows its edit in the filmstrip and the grid, not the
+camera's JPEG. Library's Loupe and Compare show the camera's JPEG
+until **Picture** is set to **Developed**
+([Culling](culling.md#the-picture)). Reset a frame's edit and the
 camera's picture comes back. To reset several at once, select them,
 right-click one and choose **Reset to original**: each edited frame
 goes back to its Original in one step, which its history can undo.
@@ -446,7 +448,7 @@ they change as you tick values elsewhere.
 
 Click a column's name to show another facet in it: **Camera**,
 **Lens**, **File type** (**Raw**, **JPEG**, **PNG**, **TIFF**,
-or **HEIF** where greycard can open one, from the file's name), **Style** (the camera's picture style), **ISO**,
+**JPEG XL**, or **HEIF** where greycard can open one, from the file's name), **Style** (the camera's picture style), **ISO**,
 **Focal length**, **Date**, or **Keyword**. The same menu has
 **Remove column**. **+** after the last column adds one, up to six.
 greycard remembers the columns you chose.
@@ -555,7 +557,7 @@ You can also type tests, with no spaces inside them:
 | `date` | A year, month or day: `date:2026-09`, `date<=2026-09-21` |
 | `flag` | `pick`, `reject` or `none` |
 | `label` | `red`, `yellow`, `green`, `blue`, `purple` or `none` |
-| `kind` | `raw`, `jpeg`, `png`, `tiff`, or, where greycard can open one, `heif`: `kind:raw`, `kind!=jpeg` |
+| `kind` | `raw`, `jpeg`, `png`, `tiff`, `jxl`, or, where greycard can open one, `heif`: `kind:raw`, `kind!=jpeg` |
 | `has:versions` | Frames with at least one version |
 
 The tests are:
@@ -790,7 +792,7 @@ read either way. A reject with no stars is written as a rating of -1, as
 Bridge and darktable spell it; a pick is written in a field of
 greycard's own that other apps do not read.
 
-A JPEG, TIFF, or DNG that another program saved its title, caption,
+A JPEG, TIFF, JPEG XL, or DNG that another program saved its title, caption,
 keywords, rating, or label inside shows them too. An `.xmp` beside the
 file is read in their place, and what you set in greycard stays.
 

@@ -1,4 +1,6 @@
-# Filmstrip layouts and display options
+# §1049. Filmstrip layouts and display options (2026-12-24)
+
+*2026-12-24*
 
 At the default height, the filmstrip and its bar take 183 px, with 91 px for the thumbnail image. Previously, thumbnails sat 12 px apart with a 124 px minimum cell width (§527, widened for the bottom row of [the thumbnail cell](988-the-thumbnail-cell.md)), so a portrait image occupied 61 px inside a 132 px pitch. Vertical height is tightly budgeted because the two 16 px text rows hold 9 px and 10 px glyphs and the bottom padding holds the scrollbar hit band. Reclaiming space means adjusting cell width and letting users hide the text rows when they do not need them.
 

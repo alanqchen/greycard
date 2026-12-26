@@ -304,6 +304,40 @@ Controls how the filmstrip lays out thumbnails and which overlays it shows. The 
 
 What a frame starts with before you have touched it.
 
+#### Preset
+
+The default preset: what every raw you have not edited starts from.
+**None** by default. Pick any preset in your list, one with **Display
+curve** set to AgX or with your usual **Sharpen**, say, and every
+unedited raw follows at once, the open folder's too. Nothing is written
+for them, and they still count as unedited.
+
+A raw you exported from the window keeps the start it was exported
+with, though it counts as unedited too.
+
+Your first change to a frame records its whole start with it. From then
+on the frame keeps what it has: choosing another preset here, or
+changing this one, never moves an edited frame.
+**Reset to original** goes back to the start the frame had, the preset
+included.
+
+A few things a preset can carry are left out of the start: masks, a
+camera profile, a lens picked by hand, and a white balance saved from a
+JPEG or TIFF. JPEGs
+and TIFFs do not take the default preset. The grid keeps showing the
+camera's own picture of a frame until you edit it.
+
+Renaming the preset's group or moving it to another keeps it chosen.
+Removing it from the list sets this back to **None**. If its file is
+missing or cannot be read, raws start without it until it is back.
+
+`greycard export` starts unedited raws the same way. `greycard develop`
+does not. See
+[From the command line](export.md#from-the-command-line).
+
+A frame edited over a default preset opens read-only in a greycard
+older than 0.16.
+
 #### Lens corrections on new edits
 
 On by default: whether a raw's new edit starts with the **LENS**
@@ -553,6 +587,12 @@ for a picture that looks wrong only on the NPU.
 shader rather than the quicker ones built for each kind of edit. Set
 it to tell whether those are behind a freeze or a crash on your
 graphics driver.
+
+`GREYCARD_HELD_REDUCE=0` develops the whole picture while you hold
+Texture, Clarity, Structure, or Dehaze with the picture at fit, rather
+than the smaller one that keeps up with the drag. Set it if a pattern
+shows only while you drag. On a Qualcomm Adreno this is already so, and
+`GREYCARD_HELD_REDUCE=1` brings the smaller picture back.
 
 On Linux under Wayland, `WGPU_BACKEND=gl` in the environment is set
 aside for the run, since the window cannot start on it there, and the

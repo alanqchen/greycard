@@ -1,4 +1,6 @@
-# The comment guard warns the thread
+# §1050. The comment guard warns the thread (2026-12-24)
+
+*2026-12-24*
 
 GitHub emails a comment to everyone watching as soon as it is posted,
 and hiding it (`docs/notes/976-the-comment-guard.md`) does not recall
@@ -13,8 +15,8 @@ account.
 
 - **Only after a real hide.** The step runs when the hide has succeeded,
   so never in a dry run, never for a match that is only labeled or
-  logged, and not on a pull request from a fork, where the token cannot
-  hide. If labeling the thread fails, the warning still goes out.
+  logged, and not for a review or a review comment on a pull request
+  from a fork, where the token cannot hide. If labeling the thread fails, the warning still goes out.
 - **Once a day a thread.** The warning carries an HTML comment as its
   mark, and none is posted if the thread's last hundred comments hold a
   marked one under a day old. The mark counts only from Actions' own

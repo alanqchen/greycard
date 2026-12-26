@@ -14,7 +14,7 @@
 //! The ops so far: the capture sharpening ([`Context::sharpen`]), the
 //! lateral chromatic aberration correction on Bayer and X-Trans
 //! ([`Context::correct_ca`]),
-//! the lens correction ([`Context::correct_lens`]), the defringe
+//! the lens correction ([`Context::correct_lenses`]), the defringe
 //! ([`Context::defringe`]), the profiled denoise
 //! ([`Context::denoise_profiled`]), the local contrast
 //! ([`Context::local_contrast`]), the dehaze's block sums and apply
@@ -329,6 +329,25 @@ pub fn asked_by_hand(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
     (slint_cpu && var(SLINT_WGPU_CPU_OURS).is_none()) || var(WGPU_ADAPTER_NAME).is_some()
 }
 
+/// Whether the adapter `info` describes is not to be trusted with a
+/// held Detail slider's reduced picture, so that the drag is developed
+/// in full. Qualcomm's: on an Adreno X1-85 (Vulkan, its 2026 driver)
+/// Clarity and Structure came out checkered on the reduced picture and
+/// right in full (issue 739). We know neither which pass goes wrong nor
+/// whether another Adreno, or DX12, does the same, so every adapter of
+/// the vendor's counts. To be removed once the driver or our shader is
+/// fixed.
+pub fn held_reduce_faulty(info: &wgpu::AdapterInfo) -> bool {
+    /// Qualcomm's PCI vendor id, which Vulkan reports.
+    const QUALCOMM: u32 = 0x5143;
+    /// "QCOM", which DXGI reports for a GPU that is not on a PCI bus.
+    const QUALCOMM_DXGI: u32 = u32::from_le_bytes(*b"QCOM");
+    let name = info.name.to_lowercase();
+    matches!(info.vendor, QUALCOMM | QUALCOMM_DXGI)
+        || name.contains("adreno")
+        || name.contains("qualcomm")
+}
+
 /// Whether an export takes an adapter of `kind`: any but a software
 /// one, which only when `software` says it was asked for.
 fn takes(kind: wgpu::DeviceType, software: bool) -> bool {
@@ -367,6 +386,9 @@ pub struct Context {
     sharpen: sharpen::Pipelines,
     ca: ca::Pipelines,
     lens: lens::Pipelines,
+    /// The pipeline of a lens correction another follows, built on its
+    /// first use as the defringe's are.
+    lens_whole: OnceLock<std::result::Result<lens::Whole, String>>,
     /// The defringe's pipelines, built on their first use, on the
     /// worker's thread and not at the context's making: an edit
     /// without the defringe never pays for them.
@@ -559,6 +581,7 @@ impl Context {
             sharpen,
             ca,
             lens,
+            lens_whole: OnceLock::new(),
             defringe: OnceLock::new(),
             ca_xtrans: OnceLock::new(),
             local_contrast,
@@ -1352,6 +1375,31 @@ mod tests {
         }
         assert!(!takes(DeviceType::Cpu, false));
         assert!(takes(DeviceType::Cpu, true));
+    }
+
+    /// Qualcomm's adapters, by either interface's vendor id or by name,
+    /// and nobody else's.
+    #[test]
+    fn a_held_reduce_is_faulty_on_qualcomm_alone() {
+        use wgpu::{Backend, DeviceType};
+        for (name, vendor, backend, faulty) in [
+            ("Adreno X1-85", 0x5143, Backend::Vulkan, true),
+            ("", 0x5143, Backend::Vulkan, true),
+            ("", 0x4D4F_4351, Backend::Dx12, true),
+            ("Qualcomm(R) Adreno(TM) X1-85 GPU", 0, Backend::Dx12, true),
+            ("QUALCOMM GPU", 0, Backend::Vulkan, true),
+            ("NVIDIA GeForce RTX 5070 Ti", 0x10DE, Backend::Vulkan, false),
+            ("AMD Radeon 780M", 0x1002, Backend::Dx12, false),
+            ("Intel(R) Arc(TM) Graphics", 0x8086, Backend::Vulkan, false),
+            ("Apple M3", 0, Backend::Metal, false),
+            ("Mali-G715", 0x13B5, Backend::Vulkan, false),
+            ("llvmpipe (LLVM 21)", 0x10005, Backend::Vulkan, false),
+        ] {
+            let mut info = wgpu::AdapterInfo::new(DeviceType::IntegratedGpu, backend);
+            info.name = name.into();
+            info.vendor = vendor;
+            assert_eq!(held_reduce_faulty(&info), faulty, "{name:?} {vendor:#x}");
+        }
     }
 
     /// `SLINT_WGPU_CPU` is asked for by hand unless a greycard set it,

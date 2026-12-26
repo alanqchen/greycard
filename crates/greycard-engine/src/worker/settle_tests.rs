@@ -44,6 +44,8 @@ enum Said {
     Failed,
     /// The refined masks' picture asked for, and whether there was one.
     Picture(bool),
+    /// The corners past the edge, and whether they were made.
+    Edges(bool),
 }
 
 impl Said {
@@ -55,7 +57,7 @@ impl Said {
                 iterations,
                 ..
             } => Some((*generation, *settles, *iterations)),
-            Said::Kept | Said::Failed | Said::Picture(_) => None,
+            Said::Kept | Said::Failed | Said::Picture(_) | Said::Edges(_) => None,
         }
     }
 }
@@ -109,6 +111,7 @@ impl Rig {
                 Outcome::EditedKept { .. } => Said::Kept,
                 Outcome::Failed { .. } => Said::Failed,
                 Outcome::MaskPicture { picture, .. } => Said::Picture(picture.is_some()),
+                Outcome::Edges { edges, .. } => Said::Edges(edges.is_ok()),
                 _ => return,
             };
             // Held in the first settling delivery, or the first of a
@@ -190,6 +193,7 @@ impl Rig {
             edit: edit.clone(),
             turn: 0,
             iso: None,
+            start: None,
         });
     }
 
@@ -882,6 +886,54 @@ fn a_save_waits_for_the_newest_settle() {
         assert!(rig.kept(saved).as_ref() == Some(whole), "{newer:?}");
         rig.end();
     }
+}
+
+/// The corners past the edge wait while a settle does (parked under the
+/// Original): they are of the picture sharpened whole.
+#[test]
+fn the_corners_wait_for_the_settle() {
+    let Some(mut rig) = Rig::new(Some(CLOSE), "Cam", true) else {
+        skipped("the corners behind a settle");
+        return;
+    };
+    rig.worker.lama_by_test(0.5);
+    let edit = clarity(0.4);
+    let ask = |generation| Job::Edges {
+        reach: greycard_render::edges::Reach {
+            left: 64,
+            ..Default::default()
+        },
+        generation,
+        again: false,
+    };
+    rig.worker.send(develop(&edit, 2));
+    assert_eq!(rig.next().developed().map(|d| (d.0, d.1)), Some((2, true)));
+    rig.worker.send(Job::DevelopAside {
+        edit: twenty(),
+        generation: 3,
+        turn: 0,
+        of: None,
+    });
+    rig.release();
+    assert_eq!(rig.next().developed().map(|d| d.0), Some(3), "the Original");
+    rig.worker.send(ask(3));
+    rig.quiet();
+    rig.worker.send(develop(&edit, 4));
+    // The first ask, of a picture gone; then one of the settled picture.
+    let mut settled = false;
+    loop {
+        match rig.next() {
+            Said::Developed { settles, .. } => settled = !settles,
+            Said::Edges(made) => {
+                assert!(settled && !made);
+                break;
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    rig.worker.send(ask(4));
+    assert!(matches!(rig.next(), Said::Edges(true)));
+    rig.end();
 }
 
 /// An open forgets what the window showed of the frame left, so a

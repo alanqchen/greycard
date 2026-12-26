@@ -366,6 +366,8 @@ impl Worker {
                 "worker: still busy after {:.1} s; leaving it",
                 limit.as_secs_f64()
             );
+            // A fill left in the making is no crash.
+            crate::ai::let_go_of_fill_marks();
             *self.thread.lock().expect("worker thread") = Some(thread);
             false
         }
@@ -634,12 +636,14 @@ impl Worker {
             Job::People => q.people = true,
             Job::Landscape => q.landscape = true,
             job @ Job::MaskPicture { .. } => q.mask_picture = Some(job),
+            job @ Job::Edges { .. } => q.edges = Some(job),
             job @ Job::PersonOn(_) => q.people_on.push_back(job),
             Job::Keep {
                 frame,
                 edit,
                 turn,
                 iso,
+                start,
             } => {
                 q.keeps
                     .retain(|k| !matches!(k, Job::Keep { frame: f, .. } if *f == frame));
@@ -648,6 +652,7 @@ impl Worker {
                     edit,
                     turn,
                     iso,
+                    start,
                 });
             }
             job => {
@@ -1126,6 +1131,15 @@ impl Worker {
     pub(crate) fn models_by_test(&self, store: greycard_ai::Store) {
         let (lock, cv) = &*self.queue;
         lock.lock().expect("worker queue").models_by_test = Some(store);
+        cv.notify_one();
+    }
+
+    /// The fills made as LaMa answering `v` everywhere would, with no
+    /// model run.
+    #[cfg(test)]
+    pub(super) fn lama_by_test(&self, v: f32) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").lama_by_test = Some(v);
         cv.notify_one();
     }
 

@@ -2987,6 +2987,32 @@ fn only_the_detail_sliders_at_fit_are_developed_reduced() {
     assert_eq!(reduced_by(&state), None, "nothing told of the view");
 }
 
+/// On a device not trusted with the reduced picture the four are
+/// developed in full at fit too, as the slider moves, and the release
+/// owes nothing.
+#[test]
+fn a_device_not_trusted_with_the_reduce_is_sent_none() {
+    for id in [
+        CLARITY,
+        "DetailSection::texture-slider",
+        "DetailSection::structure-slider",
+        "DetailSection::dehaze-slider",
+    ] {
+        let (app, state, _worker, _) = held_setup(1);
+        state.borrow_mut().develop.held_in_full = true;
+        let drag = Held::press(app, &state, id);
+        drag.press_answered();
+        showing(&state, 0.196, true);
+        let before = drag.generation();
+        drag.to(40.0);
+        assert_eq!(drag.generation(), before + 1, "{id}: developed");
+        assert_eq!(reduced_by(&state), None, "{id}: in full");
+        answer(&drag.app, drag.generation(), false);
+        drag.release(40.0);
+        assert_eq!(drag.generation(), before + 1, "{id}: nothing owed");
+    }
+}
+
 /// The release of a drag drawn reduced sends the develop in full: with
 /// a move waiting, with none, with its last develop still in flight, and
 /// after one that failed. And one landing after it was sent changes

@@ -2917,7 +2917,18 @@ fn the_settings_sheet_holds_the_focus() {
         app.invoke_settings_asked();
         crate::testing::settle(&app);
         walk_holds(&app, &state, |a| a.get_settings_open(), None, back, 80);
+        // The walk's last arrow may have opened a row's list, which takes
+        // the first Escape, and nothing else does.
+        use slint::private_unstable_api::re_exports::{WindowInner, WindowKind};
+        let list = WindowInner::from_pub(app.window())
+            .active_popups()
+            .iter()
+            .any(|p| !matches!(p.window_kind, WindowKind::ToolTip));
         press(&app, Key::Escape);
+        assert_eq!(app.get_settings_open(), list, "back: {back}");
+        if list {
+            press(&app, Key::Escape);
+        }
         assert!(!app.get_settings_open());
         slint::platform::update_timers_and_animations();
         press(&app, "g");

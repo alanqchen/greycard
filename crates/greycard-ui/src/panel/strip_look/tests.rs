@@ -440,7 +440,8 @@ fn a_control_click_on_the_bar_opens_the_filmstrips_menu() {
     };
     let menu_up = |app: &App| {
         crate::testing::menu_entries(app).iter().any(|e| {
-            e.size().width > 0.0 && e.accessible_label().as_deref() == Some("Fixed-width tiles")
+            e.size().width > 0.0
+                && e.accessible_label().as_deref() == Some(crate::tr!("Fixed-width tiles").as_str())
         })
     };
     // What `install` sets on a Mac, set here on any platform.

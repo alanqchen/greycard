@@ -234,6 +234,11 @@ export component SettingsSheet inherits Rectangle {
     /// sidecar already written keeps its own.
     in-out property <bool> lens-on-new;
     callback lens-on-new-changed();
+    /// The preset unedited raws start from, by its place in the names;
+    /// none's is the first.
+    in property <[string]> default-preset-names;
+    in-out property <int> default-preset-index;
+    callback default-preset-chosen(int);
     in-out property <string> fill-choice;
     in property <[string]> fill-why-not;
     callback fill-chosen(string);
@@ -1364,6 +1369,27 @@ export component SettingsSheet inherits Rectangle {
                             VerticalLayout {
                                 padding-left: root.indent;
                                 spacing: root.row-gap;
+                                VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        default-preset-words := Text { accessible-role: none; text: @tr("Preset"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                        default-preset := IconChoice {
+                                            name: default-preset-words.text;
+                                            horizontal-stretch: 1;
+                                            by-index: true;
+                                            options: root.default-preset-names;
+                                            current-index <=> root.default-preset-index;
+                                            selected-index(i) => { root.default-preset-chosen(i); }
+                                        }
+                                    }
+                                    Text {
+                                        text: @tr("Unedited raws start from this preset.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
                                 lens-on-new-toggle := Toggle {
                                     label: @tr("Lens corrections on new edits");
                                     checked <=> root.lens-on-new;
@@ -1461,10 +1487,12 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: Theme.space-2;
                                     format-words := Text { accessible-role: none; text: @tr("Format"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                                     format-row := Segmented {
-                                        height: Theme.input-height;
                                         name: format-words.text;
-                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP"];
-                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP"];
+                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP", "JPEG XL"];
+                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP", "JPEG XL"];
+                                        // As the color's below.
+                                        per-row: 3;
+                                        option-height: Theme.input-height - 6px;
                                         current <=> root.export-format;
                                     }
                                 }

@@ -2009,6 +2009,7 @@ mod tests {
                 sidecars_in_folder: true,
                 jpegs_apart: true,
                 lens_on_new: false,
+                default_preset: "Portraits/soft-agx.gcp".into(),
                 last_file: "/home/x/Pictures/IMG_0001.CR3".into(),
                 author: "Zoë Ångström".into(),
                 copyright: "© 2026 Zoë Ångström".into(),

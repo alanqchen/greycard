@@ -2357,9 +2357,10 @@ fn sidecars_for_the_numbers() {
             &files,
             &none,
             Some(greycard_edit::Placement::Beside),
-            Default::default(),
+            &Default::default(),
             None,
             greycard_edit_io::on_disk::frame_shape,
+            false,
         );
         let parallel = t.elapsed().as_secs_f64();
         assert_eq!(one.len(), pool.len());
@@ -3468,7 +3469,7 @@ fn an_xmp_turn_on_a_frame_with_a_mask_is_made_in_the_window() {
     let held = crate::rows::from_disk(
         &raw,
         Some(greycard_edit::Placement::Beside),
-        Default::default(),
+        &Default::default(),
     );
     let shown =
         |s: &Sidecar| greycard_library::pack_turns(s.current().geometry.shown_turns(s.turn));
@@ -3480,7 +3481,7 @@ fn an_xmp_turn_on_a_frame_with_a_mask_is_made_in_the_window() {
     let owed = greycard_library::held::from_disk(
         &raw,
         Some(greycard_edit::Placement::Beside),
-        Default::default(),
+        &Default::default(),
         |_, _| None,
         greycard_edit_io::on_disk::Lift::Read,
     )
@@ -3945,6 +3946,7 @@ fn unread_cell_shows_crop_and_denoise_marks_from_index_row() {
                 cropped: true,
                 denoised: false,
             },
+            owed: false,
         };
         assert!(crate::rows::apply_row(st, 2, &updated));
         super::show_badges(st, &app, 2);

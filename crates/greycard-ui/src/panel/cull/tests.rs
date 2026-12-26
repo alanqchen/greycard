@@ -410,7 +410,7 @@ fn a_frame_left_for_another_folder_before_the_tick_is_not_written() {
         .collect();
     let held: Vec<crate::rows::Held> = files
         .iter()
-        .map(|f| crate::rows::from_disk(f, None, Default::default()))
+        .map(|f| crate::rows::from_disk(f, None, &Default::default()))
         .collect();
     kept.app.set_grid_open(true);
     crate::panel::browser::open_loaded(&kept.state, &kept.app, &kept.worker, files, held, true, 0);
@@ -664,7 +664,7 @@ fn a_restored_frame_developing_under_the_grid_keeps_its_open_note() {
     let held = |files: &[PathBuf]| -> Vec<crate::rows::Held> {
         files
             .iter()
-            .map(|f| crate::rows::from_disk(f, None, Default::default()))
+            .map(|f| crate::rows::from_disk(f, None, &Default::default()))
             .collect()
     };
     let launch = |notes: &std::path::Path, cull: bool| {
@@ -1470,7 +1470,7 @@ fn a_never_edited_tile_is_made_at_the_one_frame_view_s_edit() {
             st.sidecars[i] = crate::rows::from_disk_knowing(
                 &files[i],
                 st.window.sidecars(),
-                st.window.fresh(),
+                &st.window.fresh(),
                 crate::rows::Ask::NOTHING,
             )
             .sidecar;
@@ -1686,7 +1686,7 @@ fn a_new_list_forgets_the_full_asks_of_the_last() {
         .collect();
     let held = files
         .iter()
-        .map(|f| crate::rows::from_disk(f, None, Default::default()))
+        .map(|f| crate::rows::from_disk(f, None, &Default::default()))
         .collect();
     crate::panel::browser::open_loaded(&state, &app, &worker, files, held, true, 0);
     let mut st = state.borrow_mut();
@@ -5903,6 +5903,43 @@ fn move_on_advances_after_a_key_stops_at_the_end_and_undo_goes_back() {
     assert_eq!(crate::testing::toast(&app), "No label");
 }
 
+/// A frame the loupe is on before the index has its row says when it was
+/// taken once the pass reaches it, as it says its camera, with no step to
+/// another frame and back.
+#[test]
+fn the_time_fills_when_the_pass_reaches_the_frame_under_the_loupe() {
+    use greycard_library::fixture::{R6, write_frame};
+    let dir = crate::testing::scratch_dir("cull-late-time");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dir = dunce::canonicalize(&dir).unwrap();
+    let file = dir.join("a.tif");
+    write_frame(&file, &R6, 1);
+    let db = dir.join("index").join("library.sqlite");
+    drop(greycard_library::Library::open(&db).unwrap());
+    let app = window(1);
+    let (state, _worker) = state_for(&app, vec![file]);
+    state.borrow_mut().views.index_reader =
+        Some(greycard_library::Library::open_read_only(&db).unwrap());
+    app.invoke_select(0);
+    enter_cull(&mut state.borrow_mut(), &app, 1);
+    cull_select(&mut state.borrow_mut(), &app, 0);
+    assert_eq!(app.get_shot_camera(), "", "not indexed yet");
+    assert_eq!(app.get_shot_time(), "");
+
+    let mut writer = greycard_library::Library::open(&db).unwrap();
+    writer.index_folder(&dir, &mut |_| {}).unwrap();
+    drop(writer);
+    crate::library::reread(&state, &app, false);
+    assert!(app.get_shot_camera().contains("EOS R6"), "the pass's");
+    assert_eq!(app.get_shot_time(), "2026-09-21 20:05:00");
+    assert_eq!(app.get_shot_when(), "Sep 21, 20:05");
+    // The window's callbacks hold the state, so the reader must
+    // be closed here or Windows keeps the folder locked.
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// The camera and the exposure under the file's name follow the
 /// focus in culling, one compared frame to the next, from the
 /// index; a frame the index lacks reads empty.
@@ -9392,7 +9429,7 @@ fn an_unreject_from_a_row_keeps_what_another_program_wrote_in_the_xmp() {
     let mut st = state.borrow_mut();
     st.window.write_sidecars = true;
     st.window.xmp_sidecars = true;
-    let held = crate::rows::from_row(&raw, &row, true, Default::default());
+    let held = crate::rows::from_row(&raw, &row, true, &Default::default());
     st.sidecars[0] = held.sidecar;
     st.from_row[0] = held.from_row;
     assert!(!crate::sidecars::file_writable(&st, 0), "standing in");
@@ -9410,6 +9447,55 @@ fn an_unreject_from_a_row_keeps_what_another_program_wrote_in_the_xmp() {
     assert!(!xmp::adopt(&raw, &mut back, || None).moved());
     assert_eq!(back.xmp, mark);
     drop(st);
+    crate::testing::remove_scratch(state, &dir);
+}
+
+/// The same for a frame whose sidecar the window holds, its XMP written
+/// by another program since the window read it: the flag comes off, and
+/// what that program gave stays and is the window's. Culling's undo of a
+/// mark made before does not put the old rating back.
+#[test]
+fn an_unreject_keeps_what_another_program_wrote_in_the_xmp_since() {
+    let dir = crate::testing::scratch_dir("unreject-held-xmp");
+    let raw = dir.join("a.tif");
+    greycard_library::fixture::write_frame(&raw, &greycard_library::fixture::R5, 1);
+    let app = window(1);
+    let (state, _worker) = state_for(&app, vec![raw.clone()]);
+    {
+        let mut st = state.borrow_mut();
+        st.window.write_sidecars = true;
+        st.window.xmp_sidecars = true;
+    }
+    app.invoke_select(0);
+    app.invoke_meta_key("1".into());
+    app.invoke_meta_key("x".into());
+    let mut st = state.borrow_mut();
+    assert_eq!(st.sidecars[0].meta.rating, 1);
+    assert_eq!(st.sidecars[0].meta.flag, meta::Flag::Reject);
+    let packet = xmp::path_of(&raw).expect("the XMP");
+    let mut theirs = st.sidecars[0].meta.clone();
+    theirs.rating = 4;
+    theirs.set_keywords(vec!["harbor".into()]);
+    xmp::save(&raw, &theirs, None).unwrap();
+
+    assert!(crate::sidecars::file_writable(&st, 0), "held");
+    unreject(&mut st, 0);
+    let mut want = theirs;
+    want.flag = meta::Flag::None;
+    let said = |p: &Path| {
+        xmp::read(&std::fs::read_to_string(p).unwrap())
+            .unwrap()
+            .meta
+    };
+    assert_eq!(said(&packet), want);
+    assert_eq!(st.sidecars[0].meta, want);
+    let back = Sidecar::load_as_file(&raw).unwrap().expect("the .gcd");
+    assert_eq!(back.meta, want);
+    drop(st);
+    app.invoke_undo();
+    app.invoke_undo();
+    assert_eq!(state.borrow().sidecars[0].meta, want);
+    assert_eq!(said(&packet), want);
     crate::testing::remove_scratch(state, &dir);
 }
 
@@ -9451,7 +9537,7 @@ fn an_unreject_from_a_row_takes_off_a_reject_only_the_xmp_says() {
     let mut st = state.borrow_mut();
     st.window.write_sidecars = true;
     st.window.xmp_sidecars = true;
-    let held = crate::rows::from_row(&raw, &row, true, Default::default());
+    let held = crate::rows::from_row(&raw, &row, true, &Default::default());
     st.sidecars[0] = held.sidecar;
     st.from_row[0] = held.from_row;
     assert!(!crate::sidecars::file_writable(&st, 0), "standing in");

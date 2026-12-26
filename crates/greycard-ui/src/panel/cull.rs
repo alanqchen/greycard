@@ -4968,6 +4968,7 @@ pub(crate) fn unreject(st: &mut State, i: usize) {
                     .map(|s| s.orientation)
             };
             xmp::adopt_said(&path, &mut sidecar, camera, shape, true);
+            sidecar.xmp_met();
             // A pick given in the XMP since stands.
             if sidecar.meta.flag == meta::Flag::Reject {
                 sidecar.meta.flag = meta::Flag::None;
@@ -4975,10 +4976,12 @@ pub(crate) fn unreject(st: &mut State, i: usize) {
                 return;
             }
             if st.window.xmp_sidecars {
-                match xmp::save_dated(&path, &sidecar.meta, None, || None, sidecar.xmp.as_ref()) {
-                    Ok(Some(mark)) => sidecar.xmp = Some(mark),
+                let base = sidecar.xmp_base();
+                let had = sidecar.xmp.as_ref();
+                match xmp::save_merged(&path, &sidecar.meta, None, || None, had, base.as_ref()) {
+                    Ok(Some((mark, took))) => sidecar.xmp_written(mark, took),
                     Ok(None) => {}
-                    Err(e) => tracing::warn!("{}: xmp not written: {e}", file_name(&path)),
+                    Err(e) => xmp::not_written(&path, &e),
                 }
             }
             // Checked (§233): read just above, so a save another writer

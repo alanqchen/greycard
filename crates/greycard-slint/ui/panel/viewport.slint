@@ -372,6 +372,8 @@ export component Viewport inherits Rectangle {
     // each side on the picture, its start and end as fractions of the
     // side: top, bottom (left to right), left, right (top to bottom).
     in property <bool> crop-past-edge;
+    // What is past it is filled on the view, and has no mark.
+    in property <bool> corners-filled;
     in property <[bool]> crop-handles-out;
     in property <[float]> crop-sides-on;
     in property <length> crop-top;
@@ -1639,7 +1641,7 @@ export component Viewport inherits Rectangle {
     // Out of crop mode, a frame let past the picture's edge: the
     // stretches of its edge the picture does not reach, in the
     // warning's red, just inside the frame.
-    if !root.crop-mode && root.crop-past-edge && !root.bare && root.crop-sides-on.length == 8: Rectangle {
+    if !root.crop-mode && root.crop-past-edge && !root.corners-filled && !root.bare && root.crop-sides-on.length == 8: Rectangle {
         property <length> cl: root.crop-left;
         property <length> ct: root.crop-top;
         property <length> cw: root.crop-width;

@@ -1,4 +1,6 @@
-# A title naming token
+# §1045. A title naming token (2026-12-24)
+
+*2026-12-24*
 
 Asked for in [discussion 147](https://github.com/jessolmstead/greycard/discussions/147#discussioncomment-19978631):
 an export named like `{date}_{title}`. The open question was what the

@@ -1,4 +1,6 @@
-# How the camera was set, on the Info card (2026-12-23)
+# §1048. How the camera was set, on the Info card (2026-12-24)
+
+*2026-12-24*
 
 ## The settings on top of the style
 

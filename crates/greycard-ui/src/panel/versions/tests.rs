@@ -775,7 +775,7 @@ fn a_folder_linked_into_a_share_is_the_share_s() {
         crate::rows::from_disk_knowing(
             &raw,
             Some(greycard_edit::Placement::Beside),
-            Default::default(),
+            &Default::default(),
             ask.clone(),
         )
     };
@@ -1213,6 +1213,7 @@ fn a_row_with_other_versions_moves_the_cells() {
         gps: None,
         gcd: false,
         marks: Default::default(),
+        owed: false,
     };
     let mut st = state.borrow_mut();
     assert!(crate::rows::apply_row(&mut st, 0, &row));
@@ -2150,7 +2151,7 @@ fn a_new_list_ends_a_versions_compare() {
         .collect();
     let held = files
         .iter()
-        .map(|f| crate::rows::from_disk(f, None, Default::default()))
+        .map(|f| crate::rows::from_disk(f, None, &Default::default()))
         .collect();
     crate::panel::browser::open_loaded(&state, &app, &worker, files, held, true, 0);
     let st = state.borrow();

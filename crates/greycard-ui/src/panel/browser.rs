@@ -554,7 +554,7 @@ pub(crate) fn thumb_for(path: &Path, meta: &Meta, marks: (bool, bool)) -> Thumb 
 
 /// Whether cell `c` shows as edited and as exported: what its own line
 /// of the sidecar says once the window holds it, and what its row said
-/// of it while the row stands in (`greycard_library::line_marks`, the
+/// of it while the row stands in (`greycard_library::version_marks`, the
 /// rule the index applies to each line).
 pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
     let Some(cell) = st.cell(c) else {
@@ -567,9 +567,9 @@ pub(crate) fn frame_marks(st: &State, c: usize) -> (bool, bool) {
         st.files.get(cell.file),
     ) {
         (Some(r), _, _) if !r.read => r.marks(version),
-        (r, Some(s), Some(f)) => s.line(version).map_or((false, false), |line| {
-            greycard_library::line_marks(line, f, r.and_then(|r| r.iso))
-        }),
+        (r, Some(s), Some(f)) => {
+            greycard_library::version_marks(s, version, f, r.and_then(|r| r.iso))
+        }
         _ => (false, false),
     }
 }
@@ -1045,9 +1045,7 @@ pub(crate) fn turn_frames(
         }
         write_sidecar(st, f);
         for g in st.cells_of_file(st.file_of(f)) {
-            let (turns, flip) = thumb_turns(st, app, g);
-            show_thumb(st, app, g, turns, flip);
-            crate::lightbox::show(st, app, g);
+            show_turned(st, app, g);
         }
     }
     // The rasters are keyed by adjustment and component and know
@@ -1454,6 +1452,13 @@ pub(crate) fn migrate_frame(st: &mut State, c: usize) {
 /// the panel: an owed turn is made, since nothing holds the edit yet.
 pub(crate) fn migrate_opening(st: &mut State, c: usize) {
     migrate(st, c, true);
+}
+
+/// Cell `c`'s thumbnail shown as its frame stands now.
+pub(crate) fn show_turned(st: &mut State, app: &App, c: usize) {
+    let (turns, flip) = thumb_turns(st, app, c);
+    show_thumb(st, app, c, turns, flip);
+    crate::lightbox::show(st, app, c);
 }
 
 /// The XMP's turn still owed on cell `c`, in quarters from where the
@@ -2049,7 +2054,7 @@ pub(crate) fn send_near(st: &State, worker: &Worker) {
     worker.edited().set_tiles(
         crate::panel::cull::developed_tiles(st)
             .into_iter()
-            .filter_map(|c| Some((st.key_of(c)?, fresh))),
+            .filter_map(|c| Some((st.key_of(c)?, fresh.clone()))),
     );
     if let Some(cells) = near_cells(st) {
         worker.near_thumbnails(cells);
@@ -2318,7 +2323,7 @@ pub(crate) fn load_sidecar(f: &Path, write_sidecars: bool) -> (Sidecar, bool) {
     let (sidecar, _) = load_sidecar_said(
         f,
         write_sidecars.then_some(greycard_edit::Placement::Beside),
-        Default::default(),
+        &Default::default(),
         header_shape,
         greycard_edit_io::on_disk::Lift::Read,
     );
@@ -2695,6 +2700,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 xmp_sidecars: _,
                 placement: _,
                 lens_on_new: _,
+                default_preset: _,
+                starts: _,
                 author: _,
                 copyright: _,
                 deletes_allowed: _,
@@ -2945,6 +2952,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 drawn_generation: _,
                 drawn_planes: _,
                 picture_asked: _,
+                corners: _,
                 as_shot_white: _,
                 white_cache: _,
                 shown_white: _,
@@ -2952,6 +2960,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 live: _,
                 send_now: _,
                 held_reduced: _,
+                held_in_full: _,
                 save_timer: _,
                 moving: _,
                 checked: _,
@@ -3013,6 +3022,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 part_dismissed: _,
                 picking: _,
                 wheel_rest: _,
+                curve_rest: _,
                 mask_drag: _,
                 rasters: _,
                 refined: _,

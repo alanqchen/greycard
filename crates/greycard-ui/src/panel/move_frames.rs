@@ -705,17 +705,17 @@ fn send_off(_app: &App, job: Job) -> bool {
 pub(crate) fn flush_detached_save(st: &mut State, target: &Path, mut pending: PendingSave) {
     if pending.xmp_sidecars {
         let taken = pending.taken;
-        match xmp::save_dated(
-            target,
-            &pending.sidecar.meta,
-            pending.turn,
-            || taken,
-            pending.sidecar.xmp.as_ref(),
-        ) {
-            Ok(Some(mark)) => pending.sidecar.xmp = Some(mark),
+        let sidecar = &mut pending.sidecar;
+        let base = sidecar.xmp_base();
+        let (meta, had) = (&sidecar.meta, sidecar.xmp.as_ref());
+        match xmp::save_merged(target, meta, pending.turn, || taken, had, base.as_ref()) {
+            Ok(Some((mark, took))) => {
+                sidecar.xmp_written(mark, took);
+                sidecar.make_owed_turn(|_| None);
+            }
             Ok(None) => {}
             Err(e) => {
-                tracing::warn!("{}: xmp not written: {e}", file_name(target));
+                xmp::not_written(target, &e);
                 crate::panel::saves::owe_xmp(st, target);
             }
         }
@@ -1451,6 +1451,64 @@ mod tests {
         greycard_core::testing::remove_dir_retry(&root);
     }
 
+    /// Another program's rating and cleared title in the XMP, and a label
+    /// given here while the frame moves: the save after the move keeps
+    /// all three, the frame still listed or its folder left meanwhile.
+    #[test]
+    fn a_save_after_a_move_keeps_what_another_program_wrote_in_the_xmp() {
+        for left in [false, true] {
+            let root = scratch(&format!("xmp-{left}"));
+            let (src, dst) = (root.join("src"), root.join("dest"));
+            std::fs::create_dir_all(&src).unwrap();
+            std::fs::create_dir_all(&dst).unwrap();
+            let (a, c) = (src.join("A.CR3"), root.join("C.CR3"));
+            std::fs::write(&a, b"raw-a").unwrap();
+            std::fs::write(&c, b"raw-c").unwrap();
+            let app = window(1);
+            let (state, worker) = state_for(&app, vec![a.clone()]);
+            {
+                let mut st = state.borrow_mut();
+                st.window.write_sidecars = true;
+                st.window.xmp_sidecars = true;
+                st.sidecars[0].meta.rating = 2;
+                st.sidecars[0].meta.set_title("Low tide");
+                crate::sidecars::write_file(&mut st, 0);
+                let xmp_at = a.with_extension("xmp");
+                let text = std::fs::read_to_string(&xmp_at).unwrap();
+                let theirs = greycard_edit::Meta {
+                    rating: 4,
+                    ..Default::default()
+                };
+                let mut text = xmp::write(&text, &theirs, None).unwrap();
+                // Cleared: there, and empty.
+                let end = text.find("</rdf:Description>").unwrap();
+                let empty = "<dc:title xmlns:dc=\"http://purl.org/dc/elements/1.1/\"/>";
+                text.insert_str(end, empty);
+                std::fs::write(&xmp_at, text).unwrap();
+                start_move(&mut st, &app, &worker, vec![a.clone()], dst.clone());
+                st.sidecars[0].meta.label = greycard_edit::meta::Label::Red;
+                crate::sidecars::write_file(&mut st, 0);
+                if left {
+                    st.files = vec![c.clone()];
+                    st.sidecars = vec![Sidecar::default()];
+                }
+            }
+            land_all(&mut state.borrow_mut(), &app, &worker);
+            let moved = dst.join("A.CR3");
+            let want = greycard_edit::Meta {
+                rating: 4,
+                label: greycard_edit::meta::Label::Red,
+                ..Default::default()
+            };
+            let text = std::fs::read_to_string(moved.with_extension("xmp")).unwrap();
+            assert_eq!(xmp::read(&text).unwrap().meta, want, "left {left}");
+            let mut back = Sidecar::load_as_file(&moved).unwrap().unwrap();
+            assert_eq!(back.meta, want, "left {left}");
+            assert!(!xmp::adopt(&moved, &mut back, || None).moved());
+            greycard_core::testing::remove_dir_retry(&root);
+        }
+    }
+
     #[test]
     fn archive_roots_and_folders_outside_library_roots_are_refused() {
         let root = scratch("root-bounds");
@@ -1873,7 +1931,7 @@ mod tests {
             crate::sidecars::write_file(&mut st, 0);
         }
         for f in [&c, &a] {
-            let held = crate::rows::from_disk(f, Some(Placement::Beside), Default::default());
+            let held = crate::rows::from_disk(f, Some(Placement::Beside), &Default::default());
             let files = vec![f.clone()];
             crate::panel::browser::open_loaded(&state, &app, &worker, files, vec![held], true, 0);
         }
@@ -1931,7 +1989,7 @@ mod tests {
             let files = vec![moved_a.clone(), theirs.clone()];
             let held = files
                 .iter()
-                .map(|f| crate::rows::from_disk(f, Some(Placement::Beside), Default::default()))
+                .map(|f| crate::rows::from_disk(f, Some(Placement::Beside), &Default::default()))
                 .collect();
             crate::panel::browser::open_loaded(&state, &app, &worker, files, held, true, 0);
             if !heard_first {

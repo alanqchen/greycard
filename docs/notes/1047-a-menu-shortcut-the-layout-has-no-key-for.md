@@ -1,4 +1,6 @@
-# A menu shortcut the layout has no key for
+# §1047. A menu shortcut the layout has no key for (2026-12-24)
+
+*2026-12-24*
 
 Greycard closed by itself on Windows as its window came back from
 minimized (issue 930). The log ends in a panic in muda, which draws the

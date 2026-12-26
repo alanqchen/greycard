@@ -153,7 +153,9 @@ as GitHub issues, so they don't get lost.
 
 greycard is free and stays free. Donations are helpful but never
 expected: [GitHub Sponsors](https://github.com/sponsors/jessolmstead)
-or [ko-fi.com/jessolmstead](https://ko-fi.com/jessolmstead).
+or [ko-fi.com/jessolmstead](https://ko-fi.com/jessolmstead). The
+current goal is a Mac for testing, so Mac builds stop holding up
+releases.
 
 ## More
 

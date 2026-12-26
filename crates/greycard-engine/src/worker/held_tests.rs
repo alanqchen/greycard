@@ -5,7 +5,9 @@
 use super::held::{Held, develop_held};
 use super::tests::{aberrated_frame, read_viewport, skipped};
 use super::*;
-use crate::stages::{Keep, Purpose, Stage, Step, held_factor, may_reduce_held, stages};
+use crate::stages::{
+    Keep, Purpose, Stage, Step, held_factor, held_purpose, may_reduce_held, stages,
+};
 use crate::walk::{Hold, NoHold};
 use greycard_core::develop::{dehaze, local_contrast};
 use greycard_render::reduce::reduce_to_cover;
@@ -406,6 +408,42 @@ fn the_held_list_is_the_viewport_s_to_the_detail_section() {
     ));
     assert!(whole.ops().any(|s| matches!(s, Stage::Sharpen(..))));
     assert!(!held.ops().any(|s| matches!(s, Stage::Sharpen(..))));
+}
+
+/// A device that computes the reduced picture wrongly is given, at fit,
+/// the list a view at 1:1 is, with nothing reduced; every other device
+/// is given the reduced one at fit, as `held_factor` and
+/// `may_reduce_held` have it, and the viewport's anywhere else.
+#[test]
+fn a_device_not_trusted_with_the_reduce_walks_the_list_of_one_to_one() {
+    let facts = Input::Raw(Arc::new(aberrated_frame(64, 48)))
+        .walked()
+        .facts(0);
+    let list = |edit: &Edit, fit: Option<f32>, reduces: bool| {
+        stages(edit, &held_purpose(edit, fit, reduces), &facts, None).steps
+    };
+    let reduced =
+        |steps: &[Step]| (steps.iter()).any(|s| matches!(s, Step::Op(Stage::ReduceHeld(_))));
+    let mut all = detail(0.5, 0.4);
+    all.detail.texture = 0.3;
+    all.detail.structure = 0.6;
+    for edit in [detail(0.5, 0.0), detail(0.0, 0.5), all] {
+        let whole = stages(&edit, &Purpose::Viewport, &facts, None).steps;
+        assert_eq!(list(&edit, None, true), whole, "at 1:1");
+        for (zoom, factor) in [(0.5, 2), (0.378, 2), (0.3, 3), (0.196, 5)] {
+            let off = list(&edit, Some(zoom), false);
+            assert!(!reduced(&off));
+            assert_eq!(off, whole, "in full at {zoom}");
+            let on = list(&edit, Some(zoom), true);
+            assert!(reduced(&on));
+            let held = stages(&edit, &Purpose::Held(factor), &facts, None).steps;
+            assert_eq!(on, held, "reduced at {zoom}");
+        }
+        assert_eq!(list(&edit, Some(0.6), true), whole, "too large a view");
+    }
+    let mut masked = detail(0.3, 0.0);
+    masked.adjustments.push(range_mask());
+    assert_eq!(held_purpose(&masked, Some(0.3), true), Purpose::Viewport);
 }
 
 /// The factor never takes the picture under the size it is shown at: a

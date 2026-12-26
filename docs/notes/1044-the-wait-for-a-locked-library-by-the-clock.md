@@ -1,4 +1,6 @@
-# The wait for a locked library, by the clock
+# §1044. The wait for a locked library, by the clock (2026-12-24)
+
+*2026-12-24*
 
 A pass that finds the library's lock held waits for it in 10 ms sleeps, up
 to 5 s, and then says the library is busy (§215). It counted the sleeps,

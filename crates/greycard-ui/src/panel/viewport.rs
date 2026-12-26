@@ -2923,6 +2923,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.invoke_stop_placing();
             if !same {
                 app.set_picking(kind.clone());
+                {
+                    let st = state.borrow();
+                    let d = &st.develop;
+                    crate::panel::curve::dropper_over(&st, &app, &d.edit, d.target);
+                }
                 let hint = picking_hint(kind.as_str());
                 crate::panel::deliver::show_hint(&app, &mut state.borrow_mut(), &hint);
                 // The defringe's dropper wants the pass's input on

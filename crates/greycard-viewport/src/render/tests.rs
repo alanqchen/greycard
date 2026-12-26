@@ -1465,6 +1465,8 @@ fn a_texture_read_through_a_turn_is_the_turned_texture() {
             height: h / scale,
             scale,
             range: greycard_render::finish::plane_range(&data),
+            cells: data.iter().map(|v| 1.3 * v).collect(),
+            hold: data.iter().map(|v| 0.1 + 0.5 * v.abs()).collect(),
             data,
             picture: None,
         }
@@ -1854,7 +1856,12 @@ fn midtones_parity(source: Source) {
             .collect(),
     };
     let mut guide = guide_plane(&seen);
-    for v in &mut guide.data {
+    for v in guide
+        .data
+        .iter_mut()
+        .chain(&mut guide.cells)
+        .chain(&mut guide.hold)
+    {
         *v = half::f16::from_f32(*v).to_f32();
     }
     let mut renderer = Renderer::new(&device, &queue);
@@ -4102,7 +4109,12 @@ fn a_merges_pull_on_the_gpu_is_the_cpus() {
             .collect(),
     };
     let mut guide = guide_plane(&seen);
-    for v in &mut guide.data {
+    for v in guide
+        .data
+        .iter_mut()
+        .chain(&mut guide.cells)
+        .chain(&mut guide.hold)
+    {
         *v = half::f16::from_f32(*v).to_f32();
     }
     let source = Source::Scene(Baseline::DEFAULT.with_headroom(2.5));
@@ -8357,24 +8369,30 @@ fn parity_sweep(seed: u64, ks: &[u64], skip: u32, replay: bool) {
     let coarse = {
         let s = 4;
         let (gw, gh) = (w / s, h / s);
-        let data: Vec<f32> = (0..gh)
-            .flat_map(|y| (0..gw).map(move |x| (x, y)))
-            .map(|(x, y)| {
-                let block = (0..s * s).map(|k| native.data[(y * s + k / s) * w + x * s + k % s]);
-                block.sum::<f32>() / (s * s) as f32
-            })
-            .collect();
+        let over = |plane: &[f32]| -> Vec<f32> {
+            (0..gh)
+                .flat_map(|y| (0..gw).map(move |x| (x, y)))
+                .map(|(x, y)| {
+                    let block = (0..s * s).map(|k| plane[(y * s + k / s) * w + x * s + k % s]);
+                    block.sum::<f32>() / (s * s) as f32
+                })
+                .collect()
+        };
+        let (data, cells) = (over(&native.data), over(&native.cells));
+        let hold = over(&native.hold);
         greycard_render::finish::Guide {
             width: gw,
             height: gh,
             scale: s,
             range: greycard_render::finish::plane_range(&data),
             data,
+            cells,
+            hold,
             picture: None,
         }
     };
     let guides = [native, coarse].map(|mut g| {
-        for v in &mut g.data {
+        for v in g.data.iter_mut().chain(&mut g.cells).chain(&mut g.hold) {
             *v = half::f16::from_f32(*v).to_f32();
         }
         g

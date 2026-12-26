@@ -145,15 +145,15 @@ grid and under **VIEW** in the Loupe, and in Develop's
 frame's card: its name, when it was taken (with an asterisk if you
 shifted the time), and the exposure. Click it for the camera, its
 picture style (a Fujifilm's film simulation, say) where greycard reads
-one, the size, and the full time. A Fujifilm raw also lists what was set
-on top of its simulation: the dynamic range, Color, Chrome, Highlight,
-Shadow, Grain, and the white balance shift. Under it come the exposure
-mode, the metering, the compensation where one was set, the white
-balance, and a flash that fired. The same card heads the Loupe's right
-panel, above **VIEW**. In Develop the card is one line, the exposure,
-and a click opens the name and the rest under it. The card stays open or
-shut as you last left it, in all three places and the next time greycard
-starts.
+one, the full time, and the size, which the Loupe leaves empty on
+**Camera JPEG**. A Fujifilm raw also lists what was set on top of its
+simulation: the dynamic range, Color, Chrome, Highlight, Shadow, Grain,
+and the white balance shift. Under it come the exposure mode, the
+metering, the compensation where one was set, the white balance, and a
+flash that fired. The same card heads the Loupe's right panel, above
+**VIEW**. In Develop the card is one line, the exposure, and a click
+opens the name and the rest under it. The card stays open or shut as you
+last left it, in all three places and the next time greycard starts.
 
 Type a title and press **Enter** or **Tab**, or click a frame, to keep it;
 **Esc** puts back what was there. In the Keywords field a comma or
@@ -173,6 +173,12 @@ to put it on the rest), and titles that differ show as **Mixed**; a
 title typed there replaces all of them. **Ctrl+Z** takes back a
 keyword or a title like a rating.
 
+Under the fields, **Author** and **Copyright** show the name and the
+notice in the file itself, as set in the camera. They are there to
+read, not to type in, and a frame with neither shows neither. The ones
+you want written into your exports are in
+[Settings](settings.md#metadata).
+
 The caption and the place fields work as the title does. All of them
 are written into the frame's [exports](export.md#metadata) too.
 
@@ -187,8 +193,10 @@ You cull in Library's **Loupe**, one frame large, and in **Compare**,
 two or four side by side. From the grid, double-click a frame or
 press **E** or **Enter** for the Loupe, and
 **C** for Compare. On the camera's JPEG, moving from frame to frame
-is instant: nothing is developed. A frame you have edited shows its
-edit instead, as it does in the grid.
+is instant: nothing is developed, and a frame you have edited shows
+the camera's picture too, though the grid and the filmstrip show its
+edit. To see your edits here, set **Picture** to **Developed**
+([The picture](#the-picture)).
 
 A switch at the end of Library's toolbar chooses between its views,
 **Grid**, **Loupe**, and **Compare**, with **Lightbox** after them.
