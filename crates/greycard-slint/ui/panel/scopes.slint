@@ -497,6 +497,11 @@ export component PanelHead inherits VerticalLayout {
                 property <int> tone: self.holding ? self.held
                     : self.width > 0px ? root.tone-at(self.mouse-x / self.width) : 0;
                 property <float> start;
+                // A click moves nothing: a drag starts past the dead zone the
+                // sliders' handles have, and from its edge.
+                property <length> dead-zone: 4px;
+                property <bool> dragging;
+                property <length> from-x;
                 mouse-cursor: MouseCursor.ew-resize;
                 pointer-event(e) => {
                     if (self.holding && (e.kind == PointerEventKind.cancel
@@ -515,15 +520,22 @@ export component PanelHead inherits VerticalLayout {
                         self.holding = true;
                         self.held = root.tone-at(self.mouse-x / self.width);
                         self.start = root.tone-value(self.held);
+                        self.dragging = false;
                         HeldKeys.heard(e.modifiers);
                         SliderHold.hold(self.held < 2 ? AltView.shadows : AltView.highlights);
                     }
                 }
                 moved => {
                     if (self.holding && SliderHold.held && self.width > 0px) {
+                        if (!self.dragging) {
+                            if (abs(self.mouse-x - self.pressed-x) <= self.dead-zone) { return; }
+                            self.dragging = true;
+                            self.from-x = self.pressed-x
+                                + (self.mouse-x > self.pressed-x ? self.dead-zone : -self.dead-zone);
+                        }
                         // Full histogram width maps to 4 EV, or 60% (full range) for Blacks.
                         root.set-tone(self.held, self.start
-                            + (self.mouse-x - self.pressed-x) / self.width * (self.held == 0 ? 0.6 : 4));
+                            + (self.mouse-x - self.from-x) / self.width * (self.held == 0 ? 0.6 : 4));
                     }
                 }
                 if self.has-hover || self.holding: Rectangle {

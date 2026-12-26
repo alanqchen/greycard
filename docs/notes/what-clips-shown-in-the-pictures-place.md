@@ -56,7 +56,9 @@ or starting the drag before pressing Alt both work.
 The RGB histogram is split into five horizontal zones at 10%, 35%, 65%,
 and 90% of its width: Blacks, Shadows, Exposure, Highlights, and Whites.
 Dragging left or right adjusts the zone where the drag started, mapping
-the full histogram width to 4 EV (or 60% for Blacks). The drag uses
+the full histogram width to 4 EV (or 60% for Blacks). It starts past the
+4 px dead zone the sliders' handles have, so a click that slips changes
+nothing. The drag uses
 `SliderHold`, so it records one history step and supports Alt+drag
 clipping. It is active only on Develop's Edit tab for global Light
 adjustments (`target == 0` and `light-enabled`), because the histogram

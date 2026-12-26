@@ -1605,6 +1605,38 @@ fn alt_in_the_middle_of_a_drag_shows_the_clipping_at_once() {
     pointer(&app, (x + 40.0, y), Some(false));
 }
 
+/// A click on the RGB histogram that slips a few pixels changes nothing and
+/// records no step; past the dead zone the drag starts from its edge, with
+/// no jump, and goes on inside it.
+#[test]
+fn a_click_on_the_histogram_moves_no_tone() {
+    let (app, state) = open_with(Edit::default());
+    app.set_scope("RGB".into());
+    slint::platform::update_timers_and_animations();
+    let (at, size) = crate::testing::by_id(&app, "PanelHead::scope-box");
+    let (x, y) = (at.x + size.width * 0.5, at.y + size.height / 2.0);
+    let before = steps(&state);
+    for off in [3.0, -3.0] {
+        pointer(&app, (x, y), Some(true));
+        pointer(&app, (x + off, y), None);
+        assert_eq!(app.get_exposure(), 0.0, "{off} px");
+        pointer(&app, (x + off, y), Some(false));
+    }
+    save(&app, &state);
+    assert_eq!(steps(&state), before, "no step");
+
+    pointer(&app, (x, y), Some(true));
+    pointer(&app, (x + 5.0, y), None);
+    let first = app.get_exposure();
+    assert!(
+        first > 0.0 && first < 8.0 / size.width,
+        "a pixel past the zone moves it a pixel's worth, not {first}"
+    );
+    pointer(&app, (x + 2.0, y), None);
+    assert!(app.get_exposure() < 0.0, "back past where it started");
+    pointer(&app, (x + 2.0, y), Some(false));
+}
+
 /// Dragging the RGB histogram moves the tone zone it starts on, keeps
 /// `SliderHold` held for one history step, and supports the Alt clipping
 /// preview even after a panel button had focus. Right-button drags, masked
@@ -1635,7 +1667,8 @@ fn a_drag_on_the_histogram_moves_the_tone_it_starts_on() {
     ] {
         let before = read();
         let x = at.x + size.width * from;
-        let to = x + size.width * 0.1 * if want < 0.0 { -1.0 } else { 1.0 };
+        // Past the dead zone, a tenth of the width.
+        let to = x + (size.width * 0.1 + 4.0) * if want < 0.0 { -1.0 } else { 1.0 };
         pointer(&app, (x, y), Some(true));
         assert!(held(), "SliderHold stays active during drag");
         pointer(&app, (to, y), None);
