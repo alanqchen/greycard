@@ -106,11 +106,26 @@ pub(super) struct FrameKept {
     /// fill round's at its end, when it replaces it), on the shelf, and
     /// with the frame. None with no film acting.
     pub printed: Option<Arc<greycard_render::halves::Halves>>,
+    /// What is past the edge of the last develop's picture, to the reach
+    /// it was asked for at (`Job::Edges`), or why it is left empty: a
+    /// save's pictures show it. Let go as the next develop starts, on
+    /// the shelf, and with the frame.
+    pub edges: Option<KeptEdges>,
+    /// The last develop's picture where the window was sent it in memory:
+    /// what its corners are made of, at whatever reach they are asked for.
+    /// Let go as [`FrameKept::edges`] is.
+    pub for_edges: Option<Arc<greycard_render::halves::Halves>>,
     pub left_out: Vec<String>,
     /// The last develop left fills for the worker to make after it: its
     /// picture is not yet the edit's.
     pub filling: bool,
 }
+
+/// What an ask for a picture's corners came to, and the reach it was at.
+pub(super) type KeptEdges = (
+    greycard_render::edges::Reach,
+    Result<Arc<greycard_render::edges::Edges>, crate::ai::NoFill>,
+);
 
 /// The refined masks' picture ([`greycard_render::refine::MaskPicture`])
 /// with what it was made from: the patched picture.
@@ -152,6 +167,8 @@ impl FrameKept {
             mask_picture: None,
             developed_as: None,
             printed: None,
+            edges: None,
+            for_edges: None,
             left_out: Vec::new(),
             filling: false,
         }
@@ -181,6 +198,8 @@ impl FrameKept {
             }),
             developed_as: None,
             printed: None,
+            edges: None,
+            for_edges: None,
             left_out: Vec::new(),
             filling: false,
         }
@@ -196,7 +215,8 @@ impl FrameKept {
 
     /// The bytes of the guide plane, the refined masks' picture unless
     /// that is the one the walk's own count has, and a film's print
-    /// ([`FrameKept::printed`]): none on the shelf, which lets it go,
+    /// ([`FrameKept::printed`]), and the picture and the strips of its
+    /// corners: none on the shelf, which lets them go,
     /// and the open frame's counted by the memory policy's figures
     /// (`memory::Cost::printed`).
     fn beside_bytes(&self) -> u64 {
@@ -210,13 +230,21 @@ impl FrameKept {
                     .is_some_and(|p| Arc::ptr_eq(p, &k.picture))
             })
             .map_or(0, |k| k.picture.bytes());
-        let printed = self.printed.as_ref().map_or(0, |p| {
-            (p.pixels.len() * std::mem::size_of::<half::f16>()) as u64
-        });
+        let in_memory = [&self.printed, &self.for_edges]
+            .into_iter()
+            .flatten()
+            .map(|p| (p.pixels.len() * std::mem::size_of::<half::f16>()) as u64)
+            .sum::<u64>();
+        let edges = self
+            .edges
+            .as_ref()
+            .and_then(|(_, made)| made.as_ref().ok())
+            .map_or(0, |e| e.bytes());
         ((self.guide.data.len() + self.guide.cells.len() + self.guide.hold.len())
             * std::mem::size_of::<f32>()) as u64
             + picture
-            + printed
+            + in_memory
+            + edges
     }
 
     /// The frame's facts at `turn`.
@@ -375,7 +403,7 @@ fn no_learned(e: NoDenoiser, model: &'static greycard_ai::Model) -> NoLearned {
 /// the learned masks an export makes, each one that could not be had
 /// noted in the words the window and the export say it in.
 pub(super) struct WorkerModels<'a> {
-    ai: &'a mut Ai,
+    pub ai: &'a mut Ai,
     /// The worker's other models, where they are not lent to `ai`: what
     /// a film's print may need let go too.
     others: Vec<&'a mut Ai>,

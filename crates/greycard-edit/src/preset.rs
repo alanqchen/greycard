@@ -274,6 +274,7 @@ impl Section {
                 onto.geometry.aspect = from.geometry.aspect;
                 onto.geometry.portrait = from.geometry.portrait;
                 onto.geometry.past_edge = from.geometry.past_edge;
+                onto.geometry.fill_edge = from.geometry.fill_edge;
                 onto.geometry.angle = from.geometry.angle;
             }
             Section::Adjustments => {
@@ -1141,6 +1142,7 @@ impl Preset {
                 out.edit.geometry.aspect = g.aspect;
                 out.edit.geometry.portrait = g.portrait;
                 out.edit.geometry.past_edge = g.past_edge;
+                out.edit.geometry.fill_edge = g.fill_edge;
                 out.edit.geometry.angle = g.angle;
             }
             None => out.sections.retain(|s| *s != Section::Crop),
@@ -3620,6 +3622,34 @@ mod tests {
         };
         e.light.exposure = 0.4;
         e
+    }
+
+    /// The fill of a crop's corners goes with the crop, on and off, as it
+    /// stands and fitted to the frame it lands on.
+    #[test]
+    fn a_crop_carries_whether_its_corners_are_filled() {
+        use crate::geometry::{Aspect, Stood};
+        let at = Stood {
+            shape: Some(1.5),
+            facing: None,
+        };
+        for fill in [true, false] {
+            let mut from = cropped([0.0, 0.0, 1.0, 1.0], Aspect::Free);
+            from.geometry.past_edge = true;
+            from.geometry.fill_edge = fill;
+            let mut onto = Edit::default();
+            onto.geometry.fill_edge = !fill;
+            let mut p = Preset::between_frames(&from, &Choice::whole(&[Section::Crop]));
+            assert!(!p.is_applied(&onto));
+            assert_eq!(p.applied(&onto).geometry.fill_edge, fill);
+            p.crop_from = Some((from.geometry.clone(), at));
+            // As it reaches the frame, whatever it stood at in hand.
+            p.edit.geometry.fill_edge = !fill;
+            let fitted = p.crop_onto(&onto.geometry, at);
+            assert_eq!(fitted.applied(&onto).geometry.fill_edge, fill);
+            let light = Preset::between_frames(&from, &Choice::whole(&[Section::Light]));
+            assert_eq!(light.applied(&onto).geometry.fill_edge, !fill);
+        }
     }
 
     #[test]

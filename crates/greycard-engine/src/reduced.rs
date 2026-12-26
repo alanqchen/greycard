@@ -242,7 +242,7 @@ pub type Rasters = greycard_render::finish::Learned;
 
 /// The frame at `path` opened for a walk: a raw decoded whole, or a
 /// picture file with its image taken out of its record.
-fn open(path: &Path) -> anyhow::Result<Input> {
+pub(crate) fn open(path: &Path) -> anyhow::Result<Input> {
     if greycard_core::picture::is_picture_path(path) {
         let mut picture = greycard_core::picture::decode_picture_path(path)?;
         let image = std::mem::replace(&mut picture.image, WorkingImage::new(0, 0));
@@ -1544,6 +1544,14 @@ impl Reducer {
             )
         })?;
         drop(room);
+        // The corners past the picture's edge are made on the open frame
+        // alone, as its fills are.
+        let (w, h) = (developed.full.0 as usize, developed.full.1 as usize);
+        if let Ok(Some(_)) =
+            greycard_render::edges::Reach::of(&edit.geometry, w, h, developed.camera)
+        {
+            return Err(Why::OnOpen(vec!["the corners".into()]));
+        }
         let rasters = rasters(&mut self.ai(), path, edit, turn, developed.full)?;
         // The edit may have moved while the develop ran. A frame opened
         // meanwhile keeps this picture all the same, its key read from
@@ -1564,6 +1572,7 @@ impl Reducer {
             white: developed.white.clone(),
             detail: developed.detail.clone(),
             camera: developed.camera,
+            edges: None,
             own_curve: developed.own_curve.clone(),
         };
         aside.now();
@@ -1767,6 +1776,30 @@ mod tests {
             reduced.err()
         );
         assert!(develop_as(&path, &edit, 0, None, &crate::stages::Purpose::ModelsSee).is_ok());
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A frame whose crop's corners are to be filled is left to its open,
+    /// and one whose are written black is made.
+    #[test]
+    fn the_corners_refuse_the_reduced_develop() {
+        let dir = scratch("corners-refused");
+        let reducer = Reducer::with_ai(Ai::for_test_on_disk(greycard_ai::Store::at(dir.join("m"))));
+        for fill in [true, false] {
+            let mut edit = Edit::for_picture();
+            edit.geometry.angle = 8.0;
+            edit.geometry.crop = Some(greycard_edit::geometry::Crop::of([0.0, 0.0, 1.0, 1.0]));
+            edit.geometry.past_edge = true;
+            edit.geometry.fill_edge = fill;
+            let name = format!("corners-{fill}.png");
+            let (frame, edited) = frame(&dir, &name, &edit, None);
+            let made = reducer.make(&edited, &frame);
+            if fill {
+                assert!(matches!(made, Err(Why::OnOpen(ref w)) if w == &["the corners"]));
+            } else {
+                assert!(matches!(made, Ok(true)), "{made:?}");
+            }
+        }
         crate::testing::remove_dir_retry(&dir);
     }
 

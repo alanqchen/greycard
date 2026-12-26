@@ -1311,13 +1311,13 @@ impl Library {
             }
         }
         let mut existing = rows_in_folder(self.conn_mut(), &folder)?;
-        // A HEIF in PQ or HLG is no frame (no decode here takes it), told
-        // by its head: not asked of a HEIF whose live row has its size
+        // A HEIF or a JPEG XL in PQ or HLG is no frame (no decode here
+        // takes it), told by its head: not asked of one whose live row has its size
         // and time, since a row is a file found readable when it came,
         // so a folder's heads are read once and not every pass. A file
         // come under a missing row's name, or changed in place, is asked.
         let hdr = |p: &Path| {
-            if !greycard_core::picture::is_heif_path(p) {
+            if !greycard_core::picture::may_be_hdr(p) {
                 return false;
             }
             let known = existing.get(&path_bytes(p)).is_some_and(|row| {
@@ -1328,8 +1328,7 @@ impl Library {
                     .is_ok_and(|stat| stat == (row.size, row.mtime))
             });
             !known
-                && read_far(far, p, |p| Ok(greycard_core::picture::is_hdr_heif_file(p)))
-                    .unwrap_or(false)
+                && read_far(far, p, |p| Ok(greycard_core::picture::is_hdr_file(p))).unwrap_or(false)
         };
         let files: Vec<PathBuf> = files.into_iter().filter(|p| !hdr(p)).collect();
         unread_marks_beside_raws(&mut existing, &files);
@@ -2031,7 +2030,7 @@ fn unread_marks_beside_raws(existing: &mut HashMap<Vec<u8>, Row>, files: &[PathB
         let picture = path
             .extension()
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
-            .is_some_and(|e| matches!(e.as_str(), "jpg" | "jpeg" | "tif" | "tiff" | "png"));
+            .is_some_and(|e| matches!(e.as_str(), "jpg" | "jpeg" | "tif" | "tiff" | "png" | "jxl"));
         let stem = path.file_stem().map(|s| s.to_string_lossy().to_lowercase());
         if picture && stem.is_some_and(|s| raws.contains(&s)) {
             row.camera_words = None;

@@ -138,8 +138,8 @@ pub fn record_on_disk(
     };
     if !line.recorded() {
         // A line nobody developed records no root for an export made
-        // with no window: the frame's last export alone, which is meta,
-        // so a window developing the frame meanwhile joins it rather
+        // with no window: the exports alone, which are no state, so a
+        // window developing the frame meanwhile joins it rather
         // than keep this file aside. The window's own export records
         // the root, on the copy it holds.
         if *line.current() != *edit {
@@ -154,13 +154,7 @@ pub fn record_on_disk(
             );
             return false;
         };
-        if line
-            .last_export
-            .as_ref()
-            .is_none_or(|l| l.at <= exported.at)
-        {
-            line.last_export = Some(exported);
-        }
+        line.record_export_of_start(exported);
     } else if !record.note(&mut line, edit) {
         not_kept(source);
         return false;
@@ -416,7 +410,7 @@ mod tests {
         let raw = dir.join("IMG_0000.CR3");
         std::fs::write(&raw, b"not a raw").unwrap();
         let path = Sidecar::path_for(&raw);
-        let newer = r#"{"floors": {"read": 10, "write": 38}, "current": {"version": 38, "light": {"exposure": 0.5}}}"#;
+        let newer = r#"{"floors": {"read": 10, "write": 39}, "current": {"version": 39, "light": {"exposure": 0.5}}}"#;
         std::fs::write(&path, newer).unwrap();
         let shown = Sidecar::load_as_file(&raw)
             .unwrap()
@@ -538,8 +532,8 @@ mod tests {
     }
 
     /// The command line's export of a frame nobody developed, a window
-    /// holding it at its start: the record is the frame's last export
-    /// alone, no state, so when the window develops the frame and saves,
+    /// holding it at its start: the record is the frame's exports alone,
+    /// no state, so when the window develops the frame and saves,
     /// the record joins it and no copy is kept aside.
     #[test]
     fn an_export_of_an_untouched_frame_joins_the_window_s_first_edit() {
@@ -581,7 +575,68 @@ mod tests {
         let back = Sidecar::load_as_file(&raw).unwrap().unwrap();
         assert_eq!(back.current().light.exposure, 0.5);
         assert_eq!(back.line.last_export.as_ref(), Some(&exported));
+        assert_eq!(back.history[0].exports, [exported], "on the start");
         assert!(greycard_edit::asides_of(&Sidecar::path_for(&raw)).is_empty());
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// Exports of a frame nobody developed, with no window: the last to
+    /// each file is kept, one an earlier build left as the last export
+    /// alone among them, and a run again adds none.
+    #[test]
+    fn an_untouched_frame_keeps_the_last_export_of_each_file() {
+        let dir = std::env::temp_dir().join(format!("greycard-record-each-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let raw = dir.join("IMG_0000.CR3");
+        std::fs::write(&raw, b"not a raw").unwrap();
+        let fresh = greycard_edit_io::on_disk::Fresh::default();
+        let mut start = greycard_edit_io::on_disk::fresh_sidecar(&raw, &fresh);
+        let shown = start.current().clone();
+        let export = |file: &str, at: u64| Exported {
+            file: file.into(),
+            preset: None,
+            at,
+            fingerprint: None,
+            bytes: Some(at),
+            hash: Some(format!("h{at}")),
+        };
+        start.line_mut(None).unwrap().last_export = Some(export("/s/IMG_0000.tif", 1));
+        start.save(&raw).unwrap();
+        for (file, at) in [
+            ("/s/IMG_0000.jpg", 2),
+            ("/s/IMG_0000.png", 3),
+            ("/out/IMG_0000.jpg", 4),
+            ("/s/IMG_0000.jpg", 5),
+            ("/s/IMG_0000.png", 6),
+        ] {
+            assert!(record_export_on_disk(
+                &raw,
+                &shown,
+                None,
+                export(file, at),
+                Placement::Beside,
+                false,
+                |_, _| None,
+                &[],
+            ));
+        }
+        let back = Sidecar::load_as_file(&raw).unwrap().unwrap();
+        assert!(!back.line.recorded(), "no root recorded");
+        let kept: Vec<(&str, u64)> = back
+            .current_exports
+            .iter()
+            .map(|e| (e.file.as_str(), e.at))
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                ("/s/IMG_0000.tif", 1),
+                ("/out/IMG_0000.jpg", 4),
+                ("/s/IMG_0000.jpg", 5),
+                ("/s/IMG_0000.png", 6),
+            ]
+        );
+        assert_eq!(back.line.last_export.as_ref().map(|e| e.at), Some(6));
         greycard_core::testing::remove_dir_retry(&dir);
     }
 

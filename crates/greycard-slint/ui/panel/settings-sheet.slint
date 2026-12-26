@@ -1487,10 +1487,12 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: Theme.space-2;
                                     format-words := Text { accessible-role: none; text: @tr("Format"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                                     format-row := Segmented {
-                                        height: Theme.input-height;
                                         name: format-words.text;
-                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP"];
-                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP"];
+                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP", "JPEG XL"];
+                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP", "JPEG XL"];
+                                        // As the color's below.
+                                        per-row: 3;
+                                        option-height: Theme.input-height - 6px;
                                         current <=> root.export-format;
                                     }
                                 }

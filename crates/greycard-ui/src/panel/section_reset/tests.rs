@@ -80,6 +80,8 @@ fn moved() -> Edit {
     });
     e.geometry.aspect = Aspect::Original;
     e.geometry.portrait = true;
+    e.geometry.past_edge = true;
+    e.geometry.fill_edge = true;
     e.geometry.turns = 1;
     e.geometry.flip = true;
     e.geometry.angle = 3.0;
@@ -121,6 +123,10 @@ fn every_header_reset_puts_back_what_a_new_edit_has() {
         reset_section(&mut all, &original, None, name);
     }
     assert_eq!(all, original, "every section reset is a new edit");
+    // The fill of its corners alone is the Crop section moved.
+    let mut filled = original.clone();
+    filled.geometry.fill_edge = true;
+    assert!(!section_at_reset(&filled, &original, None, "crop"));
     // Not a section here: no reset, nothing moved.
     for name in ["mask", "retouch", "proof", "monitor", "metadata"] {
         let mut e = moved.clone();
@@ -1076,6 +1082,7 @@ fn review_rotate_property() {
                                     aspect,
                                     portrait,
                                     past_edge: false,
+                                    fill_edge: false,
                                     decided: false,
                                 };
                                 for s in &seqs {

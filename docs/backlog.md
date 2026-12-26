@@ -649,6 +649,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Files kept online only by OneDrive or iCloud are likely downloaded
       when their folder is indexed: list them without opening them
       (Windows and Mac read, 2026-12-22)
+- [ ] The folders under FOLDERS, and the subfolder tiles, from Z to A
+      when chosen, so dated folders show the newest first (discussion
+      971)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -803,6 +806,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
+- [ ] The next frames prepared ahead when their edits use the learned
+      denoiser and its result is in the disk cache: today every such
+      frame is skipped. On a miss the model is not run, and the decode
+      is kept (issue 970)
 
 ### Platforms, packaging, and code health
 
@@ -1100,6 +1107,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       picture (discussion 859)
 - [ ] Shift and a left drag on the picture zooms about the point
       pressed, right in and left out, with no tool in hand (issue 874)
+- [ ] The Shift drag zoom, taken up in the middle of a pan: Shift
+      added while panning starts the zoom, and let go it pans again,
+      all in one drag (issue 874)
 - [ ] An icon's tip placed clear of the pointer, which covers its first
       letters today: it sits 2 px under the icon, at its left edge
       (issue 923)
@@ -1127,6 +1137,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       carrying that crate or Slint taking the patch. In all three the
       second picture stops when main is covered, being drawn in main's
       draw. Not tried on two real monitors, a Mac, or Windows
+- [ ] The second window built behind a hidden switch on a branch
+      (2026-12-25): the open picture on main's device, its own zoom,
+      full screen, drawn while main is minimized. Waits on a hand
+      test on two real monitors. It takes main's monitor profile, goes
+      soft at 1:1 in some drags while main is at fit, shows nothing
+      in Cull, and has no menu entry, shortcut, or remembered place
 - [ ] Until the second window is decided, tethering and the Print
       module add nothing to the viewport's draw closure and read no
       zoom straight from the app (research, 2026-12-25)
@@ -1597,22 +1613,72 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       about 32 GB; the crash mark's tests are unrun on Windows and the
       Mac; nothing tried in the app or on a real card at landing
       (§1041)
-- [ ] A Patch at the frame's top left corner leaves a grey smudge with
-      the plain model; a margin round the model's input removed it in
-      six frames of six (corner fill trial, 2026-12-24)
-- [ ] A fill's regrain turns grass and other fine texture into noise;
-      detail borrowed from the picture looked clearly better, and
-      needs a fallback on hard structures (corner fill trial,
-      2026-12-24)
-- [ ] A fill with picture on one side only seems to skip its level
-      match, and near-white comes back grey; neither cause is traced
-      (corner fill trial, 2026-12-24)
-- [ ] The corner fill trial's result: the plain model fills a 5 degree
-      turn's corners in 2 to 6 s and holds at web size, soft on grass,
-      water, and brick at 100%; the three repairs above come first,
-      then the Past the edge switch filling, off by default; the
-      owner said to continue, with no mark in an export's metadata for
-      now (report and prototype with the kept data, 2026-12-24)
+- [ ] Fill: where noise varies across the frame, as after a
+      vignetting correction, a fill can get too little grain
+      (2026-12-25)
+- [ ] Fill: a hole along the whole top or left edge can drift in
+      level; try turning the window over before adding a margin
+      (2026-12-25)
+- [ ] Fill: one level gain serves the whole hole, so a fill crossing
+      bright sky and dark ground can stay a little dark in the sky
+      (2026-12-25)
+- [ ] Fill: the level match still stands down on many textured holes
+      at a frame's edge (2026-12-25)
+- [ ] Fill: export LaMa again without the spike at its first pixel,
+      and drop the margin that hides it (2026-12-25)
+- [ ] Fill: borrowed detail can leave a trace of a second outline on
+      brick.
+- [ ] Fill: water and mixed snow and rock still come back soft where
+      little detail is borrowed.
+- [ ] Fill: heavy grain of a coarse kind, as a denoise can leave in
+      lifted corners, may still be borrowed as texture; it looks
+      harmless.
+- [ ] Fill: some fine texture is judged smooth and gets little or no
+      borrowed detail (low-contrast or noisy stucco, grass in shade,
+      fabric or fine sand filling the frame); the noise figure reads
+      texture that fills the frame as noise.
+- [ ] Fill: faint scuffs on snow in a noisy corner lifted three times
+      or more; one noise reading for the whole window is too low for
+      the corner.
+- [ ] Fill: no test holds the engine's passing of the noise figure to
+      the borrowing, nor the roughness comparison between places.
+- [ ] Fill: in lifted plain-sky corners the fill's grain is weaker
+      than the grain round it.
+- [ ] `cargo clippy -p greycard-ai --all-targets -- -D warnings`, that
+      crate alone, stops on two one-armed matches (`depth.rs`,
+      `fill.rs`); the workspace run does not see them.
+- [ ] The real-model LaMa tests pass and then their process dies on
+      exit, in Dawn's teardown called from ONNX Runtime (§338); the
+      app and the command line leave another way and do not crash
+      (2026-12-25)
+- [ ] Corners (§1054): the words "Fill the corners" and its hover text
+      are provisional, and Past the edge's hover text still says the
+      uncovered area is exported black; wait on the owner
+- [ ] Corners: quality by angle: good at 2 degrees; at 5, soft on
+      buildings and close foliage; at 10, murky on them and on grass,
+      with joints on wires and a slight cyan in bright sky deep in
+      the corner (§1054)
+- [ ] Corners: a frame never opened, one the switch was pasted to
+      among them, shows the camera's picture in the grid until it is
+      opened, even with its strips on the disk; ask for the reach
+      first, and read the strips kept (§1054)
+- [ ] Corners: the strips on the card are not lent to a removal short
+      of card memory, as the window's pictures are (§1054)
+- [ ] Corners: where the card has no room for the strips the view is
+      black while the export fills (§1054)
+- [ ] Corners: a whole side is filled where the crop shows only its
+      two ends; filling the shown parts alone would be quicker (§1054)
+- [ ] After a round of fills that borrowed the window's card memory
+      the picture stays in memory, 8 bytes a pixel, until the next
+      develop, with the corners' switch off too (§1054)
+- [ ] Corners: the memory asked is up to 0.7 GiB short at 100 MP and
+      10 degrees when the strips are read from disk (§1054)
+- [ ] Corners: untried at landing: a real card shortage and a real
+      memory refusal, Windows and the Mac, saved previews against
+      master's, and stepping, undo, and paste in the running app; no
+      mark in an export's metadata, by the owner's word (§1054)
+- [ ] Black and white in the viewport is up to 28 levels off the CPU
+      under a rotation, with or without the corners' fill (§1054)
 
 ### Develop tools and film
 
@@ -1767,6 +1833,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       as unedited (§1046)
 - [ ] A preset renamed by hand on the disk, or on another machine, is
       no longer the default one: the setting names its file (§1046)
+- [ ] Film: the quick print shown after a click on a slider, or a drag
+      developed in full, has weaker grain than the whole print.
+- [ ] Film: a held print's grain is about 15% weak at exactly half
+      size (the scan's unsharp mask); within 6% at other sizes.
+- [ ] Film: on a slow GPU, leaving a photo before its whole print lands
+      can leave its tile on the camera's picture until made another way.
+- [ ] Film: keep the picture from before the print on the GPU, so a
+      release repeats no sharpen and download (about 560 MB at 47 MP).
 
 ### Library, sidecars, culling, and search
 
@@ -2135,6 +2209,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       schema 41, the step that adds how the camera was set (PR 918);
       and no test takes a library at 40 through both that step and
       the next, PR 921's (one is kept with the archived merge trial)
+- [ ] The Info card's size on Camera JPEG in the Loupe and Compare:
+      it is left out there and shown on Developed, so the panel jumps
+      by a line (issue 595)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2242,6 +2319,57 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       907 added compares paths
 - [ ] `greycard export --filter`: an unreadable filter's error names
       `--filter`, and the refused term is quoted (§884)
+- [ ] A retouched export whose mark another program stripped is
+      deleted or moved with its raw as the camera's JPEG (§972),
+      likelier now the names match (§1052): leave any picture the
+      raw's sidecar records under that name in that folder; before
+      0.16.0 ships
+- [ ] An unmarked JPEG export (Metadata: None) could take the raw's
+      plain name if the library told it by the sidecar's record (§1052)
+- [ ] An export written within a minute of its raw's own time shows
+      folded under it until the index reads it (§972); likelier now
+      the names match (§1052)
+- [ ] The import's scan takes an export of ours named like its raw
+      for the raw's companion: copied with it, not listed (§1052)
+- [ ] A numbered export can take the plain name of another picture
+      that is not a raw; numbers are kept for raws and versions only
+      (§1052)
+- [ ] Planning the names of a large set beside its raws is slow: time
+      it again, and read a sidecar's recorded names once a set (§1052)
+- [ ] The raw's own folder reached by a second mount or drive letter
+      is not seen as its own, so the rule for other folders applies
+      (§1052)
+- [ ] `--no-sidecars` and command-line edits beside the raw add a
+      numbered file each run; a list of the files greycard wrote, kept
+      outside the sidecars, was proposed (§1052)
+- [ ] An unedited photo's list of exports is not capped: a script
+      with changing names grows it (§1052)
+- [ ] Overwrite into another folder still replaces whatever has the
+      name, a retouched export too; consider the proof of §1052 for
+      any folder that holds raws
+- [ ] Drop the editor's `--export`, `--all`, and `--version-name`;
+      waits on a `--no-display-profile` for `greycard export`, which
+      three of our tools need to move over
+- [ ] JPEG XL lossless at 8 bits, which needs a control (§1053)
+- [ ] HDR JPEG XL (PQ, HLG), opened and exported; waits on an HDR
+      export (§1053)
+- [ ] Judge color noise in a lossy JPEG XL under 99 on high ISO
+      frames; jixel smooths what libjxl keeps (§1053)
+- [ ] A lossless JPEG XL too big for memory is begun anyway (13
+      times the pixels, 7 GB at 102 MP): refuse it, which needs
+      words, or encode in strips (§1053)
+- [ ] A grey profile on a PNG, TIFF, or JPEG XL is read as sRGB's
+      curve (§1053)
+- [ ] A JPEG XL's Format row is two rows of three in the export menu
+      and Settings, not yet seen on a screen (§1053)
+- [ ] A cjxl effort 9 lossless file that names no level can be
+      refused for the depth of its tree, the decoder holding it to
+      level 5 (§1053)
+- [ ] What a picture may hold is half of the machine's memory, not
+      of what is free or a container's limit, for every format; and
+      a JPEG, PNG, or TIFF opened by hand passes no such check (§1053)
+- [ ] Tell jixel its LICENSE omits the JPEG XL Project's copyright (a
+      public post, the owner's to make)
 
 ### Speed and memory
 
@@ -2443,6 +2571,21 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       has the models let go as readily as a large one, and each fill
       queued after may load the 4.7 GiB model again, 2 to 8 s; a least
       size could weigh the two
+- [ ] With Film on, every Exposure move is a develop with a film
+      print, each doing full-frame work for a small print, and the
+      viewport redraws an unchanged picture at every move beside it;
+      on a slow card one print can take seconds (issue 972, measured
+      2026-12-25; fixes being built: skip the redraw, and a reduced
+      print while held)
+- [ ] Clarity, Texture, and Sharpen develop along the drag since
+      0.15.0, and on a slow card the handle stutters (60 to 220 ms a
+      frame where 0.14.1 gave 17); hold them until the slider pauses
+      on slow machines (issue 972)
+- [ ] The picture before the film kept on the card would save about
+      a second a move on a slow card, for about 560 MB at 47 MP
+      (issue 972)
+- [ ] Slider speed on a Mac is unmeasured: Metal, and swapping on an
+      8 GB machine, are still open for issue 972
 
 ### Platforms, packaging, and code health
 
@@ -2847,3 +2990,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The note under a hovered history step leaves out film, effects,
       lens blur, Negative, hot pixels, and the highlight fill, so such a
       step looks wrong and nothing says so (research, 2026-12-23)
+- [ ] Second window: the view-following groundwork is in
+      (`Renderer::follow`), with only test callers until the window
+      lands; the rest waits on a hand test and on the owner's yes to
+      a second vendored Slint crate (2026-12-25)
+- [ ] Second window, on its branch: the Slint patch's test skips
+      silently where there is no weston, as on CI, so a Slint upgrade
+      that drops the patch would stay green; fix before landing
+      (2026-12-25)
+- [ ] Second window, on its branch: a second window fully covered by
+      the main one stops drawing until uncovered; untried on macOS,
+      Windows, X11, KDE, or a real monitor (2026-12-25)

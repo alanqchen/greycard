@@ -6227,6 +6227,43 @@ fn move_on_advances_after_a_key_stops_at_the_end_and_undo_goes_back() {
     assert_eq!(crate::testing::toast(&app), "No label");
 }
 
+/// A frame the loupe is on before the index has its row says when it was
+/// taken once the pass reaches it, as it says its camera, with no step to
+/// another frame and back.
+#[test]
+fn the_time_fills_when_the_pass_reaches_the_frame_under_the_loupe() {
+    use greycard_library::fixture::{R6, write_frame};
+    let dir = crate::testing::scratch_dir("cull-late-time");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dir = dunce::canonicalize(&dir).unwrap();
+    let file = dir.join("a.tif");
+    write_frame(&file, &R6, 1);
+    let db = dir.join("index").join("library.sqlite");
+    drop(greycard_library::Library::open(&db).unwrap());
+    let app = window(1);
+    let (state, _worker) = state_for(&app, vec![file]);
+    state.borrow_mut().views.index_reader =
+        Some(greycard_library::Library::open_read_only(&db).unwrap());
+    app.invoke_select(0);
+    enter_cull(&mut state.borrow_mut(), &app, 1);
+    cull_select(&mut state.borrow_mut(), &app, 0);
+    assert_eq!(app.get_shot_camera(), "", "not indexed yet");
+    assert_eq!(app.get_shot_time(), "");
+
+    let mut writer = greycard_library::Library::open(&db).unwrap();
+    writer.index_folder(&dir, &mut |_| {}).unwrap();
+    drop(writer);
+    crate::library::reread(&state, &app, false);
+    assert!(app.get_shot_camera().contains("EOS R6"), "the pass's");
+    assert_eq!(app.get_shot_time(), "2026-09-21 20:05:00");
+    assert_eq!(app.get_shot_when(), "Sep 21, 20:05");
+    // The window's callbacks hold the state, so the reader must
+    // be closed here or Windows keeps the folder locked.
+    state.borrow_mut().views.index_reader = None;
+    drop(state);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// The camera and the exposure under the file's name follow the
 /// focus in culling, one compared frame to the next, from the
 /// index; a frame the index lacks reads empty.
@@ -10487,6 +10524,67 @@ fn click_left(app: &App) {
     let scale = app.window().scale_factor();
     let (w, h) = (app.get_view_width() as f32, app.get_view_height() as f32);
     app.invoke_toggle_zoom(w / scale / 4.0, h / scale / 2.0);
+}
+
+/// A right-click at a fraction of the view, and the frame the menu it
+/// opens is about.
+fn right_click_view(app: &App, state: &Rc<Shared>, (fx, fy): (f32, f32)) -> Option<usize> {
+    let scale = app.window().scale_factor();
+    let view = i_slint_backend_testing::ElementHandle::find_by_element_type_name(app, "Viewport")
+        .next()
+        .expect("the view");
+    let from = view.absolute_position();
+    let position = slint::LogicalPosition::new(
+        from.x + app.get_view_width() as f32 / scale * fx,
+        from.y + app.get_view_height() as f32 / scale * fy,
+    );
+    let button = slint::platform::PointerEventButton::Right;
+    for event in [
+        slint::platform::WindowEvent::PointerPressed { position, button },
+        slint::platform::WindowEvent::PointerReleased { position, button },
+    ] {
+        app.window().dispatch_event(event);
+    }
+    assert!(app.get_menu_up(), "the menu is up");
+    state.borrow().views.menu_file
+}
+
+/// A right-click in Compare is about the frame under the pointer: the
+/// pinned one opens as a click opens it, with the tiles where they
+/// were, and its menu is its own.
+#[test]
+fn a_right_click_in_compare_is_about_the_frame_under_it() {
+    for (at, frame) in [((0.25, 0.5), 1), ((0.75, 0.5), 2)] {
+        let (app, state, _worker) = culling_on(6, 1, 1);
+        press(&app, "c");
+        assert_eq!(tiles_and_open(&state), (vec![1, 2], Some(2)));
+        assert_eq!(right_click_view(&app, &state, at), Some(frame));
+        assert_eq!(tiles_and_open(&state), (vec![1, 2], Some(frame)));
+        let name = file_name(state.borrow().path_at(frame).expect("its path"));
+        assert_eq!(app.get_menu_file(), name.as_str());
+    }
+}
+
+/// On one of the frames chosen, a right-click keeps the set and the
+/// open frame, as in the filmstrip, and the menu's own frame is the one
+/// under the pointer.
+#[test]
+fn a_right_click_in_compare_on_a_chosen_frame_keeps_the_set() {
+    let (app, state, _worker) = culling_on(6, 1, 1);
+    press(&app, "c");
+    state.borrow_mut().views.picked = vec![1, 2];
+    assert_eq!(right_click_view(&app, &state, (0.25, 0.5)), Some(1));
+    assert_eq!(tiles_and_open(&state), (vec![1, 2], Some(2)));
+    assert_eq!(app.get_menu_count(), 2);
+}
+
+/// With one picture up the menu is the open frame's, wherever in the
+/// view the click is.
+#[test]
+fn a_right_click_in_the_loupe_is_about_the_open_frame() {
+    let (app, state, _worker) = culling_on(6, 1, 1);
+    assert_eq!(right_click_view(&app, &state, (0.25, 0.5)), Some(1));
+    assert_eq!(state.borrow().current, Some(1));
 }
 
 fn filter_to(app: &App, state: &Rc<Shared>, name: &str) {

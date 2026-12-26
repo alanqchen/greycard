@@ -1272,6 +1272,16 @@ msgid ""
 "the picture does not cover is exported black."
 msgstr ""
 
+#. Crop section: the switch that fills the corners past the edge
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fill the corners"
+msgstr ""
+
+#. Crop section: the Fill the corners switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fills what the picture does not cover, instead of black"
+msgstr ""
+
 #. Crop section: the list of composition guides over the crop
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Guides"
@@ -3235,6 +3245,16 @@ msgctxt "metadata"
 msgid "Position"
 msgstr ""
 
+#. METADATA section: the read-only line of the camera's author name
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr ""
+
+#. METADATA section: the read-only line of the camera's copyright
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Copyright"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid ""
 "What is typed goes on all {n} frame selected; a dimmed keyword is on some of "
@@ -4009,16 +4029,6 @@ msgstr ""
 #. Export presets: the button that adds one
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
-msgstr ""
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
-msgstr ""
-
-#. Editing: the copyright notice every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Copyright"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

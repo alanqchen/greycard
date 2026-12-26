@@ -92,8 +92,8 @@ pub struct Baked {
 
 /// What the finish is handed. A raw's develop is a scene, which the
 /// finish brightens by its body's baseline and takes to a display
-/// through the curve. A JPEG, PNG or TIFF is a picture something has
-/// already rendered for a display (§50): it takes neither, so a
+/// through the curve. A JPEG, PNG, TIFF, or JPEG XL is a picture
+/// something has already rendered for a display (§50): it takes neither, so a
 /// picture with nothing done to it comes out as it went in, and the
 /// Light sliders act on it as they do on a scene, clipped at white
 /// where the curve would have rolled off.

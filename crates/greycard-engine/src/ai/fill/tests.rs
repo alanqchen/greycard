@@ -1,6 +1,20 @@
 use super::*;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
 
+/// The sRGB transfer over 0 to 1, as a window is shown to a model.
+fn encode(v: f32) -> f32 {
+    greycard_render::finish::encode(v.clamp(0.0, 1.0))
+}
+
+fn decode(v: f32) -> f32 {
+    let v = v.clamp(0.0, 1.0);
+    if v <= 0.04045 {
+        v / 12.92
+    } else {
+        ((v + 0.055) / 1.055).powf(2.4)
+    }
+}
+
 /// A kept fill is served shared at the half precision it is kept at,
 /// and blended from there: the picture is the one its values rounded
 /// to half and widened to f32 first gave, to the bit, when made, when
@@ -456,6 +470,52 @@ fn a_removes_answer_gets_the_frames_noise_back() {
     assert!(r.after[0] > 0.8 * r.frame[0], "{:?} {:?}", r.after, r.frame);
 }
 
+/// A hole in a stretch of fine texture, as in grass, gets the frame's
+/// noise back, read where the frame is plain, and not noise as strong as
+/// the texture.
+#[test]
+fn a_hole_in_texture_is_not_given_the_texture_as_noise() {
+    let (w, h, sigma) = (900usize, 600usize, 0.003f32);
+    let mut state = 0x5eed_u64;
+    let mut gauss = || {
+        let mut u = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            ((state >> 11) as f32 + 0.5) / (1u64 << 53) as f32
+        };
+        let (u1, u2) = (u(), u());
+        (-2.0 * u1.ln()).sqrt() * (std::f32::consts::TAU * u2).cos()
+    };
+    let mut image = WorkingImage::new(w, h);
+    for (i, px) in image.data.as_chunks_mut::<3>().0.iter_mut().enumerate() {
+        let texture = if i % w > 300 { 0.03 * gauss() } else { 0.0 };
+        for v in px.iter_mut() {
+            *v = 0.2 + texture + sigma * gauss();
+        }
+    }
+    let (rx, ry, rs) = (550usize, 200usize, 200usize);
+    let region = Region {
+        x: rx,
+        y: ry,
+        width: rs,
+        height: rs,
+        cover: vec![1.0; rs * rs],
+        ring: vec![0.0; rs * rs],
+    };
+    let (window, _) = window_for(&region, w, h);
+    assert!(window.x > 300, "the window is texture alone");
+    let mut out = vec![0.2f32; rs * rs * 3];
+    regrain(&mut out, &region, window, None, &image, 5).expect("the frame has noise");
+    let green: Vec<f32> = out.iter().skip(1).step_by(3).copied().collect();
+    let mean = green.iter().sum::<f32>() / green.len() as f32;
+    let got = (green.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / green.len() as f32).sqrt();
+    assert!(
+        (0.5..1.6).contains(&(got / sigma)),
+        "{got} against the frame's {sigma}"
+    );
+}
+
 /// A deep hole in a flat field of known noise, filled smooth at a
 /// smaller scale as the model fills it, comes back with its
 /// surround's noise: far below it before the grain, within 15%
@@ -605,16 +665,13 @@ fn a_deep_hole_filled_small_gets_the_frames_noise_back() {
 }
 
 #[test]
-fn the_inverse_undoes_the_matrix_and_the_transfer_round_trips() {
+fn the_inverse_undoes_the_matrix() {
     let m = greycard_render::export::Space::Srgb.matrix();
     let inv = invert(&m);
     let v = [0.3f32, 0.5, 0.1];
     let back = mul(&inv, mul(&m, v));
     for k in 0..3 {
         assert!((back[k] - v[k]).abs() < 1e-5);
-    }
-    for &x in &[0.0f32, 0.002, 0.18, 0.5, 1.0] {
-        assert!((decode(encode(x)) - x).abs() < 1e-5);
     }
 }
 
@@ -1108,6 +1165,111 @@ fn a_fill_given_up_part_way_keeps_nothing() {
     assert!(ai.failed_before(&patch, &region, &image).is_none());
     ai.set_fill_wanted(None);
     ai.fill(&patch, &region, &image).expect("made");
+}
+
+/// The noise a frame measures is, at a color as the model is shown it,
+/// the noise there: light, dark, and of any color, in a window shown
+/// brighter or not.
+#[test]
+fn a_frames_noise_is_known_as_the_model_is_shown_it() {
+    let (w, h) = (512usize, 512usize);
+    let (to, from) = {
+        let to = greycard_render::export::Space::Srgb.matrix();
+        (to, invert(&to))
+    };
+    for base in [[0.4f32, 0.4, 0.4], [0.05, 0.05, 0.05], [0.1, 0.2, 0.5]] {
+        let mut data: Vec<f32> = (0..w * h).flat_map(|_| base).collect();
+        let axes = noise::NoiseModel {
+            a: [0.0; 3],
+            b: [1e-5, 2e-5, 2e-5],
+        };
+        let real = noise::PictureNoise {
+            axes,
+            ..Default::default()
+        };
+        let mask = vec![1.0; w * h];
+        let none = noise::PictureNoise::default();
+        noise::add_picture_noise(&mut data, w, (0, 0), &mask, &real, &none, 7);
+        let image = WorkingImage {
+            width: w,
+            height: h,
+            data,
+        };
+        let read = frame_noise(&image, &|_, _| false);
+        let mut coded: Vec<f32> = image
+            .data
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|p| mul(&to, *p).map(|v| v.max(0.0)))
+            .collect();
+        let shown = greycard_ai::fill::Shown::of(&mut coded, &vec![0.0; w * h]);
+        let n = (w * h) as f32;
+        let mean: [f32; 3] =
+            std::array::from_fn(|k| coded.iter().skip(k).step_by(3).sum::<f32>() / n);
+        let is = coded
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (v - mean[i % 3]).powi(2))
+            .sum::<f32>()
+            / (3.0 * n);
+        let said = noise_as_shown(&read, shown, (&to, &from), mean);
+        assert!(
+            (0.8..1.25).contains(&(said / is)),
+            "{base:?}: {said} for {is}"
+        );
+    }
+}
+
+/// LaMa's fill of a deep hole in long grass, flat as it comes here, has
+/// the blades of the grass round it: near alike a few pixels up and
+/// down, as no grain put back is. The same made again.
+#[test]
+fn a_deep_fill_in_grass_is_given_its_blades() {
+    let (w, h) = (900usize, 700usize);
+    let blade = |x: usize, y: usize| {
+        let i = (x / 3 * 7919 + (y + x / 3 * 5) / 24 * 104_729) as u32;
+        (i.wrapping_mul(2_654_435_761) >> 24) as f32 / 255.0 - 0.5
+    };
+    let data = (0..w * h)
+        .flat_map(|i| [0.18 + 0.12 * blade(i % w, i / w); 3])
+        .collect();
+    let image = WorkingImage {
+        width: w,
+        height: h,
+        data,
+    };
+    let patch = Patch {
+        id: 1,
+        method: greycard_edit::retouch::Method::Fill,
+        points: vec![[0.5, 0.39]],
+        radius: 0.17,
+        ..Default::default()
+    };
+    let region = patch.region(w, h).unwrap();
+    greycard_ai::fill::load_by_test();
+    let dir = crate::testing::scratch_dir("fill-blades");
+    let make = || {
+        let mut ai = Ai::for_test(lama_store(&dir), vec![Provider::Cpu]);
+        let (made, engine) = ai.fill(&patch, &region, &image).expect("made");
+        assert_eq!(engine, Engine::Lama);
+        made.iter().map(|v| v.to_f32()).collect::<Vec<f32>>()
+    };
+    let made = make();
+    let (cx, cy) = (450 - region.x, 351 - region.y);
+    let at = |x: usize, y: usize| made[(y * region.width + x) * 3 + 1];
+    let square = || (cy - 80..cy + 80).flat_map(|y| (cx - 80..cx + 80).map(move |x| (x, y)));
+    let n = square().count() as f32;
+    let mean = square().map(|(x, y)| at(x, y)).sum::<f32>() / n;
+    let along = |down: usize| {
+        square()
+            .map(|(x, y)| (at(x, y) - mean) * (at(x, y + down) - mean))
+            .sum::<f32>()
+            / n
+    };
+    let alike = along(4) / along(0);
+    assert!(alike > 0.5, "{alike}");
+    assert!(made == make());
 }
 
 /// The process's peak memory over a fill, by the picture's size, the

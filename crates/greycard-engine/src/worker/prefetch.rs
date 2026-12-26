@@ -795,6 +795,7 @@ fn others(q: &Queue, frame_open: bool) -> bool {
         || q.people
         || q.landscape
         || q.mask_picture.is_some()
+        || q.edges.is_some()
         || !q.masks.is_empty()
         || super::masks::settling_left(&q.settling, Instant::now())
             .is_some_and(|left| left.is_zero())
@@ -1986,6 +1987,17 @@ mod tests {
             ahead(&q, true, !q.keeps.is_empty(), &n, &facts(), None),
             Ahead::Nothing
         );
+        q.edges = Some(Job::Edges {
+            reach: Default::default(),
+            generation: 1,
+            again: false,
+        });
+        assert_eq!(
+            ahead(&q, true, !q.keeps.is_empty(), &n, &facts(), None),
+            Ahead::Work,
+            "the open frame's corners"
+        );
+        q.edges = None;
         q.masks_for.push_back(Frame::file("c.CR3"));
         assert_eq!(
             ahead(&q, true, !q.keeps.is_empty(), &n, &facts(), None),

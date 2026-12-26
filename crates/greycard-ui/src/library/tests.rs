@@ -1074,19 +1074,22 @@ fn writes_kept_out_past_the_wait_are_answered_and_still_land() {
 #[test]
 fn a_file_there_since_a_write_was_kept_out_has_its_row() {
     let dir = scratch("moves-since");
-    let guard = lock_guard(Duration::from_secs(60));
+    let guard = lock_guard(Duration::from_millis(100));
     let (shoot, db, indexer, rx, holder) = locked_out(&dir, guard);
     let reader = Library::open_read_only(&db).unwrap();
     let (a, b) = (shoot.join("a.tif"), shoot.join("b.tif"));
     let id = reader.by_path(&b).unwrap().unwrap().id;
     let aside = dir.join("trash.tif");
     greycard_core::testing::rename_retry(&a, &aside);
+    // Each answered as kept out, so it has been tried: a fixed sleep can
+    // end before that on a slow machine.
+    let kept_out = || wait_for(&rx, &|t| matches!(t, Told::NotWritten(_)));
     indexer.forget(vec![a.clone()]);
+    kept_out();
     let c = shoot.join("c.tif");
     greycard_core::testing::rename_retry(&b, &c);
     indexer.moved(vec![(b.clone(), c.clone())]);
-    // Tried and kept out by now.
-    std::thread::sleep(Duration::from_millis(300));
+    kept_out();
     greycard_core::testing::rename_retry(&aside, &a);
     write_frame(&b, &A7, 3);
     holder.execute_batch("ROLLBACK").unwrap();

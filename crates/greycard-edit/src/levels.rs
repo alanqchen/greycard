@@ -58,6 +58,10 @@ pub const FILM_GRAIN_LEVEL: u32 = 36;
 /// number, settled at landing.
 pub const START_LEVEL: u32 = 37;
 
+/// The level of the fill of what a crop past the picture's edge leaves
+/// empty: a named number, settled at landing.
+pub const FILL_EDGE_LEVEL: u32 = 38;
+
 /// Every level, in order.
 pub const LEVELS: &[Level] = &[
     // 2026-11-27: a grain's Roughness away from its default. A build at
@@ -289,6 +293,13 @@ pub const LEVELS: &[Level] = &[
         level: FILM_GRAIN_LEVEL,
         name: "film.grain_amount",
         holds: |e| e.film.grain_amount != crate::film::FULL,
+    },
+    // 2026-12-25: what a frame let past the picture's edge leaves empty
+    // filled. A build at 37 shows it black and would drop the field.
+    Level {
+        level: FILL_EDGE_LEVEL,
+        name: "geometry.fill_edge",
+        holds: |e| e.geometry.fill_edge,
     },
 ];
 
@@ -762,6 +773,22 @@ mod tests {
         edit.geometry.angle = 5.0;
         edit.geometry.crop = Some(crate::geometry::Crop::of([0.1, 0.1, 0.5, 0.5]));
         assert_eq!(write_floor([&edit]), 13);
+    }
+
+    /// The fill of the corners holds its level, with the crop let past
+    /// the edge or held on the picture; off, it holds nothing.
+    #[test]
+    fn a_fill_of_the_corners_holds_its_level() {
+        let mut edit = Edit::default();
+        edit.geometry.past_edge = true;
+        assert_eq!(write_floor([&edit]), 18);
+        edit.geometry.fill_edge = true;
+        assert_eq!(write_floor([&edit]), FILL_EDGE_LEVEL);
+        edit.geometry.past_edge = false;
+        assert_eq!(write_floor([&edit]), FILL_EDGE_LEVEL);
+        edit.geometry.fill_edge = false;
+        assert_eq!(write_floor([&edit]), VERSION);
+        const { assert!(KNOWN >= FILL_EDGE_LEVEL, "this build knows the level") };
     }
 
     /// A curved linear gradient holds the curvature's level, switched

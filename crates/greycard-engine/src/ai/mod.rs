@@ -39,6 +39,7 @@ use greycard_edit::retouch::{Patch, Retouch};
 
 mod card;
 mod depth;
+mod edges;
 mod fill;
 mod fill_disk;
 mod fill_mark;
@@ -53,6 +54,7 @@ mod unified;
 
 pub use card::*;
 pub use depth::*;
+pub use edges::*;
 pub use fill::*;
 pub use fill_disk::*;
 pub use fill_mark::let_go_of_fill_marks;
@@ -165,6 +167,10 @@ pub struct Ai {
     /// reach a Fill's window, as the last walk's retouch had it
     /// ([`Ai::set_shown`]).
     shown: Option<crate::shown::Shown>,
+    /// The strips of the corners' canvas not made yet while one before
+    /// them is ([`Ai::edges`]): hidden from its fill as what the crop
+    /// hides is. Empty at any other time.
+    unmade: Vec<Window>,
     /// [`Ai::hidden_key`] of each window and picture size asked under
     /// [`Ai::shown`], let go when the crop changes: working one out
     /// reads every pixel of the window against the outline, and a
@@ -340,7 +346,9 @@ pub struct Ai {
     pub scene_runs: usize,
     /// A Fill made with no model, every value this one, by LaMa's
     /// name: for a test of when the fills are made. Below nothing, each
-    /// fails as a model that will not load fails, not remembered.
+    /// fails as a model that will not load fails, not remembered, and at
+    /// minus infinity as one that ran, which is; at infinity each is at
+    /// work until nobody wants it; no number, each panics.
     #[cfg(any(test, feature = "testing"))]
     pub fill_by_test: Option<f32>,
     /// What the system says it could give, for a test of a fill too
@@ -553,6 +561,7 @@ impl Ai {
             failed: HashMap::new(),
             windows: HashMap::new(),
             shown: None,
+            unmade: Vec::new(),
             hidden_keys: Default::default(),
             refused: HashMap::new(),
             op_unhelped: None,

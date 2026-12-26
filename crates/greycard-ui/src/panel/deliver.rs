@@ -220,12 +220,12 @@ pub(crate) fn read_sheet(app: &App) -> Sheet {
 }
 
 /// Whether Embed profile stands down: the file the sheet writes is not
-/// sRGB, so its profile goes in whatever the switch says. Read from
+/// sRGB, or is a JPEG XL, so its color goes in whatever the switch says. Read from
 /// the sheet's own settings, as the export reads them, so a space this
 /// build does not know (taken as sRGB) leaves the switch free.
 pub(crate) fn show_embed(app: &App) {
     let settings = read_sheet(app).settings();
-    app.set_export_embed_forced(settings.file_space() != greycard_render::export::Space::Srgb);
+    app.set_export_embed_forced(settings.forces_profile());
 }
 
 /// Put a sheet's choices on the panel.
@@ -1681,6 +1681,13 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             }
         }
         Outcome::MaskPicture { picture: None, .. } => {}
+        Outcome::Edges {
+            generation,
+            reach,
+            edges,
+        } => {
+            crate::panel::corners::landed(&mut state.borrow_mut(), app, generation, reach, edges);
+        }
         Outcome::People { file, people } => {
             let changed =
                 crate::panel::parts::people_found(&mut state.borrow_mut(), app, file, people);
@@ -1876,6 +1883,9 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             // A denoiser the edit is waiting for, or the fill model
             // with a fill to make: develop again with it.
             develop_for(&mut st, app, |m| m.id == model.id);
+            if model.id == greycard_ai::FILL.id {
+                crate::panel::corners::model_landed(&mut st, app);
+            }
             // A fetch of every model goes on to the next.
             crate::panel::models::landed(&mut st, app, model.id, None);
             app.window().request_redraw();
@@ -2774,6 +2784,19 @@ fn frame_ours(
     queue::ours(&frame_sidecar(st, source), version, out)
 }
 
+/// What [`queue::named_as`] asks of the frame of `source` and `version`.
+fn known<'a>(
+    st: &'a State,
+    source: &Path,
+    version: Option<&queue::Version>,
+) -> Option<queue::Known<'a>> {
+    Some(queue::Known {
+        sidecar: frame_sidecar(st, source),
+        version: version.map(|v| v.id.clone()),
+        read: reads_position(st, source),
+    })
+}
+
 /// [`start_set`], the files `beside` names written beside what is
 /// there ([`queue::Set::beside`]) and those `over` names over it
 /// ([`queue::Set::over`]).
@@ -2815,8 +2838,9 @@ fn start_set_answered(
         &stems,
         folder.as_deref(),
         sub.as_deref(),
-        settings.format,
+        &settings,
         on_exists,
+        &|i| known(st, &frames[i].0, frames[i].4.as_ref()),
     );
     let frames: Vec<queue::Frame> = frames
         .into_iter()
@@ -2826,15 +2850,13 @@ fn start_set_answered(
                 // Read once: a frame the window never read is read
                 // from disk here.
                 let sidecar = frame_sidecar(st, &source);
-                let (ours, ours_beside) = if on_exists == export::OnExists::OverwriteIfChanged {
-                    let version = version.as_ref().map(|v| v.id.as_str());
-                    (
-                        queue::ours(&sidecar, version, &out),
-                        queue::ours_beside(&sidecar, version, &out),
-                    )
-                } else {
-                    (None, Vec::new())
-                };
+                let (ours, ours_beside) = queue::claims(
+                    &sidecar,
+                    version.as_ref().map(|v| v.id.as_str()),
+                    &out,
+                    moved_from.as_deref(),
+                    on_exists,
+                );
                 queue::Frame {
                     time_shift: match st.file_by_path(&source) {
                         Some(f) => st.sidecars[f].meta.time_shift,
@@ -2937,8 +2959,9 @@ fn start_or_ask(st: &mut State, app: &App, set: Pending, on_exists: export::OnEx
             &set.stems,
             set.folder.as_deref(),
             set.sub.as_deref(),
-            set.settings.format,
+            &set.settings,
             on_exists,
+            &|i| known(st, &set.frames[i].0, set.frames[i].4.as_ref()),
         );
         let there: Vec<PathBuf> = set
             .frames
@@ -3042,9 +3065,17 @@ pub(crate) fn folder_line(st: &State, typed: &str, room: usize) -> String {
 
 /// The sheet's line under Name: the file the set's first frame is
 /// written as under `pattern`, in the subfolder `typed` or the folder
-/// the Folder row shows, in the format `format` names. The name asked
-/// for, before the policy looks at what is there. Empty with no frame.
-pub(crate) fn name_example(st: &State, pattern: &str, typed: &str, format: &str) -> String {
+/// the Folder row shows, in the format `format` names and under the
+/// Metadata `metadata` names. The name asked for, before the policy looks
+/// at what is there, but for a camera's file in the frame's own folder,
+/// which moves it on whatever the policy. Empty with no frame.
+pub(crate) fn name_example(
+    st: &State,
+    pattern: &str,
+    typed: &str,
+    format: &str,
+    metadata: &str,
+) -> String {
     let chosen = chosen_frames(st);
     let Some(c) = chosen.first().copied().or(st.current) else {
         return String::new();
@@ -3067,6 +3098,7 @@ pub(crate) fn name_example(st: &State, pattern: &str, typed: &str, format: &str)
     .collect();
     let sheet = Sheet {
         format: format.into(),
+        metadata: metadata.into(),
         subfolder: typed.into(),
         ..Sheet::default()
     };
@@ -3077,14 +3109,15 @@ pub(crate) fn name_example(st: &State, pattern: &str, typed: &str, format: &str)
         (None, Some(s)) => source.parent().unwrap_or(Path::new("")).join(s),
         (None, None) => source.parent().unwrap_or(Path::new("")).to_path_buf(),
     };
-    let version = frame_version(st, c).map(|v| v.name);
+    let version = frame_version(st, c);
     queue::named_as(
-        &[(source.clone(), version)],
+        &[(source.clone(), version.as_ref().map(|v| v.name.clone()))],
         &stems,
         folder.as_deref(),
         sub.as_deref(),
-        sheet.settings().format,
+        &sheet.settings(),
         export::OnExists::Overwrite,
+        &|_| known(st, source, version.as_ref()),
     )
     .first()
     .map(|(path, _)| {
@@ -3391,12 +3424,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     {
         let state = state.clone();
         app.on_export_name_example(
-            move |pattern, typed, format, _name, _index, _count, _turn| {
+            move |pattern, typed, format, metadata, _name, _index, _count, _turn| {
                 // As the Folder row: nothing while the state is lent out.
                 let Ok(st) = state.try_borrow() else {
                     return slint::SharedString::default();
                 };
-                name_example(&st, &pattern, &typed, &format).into()
+                name_example(&st, &pattern, &typed, &format, &metadata).into()
             },
         );
         app.on_export_name_refused(|pattern| export_name::refused(&pattern));

@@ -2578,6 +2578,17 @@ pub(crate) fn proof_settings(app: &App) -> Option<display::Proof> {
     })
 }
 
+/// The row of the frame whose tile is at `at` in Compare, in a view of
+/// `size`, both in physical pixels: none between the tiles, or with one
+/// picture up. As many tiles as were drawn: a set of four at the end of
+/// a short folder is fewer.
+fn compare_row_at(st: &State, size: (u32, u32), at: (f32, f32)) -> Option<usize> {
+    let cull = st.culling.cull.as_ref().filter(|c| c.compare > 1)?;
+    let rows = cull.rows(&st.views.shown);
+    let tile = cull::tile_at(size.0, size.1, rows.len(), at.0, at.1)?;
+    rows.get(tile).copied()
+}
+
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // A develop slider let go: the rest that records its drag starts
     // over from the release.
@@ -2678,6 +2689,21 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             app.window().request_redraw();
             schedule_save(&mut st, app.as_weak());
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_compare_row_at(move |x, y| {
+            let Some(app) = app_weak.upgrade() else {
+                return -1;
+            };
+            let scale = app.window().scale_factor();
+            let size = (
+                app.get_view_width().max(1) as u32,
+                app.get_view_height().max(1) as u32,
+            );
+            compare_row_at(&state.borrow(), size, (x * scale, y * scale))
+                .map_or(-1, |row| row as i32)
         });
     }
     {
@@ -2919,6 +2945,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             app.invoke_stop_placing();
             if !same {
                 app.set_picking(kind.clone());
+                {
+                    let st = state.borrow();
+                    let d = &st.develop;
+                    crate::panel::curve::dropper_over(&st, &app, &d.edit, d.target);
+                }
                 let hint = picking_hint(kind.as_str());
                 crate::panel::deliver::show_hint(&app, &mut state.borrow_mut(), &hint);
                 // The defringe's dropper wants the pass's input on
@@ -3375,12 +3406,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // the active tile's picture toggles zoom at that point (other
             // tiles follow unless Shift is held), reusing the single-frame
             // path below.
-            let (point, cell, center, zoom_x, zoom_y) = if let Some(cull) = st.culling.cull.as_ref()
-                && cull.compare > 1
-            {
-                let rows = cull.rows(&st.views.shown);
-                let tile = cull::tile_at(vw, vh, rows.len(), x * scale, y * scale);
-                let Some(row) = tile.and_then(|k| rows.get(k).copied()) else {
+            let in_compare = st.culling.cull.as_ref().is_some_and(|c| c.compare > 1);
+            let (point, cell, center, zoom_x, zoom_y) = if in_compare {
+                let at = (x * scale, y * scale);
+                let Some(row) = compare_row_at(&st, (vw, vh), at) else {
                     return;
                 };
                 if row as i32 != app.get_selected() {
@@ -3388,7 +3417,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     app.invoke_select(row as i32);
                     return;
                 }
-                let (px, py) = zoom::offset_in_tile(vw, vh, rows.len(), (x * scale, y * scale));
+                let (px, py) = zoom::offset_in_tile(vw, vh, tiles_up(&st), at);
                 let (cw, ch) = view_cell(&st, vw, vh);
                 // `zoom_to` takes logical coordinates relative to the full viewport.
                 let at = |p: f32, v: u32| (v as f32 / 2.0 + p) / scale;

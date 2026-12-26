@@ -474,6 +474,8 @@ fn pick_pending(st: &mut State, app: &App, i: usize, row: i32) {
     // The zoom kept between frames: the view left, noted before the
     // frame changes.
     crate::panel::viewport::leaving(st, app, i);
+    // A repair's stroke or a drag under the pointer ends with its frame.
+    crate::panel::retouch::drags_dropped(st, app);
     // Leaving the frame before: its panel saved, as an open saves it,
     // unless it was itself a pick whose panel was never its own.
     if st.culling.cull.is_none()
@@ -581,6 +583,8 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     // So was a turn by a drag outside the crop: the next move must
     // not set the last frame's angle on this one.
     crate::panel::crop::turn_dropped(st, app);
+    // And a repair's stroke, or a repair or a shape being dragged.
+    crate::panel::retouch::drags_dropped(st, app);
     // A look previewed from the list was the last frame's.
     crate::panel::look_preview::end(st, app);
     // So was a history row's.

@@ -1362,6 +1362,18 @@ msgid ""
 "the picture does not cover is exported black."
 msgstr "允許裁切在旋轉或透視校正後超出影像。影像未涵蓋的部分匯出為黑色。"
 
+#. Crop section: the switch that fills the corners past the edge
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid "in the store"
+msgid "Fill the corners"
+msgstr "已在模型庫中"
+
+#. Crop section: the Fill the corners switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fills what the picture does not cover, instead of black"
+msgstr ""
+
 #. Crop section: the list of composition guides over the crop
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid "Guides"
@@ -3436,6 +3448,16 @@ msgctxt "metadata"
 msgid "Position"
 msgstr "位置"
 
+#. METADATA section: the read-only line of the camera's author name
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Author"
+msgstr "作者"
+
+#. METADATA section: the read-only line of the camera's copyright
+#: crates/greycard-slint/ui/panel/meta.slint
+msgid "Copyright"
+msgstr "版權"
+
 # draft
 #: crates/greycard-slint/ui/panel/meta.slint
 msgid ""
@@ -4257,16 +4279,6 @@ msgstr "由應用程式校正鏡頭"
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "Add..."
 msgstr "加入..."
-
-#. Editing: the name every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Author"
-msgstr "作者"
-
-#. Editing: the copyright notice every export carries
-#: crates/greycard-slint/ui/panel/settings-sheet.slint
-msgid "Copyright"
-msgstr "版權"
 
 # draft
 #: crates/greycard-slint/ui/panel/settings-sheet.slint

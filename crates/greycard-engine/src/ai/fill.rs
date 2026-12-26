@@ -395,13 +395,80 @@ struct Regrained {
     after: [f32; 2],
     shape: [noise::GrainShape; 2],
     widths: [f32; 2],
+    noise: noise::PictureNoise,
+}
+
+/// The variance of the noise `n` at a color as a window is `shown` to a
+/// model, the mean of its channels there: each channel's own through
+/// the matrix to sRGB, and what one spread of it up and down is once
+/// encoded, where a channel near black or white is cut off.
+fn noise_as_shown(
+    n: &noise::PictureNoise,
+    shown: greycard_ai::fill::Shown,
+    (to_srgb, from_srgb): (&[[f32; 3]; 3], &[[f32; 3]; 3]),
+    color: [f32; 3],
+) -> f32 {
+    let values = color.map(|v| shown.back(v));
+    let p = mul(from_srgb, values);
+    let level = ((p[0] + p[1] + p[2]) / 3.0).max(0.0);
+    let luma = n.axes.variance(0, level);
+    let chroma = (n.axes.variance(1, level) + n.axes.variance(2, level)) / 2.0;
+    let channel = |k: usize| {
+        let along = to_srgb[k].iter().sum::<f32>().powi(2) / 3.0;
+        let across = to_srgb[k].iter().map(|v| v * v).sum::<f32>() - along;
+        let sigma = (luma * along + chroma * across.max(0.0)).sqrt();
+        let (down, up) = ((values[k] - sigma).max(0.0), values[k] + sigma);
+        ((shown.show(up) - shown.show(down)) / 2.0).powi(2)
+    };
+    (channel(0) + channel(1) + channel(2)) / 3.0
+}
+
+/// The side of the tiles [`frame_noise`] reads, and the most of them
+/// each way.
+const NOISE_TILE: usize = 256;
+const NOISE_TILES: usize = 8;
+
+/// The whole frame's noise, from tiles of it spread evenly, without
+/// what `covered` says is to be filled.
+fn frame_noise(
+    image: &WorkingImage,
+    covered: &dyn Fn(usize, usize) -> bool,
+) -> noise::PictureNoise {
+    let axis = |len: usize| -> (usize, Vec<usize>) {
+        let side = len.min(NOISE_TILE);
+        let n = (len / side.max(1)).clamp(1, NOISE_TILES);
+        let starts = (0..n).map(|i| i * (len - side) / (n - 1).max(1)).collect();
+        (side, starts)
+    };
+    let ((tw, xs), (th, ys)) = (axis(image.width), axis(image.height));
+    // The tiles one under another. The estimate reads two pixels round
+    // a block, so a block over the seam of two is left out by a line
+    // of unknown pixels at each tile's top and bottom.
+    let count = xs.len() * ys.len();
+    let mut values = Vec::with_capacity(tw * th * count * 3);
+    let mut known = Vec::with_capacity(tw * th * count);
+    for &y0 in &ys {
+        for &x0 in &xs {
+            for y in 0..th {
+                let row = ((y0 + y) * image.width + x0) * 3;
+                values.extend_from_slice(&image.data[row..row + tw * 3]);
+                let seam = y == 0 || y + 1 == th;
+                known.extend((x0..x0 + tw).map(|px| !seam && !covered(px, y0 + y)));
+            }
+        }
+    }
+    noise::estimate_picture_noise(&values, tw, th * count, &known)
 }
 
 /// The frame's own noise put under a fill the model made smooth:
 /// `out` is the region's replacement in the picture's values, filled
 /// in `window` of `image`. The noise is measured on the window's known
 /// pixels, those neither covered nor hidden by the crop (`hidden`, row
-/// by row), in the picture's values after the develop's own denoise, so
+/// by row), or over the whole frame where that reads less at their
+/// level ([`frame_noise`]): in a window that is all grass or gravel the
+/// texture is read as noise, and noise is the same all over a frame,
+/// so the lower reading is the nearer. It is read in the picture's
+/// values after the develop's own denoise, so
 /// a denoised frame is given back only what it kept, and on its luma
 /// and chroma axes, so its grain keeps the frame's color
 /// ([`noise::PictureNoise`]), and drawn to make up the frame's grain at
@@ -442,7 +509,23 @@ fn regrain(
                 !covered(px, py) && !hidden.is_some_and(|h| h[(py - wy) * ww + px - wx])
             }));
     }
-    let frame = noise::estimate_picture_noise(&values, ww, wh, &known);
+    let mut frame = noise::estimate_picture_noise(&values, ww, wh, &known);
+    let (mut sum, mut n) = (0.0f32, 0usize);
+    for (p, _) in values
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip(&known)
+        .filter(|k| *k.1)
+    {
+        sum += (p[0] + p[1] + p[2]) / 3.0;
+        n += 1;
+    }
+    let level = (sum / n.max(1) as f32).max(0.0);
+    let whole = frame_noise(image, &covered);
+    if !whole.is_silent() && whole.luma_sigma(level) < frame.luma_sigma(level) {
+        frame = whole;
+    }
     if frame.is_silent() {
         return None;
     }
@@ -476,6 +559,7 @@ fn regrain(
         after: at(&after),
         shape: [frame.shape.at(level), present.shape.at(level)],
         widths: [widths[0], widths[1]],
+        noise: frame,
     })
 }
 
@@ -784,6 +868,23 @@ impl Ai {
         greycard_ai::ram::measured_available()
     }
 
+    /// What the system can give where that is under the `needs` bytes of
+    /// `what`, as the log names it, the shelf's oldest bases let go
+    /// first where it is lent; none where it can give them.
+    pub(super) fn ram_short(&mut self, what: &str, needs: u64) -> Option<u64> {
+        let short = |ai: &Self| ai.ram_available().filter(|have| *have < needs);
+        let have = short(self)?;
+        if let Some(let_go) = self.shelf_let_go.as_mut() {
+            let (went, bytes) = let_go(needs - have);
+            tracing::info!(
+                "{what}: {} GiB of memory short: {went} of the shelf's bases let go, {} GiB",
+                gib_said(needs - have),
+                gib_said(bytes)
+            );
+        }
+        short(self)
+    }
+
     /// Whether the system can give the pictures of `patch`'s fill by
     /// `engine` in `window` their memory. Short, the shelf's oldest bases
     /// go first where it is lent ([`Ai::set_shelf_let_go`]), and the
@@ -792,20 +893,7 @@ impl Ai {
     /// the fill.
     fn ram_holds(&mut self, patch: &Patch, window: Window, engine: Engine) -> bool {
         let needs = fill_ram(window, engine, self.fill.is_some());
-        let short = |ai: &Self| ai.ram_available().filter(|have| *have < needs);
-        let Some(have) = short(self) else {
-            return true;
-        };
-        if let Some(let_go) = self.shelf_let_go.as_mut() {
-            let (went, bytes) = let_go(needs - have);
-            tracing::info!(
-                "fill {}: {} GiB of memory short: {went} of the shelf's bases let go, {} GiB",
-                patch.name(),
-                gib_said(needs - have),
-                gib_said(bytes)
-            );
-        }
-        let Some(have) = short(self) else {
+        let Some(have) = self.ram_short(&format!("fill {}", patch.name()), needs) else {
             return true;
         };
         tracing::info!(
@@ -876,14 +964,27 @@ impl Ai {
 
     /// The pixels of `window`, in a picture of `size`, the crop hides:
     /// none when it hides none.
-    fn hidden(&self, window: Window, size: (usize, usize)) -> Option<Vec<bool>> {
+    pub(super) fn hidden(&self, window: Window, size: (usize, usize)) -> Option<Vec<bool>> {
+        if !self.unmade.is_empty() {
+            let hidden: Vec<bool> = (0..window.width * window.height)
+                .map(|i| {
+                    let (x, y) = (window.x + i % window.width, window.y + i / window.width);
+                    self.unmade.iter().any(|u| {
+                        (u.x..u.x + u.width).contains(&x) && (u.y..u.y + u.height).contains(&y)
+                    })
+                })
+                .collect();
+            return hidden.contains(&true).then_some(hidden);
+        }
         self.shown.as_ref()?.hidden(window, size)
     }
 
     /// [`Ai::hidden`]'s fingerprint, for the fill's keys: worked out
     /// once for the window and size under this crop.
     pub(super) fn hidden_key(&self, window: Window, size: (usize, usize)) -> Option<u64> {
-        self.shown?;
+        if self.shown.is_none() && self.unmade.is_empty() {
+            return None;
+        }
         if let Some(key) = self.hidden_keys_kept().get(&(window, size)) {
             return *key;
         }
@@ -1399,6 +1500,20 @@ impl Ai {
         }
         #[cfg(any(test, feature = "testing"))]
         if let Some(v) = self.fill_by_test.filter(|_| engine != Engine::Remove) {
+            assert!(!v.is_nan(), "a test's model panics");
+            // At work until nobody wants it any more.
+            let began = Instant::now();
+            while v == f32::INFINITY && began.elapsed().as_secs() < 30 {
+                if gone() {
+                    return given_up();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            // Ran and failed, which is kept as a real one's is.
+            if v == f32::NEG_INFINITY {
+                let why = NoFill::Failed("the model failed".into());
+                return Err(self.remember_failure(patch, window, size, why));
+            }
             if v < 0.0 {
                 return Err(NoFill::Failed("the model would not load".into()));
             }
@@ -1431,30 +1546,24 @@ impl Ai {
         // The picture's values over the window, encoded in place below: a
         // panorama's window is a gigabyte.
         let mut values = Vec::with_capacity(ww * wh * 3);
-        let (mut luma_sum, mut luma_n) = (0.0f32, 0usize);
         for y in 0..wh {
             for x in 0..ww {
                 let i = ((wy + y) * image.width + wx + x) * 3;
                 let p = [image.data[i], image.data[i + 1], image.data[i + 2]];
-                let s = mul(&to_srgb, p).map(|v| v.max(0.0));
-                values.extend(s);
-                if hole[y * ww + x] <= 0.0 {
-                    luma_sum += 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2];
-                    luma_n += 1;
-                }
+                values.extend(mul(&to_srgb, p).map(|v| v.max(0.0)));
             }
         }
-        // The window shown at a middle grey, so the model sees a picture.
-        let mean = if luma_n > 0 {
-            luma_sum / luma_n as f32
-        } else {
-            0.18
-        };
-        let gain = (0.18 / mean.max(1e-4)).clamp(0.25, 16.0);
-        for v in &mut values {
-            *v = encode(*v * gain);
-        }
+        // The window shown at a middle grey, so the model sees a picture,
+        // and its highlights kept within white.
+        let shown = greycard_ai::fill::Shown::of(&mut values, &hole);
         let input = Rgbf::new(ww, wh, values);
+        if shown.draws_in() {
+            tracing::debug!(
+                "fill {}: at a gain of {:.2} the window's highlights pass white; drawn in under it",
+                patch.name(),
+                shown.gain
+            );
+        }
         // The hidden pixels made the hole deeper: LaMa's scale follows,
         // so near a crop's edge LaMa may take the window down further
         // and fill softer, the regrain making up the grain.
@@ -1487,7 +1596,7 @@ impl Ai {
                     );
                 }
                 // The card is asked right before the load and the run.
-                let on = self.lama_room(greycard_ai::fill::tile_pixels(ww, wh, lama_depth));
+                let on = self.lama_room(greycard_ai::fill::tile_pixels(&hole, ww, wh, lama_depth));
                 if self.fill.is_none() {
                     match Fill::load(&store, &on) {
                         Ok(f) => self.fill = Some(f),
@@ -1709,23 +1818,28 @@ impl Ai {
         // The region's window, decoded to the picture's values; where
         // the region reaches past the window (its ring, at the frame's
         // edge) the picture as it is, under no coverage.
-        let mut out = Vec::with_capacity(region.width * region.height * 3);
-        for y in 0..region.height {
-            for x in 0..region.width {
-                let (px, py) = (region.x + x, region.y + y);
-                if (wx..wx + ww).contains(&px) && (wy..wy + wh).contains(&py) {
-                    let s = filled.at(px - wx, py - wy).map(|v| decode(v) / gain);
-                    out.extend(mul(&from_srgb, s));
-                } else {
-                    let i = (py * image.width + px) * 3;
-                    out.extend_from_slice(&image.data[i..i + 3]);
+        let decoded = |made: &Rgbf| {
+            let mut out = Vec::with_capacity(region.width * region.height * 3);
+            for y in 0..region.height {
+                for x in 0..region.width {
+                    let (px, py) = (region.x + x, region.y + y);
+                    if (wx..wx + ww).contains(&px) && (wy..wy + wh).contains(&py) {
+                        let s = made.at(px - wx, py - wy).map(|v| shown.back(v));
+                        out.extend(mul(&from_srgb, s));
+                    } else {
+                        let i = (py * image.width + px) * 3;
+                        out.extend_from_slice(&image.data[i..i + 3]);
+                    }
                 }
             }
-        }
+            out
+        };
+        let mut out = decoded(&filled);
         // Taken down for LaMa, the hole comes back smooth where the
         // frame round it has grain; at its own pixels it keeps its
         // own. The remove's answer is smooth at any size, its VAE
         // giving back no grain: the frame's is put back always.
+        let mut grain = noise::PictureNoise::default();
         if regrains(engine, scale)
             && let Some(r) = regrain(
                 &mut out,
@@ -1736,6 +1850,7 @@ impl Ai {
                 patch.id ^ (u64::from(patch.seed) << 40),
             )
         {
+            grain = r.noise;
             tracing::info!(
                 "fill {}: the frame's noise put back, luma and chroma sigma at {:.2}: {:.5} and {:.5} round the hole, {:.5} and {:.5} in the fill before, {:.5} and {:.5} after; spread at one over two {:.2} and {:.2} round the hole, {:.2} and {:.2} in the fill before, drawn smoothed by {:.2} and {:.2} px",
                 patch.name(),
@@ -1753,6 +1868,35 @@ impl Ai {
                 r.widths[0],
                 r.widths[1]
             );
+        }
+        // And where the picture round it is texture, the detail finer
+        // than LaMa saw is borrowed from there, in the grain's place;
+        // where it is smooth, the grain stays as it is.
+        if engine == Engine::Lama && scale < 1.0 {
+            let started = Instant::now();
+            let seed = patch.id ^ (u64::from(patch.seed) << 40);
+            let noise = |c| noise_as_shown(&grain, shown, (&to_srgb, &from_srgb), c);
+            let made =
+                greycard_ai::borrow::borrowed(&filled, &hole, 1.0 / scale, seed, &noise, &gone);
+            let Ok((fine, share)) = made else {
+                return given_up();
+            };
+            let covered = hole.iter().filter(|h| **h > 0.0).count().max(1);
+            tracing::info!(
+                "fill {}: fine detail borrowed from round it for {:.0}% of the hole, {:.2}s",
+                patch.name(),
+                100.0 * share.iter().sum::<f32>() / covered as f32,
+                started.elapsed().as_secs_f64()
+            );
+            for (i, (o, f)) in out.iter_mut().zip(decoded(&fine)).enumerate() {
+                let (px, py) = (
+                    region.x + i / 3 % region.width,
+                    region.y + i / 3 / region.width,
+                );
+                if (wx..wx + ww).contains(&px) && (wy..wy + wh).contains(&py) {
+                    *o += (f - *o) * share[(py - wy) * ww + px - wx];
+                }
+            }
         }
         let out = self.keep_fill(patch, region, image, window, (engine, lesser), out);
         Ok((out, engine))
@@ -1773,19 +1917,6 @@ fn invert(m: &[[f32; 3]; 3]) -> [[f32; 3]; 3] {
         m[r1][k1] * m[r2][k2] - m[r1][k2] * m[r2][k1]
     };
     std::array::from_fn(|r| std::array::from_fn(|k| c(k, r) / det))
-}
-
-fn encode(v: f32) -> f32 {
-    greycard_render::finish::encode(v.clamp(0.0, 1.0))
-}
-
-fn decode(v: f32) -> f32 {
-    let v = v.clamp(0.0, 1.0);
-    if v <= 0.04045 {
-        v / 12.92
-    } else {
-        ((v + 0.055) / 1.055).powf(2.4)
-    }
 }
 
 #[cfg(test)]

@@ -22,6 +22,8 @@ design note behind it.
 - The Mimizan demosaic for X-Trans takes about 12% less time on the CPU, with the same output. Thanks to @Ragua1 (PRs 939 and 940)!
 - Lens corrections in a row are made in one trip to the graphics card, about twice as fast for two, with the same result.
 - At high resolutions, Film stays on the graphics card when a learned model has filled it, where it took many seconds longer.
+- A large Patch in grass, water, or stone now gets fine detail from the photo around it, where it came back blurred.
+- A new switch under Past the edge, off by default, fills a crop's empty corners from the picture instead of leaving them black ([§1054](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1054-filling-the-corners-past-the-pictures-edge.md)).
 
 ### Library
 
@@ -29,11 +31,15 @@ design note behind it.
 - Importing a large Lightroom catalog from the window takes about a third of the time on a local disk ([§1040](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1040-a-catalogs-sidecars-sixteen-at-once.md)).
 - The Info card shows exposure compensation, mode, metering, white balance, a fired flash, and a Fujifilm raw's settings. Thanks to @aviyn (PR 918, [§1048](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1048-how-the-camera-was-set.md))!
 - METADATA shows the author and the copyright the camera wrote into a file. Thanks to @Bokehlicious (PR 921, [§1051](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1051-the-files-author-and-copyright-in-metadata.md))!
+- Open JPEG XL files as pictures, with their color, orientation, and metadata, and filter for them with `kind:jxl` ([§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-jpeg-xl-opened-and-exported.md)).
 
 ### Export
 
 - An export cut short by a quit, a crash, or a full disk no longer leaves a damaged file under its final name. Thanks to @Bokehlicious (PR 868, [§1021](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1021-an-export-lands-whole.md))!
 - `{title}` in an export's Name writes the frame's title, or the original file name for a frame without one. Thanks to @julianajuliano (PR 922, [§1045](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1045-a-title-naming-token.md))!
+- An export into the photo's own folder is named like the photo, without `.greycard`; the camera's JPEG and anything retouched since are never replaced ([§1052](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1052-an-export-beside-its-raw-named-as-the-raw.md)).
+- The first export into a folder of `.greycard` files writes every photo again under its plain name, under Skip too.
+- Export JPEG XL: about half the size of the JPEG up to Quality 95, and lossless at 100 (issue 421, [§1053](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1053-jpeg-xl-opened-and-exported.md)).
 
 ### Merge
 
@@ -70,6 +76,10 @@ design note behind it.
 - On a Qualcomm Adreno GPU, Clarity and Structure no longer show a checkered pattern while you drag them at fit (issue 739).
 - Highlights and Shadows no longer leave a light band in the sky along a dark ridge or skyline ([§1043](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1043-the-light-sliders-guide-at-an-edge.md)).
 - Whole Panasonic raws whose header overstates the size of their data are no longer refused as half-copied.
+- A Patch that reaches the photo's top left corner no longer leaves a grey smudge there.
+- A Patch or Remove at the photo's edge matches its surroundings better, and snow in dark scenes stays white.
+- A Patch or Remove in grass, water, or gravel no longer fills with colored specks of false grain.
+- With Film on, dragging Exposure no longer redraws an unchanged picture at every move, so the slider stays smooth.
 
 ### Library
 

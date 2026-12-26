@@ -268,6 +268,10 @@ export component App inherits Window {
     /// it current first when it is not in the selection
     /// (`selection::right_click`), and fills the menu's checks.
     callback frame-menu-asked(int);
+    /// The row of the frame whose tile is at a point of the view in
+    /// Compare, for a right-click there: -1 between the tiles and with
+    /// one picture up, where the menu is the open frame's.
+    pure callback compare-row-at(length, length) -> int;
     in property <[RgbReadout]> rgb-readouts;
     pure callback readout-can-add(length, length) -> bool;
     callback readout-add(length, length);
@@ -1629,6 +1633,8 @@ export component App inherits Window {
     property <length> tip-y;
     /// The tip's foot is at `tip-y`, for a tip above what it names.
     property <bool> tip-up;
+    /// Its foot with no room under `tip-y`; negative for none.
+    property <length> tip-over: -1px;
     changed left-hidden => { root.tip-text = ""; root.check-left-panel = !root.left-hidden; }
     changed right-hidden => {
         root.tip-text = "";
@@ -1657,6 +1663,7 @@ export component App inherits Window {
     changed tips-serial => {
         root.tip-at(Tips.text, Tips.x, Tips.y);
         root.tip-up = Tips.up;
+        root.tip-over = Tips.over;
     }
     changed panel-scroll => { root.tip-text = ""; }
     // A scroll or a re-flow moves cells without destroying the one
@@ -1674,6 +1681,7 @@ export component App inherits Window {
         root.tip-x = x;
         root.tip-y = y;
         root.tip-up = false;
+        root.tip-over = -1px;
     }
     /// The root sheet: a root's name, from its row's menu. The path
     /// is the root's, and the folder's own name is what an empty name
@@ -2120,6 +2128,10 @@ export component App inherits Window {
     in-out property <bool> collapsed-wb: false;
     in-out property <bool> collapsed-light: false;
     in-out property <bool> collapsed-curves: false;
+    // The curve's dropper goes with its button.
+    changed collapsed-curves => {
+        if (root.collapsed-curves && root.picking == "Curve") { root.stop-placing(); }
+    }
     in-out property <bool> collapsed-mixer: false;
     in-out property <bool> collapsed-color: false;
     in-out property <bool> collapsed-bw: false;
@@ -2652,6 +2664,11 @@ export component App inherits Window {
     // The crop may reach past the picture's edge (`Geometry.past_edge`).
     in-out property <bool> geo-past-edge: false;
     callback past-edge-toggled();
+    // What it leaves empty there is filled (`Geometry.fill_edge`), and
+    // whether the view shows it made.
+    in-out property <bool> geo-fill-edge: false;
+    callback fill-edge-toggled();
+    in property <bool> corners-filled: false;
     // The aspect the crop was last shown or fitted under, as
     // `panel::crop::aspect_key` writes it, so a pick from the list
     // knows what it was picked over; and the size, in plane pixels
@@ -3679,7 +3696,7 @@ export component App inherits Window {
     /// row, the set's size, and the folder's turn), and whether it
     /// names none.
     in-out property <string> export-name: "{name}";
-    pure callback export-name-example(string, string, string, string, int, int, int) -> string;
+    pure callback export-name-example(string, string, string, string, string, int, int, int) -> string;
     pure callback export-name-refused(string) -> bool;
     pure callback export-name-source(string, int, int) -> string;
     callback export-sheet-opened();
@@ -6844,6 +6861,7 @@ export component App inherits Window {
                         && root.shown-tab == "Crop" && !root.right-hidden;
                     crop-left: root.crop-left;
                     crop-past-edge: root.geo-past-edge;
+                    corners-filled: root.corners-filled;
                     crop-handles-out: root.crop-handles-out;
                     crop-sides-on: root.crop-sides-on;
                     crop-top: root.crop-top;
@@ -6903,7 +6921,12 @@ export component App inherits Window {
                     focus-keys => { if (!root.menu-shown()) { keys.focus(); } }
                     plate-hidden: root.all-hidden();
                     ctrl-click-menu: root.ctrl-click-menu;
-                    frame-menu(x, y) => { root.frame-menu-at(-1, x, y, true, false); }
+                    frame-menu(x, y) => {
+                        root.frame-menu-at(
+                            root.compare-row-at(x - view.absolute-position.x,
+                                y - view.absolute-position.y),
+                            x, y, true, false);
+                    }
                     menu-shown => { return root.menu-shown(); }
             }
             }
@@ -7992,6 +8015,8 @@ export component App inherits Window {
                                     portrait-live: root.portrait-live;
                                     past-edge <=> root.geo-past-edge;
                                     past-edge-toggled => { root.past-edge-toggled(); }
+                                    fill-edge <=> root.geo-fill-edge;
+                                    fill-edge-toggled => { root.fill-edge-toggled(); }
                                     crop-draw-armed <=> root.crop-draw-armed;
                                     crop-overlay <=> root.crop-overlay;
                                     guides-shown <=> root.crop-guides-shown;
@@ -10071,7 +10096,7 @@ export component App inherits Window {
         export-on-exists <=> root.export-on-exists;
         export-subfolder <=> root.export-subfolder;
         export-name <=> root.export-name;
-        export-name-example(a, b, c, d, e, f, g) => { return root.export-name-example(a, b, c, d, e, f, g); }
+        export-name-example(a, b, c, d, e, f, g, h) => { return root.export-name-example(a, b, c, d, e, f, g, h); }
         export-name-refused(a) => { return root.export-name-refused(a); }
         export-name-source(a, b, c) => { return root.export-name-source(a, b, c); }
         sheet-opened => { root.export-sheet-opened(); }
@@ -10494,9 +10519,14 @@ export component App inherits Window {
     // name in the strip, at the window's foot, has it over the name
     // rather than under); not over a sheet, which a key can open while
     // the pointer rests on a name.
-    if root.tip-text != "" && !root.sheet-open(): Rectangle {
+    if root.tip-text != "" && !root.sheet-open(): tip-box := Rectangle {
+        property <length> lowest: root.height - self.height - Theme.space-1;
+        // An icon's at the window's foot goes over the icon: pushed up
+        // no further than it must, it would lie under the pointer.
+        property <bool> above: root.tip-up || (root.tip-over >= 0px && root.tip-y > self.lowest);
+        property <length> foot: root.tip-up ? root.tip-y : root.tip-over;
         x: max(0px, min(root.tip-x, root.width - self.width - Theme.space-1));
-        y: max(0px, min(root.tip-up ? root.tip-y - self.height : root.tip-y, root.height - self.height - Theme.space-1));
+        y: max(0px, min(self.above ? self.foot - self.height : root.tip-y, self.lowest));
         width: min(tip-label.preferred-width + 2 * Theme.space-2, root.width);
         height: tip-label.preferred-height + 2 * Theme.space-1;
         background: Theme.raised;

@@ -80,8 +80,19 @@ fn export(home: &Path, args: &[&std::ffi::OsStr]) -> Output {
 
 /// `export` with more of the environment set.
 fn export_with(home: &Path, args: &[&std::ffi::OsStr], env: &[(&str, &std::ffi::OsStr)]) -> Output {
+    export_in(Path::new("."), home, args, env)
+}
+
+/// `export_with`, run from the folder `at`.
+fn export_in(
+    at: &Path,
+    home: &Path,
+    args: &[&std::ffi::OsStr],
+    env: &[(&str, &std::ffi::OsStr)],
+) -> Output {
     let started = Instant::now();
     let child = Command::new(env!("CARGO_BIN_EXE_greycard"))
+        .current_dir(at)
         .arg("export")
         .args(args)
         .envs(env.iter().copied())
@@ -619,4 +630,182 @@ fn a_default_preset_is_an_export_s_start_and_no_develop_s() {
         developed("soft-develop.png") == plain.1,
         "the develop does not"
     );
+}
+
+/// A shoot of one raw for `greycard export` into its own folder, and the
+/// presets a run may name.
+fn own_folder(name: &str) -> (Scratch, PathBuf) {
+    let home = Scratch(
+        Path::new(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("greycard-cli-{name}-{}", std::process::id())),
+    );
+    greycard_core::testing::remove_dir_retry(&home.0);
+    std::fs::create_dir_all(home.0.join("config").join("greycard")).unwrap();
+    std::fs::write(
+        home.0.join("config").join("greycard").join("settings.json"),
+        r#"{"export_presets": [
+            {"name": "JPEG", "export_format": "JPEG"},
+            {"name": "WebP", "export_format": "WebP"},
+            {"name": "PNG", "export_format": "PNG"},
+            {"name": "Bare", "export_format": "JPEG", "export_metadata": "None"}
+        ]}"#,
+    )
+    .unwrap();
+    let shoot = home.0.join("shoot");
+    std::fs::create_dir(&shoot).unwrap();
+    dng(&shoot.join("IMG_1.dng"), 48, 32);
+    (home, shoot)
+}
+
+/// `raw` exported to `target` under `preset` and `policy`, none for the
+/// settings' own, which must go well.
+fn export_to(home: &Scratch, raw: &Path, target: &Path, preset: &str, policy: Option<&str>) {
+    let mut args: Vec<&std::ffi::OsStr> = vec!["--export-preset".as_ref(), preset.as_ref()];
+    if let Some(policy) = policy {
+        args.extend::<[&std::ffi::OsStr; 2]>(["--on-exists".as_ref(), policy.as_ref()]);
+    }
+    args.extend([raw.as_os_str(), target.as_os_str()]);
+    let ran = export(&home.0, &args);
+    let said = String::from_utf8_lossy(&ran.stderr);
+    assert!(ran.status.success(), "{said}");
+}
+
+/// The pictures of `shoot`, by name.
+fn pictures(shoot: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(shoot)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| !n.ends_with(".dng") && !n.ends_with(".gcd") && !n.starts_with('.'))
+        .collect();
+    names.sort();
+    names
+}
+
+const POLICIES: [Option<&str>; 5] = [
+    None,
+    Some("increment"),
+    Some("overwrite"),
+    Some("overwrite-if-changed"),
+    Some("skip"),
+];
+
+/// Into the frame's own folder, over what is there: the camera's JPEG of
+/// the name stays, and the export goes beside it, and over itself the
+/// next time, in each format and under Metadata None.
+#[test]
+fn into_the_raw_s_own_folder_the_camera_s_jpeg_stays_and_ours_is_written_over() {
+    let (home, shoot) = own_folder("export-own");
+    let raw = shoot.join("IMG_1.dng");
+    let camera = greycard_core::testing::exports::plain_jpeg();
+    std::fs::write(shoot.join("IMG_1.JPG"), &camera).unwrap();
+    for preset in ["JPEG", "JPEG", "WebP", "WebP", "Bare", "Bare"] {
+        export_to(&home, &raw, &shoot, preset, Some("overwrite"));
+    }
+    assert_eq!(
+        pictures(&shoot),
+        [
+            "IMG_1-1.jpg",
+            "IMG_1.JPG",
+            "IMG_1.greycard.jpg",
+            "IMG_1.webp"
+        ]
+    );
+    assert_eq!(std::fs::read(shoot.join("IMG_1.JPG")).unwrap(), camera);
+}
+
+/// An export another program saved over, its mark kept, and a camera's
+/// JPEG stay under every policy, the folder named or the very file.
+#[test]
+fn in_the_raw_s_own_folder_only_an_untouched_export_is_written_over() {
+    let (home, shoot) = own_folder("export-retouched");
+    let (raw, out) = (shoot.join("IMG_1.dng"), shoot.join("IMG_1.jpg"));
+    export_to(&home, &raw, &shoot, "JPEG", None);
+    let mut retouched = std::fs::read(&out).unwrap();
+    assert!(greycard_edit_io::ours::marked(&out));
+    *retouched.last_mut().unwrap() ^= 1;
+    for there in [retouched, greycard_core::testing::exports::plain_jpeg()] {
+        for policy in POLICIES {
+            for target in [&shoot, &out] {
+                std::fs::write(&out, &there).unwrap();
+                export_to(&home, &raw, target, "JPEG", policy);
+                let kept = std::fs::read(&out).unwrap() == there;
+                assert!(kept, "{policy:?} to {}", target.display());
+            }
+        }
+    }
+}
+
+/// Two raws whose names meet at a number, the first beside its camera's
+/// JPEG: each has an export of its own under every policy.
+#[test]
+fn a_raw_s_numbered_export_never_takes_another_raw_s_name() {
+    for policy in POLICIES {
+        let (home, shoot) = own_folder("export-shared");
+        std::fs::write(shoot.join("IMG_1.JPG"), b"camera").unwrap();
+        dng(&shoot.join("IMG_1-1.dng"), 64, 32);
+        for raw in ["IMG_1.dng", "IMG_1-1.dng"] {
+            export_to(&home, &shoot.join(raw), &shoot, "JPEG", policy);
+        }
+        assert_eq!(
+            pictures(&shoot),
+            ["IMG_1-1.jpg", "IMG_1-2.jpg", "IMG_1.JPG"],
+            "{policy:?}"
+        );
+        let made = |n: &str| greycard_edit_io::ours::made_from_on_disk(&shoot.join(n));
+        assert_eq!(made("IMG_1-1.jpg").as_deref(), Some("IMG_1-1.dng"));
+        assert_eq!(made("IMG_1-2.jpg").as_deref(), Some("IMG_1.dng"));
+    }
+}
+
+/// A photo nobody edited, a JPEG and then a PNG of it, three times over:
+/// one of each, under every policy but Increment.
+#[test]
+fn an_unedited_photo_exported_two_ways_keeps_one_file_of_each() {
+    for policy in ["overwrite", "overwrite-if-changed", "skip"] {
+        let (home, shoot) = own_folder("export-two-ways");
+        for _ in 0..3 {
+            for preset in ["JPEG", "PNG"] {
+                export_to(
+                    &home,
+                    &shoot.join("IMG_1.dng"),
+                    &shoot,
+                    preset,
+                    Some(policy),
+                );
+            }
+        }
+        assert_eq!(pictures(&shoot), ["IMG_1.jpg", "IMG_1.png"], "{policy}");
+    }
+}
+
+/// Run inside the shoot, on a bare file name and into `.`, the names are
+/// as for a full path: off the camera's JPEG, and `.greycard` under
+/// Metadata None.
+#[test]
+fn a_bare_name_into_the_folder_we_are_in_is_named_as_a_full_path_is() {
+    for target in [".", "./"] {
+        let (home, shoot) = own_folder("export-relative");
+        std::fs::write(shoot.join("IMG_1.JPG"), b"camera").unwrap();
+        for preset in ["JPEG", "JPEG", "Bare", "Bare"] {
+            let args = [
+                "--on-exists",
+                "overwrite",
+                "--export-preset",
+                preset,
+                "IMG_1.dng",
+                target,
+            ];
+            let ran = export_in(&shoot, &home.0, &args.map(AsRef::as_ref), &[]);
+            assert!(
+                ran.status.success(),
+                "{}",
+                String::from_utf8_lossy(&ran.stderr)
+            );
+        }
+        assert_eq!(
+            pictures(&shoot),
+            ["IMG_1-1.jpg", "IMG_1.JPG", "IMG_1.greycard.jpg"],
+            "{target}"
+        );
+    }
 }

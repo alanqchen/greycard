@@ -5062,7 +5062,7 @@ pub(crate) fn skipped_words(roots: &greycard_library::Roots, root: &Path) -> Str
 /// The index moved under the window: the rows read again, and the
 /// browser's list rebuilt when the filter asks the index something
 /// and the answer changed; otherwise only the chips.
-fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
+pub(crate) fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
     let mut st = state.borrow_mut();
     let moved = refresh_ids(&mut st);
     // A row read again may say a camera's position the kept one did
@@ -5082,6 +5082,7 @@ fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
     // The frame under the loupe may be one this answer reached.
     crate::panel::cull::show_shot(&state.borrow(), app);
     crate::panel::cull::show_style(&state.borrow(), app);
+    crate::panel::time_shift::show_shot_time(&mut state.borrow_mut(), app);
     crate::panel::position::show(&state.borrow(), app);
 }
 

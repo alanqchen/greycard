@@ -406,8 +406,8 @@ pub(crate) fn hold_ends(app: &App) {
 /// it due.
 pub(crate) fn schedule_save(st: &mut State, app_weak: slint::Weak<App>) {
     // The history's Reset to Original follows the panel at once, not
-    // the step the timer records; and a wheel in hand is put down by
-    // a control of another section.
+    // the step the timer records; and a wheel or the curve's dropper
+    // in hand is put down by a control of another section.
     if let Some(app) = app_weak.upgrade() {
         if refused_waiting(st, &app) {
             return;
@@ -415,6 +415,7 @@ pub(crate) fn schedule_save(st: &mut State, app_weak: slint::Weak<App>) {
         let panel = read_edit(&app, &st.develop.edit, st.develop.target);
         crate::panel::reset::show_panel_resettable(st, &app, &panel);
         crate::panel::color::keep_wheel(st, &app);
+        crate::panel::curve::keep_dropper(st, &app, &panel);
         // Timed for the log, only while it takes debug: the clock is not
         // read otherwise.
         let timed = tracing::enabled!(tracing::Level::DEBUG).then(std::time::Instant::now);
@@ -1940,6 +1941,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     // The look as the panel now holds it, the baseline for the next
     // change (see `mask::look_edited`).
     *st.develop.look_seen.borrow_mut() = Some(read_look(app));
+    crate::panel::curve::dropper_over(st, app, edit, target);
     // The headers' resets, by this edit against the frame's Original.
     crate::panel::section_reset::show_section_resets(st, app, edit, target);
 }

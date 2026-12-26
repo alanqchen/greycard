@@ -22,7 +22,6 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
 
 0.16.0
 
-- [ ] JPEG XL, opened and exported (issue 421)
 - [ ] The default preset, tried by hand (§1046), and the film's
       Halation and Grain amounts (§1042)
 - [ ] The Highlights and Shadows guide at an edge (§1043) and the
@@ -31,7 +30,6 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
 - [ ] A Fujifilm white balance shift counted in the camera match, but
       for bodies measured to bake it in, the X-H2 first (issue 944)
 - [ ] The curve's dropper put down on leaving Curves (issue 938)
-- [ ] `.greycard` off the name of an export beside its raw (issue 116)
 
 
 ## Planned
@@ -330,8 +328,6 @@ What we mean to build, in no order within a theme.
 - [ ] ONNX Runtime's WebGPU Conv is wrong for input channel counts
       that are a multiple of 3 but not 12 (§399); report upstream with
       the reproducer under target/rorem/ortbug
-- [ ] A fill for the empty corners of a crop past the picture's
-      edge, made from the picture, where they are black today (§844)
 - [ ] A phone's embedded depth read in place of the model's
       estimate, where the file carries one (issue 217)
 - [ ] A Heal's or Clone's two pins shown as soon as it is made, not
@@ -633,19 +629,9 @@ What we mean to build, in no order within a theme.
       its save shows through the watch Edit in has. Never for a raw.
       Our edit is not in what the app sees and still lies over what
       it saves, which the entry must say; the words are the user's
-- [ ] `.greycard` off the name of an export written beside its raw
-      (issues 116, 343, and 468), with no switch: an export is told
-      from a camera's file by its metadata since §972, and one of the
-      exports that asks writes over only what greycard made since
-      §1024. First what still rests on the tag: plain Overwrite, an
-      export with Metadata None (§972), and whether One frame under
-      Raw + JPEG folds such an export under its raw (issue 469)
 - [ ] Several export presets checked at once in the Export menu, in
       groups that check together, each written as its own set on the
       selection (discussion 774, PR 908)
-- [ ] JPEG XL: exports written with jixel, and `.jxl` files opened as
-      JPEGs and TIFFs are, with jxl-rs, which matched the reference
-      where jxl-oxide drew one file badly wrong (issue 421)
 - [ ] The export's Folder row offers the frame's own folder again
       once a folder was chosen (issues 389, 343)
 
@@ -775,8 +761,6 @@ What we mean to build, in no order within a theme.
       since nothing is remembered; a memory that cannot strand a
       healthy machine is the open design. A rung that kills the
       process outright still shows no window
-- [ ] The editor's `--export` flag dropped, one release after §514
-      made it an alias of `greycard export`
 - [ ] CI telling a pull request what it lacks: code changed with no
       test, and the changelog, roadmap, or notes index edited
 - [ ] A first review of every new pull request written before we

@@ -394,6 +394,10 @@ pub(super) fn run(
                     ]);
                 }
                 #[cfg(test)]
+                if let Some(v) = q.lama_by_test.take() {
+                    ai.fill_by_test = Some(v);
+                }
+                #[cfg(test)]
                 if let Some(held) = q.held_by_test.take() {
                     ai.held_by_test = Some(held);
                 }
@@ -582,6 +586,24 @@ pub(super) fn run(
                         generation: due.generation,
                     };
                 }
+                // What the crop leaves empty past the picture's edge, once
+                // the picture is the edit's (its fills made, its whole
+                // sharpen done) and the editor is quiet: a drag turns the
+                // frame through many reaches, and each is a model run.
+                let edges_in = if q.edges.is_some() && fills_due.is_none() && whole_due.is_none() {
+                    let left = super::keep::QUIET.checked_sub(edited.idle_for());
+                    match left.filter(|d| !d.is_zero()) {
+                        Some(left) => Some(left),
+                        None => break q.edges.take().expect("looked at above"),
+                    }
+                } else {
+                    None
+                };
+                // A save's pictures and these, whichever is due sooner.
+                let keep_in = match (keep_in, edges_in) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                };
                 // An export before a person looked for: the export was
                 // asked first and is the thing delivered, while a frame
                 // the run has not reached yet can still be picked by
@@ -1629,6 +1651,7 @@ pub(super) fn run(
         }
         // A develop has the machine: the thumbnails' threads are held
         // to what `during_develop` allows until it is done.
+        let mut edged = false;
         let developing = matches!(
             job,
             Job::Open { .. }
@@ -2583,6 +2606,19 @@ pub(super) fn run(
                     {
                         picture_to_memory(ctx, &mut outcome);
                     }
+                    // The picture the corners are made of, where no
+                    // texture is left of it here: whether or not they
+                    // are to be filled now, since turning that on is a
+                    // change of the geometry, with no develop after it.
+                    if ended
+                        && let Outcome::Developed {
+                            image: Developed::Halves(halves),
+                            ..
+                        } = &outcome
+                        && let Some(b) = base.as_mut()
+                    {
+                        b.for_edges = Some(halves.clone());
+                    }
                     shown = ShownTexture::of(&due.edit, turn, &outcome, base.as_ref());
                     after_develop(
                         lock,
@@ -2897,6 +2933,74 @@ pub(super) fn run(
                     picture,
                 });
             }
+            Job::Edges {
+                reach,
+                generation,
+                again,
+            } => {
+                ai.clear_shorts();
+                // An ask behind a newer develop is asked again when that
+                // lands.
+                let mut made = Err(crate::ai::NoFill::GivenUp);
+                if developed == Some(generation)
+                    && let Some(b) = base.as_mut()
+                {
+                    if again {
+                        ai.try_edges_again();
+                    }
+                    // Beside what is open, the shelf and the card let go
+                    // of as a fill's round has them.
+                    ai.set_fill_room(unified::beside_of(
+                        unified::Here::of(here_by_test).fill_ram(),
+                        opened_path.as_deref(),
+                        unified::kept_frame(Some(&*b)),
+                        shelf.as_ref(),
+                        gpu.as_ref(),
+                    ));
+                    ai.set_fill_available(unified::available_now(available_by_test));
+                    let lent = Arc::new(Mutex::new(shelf.take()));
+                    ai.set_shelf_let_go(Some(unified::shelf_let_go(&lent, opened_path.clone())));
+                    lent_shelf = Some(lent);
+                    ai.set_card_release(gpu.as_ref().map(card_release));
+                    let others = unified::lend_others([&mut masks_ai, &mut people_ai, &mut set_ai]);
+                    ai.lend_others(others);
+                    // Given up for a develop, which replaces the picture,
+                    // for corners asked at another reach, and as the
+                    // editor stops.
+                    let asked = Arc::clone(&queue);
+                    let wanted = Arc::new(move || {
+                        let q = asked.0.lock().expect("worker queue");
+                        !q.stopping && q.develop.is_none() && q.edges.is_none()
+                    });
+                    made =
+                        super::edges::make(b, shown.as_ref(), gpu.as_ref(), &mut ai, reach, wanted);
+                    ai.set_card_release(None);
+                    ai.set_fill_room(None);
+                    ai.set_fill_available(None);
+                    unified::take_others(
+                        ai.take_others(),
+                        [&mut masks_ai, &mut people_ai, &mut set_ai],
+                    );
+                    ai.set_shelf_let_go(None);
+                    if let Some(lent) = lent_shelf.take() {
+                        shelf = unified::take_lent(&lent);
+                    }
+                    edged = !matches!(made, Err(crate::ai::NoFill::GivenUp));
+                }
+                deliver(Outcome::Edges {
+                    generation,
+                    reach,
+                    edges: made,
+                });
+                if ai.take_mask_short() {
+                    give_back(
+                        &mut ai,
+                        [&mut people_ai, &mut set_ai, &mut masks_ai],
+                        true,
+                        lock,
+                    );
+                }
+            }
             Job::Fetch { .. }
             | Job::FetchRuntime { .. }
             | Job::FetchLenses
@@ -2967,29 +3071,32 @@ pub(super) fn run(
             if let Some(b) = &background {
                 b.hold(false);
             }
-            // A save that was waiting for this develop: its pictures now.
-            if let Some(keep) = pending.take() {
-                let hand = InHand {
-                    opened: opened_path.as_deref(),
-                    file: opened_file.as_ref(),
-                    shown: shown.as_ref(),
-                    base: base.as_mut(),
-                    gpu: gpu.as_ref(),
-                    lenses: lenses.as_deref(),
-                };
-                pending = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    keep_open(
-                        keep,
-                        false,
-                        hand,
-                        &mut ai,
-                        &edited,
-                        background.as_deref().map(|b| &*b.reducer),
-                        &deliver,
-                    )
-                }))
-                .unwrap_or(None);
-            }
+        }
+        // A save that was waiting for this develop, or for its corners: its
+        // pictures now.
+        if (developing || edged)
+            && let Some(keep) = pending.take()
+        {
+            let hand = InHand {
+                opened: opened_path.as_deref(),
+                file: opened_file.as_ref(),
+                shown: shown.as_ref(),
+                base: base.as_mut(),
+                gpu: gpu.as_ref(),
+                lenses: lenses.as_deref(),
+            };
+            pending = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                keep_open(
+                    keep,
+                    false,
+                    hand,
+                    &mut ai,
+                    &edited,
+                    background.as_deref().map(|b| &*b.reducer),
+                    &deliver,
+                )
+            }))
+            .unwrap_or(None);
         }
         // No settle, no fill's round, and no develop to come (the settle
         // landed, a develop had none, the frame was left, or a job

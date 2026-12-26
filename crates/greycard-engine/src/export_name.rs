@@ -502,7 +502,8 @@ mod tests {
     /// policy.
     #[test]
     fn frames_with_one_title_are_numbered() {
-        use greycard_render::export::{Format, OnExists};
+        use greycard_render::export::{OnExists, Settings};
+        let settings = Settings::default();
         let frames: Vec<Frame> = ["A.ARW", "B.ARW", "C.ARW"]
             .iter()
             .map(|f| (Path::new("/nowhere").join(f), None, 0, "Dusk".into()))
@@ -511,11 +512,18 @@ mod tests {
         let (names, _) = stems("{title}", &frames);
         let out = Path::new("/nowhere/out");
         for policy in [OnExists::Overwrite, OnExists::Increment, OnExists::Skip] {
-            let written: Vec<_> =
-                crate::queue::named_as(&sources, &names, Some(out), None, Format::Jpeg, policy)
-                    .into_iter()
-                    .map(|(path, _)| path)
-                    .collect();
+            let written: Vec<_> = crate::queue::named_as(
+                &sources,
+                &names,
+                Some(out),
+                None,
+                &settings,
+                policy,
+                &|_| None,
+            )
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect();
             assert_eq!(
                 written,
                 ["Dusk.jpg", "Dusk-1.jpg", "Dusk-2.jpg"].map(|f| out.join(f)),

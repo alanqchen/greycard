@@ -228,12 +228,12 @@ fn edit_in_exports_beside_the_raw_and_hands_the_file_over() {
     assert_eq!(set.preset, None);
     let source = state.borrow().files[1].clone();
     assert_eq!(
-        out_of(&source, None),
-        Path::new("/nowhere/IMG_0001-edit.greycard.tif")
+        out_of(&source, None, &set.settings),
+        Path::new("/nowhere/IMG_0001-edit.tif")
     );
     assert_eq!(
-        out_of(&source, Some("Warm")),
-        Path::new("/nowhere/IMG_0001-edit-Warm.greycard.tif")
+        out_of(&source, Some("Warm"), &set.settings),
+        Path::new("/nowhere/IMG_0001-edit-Warm.tif")
     );
     assert_eq!(
         state.borrow().work.edit_in.frame,
@@ -246,7 +246,7 @@ fn edit_in_exports_beside_the_raw_and_hands_the_file_over() {
         &set
     ));
 
-    let path = PathBuf::from("/nowhere/IMG_0001-edit.greycard.tif");
+    let path = PathBuf::from("/nowhere/IMG_0001-edit.tif");
     LAUNCHED.with(|l| l.borrow_mut().clear());
     let written = |set: &Arc<queue::Set>, path: &Path| {
         crate::panel::deliver::deliver(
@@ -279,7 +279,7 @@ fn edit_in_exports_beside_the_raw_and_hands_the_file_over() {
     crate::panel::deliver::deliver(&app, Outcome::SetDone { set, tally });
     assert_eq!(
         app.get_export_line(),
-        "exported IMG_0001-edit.greycard.tif in 1.50 s"
+        "exported IMG_0001-edit.tif in 1.50 s"
     );
 
     // The file deleted and Edit in again: the same name, one watch.
@@ -449,7 +449,7 @@ fn edit_in_as(s: &Setup, i: usize, write: &dyn Fn(&Path)) -> PathBuf {
     let row = crate::panel::browser::row_of(&s.state.borrow(), c).unwrap() as i32;
     // Named before the set starts, as the worker names it: nothing
     // is there yet.
-    let out = out_of(&s.files[i], None);
+    let out = out_of(&s.files[i], None, &settings_for(&s.app));
     s.app.invoke_select(row);
     s.app.invoke_menu_edit_in(0);
     crate::rows::land_pending(&s.state, &s.app, &s.worker);
@@ -529,40 +529,30 @@ fn a_saved_file_is_listed_and_stacked_with_its_raw() {
     let apps = s.dir.join("apps");
     choose_app(&s.state, &s.app, &apps, "gimp");
     // A file of the name there already is never written over.
-    let taken = s.files[2].with_file_name("x2-edit.greycard.tif");
+    let taken = s.files[2].with_file_name("x2-edit.tif");
     std::fs::write(&taken, b"").unwrap();
     assert_eq!(
-        out_of(&s.files[2], None),
-        s.files[2].with_file_name("x2-edit.greycard-1.tif")
+        out_of(&s.files[2], None, &settings_for(&s.app)),
+        s.files[2].with_file_name("x2-edit-1.tif")
     );
     std::fs::remove_file(&taken).unwrap();
     assert_eq!(rows(&s.app), ["x0.tif", "x1.tif", "x2.tif"]);
 
     let out = edit_in(&s, 1);
-    assert_eq!(out, s.files[1].with_file_name("x1-edit.greycard.tif"));
+    assert_eq!(out, s.files[1].with_file_name("x1-edit.tif"));
     // Written, not yet saved by the app: the list is as it was.
     assert_eq!(rows(&s.app), ["x0.tif", "x1.tif", "x2.tif"]);
     saved(&mut s, &out, 50);
     assert_eq!(
         rows(&s.app),
-        [
-            "x0.tif",
-            "x1.tif [1/2]",
-            "x1-edit.greycard.tif [2/2]",
-            "x2.tif"
-        ]
+        ["x0.tif", "x1.tif [1/2]", "x1-edit.tif [2/2]", "x2.tif"]
     );
     // Saved again: still one stack of two.
     saved(&mut s, &out, 51);
     assert_eq!(s.state.borrow().views.stacks.list.len(), 1);
     assert_eq!(
         rows(&s.app),
-        [
-            "x0.tif",
-            "x1.tif [1/2]",
-            "x1-edit.greycard.tif [2/2]",
-            "x2.tif"
-        ]
+        ["x0.tif", "x1.tif [1/2]", "x1-edit.tif [2/2]", "x2.tif"]
     );
 
     // x0 and x2 stacked, closed, x0 on top: x0's file goes after it.
@@ -580,7 +570,7 @@ fn a_saved_file_is_listed_and_stacked_with_its_raw() {
     }
     assert_eq!(
         rows(&s.app),
-        ["x0.tif [2]", "x1.tif [1/2]", "x1-edit.greycard.tif [2/2]"]
+        ["x0.tif [2]", "x1.tif [1/2]", "x1-edit.tif [2/2]"]
     );
     let out = edit_in(&s, 0);
     saved(&mut s, &out, 52);
@@ -588,10 +578,10 @@ fn a_saved_file_is_listed_and_stacked_with_its_raw() {
         rows(&s.app),
         [
             "x0.tif [1/3]",
-            "x0-edit.greycard.tif [2/3]",
+            "x0-edit.tif [2/3]",
             "x2.tif [3/3]",
             "x1.tif [1/2]",
-            "x1-edit.greycard.tif [2/2]"
+            "x1-edit.tif [2/2]"
         ]
     );
     teardown(s);
@@ -1749,7 +1739,7 @@ fn a_tiff_app_takes_its_arguments_at_the_press() {
     let set = state.borrow().work.exporting.clone().expect("the set");
     app.invoke_edit_in_arguments(0, "--changed".into());
     let source = state.borrow().files[1].clone();
-    let path = PathBuf::from("/nowhere/IMG_0001-edit.greycard.tif");
+    let path = PathBuf::from("/nowhere/IMG_0001-edit.tif");
     LAUNCHED.with(|l| l.borrow_mut().clear());
     crate::panel::deliver::deliver(
         &app,
@@ -2466,7 +2456,7 @@ fn an_export_is_noted_as_written_here() {
     st_written(&state).lock().unwrap().settle(0, Some(true));
     app.invoke_menu_edit_in(0);
     let set = state.borrow().work.exporting.clone().expect("the set");
-    let path = PathBuf::from("/nowhere/IMG_0001-edit.greycard.tif");
+    let path = PathBuf::from("/nowhere/IMG_0001-edit.tif");
     let source = state.borrow().files[1].clone();
     crate::panel::deliver::deliver(
         &app,

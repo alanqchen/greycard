@@ -6434,6 +6434,7 @@ fn the_edits_pictures_are_refined() {
             white: developed.white.clone(),
             detail: developed.detail.clone(),
             camera: developed.camera,
+            edges: None,
             own_curve: developed.own_curve.clone(),
         };
         (
@@ -6728,7 +6729,7 @@ fn a_kept_sharpen_delta_does_not_outlive_its_picture() {
 }
 
 /// A flat picture with three Fill patches apart, made with no model.
-fn three_fills() -> (Input, Edit, Ai) {
+pub(super) fn three_fills() -> (Input, Edit, Ai) {
     use greycard_edit::retouch::{Method, Patch};
     let mut image = WorkingImage::new(256, 256);
     image.data.fill(0.4);
@@ -8168,7 +8169,7 @@ type FillsSaid = (
 );
 
 /// [`three_fills`]' edit, each a removal.
-fn three_removes() -> Edit {
+pub(super) fn three_removes() -> Edit {
     let mut edit = three_fills().1;
     for p in &mut edit.retouch.patches {
         p.remove = true;
@@ -11768,7 +11769,7 @@ fn an_idle_worker_has_the_windows_pictures_back() {
 /// it on the card until it is asked for its pictures back, as the real
 /// one holds a picture landed while lent until it has read it back.
 #[derive(Default)]
-struct HoldingWindow {
+pub(super) struct HoldingWindow {
     lent: std::sync::atomic::AtomicBool,
     held: Arc<std::sync::atomic::AtomicU64>,
     textures: Mutex<Vec<greycard_gpu::wgpu::Texture>>,

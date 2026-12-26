@@ -132,7 +132,8 @@ panel". The word goes when you click, press a key, or scroll.
   shows only while the section is off its defaults. On the Masks tab it
   resets the chosen mask's section, never the mask itself.
 - Some sections also have a **Reset** button in their body.
-- A section marked "raw only" does nothing on a JPEG, PNG, or TIFF.
+- A section marked "raw only" does nothing on a JPEG, PNG, TIFF,
+  or JPEG XL.
 
 ## Look
 
@@ -194,7 +195,7 @@ neutral.
 | **Auto** | Reads the white balance from the picture. On a raw, its arrow opens the presets. |
 | **Neutral** | A dropper: click something in the picture that should be grey. |
 
-On a JPEG, PNG, or TIFF there is no camera white to name, so the two
+On a JPEG, PNG, TIFF, or JPEG XL there is no camera white to name, so the two
 sliders move the picture from its own white instead: **Temperature**
 in mired, plus warmer, and **Tint** as the same Duv difference, both
 0 under **As shot**. **Auto** and **Neutral** work the same way, and
@@ -231,8 +232,8 @@ history, as **Auto** is. They are the same light on every camera:
 | Flash | 5500 K | 0 |
 
 The section does not show which preset you chose; after it, the
-sliders are yours to move. A JPEG, PNG, or TIFF, and a mask's white
-balance, have no presets.
+sliders are yours to move. A JPEG, PNG, TIFF, or JPEG XL, and a
+mask's white balance, have no presets.
 
 Press Escape to put the **Neutral** dropper down.
 
@@ -408,7 +409,9 @@ Pick a channel: **RGB**, **Red**, **Green**, **Blue**, **R/G** or
   Out. You can also type an end point's **In**. A click past a slid
   end point adds no point there.
 - **Pick** gives you a dropper: click a tone in the picture to add a
-  point there, then drag up or down to move it.
+  point there, then drag up or down to move it. It stays in hand for
+  the next one: **Esc** or **Pick** puts it down, and so does folding
+  **CURVES** or using another section.
 - The point you last pressed stays selected. Type its position into
   **In** and **Out** below the curve (0 to 255) and press Enter.
 
@@ -714,8 +717,8 @@ alone.
 ## Sharpen
 
 Capture sharpening restores the crispness lost in the camera. It is on
-by default for raws and off for JPEG, PNG and TIFF files, which have
-already been sharpened once.
+by default for raws and off for JPEG, PNG, TIFF, and JPEG XL files,
+which have already been sharpened once.
 
 - **Auto radius** measures the right radius from the picture. Turn it
   off to set **Radius** (0.4 to 2) yourself, in the sensor's pixels, so

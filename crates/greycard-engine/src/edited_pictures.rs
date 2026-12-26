@@ -47,6 +47,7 @@ use greycard_core::image::WorkingImage;
 use greycard_edit::Edit;
 use greycard_edit::geometry::Geometry;
 use greycard_library::thumbs::{Tag, Thumb};
+use greycard_render::edges::Past;
 
 pub use greycard_render::reduce::reduce;
 use greycard_render::reduce::reduce_halves;
@@ -1860,6 +1861,9 @@ pub struct Finish {
     /// The camera's frame on the developed picture
     /// (`stages::Facts::camera`), which frames an edit with no crop.
     pub camera: Option<greycard_edit::geometry::Crop>,
+    /// What is past the picture's edge, of the developed picture `source`
+    /// is the size of, where the edit fills it.
+    pub edges: Option<Arc<greycard_render::edges::Edges>>,
     /// The frame's own render's curve (`walk::Meta::own_curve`).
     pub own_curve: Option<Arc<greycard_core::tone_curve::ToneCurve>>,
 }
@@ -1963,6 +1967,15 @@ pub fn make(
         geometry: finish.edit.geometry.decided_at(fw, fh, finish.camera),
         ..finish.edit.clone()
     };
+    // What is past its edge, reduced as the picture was.
+    let edges = finish
+        .edges
+        .as_ref()
+        .filter(|_| edit.geometry.fills_edge())
+        .map(|e| {
+            let by = (e.size().0 as f32 / reduced.width as f32).round() as usize;
+            e.reduced(by.max(1), (reduced.width, reduced.height))
+        });
     let framed;
     // Whether the geometry frames anything is asked at the full
     // develop's size, as `fitted_size` asks it, so the two agree.
@@ -1970,7 +1983,11 @@ pub fn make(
     let image = if whole {
         reduced
     } else {
-        framed = greycard_render::geometry::apply(reduced, &edit.geometry)?;
+        framed = greycard_render::geometry::apply_past(
+            reduced,
+            &edit.geometry,
+            edges.as_ref().map_or(Past::Held, Past::Made),
+        )?;
         &framed
     };
     // At the size an export at BIG of the full develop has, to the
@@ -2022,11 +2039,15 @@ pub fn make(
         dither: false,
         ..greycard_render::export::Settings::default()
     };
+    let filled = match edges {
+        Some(_) => std::borrow::Cow::Owned(crate::finish::filled_whole(edit)),
+        None => std::borrow::Cow::Borrowed(edit),
+    };
     let rendered = greycard_render::export::render_framed(
         image,
         frame_width,
         full_width,
-        edit,
+        &filled,
         &greycard_edit::ForFrame {
             stores: &greycard_edit_io::Stores::user(),
             own_curve: finish.own_curve.clone(),
@@ -2619,6 +2640,7 @@ pub mod tests {
                 white: None,
                 detail: None,
                 camera: None,
+                edges: None,
                 own_curve: None,
             };
             let big = make(&reduced, &finish).unwrap().big;
@@ -2665,6 +2687,7 @@ pub mod tests {
             white: None,
             detail: None,
             camera: None,
+            edges: None,
             own_curve: None,
         };
         let big = make(&reduced, &finish).unwrap().big;
@@ -2718,6 +2741,7 @@ pub mod tests {
                 white: None,
                 detail: None,
                 camera: None,
+                edges: None,
                 own_curve: None,
             };
             make(&reduced, &finish).unwrap().big

@@ -2798,6 +2798,22 @@ impl Line {
         }
     }
 
+    /// Note that `exported` was written from the start of a line nobody
+    /// developed, with no root recorded for it: beside the last export,
+    /// the line keeps the last to each file, so a run that writes a JPEG
+    /// and then a PNG still knows the JPEG for its own. One a file, not
+    /// one an export, so a script run every night adds nothing.
+    pub fn record_export_of_start(&mut self, exported: Exported) {
+        if let Some(last) = &self.last_export
+            && !self.current_exports.iter().any(|e| e.is(last))
+        {
+            self.current_exports.push(last.clone());
+        }
+        self.current_exports.retain(|e| e.file != exported.file);
+        self.current_exports.push(exported.clone());
+        self.keep_last_export(exported);
+    }
+
     /// Note that the raw was handed to an app with `edit`, on the state
     /// [`Self::record_export`] would note an export on, and false as it
     /// is; nothing is exported, so [`Self::last_export`] stays as it was.

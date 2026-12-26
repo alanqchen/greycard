@@ -86,6 +86,9 @@ pub(crate) struct Develop {
     /// The develop whose refined masks' picture was asked of the
     /// worker (`Job::MaskPicture`), so it is asked once.
     pub(crate) picture_asked: Option<u64>,
+    /// The crop's corners past the picture's edge: asked for, and made
+    /// (`panel::corners`).
+    pub(crate) corners: crate::panel::corners::Corners,
     /// The open raw's own white as a temperature and tint, as its
     /// decode read it: what the white balance sliders show under As
     /// shot. None until the decode lands, and for a picture.
@@ -349,6 +352,10 @@ pub(crate) struct Develop {
     /// section left out (`color::without_wheel`): anything else
     /// moving from this puts the wheel down.
     pub(crate) wheel_rest: Option<Edit>,
+    /// The same for the curve's dropper, its curves left out
+    /// (`curve::without_curves`); set again where another edit goes on
+    /// the panel, which leaves the dropper in hand.
+    pub(crate) curve_rest: RefCell<Option<Edit>>,
     /// A shape's handle being dragged.
     pub(crate) mask_drag: Option<MaskDrag>,
     /// The brushes' rasters, by adjustment id and component index,

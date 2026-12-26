@@ -78,6 +78,15 @@ dunce = "1"
 flate2 = "1"
 # The JPEG XL tiles of a DNG's transparency mask: the decoder rawler takes.
 jxl-oxide = "0.12.3"
+# JPEG XL as a picture, both pinned: the JPEG XL project's decoder, and
+# an encoder that is seven months old and releases twice a week. A new version
+# of either is taken with the round trips of greycard-core's
+# `picture::jxl` and greycard-render's export tests, never by itself
+# (§1053). The encoder's features are its SIMD; its
+# slowest tier and its splines, off here, bring two more crates.
+jxl = "=0.8.0"
+jixel = { version = "=0.5.17", default-features = false, features = ["avx", "sse", "neon"] }
+brotli-decompressor = "5"
 half = "2"
 lcms2 = "6"
 libc = "0.2"
