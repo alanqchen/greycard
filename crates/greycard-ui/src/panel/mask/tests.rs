@@ -8031,6 +8031,540 @@ fn a_learned_shape_that_finds_nothing_is_taken_out_again() {
     assert_eq!(joins(&state).len(), 4);
 }
 
+/// A mask of a Subject just added, and one after it with a brush stroke
+/// begun, the brush still in hand.
+fn a_subject_then_a_stroke_begun() -> (App, Rc<Shared>, Rc<crate::worker::Worker>, Key) {
+    let (app, state, worker) = three_shapes();
+    app.invoke_new_mask();
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    let key = (state.borrow().develop.edit.adjustments[1].id, 0);
+    app.invoke_new_mask();
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_place_pressed(300.0, 200.0, false);
+    (app, state, worker, key)
+}
+
+/// An empty answer leaves the tool in hand where it is, on another mask or
+/// on the same one, and a stroke begun goes on in its own shape. Only the
+/// removed shape's own tool is put down.
+#[test]
+fn an_empty_answer_leaves_the_tool_in_hand() {
+    let points = |state: &Rc<Shared>, mask: usize, row: usize| {
+        let st = state.borrow();
+        match &st.develop.edit.adjustments[mask].mask.components[row].shape {
+            Shape::Brush { strokes } => strokes[0].points.len(),
+            other => panic!("not the brush: {other:?}"),
+        }
+    };
+    let subject = Shape::Subject {};
+
+    // Another mask's, which moves up as the Subject's mask goes.
+    let (app, state, _worker, key) = a_subject_then_a_stroke_begun();
+    let before = points(&state, 2, 0);
+    assert!(retract(&mut state.borrow_mut(), &app, key, &subject));
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_place_dragged(420.0, 320.0);
+    assert!(points(&state, 1, 0) > before, "the stroke goes on");
+    app.invoke_place_released();
+    assert_eq!(app.get_placing(), "Brush");
+
+    // The same mask's, a row below.
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    app.invoke_place_pressed(300.0, 200.0, false);
+    let before = points(&state, 0, 4);
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &subject));
+    assert_eq!(app.get_placing(), "Brush");
+    assert_eq!(app.get_component(), 3);
+    app.invoke_place_dragged(420.0, 320.0);
+    assert!(points(&state, 0, 3) > before, "the stroke goes on");
+    app.invoke_place_released();
+
+    // The removed shape's own.
+    let (app, state, _worker) = three_shapes();
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    assert_eq!(app.get_placing(), "Sky", "its Pick");
+    let sky = Shape::Sky { picks: Vec::new() };
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &sky));
+    assert_eq!(app.get_placing(), "");
+    assert!(state.borrow().develop.placing.is_none());
+}
+
+/// Every shape of the edit, mask after mask.
+fn all_shapes(state: &Rc<Shared>) -> Vec<Shape> {
+    let st = state.borrow();
+    let all = st.develop.edit.adjustments.iter();
+    all.flat_map(|a| a.mask.components.iter().map(|c| c.shape.clone()))
+        .collect()
+}
+
+/// No tool is in hand, and a press on the picture changes no shape.
+fn assert_tool_down(app: &App, state: &Rc<Shared>, what: &str) {
+    assert_eq!(app.get_placing(), "", "{what}");
+    assert!(state.borrow().develop.placing.is_none(), "{what}");
+    let before = all_shapes(state);
+    app.invoke_place_pressed(500.0, 300.0, false);
+    app.invoke_place_released();
+    assert_eq!(all_shapes(state), before, "{what}");
+}
+
+/// An Undo or a Redo that moves another shape to the brush's row puts the
+/// brush down, where its strokes would be lost or go into that shape. One
+/// that leaves its shape there, as a stroke's does, keeps it.
+#[test]
+fn an_undo_or_a_redo_never_leaves_the_brush_on_another_shape() {
+    let stroke = |app: &App, x: f32| {
+        app.invoke_place_pressed(x, 200.0, false);
+        app.invoke_place_dragged(x + 40.0, 240.0);
+        app.invoke_place_released();
+        rest();
+    };
+    let subject = Shape::Subject {};
+
+    // A shape of the same mask, above the brush.
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    rest();
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    stroke(&app, 300.0);
+    stroke(&app, 400.0);
+    app.invoke_undo();
+    assert_eq!(app.get_placing(), "Brush", "a stroke's Undo");
+    app.invoke_redo();
+    assert_eq!(app.get_placing(), "Brush", "and its Redo");
+    // The history moved, so no shape is a new one: this one is again.
+    (state.borrow_mut().develop.tried).insert((id, 3), None);
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &subject));
+    rest();
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_undo();
+    assert_eq!(all_shapes(&state)[3], subject, "back");
+    assert_tool_down(&app, &state, "Undo");
+    // The brush taken up again, at its row under the Subject.
+    app.set_component(4);
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_redo();
+    assert_eq!(all_shapes(&state).len(), 4, "gone again");
+    assert_tool_down(&app, &state, "Redo");
+
+    // One brush of two: the other is at its row after the Undo.
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    for x in [300.0, 400.0] {
+        app.invoke_stop_placing();
+        app.set_component(3);
+        app.invoke_add_shape("Brush".into(), "Add".into());
+        stroke(&app, x);
+    }
+    assert_eq!(all_shapes(&state).len(), 6);
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &subject));
+    rest();
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_undo();
+    assert_tool_down(&app, &state, "Undo, two brushes");
+
+    // The only shape of an earlier mask, which goes and comes back.
+    let (app, state, _worker, key) = a_subject_then_a_stroke_begun();
+    app.invoke_place_released();
+    rest();
+    assert!(retract(&mut state.borrow_mut(), &app, key, &subject));
+    rest();
+    assert_eq!(app.get_placing(), "Brush");
+    app.invoke_undo();
+    assert_eq!(state.borrow().develop.edit.adjustments.len(), 3);
+    assert_tool_down(&app, &state, "Undo, another mask");
+}
+
+/// What each kind of step does to a brush in hand on the second shape of the
+/// second mask: it stays where the next stroke goes into its own shape or
+/// makes a new one in its mask, and goes down everywhere else.
+#[test]
+fn a_step_keeps_the_brush_only_on_its_own_row() {
+    let of = |shape: Shape| Component {
+        shape,
+        ..Default::default()
+    };
+    let radial = || {
+        of(Shape::Radial {
+            center: [0.4, 0.3],
+            radius: [0.1, 0.1],
+            angle: 0.0,
+            feather: 0.5,
+        })
+    };
+    let brush = |x: f32| {
+        let mut stroke = Stroke::new(Op::Add, 0.1, 0.5, 1.0);
+        stroke.points.push([x, 0.5]);
+        of(Shape::Brush {
+            strokes: vec![stroke],
+        })
+    };
+    let subject = || of(Shape::Subject {});
+    let mask = |id: u64, components: Vec<Component>| Adjustment {
+        id,
+        mask: Mask {
+            components,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let own = || mask(2, vec![radial(), brush(0.2)]);
+    let first = || mask(1, vec![radial()]);
+    let steps: [(&str, Vec<Adjustment>, bool); 17] = [
+        (
+            "a look, a name, or nothing here",
+            vec![first(), own()],
+            true,
+        ),
+        (
+            "a stroke of its own",
+            vec![first(), mask(2, vec![radial(), brush(0.7)])],
+            true,
+        ),
+        (
+            "its first stroke undone",
+            vec![first(), mask(2, vec![radial()])],
+            true,
+        ),
+        ("its mask emptied", vec![first(), mask(2, vec![])], true),
+        (
+            "a shape after its own",
+            vec![first(), mask(2, vec![radial(), brush(0.2), subject()])],
+            true,
+        ),
+        (
+            "a shape above it, back or added",
+            vec![first(), mask(2, vec![subject(), radial(), brush(0.2)])],
+            false,
+        ),
+        (
+            "a brush above it, back or added",
+            vec![first(), mask(2, vec![radial(), brush(0.7), brush(0.2)])],
+            false,
+        ),
+        (
+            "a shape above it gone, another brush below",
+            vec![first(), mask(2, vec![brush(0.2), brush(0.7)])],
+            false,
+        ),
+        (
+            "the shape above it gone, its own a row up",
+            vec![first(), mask(2, vec![brush(0.2)])],
+            false,
+        ),
+        (
+            "another shape at its row",
+            vec![first(), mask(2, vec![radial(), subject()])],
+            false,
+        ),
+        (
+            "a mask after its own",
+            vec![first(), own(), mask(3, vec![brush(0.7)])],
+            true,
+        ),
+        (
+            "a mask before its own, back or duplicated",
+            vec![first(), mask(3, vec![radial(), brush(0.7)]), own()],
+            false,
+        ),
+        ("the mask before its own gone", vec![own()], false),
+        (
+            "its own mask gone, another in its place",
+            vec![first(), mask(3, vec![radial(), brush(0.7)])],
+            false,
+        ),
+        ("every mask gone, as by a reset", vec![], false),
+        (
+            "a preset's masks in place of these, of other shapes",
+            vec![first(), mask(2, vec![subject(), brush(0.7)])],
+            false,
+        ),
+        (
+            "a preset's one mask in place of these",
+            vec![mask(1, vec![radial(), brush(0.7)])],
+            false,
+        ),
+    ];
+    let (app, state, _worker) = three_shapes();
+    for (what, masks, stays) in steps {
+        let mut st = state.borrow_mut();
+        st.develop.edit.adjustments = vec![first(), own()];
+        st.develop.placing = Some(Placing {
+            kind: Shape::of_kind("Brush"),
+            mode: Mode::Add,
+            from: (0.0, 0.0),
+            index: 1,
+            component: Some(1),
+            boxed: false,
+            held: false,
+            drawn: Vec::new(),
+        });
+        app.set_placing("Brush".into());
+        let now = Edit {
+            adjustments: masks,
+            ..st.develop.edit.clone()
+        };
+        tools_after(&mut st, &app, &now);
+        assert_eq!(st.develop.placing.is_some(), stays, "{what}");
+        assert_eq!(app.get_placing() == "Brush", stays, "{what}");
+    }
+}
+
+/// A tool's first stroke or pick undone takes its shape with it, and the
+/// tool stays: the next press makes the shape anew. Redone, the tool is on
+/// it again and the next press goes into it.
+#[test]
+fn an_undone_first_stroke_keeps_its_tool() {
+    let marks = |state: &Rc<Shared>| match all_shapes(state).last() {
+        Some(Shape::Brush { strokes }) => strokes.len(),
+        Some(Shape::Object { picks, .. }) => picks.len(),
+        _ => 0,
+    };
+    for (kind, new_mask) in [("Brush", false), ("Object", false), ("Brush", true)] {
+        let what = format!("{kind}, a new mask's first: {new_mask}");
+        let (app, state, _worker) = three_shapes();
+        if new_mask {
+            app.invoke_new_mask();
+        }
+        app.invoke_view_changed();
+        rest();
+        let shapes = all_shapes(&state).len();
+        app.invoke_add_shape(kind.into(), "Add".into());
+        let press = |x: f32| {
+            app.invoke_place_pressed(x, 200.0, false);
+            app.invoke_place_released();
+            rest();
+        };
+        press(300.0);
+        assert_eq!((all_shapes(&state).len(), marks(&state)), (shapes + 1, 1));
+        app.invoke_undo();
+        assert_eq!(all_shapes(&state).len(), shapes, "{what}");
+        assert_eq!(app.get_placing(), kind, "{what}");
+        app.invoke_redo();
+        assert_eq!(app.get_placing(), kind, "{what}, redone");
+        press(400.0);
+        assert_eq!(
+            (all_shapes(&state).len(), marks(&state)),
+            (shapes + 1, 2),
+            "{what}: into the shape redone"
+        );
+        app.invoke_undo();
+        assert_eq!(marks(&state), 1, "{what}: the second alone");
+        app.invoke_undo();
+        assert_eq!(all_shapes(&state).len(), shapes, "{what}");
+        press(500.0);
+        assert_eq!(
+            (all_shapes(&state).len(), marks(&state)),
+            (shapes + 1, 1),
+            "{what}: a shape made anew"
+        );
+    }
+}
+
+/// Of two Skies in a mask, the first found empty: an Undo that brings it
+/// back at the row of the second's Pick puts the Pick down, a Sky or not.
+#[test]
+fn an_undo_never_leaves_a_pick_on_the_sky_above_its_own() {
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    {
+        let mut st = state.borrow_mut();
+        let pick = Pick {
+            pos: [0.5, 0.2],
+            positive: true,
+        };
+        for picks in [Vec::new(), vec![pick]] {
+            let shape = Shape::Sky { picks };
+            let c = Component {
+                shape,
+                ..Default::default()
+            };
+            st.develop.edit.adjustments[0].mask.components.push(c);
+        }
+        app.set_component(4);
+        show_edit(&st, &st.develop.edit, &app, st.develop.target);
+    }
+    app.invoke_view_changed();
+    rest();
+    (state.borrow_mut().develop.tried).insert((id, 3), None);
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    assert_eq!(app.get_placing(), "Sky", "its Pick");
+    let sky = Shape::Sky { picks: Vec::new() };
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &sky));
+    rest();
+    assert_eq!(app.get_placing(), "Sky");
+    app.invoke_undo();
+    assert_eq!(all_shapes(&state)[3], sky);
+    assert_tool_down(&app, &state, "Undo, two Skies");
+}
+
+/// A placed part's pick of a person stays through a step that leaves the
+/// part at its row, and goes down where another part comes back to it.
+#[test]
+fn an_undo_never_leaves_a_persons_pick_on_another_part() {
+    use crate::panel::parts::{Choosing, by_label};
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    let part = |label: &str| {
+        let kind = by_label(label).unwrap();
+        Shape::Part {
+            phrase: kind.phrase.to_string(),
+            route: kind.route.clone(),
+            person: None,
+        }
+    };
+    let (face, hair) = (part("Face"), part("Hair"));
+    {
+        let mut st = state.borrow_mut();
+        for shape in [face.clone(), hair.clone()] {
+            let c = Component {
+                shape,
+                ..Default::default()
+            };
+            st.develop.edit.adjustments[0].mask.components.push(c);
+        }
+        app.set_component(4);
+        show_edit(&st, &st.develop.edit, &app, st.develop.target);
+    }
+    app.invoke_view_changed();
+    rest();
+    let arm = |row: usize| {
+        let mut st = state.borrow_mut();
+        st.develop.choosing = Some(Choosing {
+            id,
+            component: Some(row),
+            part: by_label("Hair").unwrap(),
+            mode: Mode::Add,
+            ask: crate::ai::Ask {
+                people: Vec::new(),
+                guess: None,
+                why: crate::ai::Asking::Unsure,
+            },
+        });
+        app.set_placing(crate::panel::parts::PICKING.into());
+    };
+    let row = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        st.develop.choosing.as_ref().map(|c| c.component)
+    };
+    // The mask's opacity, moved and undone.
+    arm(4);
+    app.set_mask_opacity(0.5);
+    app.invoke_view_changed();
+    rest();
+    app.invoke_undo();
+    assert_eq!(row(&state), Some(Some(4)), "the part is where it was");
+    // The Face above it found empty, and brought back.
+    (state.borrow_mut().develop.tried).insert((id, 3), None);
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &face));
+    rest();
+    assert_eq!(row(&state), Some(Some(3)), "it follows its part");
+    app.invoke_undo();
+    assert_eq!(all_shapes(&state)[3..], [face, hair]);
+    assert_eq!(row(&state), None);
+    assert_eq!(app.get_placing(), "");
+}
+
+/// An Object's picks never go into the Sky an Undo brings back.
+#[test]
+fn an_undo_never_leaves_the_object_tool_on_a_sky() {
+    let (app, state, _worker) = three_shapes();
+    let id = state.borrow().develop.edit.adjustments[0].id;
+    let sky = Shape::Sky { picks: Vec::new() };
+    app.invoke_add_shape("Sky".into(), "Add".into());
+    rest();
+    app.invoke_add_shape("Object".into(), "Add".into());
+    app.invoke_place_pressed(300.0, 200.0, false);
+    app.invoke_place_released();
+    rest();
+    assert!(retract(&mut state.borrow_mut(), &app, (id, 3), &sky));
+    rest();
+    assert_eq!(app.get_placing(), "Object");
+    app.invoke_undo();
+    assert_tool_down(&app, &state, "Undo, an Object");
+    assert_eq!(all_shapes(&state)[3], sky, "with no pick");
+}
+
+/// A tool taken up for a mask whose only shape finds nothing keeps the
+/// mask, as New mask leaves one, and the shape it draws adds.
+#[test]
+fn a_mask_with_a_tool_in_hand_stays_when_its_shape_finds_nothing() {
+    let (app, state, _worker) = three_shapes();
+    app.invoke_new_mask();
+    app.invoke_add_shape("Subject".into(), "Add".into());
+    app.invoke_add_shape("Linear".into(), "Subtract".into());
+    let id = state.borrow().develop.edit.adjustments[1].id;
+    assert!(retract(
+        &mut state.borrow_mut(),
+        &app,
+        (id, 0),
+        &Shape::Subject {}
+    ));
+    assert_eq!(app.get_placing(), "Linear");
+    assert_eq!(state.borrow().develop.target, Some(1));
+    app.invoke_place_pressed(300.0, 200.0, false);
+    app.invoke_place_dragged(420.0, 320.0);
+    app.invoke_place_released();
+    let st = state.borrow();
+    let a = &st.develop.edit.adjustments[1];
+    assert_eq!(a.name, format!("Linear {id}"));
+    assert_eq!(a.mask.components.len(), 1);
+    assert_eq!(a.mask.components[0].mode, Mode::Add);
+}
+
+/// An empty answer leaves the chosen shape chosen, so a handle's drag
+/// under way still moves its own shape; the removed one's choice goes to
+/// the row above.
+#[test]
+fn an_empty_answer_leaves_the_chosen_shape_chosen() {
+    let chosen_after = |chosen: i32| {
+        let (app, state, _worker) = three_shapes();
+        let key = {
+            let mut st = state.borrow_mut();
+            let a = &mut st.develop.edit.adjustments[0];
+            // Linear, Subject, and Radial.
+            a.mask.components.swap(0, 2);
+            a.mask.components[0].shape = Shape::Linear {
+                from: [0.1, 0.1],
+                to: [0.1, 0.6],
+                curvature: 0.0,
+            };
+            a.mask.components[1].shape = Shape::Subject {};
+            let key = (a.id, 1);
+            st.develop.tried.insert(key, None);
+            app.set_component(chosen);
+            show_edit(&st, &st.develop.edit, &app, st.develop.target);
+            key
+        };
+        let drags = chosen == 2;
+        if drags {
+            app.invoke_mask_grabbed(0, false);
+        }
+        assert!(retract(
+            &mut state.borrow_mut(),
+            &app,
+            key,
+            &Shape::Subject {}
+        ));
+        if drags {
+            app.invoke_mask_dragged(0, 30.0, 20.0, false, false);
+            app.invoke_mask_dropped();
+        }
+        let names: Vec<_> = joins(&state).iter().map(|j| j.0).collect();
+        assert_eq!(names, ["Linear", "Radial"]);
+        app.get_component()
+    };
+    assert_eq!(chosen_after(0), 0, "above it");
+    assert_eq!(chosen_after(1), 0, "the removed one");
+    assert_eq!(chosen_after(2), 1, "below it, and dragged");
+}
+
 /// A mask made for a shape that finds nothing stays, empty, once it has
 /// been named or edited: only the shape is taken out.
 #[test]

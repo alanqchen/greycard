@@ -1482,7 +1482,9 @@ pub(crate) fn ask_again(st: &mut State, key: Key) {
 
 /// Remove a newly added learned shape (`tried`) whose model returned an empty
 /// matte. Also deletes the parent mask if it has no remaining shapes and its
-/// name, adjustments, invert flag, refine edge, and opacity are untouched.
+/// name, adjustments, invert flag, refine edge, and opacity are untouched and
+/// no tool is in hand for it. Another shape's tool stays in hand, and the
+/// chosen shape stays chosen.
 /// Returns `true` if the edit changed, leaving the caller to trigger a redraw.
 ///
 /// No-op in Cull mode, where the Develop mask panel is not active.
@@ -1504,18 +1506,29 @@ pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> boo
     }) else {
         return false;
     };
-    put_tool_down(st, app);
+    tools_follow(st, app, key, i);
+    let kept = tool_for(st, app, i);
     let a = &mut st.develop.edit.adjustments[i];
     a.mask.components.remove(key.1);
     first_adds(&mut a.mask);
-    let untouched = a.mask.components.is_empty()
+    let emptied = a.mask.components.is_empty();
+    let untouched = emptied
         && named.as_ref() == Some(&a.name)
         && a.look == Look::default()
         && !a.mask.invert
         && a.mask.refine == 0.0
         && a.opacity == 1.0;
+    if untouched && kept {
+        // As "New mask" leaves one: named by the tool's shape, and gone
+        // with it if nothing is placed.
+        a.name = placeholder_name(a.id);
+        st.develop.fresh_mask = Some(key.0);
+    }
+    if emptied {
+        next_adds(st, app, i);
+    }
     shape_removed(st, key.0, key.1);
-    if untouched {
+    if untouched && !kept {
         st.develop.edit.adjustments.remove(i);
         if st.develop.fresh_mask == Some(key.0) {
             st.develop.fresh_mask = None;
@@ -1525,11 +1538,135 @@ pub(crate) fn retract(st: &mut State, app: &App, key: Key, shape: &Shape) -> boo
             Some(t) if t > i => Some(t - 1),
             t => t,
         };
+        if let Some(p) = st.develop.placing.as_mut()
+            && p.index > i
+        {
+            p.index -= 1;
+        }
     } else if st.develop.target == Some(i) {
-        app.set_component(key.1.saturating_sub(1) as i32);
+        // The choice stays with its shape, which a handle's drag writes
+        // to; the removed one's goes to the row above it.
+        let chosen = app.get_component();
+        if chosen >= key.1 as i32 {
+            app.set_component((chosen - 1).max(0));
+        }
     }
     shown_as_one_step(st, app);
     true
+}
+
+/// The shape at `key`, in the mask at `index`, is about to go by itself: a
+/// tool in hand for that shape goes down, and any other stays in hand and
+/// follows its own shape's row.
+fn tools_follow(st: &mut State, app: &App, key: Key, index: usize) {
+    let placing = st.develop.placing.as_ref();
+    let choosing = st.develop.choosing.as_ref();
+    if placing.is_some_and(|p| p.index == index && p.component == Some(key.1))
+        || choosing.is_some_and(|c| c.id == key.0 && c.component == Some(key.1))
+    {
+        put_tool_down(st, app);
+        return;
+    }
+    let row = |c: &mut Option<usize>| {
+        if let Some(c) = c
+            && *c > key.1
+        {
+            *c -= 1;
+        }
+    };
+    if let Some(p) = st.develop.placing.as_mut()
+        && p.index == index
+    {
+        row(&mut p.component);
+    }
+    if let Some(c) = st.develop.choosing.as_mut()
+        && c.id == key.0
+    {
+        row(&mut c.component);
+    }
+}
+
+/// The edit is about to be `now`, by an Undo, a Redo, or anything else that
+/// makes a state current ([`crate::panel::history::take_current`]): the tool
+/// in hand goes down if its next stroke or pick would land in another shape
+/// ([`still_its_row`]) or its mask is not the one at its place. Called with
+/// the edit moved from still in place.
+pub(crate) fn tools_after(st: &mut State, app: &App, now: &Edit) {
+    let was = &st.develop.edit.adjustments;
+    let now = &now.adjustments;
+    let stands = if let Some(p) = &st.develop.placing {
+        match (was.get(p.index), now.get(p.index)) {
+            (Some(w), Some(n)) if w.id == n.id => {
+                (p.component).is_none_or(|row| still_its_row(&p.kind, row, &w.mask, &n.mask))
+            }
+            _ => false,
+        }
+    } else if let Some(c) = &st.develop.choosing {
+        let of = |edit: &[Adjustment]| edit.iter().find(|a| a.id == c.id).map(|a| a.mask.clone());
+        match (of(was), of(now)) {
+            // A placed part's pick needs its part.
+            (Some(w), Some(n)) => c.component.is_none_or(|row| {
+                (n.components.get(row)).is_some_and(|p| still_its_row(&p.shape, row, &w, &n))
+            }),
+            _ => false,
+        }
+    } else {
+        true
+    };
+    if !stands {
+        settle_brush_row(st, app);
+        put_tool_down(st, app);
+    }
+}
+
+/// Whether `row` is still that of a tool of `kind` as its mask goes from
+/// `was` to `now`: it holds a shape of the kind, or is past the end, where
+/// the next press makes the shape anew; and the shapes down to it are the
+/// ones that were there. With as many shapes as before, that is by their
+/// kinds, since a stroke or a slider changes a shape in place. With more or
+/// fewer, they have to be the very same: two Skies are of one kind.
+fn still_its_row(kind: &Shape, row: usize, was: &Mask, now: &Mask) -> bool {
+    let (was, now) = (&was.components, &now.components);
+    let alike = |a: &Shape, b: &Shape| std::mem::discriminant(a) == std::mem::discriminant(b);
+    now.get(row).is_none_or(|n| alike(&n.shape, kind))
+        && (was.iter().zip(now).take(row + 1)).all(|(w, n)| {
+            if was.len() == now.len() {
+                alike(&w.shape, &n.shape)
+            } else {
+                w == n
+            }
+        })
+}
+
+/// Whether a tool in hand, or a press still waiting on its model, is for
+/// the mask at `index`.
+fn tool_for(st: &State, app: &App, index: usize) -> bool {
+    let d = &st.develop;
+    let id = d.edit.adjustments[index].id;
+    d.placing.as_ref().is_some_and(|p| p.index == index)
+        || d.choosing.as_ref().is_some_and(|c| c.id == id)
+        || d.part_pending.as_ref().is_some_and(|p| p.id == id)
+        || d.landscape_pending.is_some_and(|p| p.id == id)
+        || d.landscape_offer.is_some_and(|p| p.id == id)
+        || (d.target == Some(index) && !app.get_picking().is_empty())
+}
+
+/// The mask at `index` has no shape left: what is in hand for it makes its
+/// first, which adds.
+fn next_adds(st: &mut State, app: &App, index: usize) {
+    let id = st.develop.edit.adjustments[index].id;
+    if let Some(p) = st.develop.placing.as_mut()
+        && p.index == index
+    {
+        p.mode = Mode::Add;
+        settle_brush_row(st, app);
+    }
+    if let Some(c) = st.develop.choosing.as_mut().filter(|c| c.id == id) {
+        c.mode = Mode::Add;
+    }
+    if let Some(p) = st.develop.part_pending.as_mut().filter(|p| p.id == id) {
+        p.mode = Mode::Add;
+    }
 }
 
 /// Ensure a mask's first shape uses `Mode::Add`, since there is no preceding

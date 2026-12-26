@@ -127,8 +127,8 @@ its kind, such as "+ Radial".
 - A warning sign on a row means a learned shape could not be made. Click
   it to try again.
 - If a newly added learned shape finds nothing, it is removed (along
-  with its mask if you have not renamed or edited it), and a message over
-  the picture says what was not found.
+  with its mask if you have not renamed or edited it and hold no tool
+  for it), and a message over the picture says what was not found.
 
 Each shape in the selected mask displays a round pin with its icon over
 the picture: at a radial's center, a linear gradient's midpoint, the start

@@ -565,6 +565,7 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     {
         st.develop.target = None;
     }
+    crate::panel::mask::tools_after(st, app, &edit);
     show_edit(st, &edit, app, st.develop.target);
     // The panel's edit is the state's whether or not the engine has
     // to develop again: `read_edit` takes from it all the panel does
