@@ -888,8 +888,30 @@ const HISTOGRAM_LIFT: u8 = 0x1c;
 pub(crate) struct ParaDrag {
     region: usize,
     /// The pointer's height at the press.
-    start_y: f32,
-    start_amount: f32,
+    press_y: f32,
+    /// Whether the pointer has cleared the dead zone.
+    moving: bool,
+    /// The height the amount is measured from, and the amount there:
+    /// the dead zone's edge at first, then wherever Shift last went
+    /// down or up, so the amount carries on from where it is.
+    anchor_y: f32,
+    anchor_amount: f32,
+    fine: bool,
+    /// The pointer's height at the last move.
+    last_y: f32,
+}
+
+/// How far the pointer moves from a region's press, up or down,
+/// before the drag starts, in the curve's own height. Half the
+/// sliders' dead zone, since 0 to 100 is about 20 pixels of travel.
+fn region_dead_zone(app: &App) -> f32 {
+    let side = app.get_curve_side();
+    if side > 0.0 {
+        let sliders = app.global::<crate::ValueDrag>().get_dead_zone();
+        sliders / 2.0 * app.window().scale_factor() / side
+    } else {
+        0.0
+    }
 }
 
 /// Shows no region as under the pointer, and draws the curve again if
@@ -932,14 +954,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     st.develop.curve_drag = None;
                     st.develop.para_drag = Some(ParaDrag {
                         region,
-                        start_y: y,
-                        start_amount: para_amount(&p, region),
+                        press_y: y,
+                        moving: false,
+                        anchor_y: y,
+                        anchor_amount: para_amount(&p, region),
+                        fine: false,
+                        last_y: y,
                     });
                 }
                 // Held as a slider is: the history records the drag
                 // once it is let go, and a frame or a tab left with it
-                // held drops the hold.
-                app.global::<crate::SliderHold>().set_held(true);
+                // held drops the hold. Alt shows no clipping view
+                // during it.
+                app.global::<crate::SliderHold>()
+                    .invoke_hold(crate::AltView::None);
                 if app.get_para_hover() != region as i32 {
                     app.set_para_hover(region as i32);
                     app.set_curve_image(draw_curve(&app, backdrop(&app, &state.borrow().develop)));
@@ -991,7 +1019,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             crate::panel::edit::drawing(&worker);
             if parametric_mode(&app) {
                 let drag = state.borrow().develop.para_drag;
-                if let Some(drag) = drag {
+                if let Some(mut drag) = drag {
                     // The hold ended without the release (a frame or
                     // a tab left, the window's focus lost): so has the
                     // drag.
@@ -1000,14 +1028,35 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                         return;
                     }
                     let mut p = panel_parametric(&app);
+                    let fine = app.get_curve_fine();
+                    if !drag.moving {
+                        let dead = region_dead_zone(&app);
+                        if (y - drag.press_y).abs() <= dead {
+                            return;
+                        }
+                        drag.moving = true;
+                        drag.anchor_y = drag.press_y + dead.copysign(y - drag.press_y);
+                        drag.fine = fine;
+                    } else if fine != drag.fine {
+                        drag.anchor_y = drag.last_y;
+                        drag.anchor_amount = para_amount(&p, drag.region);
+                        drag.fine = fine;
+                    }
+                    drag.last_y = y;
+                    state.borrow_mut().develop.para_drag = Some(drag);
                     let s = p.ordered_splits();
                     let edges = [0.0, s[0], s[1], s[2], 1.0];
                     let width = edges[drag.region + 1] - edges[drag.region];
                     let span = (curve::REACH * width).max(MIN_DRAG_SPAN);
+                    let gain = if drag.fine {
+                        app.global::<crate::ValueDrag>().get_fine_gain()
+                    } else {
+                        1.0
+                    };
                     set_para_amount(
                         &mut p,
                         drag.region,
-                        drag.start_amount + (y - drag.start_y) / span,
+                        drag.anchor_amount + (y - drag.anchor_y) / span * gain,
                     );
                     if p == panel_parametric(&app) {
                         return;
@@ -2296,6 +2345,180 @@ mod tests {
         (app, state, worker)
     }
 
+    /// The region dead zone, 2 px, on the 256 px editor
+    /// `parametric_editor` makes, in the curve's own height.
+    const DEAD: f32 = 2.0 / 256.0;
+
+    /// What Shift leaves of a region's travel.
+    const FINE: f32 = 0.1;
+
+    /// A press that slips inside the dead zone is no edit, up or down,
+    /// and the drag past it starts from the zone's edge with no jump.
+    #[test]
+    fn a_region_drag_starts_past_its_dead_zone() {
+        let (app, _state, _worker) = parametric_editor();
+        let changes = Rc::new(Cell::new(0));
+        {
+            let changes = changes.clone();
+            app.on_view_changed(move || changes.set(changes.get() + 1));
+        }
+        for slip in [1.0 / 256.0, -1.0 / 256.0, DEAD, -DEAD] {
+            app.invoke_curve_press(0.38, 0.5);
+            app.invoke_curve_move(0.38, 0.5 + slip);
+            app.invoke_curve_release();
+            assert_eq!(amounts(&app), [0.0; 4], "a slip of {slip}");
+        }
+        assert_eq!(changes.get(), 0, "no slip was an edit");
+        let span = curve::REACH * 0.25;
+        for (to, want) in [(0.5 + 3.0 / 256.0, 1.0), (0.5 - 3.0 / 256.0, -1.0)] {
+            app.invoke_curve_press(0.38, 0.5);
+            app.invoke_curve_move(0.38, to);
+            let got = amounts(&app)[1];
+            let pixel = 1.0 / 256.0 / span * want;
+            assert!((got - pixel).abs() < 1e-4, "one pixel past: {got}");
+            // Back inside the zone, the drag is still on.
+            app.invoke_curve_move(0.38, 0.5);
+            let got = amounts(&app)[1];
+            assert!((got + DEAD / span * want).abs() < 1e-4, "{got}");
+            app.invoke_curve_release();
+            app.invoke_curve_double(0.38, 0.5);
+        }
+        // Twice the scale is the same zone: 2 px of the 256 the editor
+        // is wide, now 512 physical.
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: 2.0 });
+        app.set_curve_side(512.0);
+        app.invoke_curve_press(0.38, 0.5);
+        app.invoke_curve_move(0.38, 0.5 + 1.5 / 256.0);
+        assert_eq!(amounts(&app), [0.0; 4], "inside the zone at 2x");
+        app.invoke_curve_move(0.38, 0.5 + 3.0 / 256.0);
+        let got = amounts(&app)[1];
+        assert!((got - 1.0 / 256.0 / span).abs() < 1e-4, "at 2x: {got}");
+        app.invoke_curve_release();
+    }
+
+    /// Shift moves a region a tenth as far. When Shift changes
+    /// mid-drag, the amount carries on from where it is.
+    #[test]
+    fn shift_makes_a_region_drag_fine() {
+        let (app, _state, _worker) = parametric_editor();
+        let span = curve::REACH * 0.25;
+        let near = |got: f32, want: f32| assert!((got - want).abs() < 1e-4, "{got} for {want}");
+        app.set_curve_fine(true);
+        app.invoke_curve_press(0.38, 0.5);
+        app.invoke_curve_move(0.38, 0.5 + DEAD + 0.03);
+        let fine = 0.03 / span * FINE;
+        near(amounts(&app)[1], fine);
+        app.set_curve_fine(false);
+        app.invoke_curve_move(0.38, 0.5 + DEAD + 0.03);
+        near(amounts(&app)[1], fine);
+        app.invoke_curve_move(0.38, 0.5 + DEAD + 0.04);
+        near(amounts(&app)[1], fine + 0.01 / span);
+        app.set_curve_fine(true);
+        app.invoke_curve_move(0.38, 0.5 + DEAD + 0.05);
+        near(amounts(&app)[1], fine + 0.01 / span + 0.01 / span * FINE);
+        // Fine again from past the slider's end starts at the end,
+        // however far past the pointer went.
+        app.set_curve_fine(false);
+        app.invoke_curve_move(0.38, 2.0);
+        app.invoke_curve_move(0.38, 2.5);
+        assert_eq!(amounts(&app)[1], 1.0);
+        app.set_curve_fine(true);
+        app.invoke_curve_move(0.38, 2.49);
+        near(amounts(&app)[1], 1.0 - 0.01 / span * FINE);
+        app.invoke_curve_release();
+        app.invoke_curve_double(0.38, 0.5);
+
+        // Shift gone down inside the dead zone counts from the start.
+        app.set_curve_fine(false);
+        app.invoke_curve_press(0.38, 0.5);
+        app.invoke_curve_move(0.38, 0.5 + DEAD / 2.0);
+        app.set_curve_fine(true);
+        app.invoke_curve_move(0.38, 0.5 + DEAD + 0.03);
+        near(amounts(&app)[1], fine);
+        app.invoke_curve_release();
+    }
+
+    /// Shift held on the window reaches a drag on the editor itself.
+    #[test]
+    fn shift_on_the_window_makes_the_editors_drag_fine() {
+        use crate::testing;
+        use slint::platform::{Key, PointerEventButton, WindowEvent};
+        let (app, _state, _worker) = parametric_editor();
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        testing::settle(&app);
+        let (at, size) = testing::by_id(&app, "CurvesSection::editor");
+        let from = slint::LogicalPosition::new(at.x + size.width * 0.38, at.y + size.height / 2.0);
+        // Up the screen 12 px, well short of the region's range.
+        let drag = || {
+            let button = PointerEventButton::Left;
+            let to = slint::LogicalPosition::new(from.x, from.y - 12.0);
+            for event in [
+                WindowEvent::PointerMoved { position: from },
+                WindowEvent::PointerPressed {
+                    position: from,
+                    button,
+                },
+                WindowEvent::PointerMoved { position: to },
+            ] {
+                app.window().dispatch_event(event);
+            }
+            let got = (amounts(&app)[1], app.get_curve_fine());
+            app.window().dispatch_event(WindowEvent::PointerReleased {
+                position: to,
+                button,
+            });
+            app.invoke_curve_double(0.38, 0.5);
+            got
+        };
+        let (plain, fine_off) = drag();
+        let shift: slint::SharedString = Key::Shift.into();
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: shift.clone(),
+        });
+        let (fine, fine_on) = drag();
+        // Let go ahead of the assertions: the window's keys must not
+        // outlive a failed test.
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text: shift });
+        assert!(!fine_off && fine_on, "the editor says when Shift is down");
+        assert!(plain > 0.1 && plain < 1.0, "a plain drag: {plain}");
+        assert!((fine - plain * FINE).abs() < 1e-3, "{fine} of {plain}");
+    }
+
+    /// Alt during a region drag shows no clipping view, whichever
+    /// slider was held before it.
+    #[test]
+    fn alt_shows_no_clipping_view_during_a_region_drag() {
+        let (app, _state, _worker) = parametric_editor();
+        let hold = app.global::<crate::SliderHold>();
+        let key = |down: bool| {
+            let text = slint::platform::Key::Alt.into();
+            app.window().dispatch_event(if down {
+                slint::platform::WindowEvent::KeyPressed { text }
+            } else {
+                slint::platform::WindowEvent::KeyReleased { text }
+            });
+        };
+        hold.invoke_hold(crate::AltView::Shadows);
+        key(true);
+        assert_eq!(app.get_alt_view(), crate::AltView::Shadows, "the slider's");
+        hold.set_held(false);
+        app.invoke_curve_press(0.38, 0.5);
+        let held = hold.get_held();
+        let pressed = app.get_alt_view();
+        app.invoke_curve_move(0.38, 0.56);
+        let moved = app.get_alt_view();
+        app.invoke_curve_release();
+        // Let go ahead of the assertions: the window's keys must not
+        // outlive a failed test.
+        key(false);
+        assert!(held, "the region is held");
+        assert_eq!(pressed, crate::AltView::None, "at the press");
+        assert_eq!(moved, crate::AltView::None, "in the drag");
+    }
+
     /// The four amounts as the panel has them, shadows first.
     fn amounts(app: &App) -> [f32; 4] {
         let p = panel_parametric(app);
@@ -2318,7 +2541,8 @@ mod tests {
             app.invoke_curve_move(x, 0.53);
             let now = amounts(&app);
             // A quarter wide, the region's middle moves 0.075 at +100.
-            let want = 0.03 / (curve::REACH * 0.25);
+            // The travel counts from the dead zone's edge.
+            let want = (0.03 - DEAD) / (curve::REACH * 0.25);
             assert!(
                 (now[region] - want).abs() < 1e-4,
                 "region {region}: {now:?}"
@@ -2396,7 +2620,7 @@ mod tests {
         let width = panel_parametric(&app).ordered_splits()[0];
         assert!(curve::REACH * width < MIN_DRAG_SPAN, "narrow: {width}");
         app.invoke_curve_press(width / 2.0, 0.5);
-        app.invoke_curve_move(width / 2.0, 0.5 + MIN_DRAG_SPAN / 2.0);
+        app.invoke_curve_move(width / 2.0, 0.5 + DEAD + MIN_DRAG_SPAN / 2.0);
         app.invoke_curve_release();
         assert!((amounts(&app)[0] - 0.5).abs() < 1e-4, "{:?}", amounts(&app));
     }

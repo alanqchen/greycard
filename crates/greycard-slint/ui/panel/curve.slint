@@ -33,6 +33,9 @@ export component CurvesSection inherits Section {
     callback curve-release();
     callback curve-double(float, float);
     callback curve-hover(bool, float, float);
+    // Shift was down at the curve's last move: a region's drag moves
+    // a tenth as far.
+    in-out property <bool> curve-fine;
     callback para-slider-hover(int, bool);
     // The editor's width as laid out, in physical pixels, at every
     // change.
@@ -86,13 +89,16 @@ export component CurvesSection inherits Section {
     }
     Rectangle {
         height: self.width;
-        CurveEditor {
+        editor := CurveEditor {
             width: 100%;
             height: 100%;
             picture: root.curve-image;
             enabled: root.curves-enabled;
             pressed(x, y) => { root.curve-press(x, y); }
-            moved(x, y) => { root.curve-move(x, y); }
+            moved(x, y) => {
+                root.curve-fine = self.modifiers.shift;
+                root.curve-move(x, y);
+            }
             released => { root.curve-release(); }
             double-clicked(x, y) => { root.curve-double(x, y); }
             hovered(on, x, y) => { root.curve-hover(on, x, y); }

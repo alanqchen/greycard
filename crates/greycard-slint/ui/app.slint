@@ -14,7 +14,7 @@ export { SectionDrag, FrameDrag } from "kit/globals.slint";
 export { Theme, ScrollBars, LabelColumn, MenuFit } from "theme.slint";
 import { Tips, EdgeStrip, PanelButton, Banner, Meter, Segmented, Typing, SliderKeys, SliderHold, AltView, BrushFeather, ButtonKeys, Folds, SideHead, ScrollPane, DragEdge, HeldKeys, SectionStack, SectionSlot, SectionDrag, FrameDrag } from "controls.slint";
 // The typed numbers are read on the Rust side (`entry.rs`).
-export { Typing, TypedNumber, SliderKeys, SliderHold, AltView, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
+export { Typing, TypedNumber, SliderKeys, SliderHold, AltView, ValueDrag, ButtonKeys, Names, Lists, MaskModels } from "controls.slint";
 import { CacheLine, GridHead, GridPlace, StripPlace, StripSpan, LightroomRoot, ReportLine, Pt, ScopeMark, RgbReadout, WheelPoint, WheelGuide, WheelLink, GradeHarmony, Thumb, ThumbCell, MaskBox, MaskPick, PersonBox, CompareTile, FacetChip, RootChip, CollectionChip, CollectionChoice, CollectionHeld, SortMenu, RecentFolder, FolderRow, FolderTile, HistoryRow, SectionResets, LookRow, ProfileRow, MatchGroup, CarryRow, PresetRow, KeyRow, BindRow, ModelLine, KeywordChip, Fact, Renamed, PathLine, PartLine, FrameTexts, FrameMarks, QueueRow, Panes, TabPanes, WorkspaceLayout, SidebarEntry, JobRow, GeotagRow } from "structs.slint";
 export { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
 import { StripLook, StripRatings, StripTiling } from "stores/strip-look.slint";
@@ -1794,6 +1794,9 @@ export component App inherits Window {
     // The curve editor's width as last laid out, in physical pixels,
     // which its picture is drawn at; zero before it is first laid out.
     in-out property <float> curve-side;
+    // Shift was down at the curve editor's last move, for a region's
+    // fine drag.
+    in-out property <bool> curve-fine;
     callback curve-resized();
     // How far the panel's sections are scrolled, the ScrollPane's
     // own content-y (so down is negative); set from Rust for a
@@ -7662,6 +7665,7 @@ export component App inherits Window {
                                     picking <=> root.picking;
                                     pick-started(a) => { root.pick-started(a); }
                                     target-name <=> root.target-name;
+                                    curve-fine <=> root.curve-fine;
                                     curve-press(a, b) => { root.curve-press(a, b); }
                                     curve-move(a, b) => { root.curve-move(a, b); }
                                     curve-release => { root.curve-release(); }

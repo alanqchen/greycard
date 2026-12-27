@@ -409,8 +409,8 @@ tonal range.
 You can also work on the graph. Point at a part of the curve, or at
 its slider, and the graph shows a band for how far that part can
 move, with its name and value at the bottom of the graph. Drag up or
-down on the graph to change that part. Double-click it to put it back
-to 0.
+down on the graph to change that part. Hold **Shift** while dragging
+and it moves a tenth as far. Double-click it to put it back to 0.
 
 The three dividers between the parts have handles along the bottom of
 the graph. Drag a handle to move its divider. Double-click the handle

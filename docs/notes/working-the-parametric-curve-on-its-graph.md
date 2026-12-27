@@ -17,14 +17,31 @@ of the graph's height), so a narrow region does not run its whole range
 in a few pixels. The amount is kept to -1 to 1 like its slider. A
 double-click puts the amount back to 0.
 
+The drag starts once the pointer is more than 2 px above or below the
+press, and measures from that edge, so a click that slips changes
+nothing and the amount does not jump. That is half the sliders' 4 px,
+since 0 to 100 is about 20 px of travel at the default panel width.
+
+Shift held during the drag moves the amount a tenth as far, as it does
+for a slider. When Shift goes down or up mid-drag, the drag measures
+from the pointer's last height and the amount there, so the amount
+carries on from where it is.
+
+The 4 px and the tenth are in one place, the `ValueDrag` global in the
+kit. The sliders, the histogram's tone drag, and this drag all read it,
+and this drag takes half its dead zone. The histogram's tone drag had
+only the dead zone before. It now slows down with Shift too, so all
+three drags behave the same way.
+
 `para_drag` in the Develop owner holds the region, the pointer's height
-at the press, and the amount then. Each move computes the amount from
-the press and does not add to the last move's, so a drag past the limit
-comes back along the same path.
+at the press, and the height and amount the drag measures from. Each
+move computes the amount from that anchor and does not add to the last
+move's, so a drag past the limit comes back along the same path.
 
 The drag behaves as a slider drag does. Each move that changes the
 amount is an edit, so the picture follows. The press takes `SliderHold`
-and the release ends it, so the history records one step when the drag
+with no clipping view, so Alt shows none during the drag. The release
+ends the hold, so the history records one step when the drag
 is let go and nothing while it is held. Leaving the frame or the tab
 drops the hold as it does for a slider, and a drag whose hold has ended
 moves nothing more.
