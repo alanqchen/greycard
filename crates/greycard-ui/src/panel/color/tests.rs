@@ -1086,14 +1086,12 @@ fn the_one(
     found.into_iter().next().unwrap()
 }
 
-/// What a screen reader hears of the white balance's controls, on
-/// a color frame and on a monochrome one: As shot a switch named by
-/// its label, on or off; Neutral a button named by its own text,
-/// which is heard once; Undo, a picture alone, a button named Undo
-/// (by its own label, as every such button in the window is; one
-/// without would take its pointer words); a mask's section switch
-/// named by the section's title,
-/// on or off as it shows. Each says whether it takes a hand.
+/// What a screen reader hears of the white balance's controls, on a
+/// color frame and on a monochrome one. As shot is a switch named by
+/// its label, on or off. Neutral is a button named by its own text,
+/// heard once. Hide panel, a picture alone, is a button named by its
+/// pointer words. A mask's section switch is named by the section's
+/// title, on or off as it shows. Each says whether it takes a hand.
 #[test]
 fn a_screen_reader_hears_the_white_balance() {
     use i_slint_backend_testing::AccessibleRole::{Button, Switch, Text};
@@ -1101,7 +1099,7 @@ fn a_screen_reader_hears_the_white_balance() {
     let app = &m.app;
     // The words heard, in the window's language.
     let as_shot_words = crate::i18n::text("As shot");
-    let undo_words = crate::i18n::text("Undo");
+    let hide_words = crate::i18n::text("Hide panel");
     let wb_words = crate::i18n::text("WHITE BALANCE");
     for (row, monochrome) in [(1, false), (0, true)] {
         app.set_panel_tab("Develop".into());
@@ -1133,12 +1131,12 @@ fn a_screen_reader_hears_the_white_balance() {
             "heard once"
         );
         // The picture-alone button itself.
-        let undo: Vec<_> =
+        let hide: Vec<_> =
             i_slint_backend_testing::ElementHandle::find_by_element_id(app, "PanelButton::root")
-                .filter(|e| e.accessible_label().as_deref() == Some(undo_words.as_str()))
+                .filter(|e| e.accessible_label().as_deref() == Some(hide_words.as_str()))
                 .collect();
-        assert_eq!(undo.len(), 1, "one button named Undo by its words");
-        assert_eq!(heard(&undo[0]).0, Some(Button));
+        assert_eq!(hide.len(), 1, "one button named Hide panel by its words");
+        assert_eq!(heard(&hide[0]).0, Some(Button));
 
         app.set_panel_tab("Masks".into());
         app.invoke_tab_changed("Masks".into());

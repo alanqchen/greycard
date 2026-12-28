@@ -84,7 +84,9 @@ impl Scope {
     /// so its circle is round however wide the panel is.
     pub fn size(self) -> (u32, u32) {
         match self {
-            Scope::Rgb => (256, 80),
+            // About two pixels to each of the panel's, so its lines are
+            // smooth on a high-density screen.
+            Scope::Rgb => (640, 168),
             Scope::Waveform | Scope::Parade => (256, 140),
             Scope::Vector => (WHEEL as u32 + 12, WHEEL as u32 + 12),
         }

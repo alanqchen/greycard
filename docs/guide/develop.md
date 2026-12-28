@@ -95,12 +95,19 @@ pan and zoom straight away.
 A scroll over an open menu stays with the menu and never zooms the
 picture behind it.
 
+### The frame's card
+
+Under the scopes, a card says how the frame was shot on one line: the
+focal length, aperture, shutter, and ISO. Click it for the file's
+name, the camera and lens, the size, and the time. It stays open or
+shut until you click it again.
+
 ### Icon buttons
 
-A button that shows only an icon, such as undo and redo at the top of
-the panel, a bin, or the one that puts a panel away, says its name
-in a word when you rest the pointer on it: "Undo", "Remove", "Hide
-panel". The word goes when you click, press a key, or scroll.
+A button that shows only an icon, such as a bin or the one that puts
+a panel away, says its name in a word when you rest the pointer on
+it: "Remove", "Hide panel". The word goes when you click, press a
+key, or scroll.
 
 ### Sliders
 

@@ -122,12 +122,12 @@ fn the_pick_sample_starts_at_five_and_is_kept_in_the_settings() {
     assert_eq!(crate::panel::startup::remember(&app).range_sample, 21);
 }
 
-/// The vectorscope's circle sits square in the middle of its box,
-/// and the shot's lines fold away while it shows, so the sections
-/// below move only by what the two heights differ; switching back
-/// brings the lines back and the sections to where they were.
+/// The vectorscope's circle sits square in the middle of its box, and
+/// the sections below move by what the two heights differ. The
+/// frame's card under the scopes keeps its one line through it. A
+/// click opens the card on the size, and it stays open.
 #[test]
-fn the_vectorscope_folds_the_shot_away_and_back() {
+fn the_vectorscope_sits_square_and_the_card_opens_on_a_click() {
     use i_slint_backend_testing::ElementHandle;
     let app = window(1);
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
@@ -148,14 +148,13 @@ fn the_vectorscope_folds_the_shot_away_and_back() {
         crate::testing::pick_scope(&app, name);
         assert_eq!(app.get_scope(), name, "the click chose {name}");
     };
-    // The shot's exposure line, which says the test's "1/250 s".
+    app.set_file_name("A.NEF".into());
+    crate::testing::settle(&app);
+    // The card's one line, which says the test's "1/250 s".
     let shot = || {
-        let n = crate::testing::count_id(&app, "PanelHead::shot-exposure-text");
+        let n = crate::testing::count_id(&app, "PhotoCard::card");
         if n > 0 {
-            assert_eq!(
-                crate::testing::label_of(&app, "PanelHead::shot-exposure-text"),
-                "1/250 s"
-            );
+            assert_eq!(crate::testing::label_of(&app, "PhotoCard::card"), "1/250 s");
         }
         n
     };
@@ -163,10 +162,10 @@ fn the_vectorscope_folds_the_shot_away_and_back() {
         choose(from);
         let (_, before) = bounds("PanelHead::scope-box");
         let top = bounds("App::panel-view").0.y;
-        assert_eq!(shot(), 1, "{from}: the shot's lines");
+        assert_eq!(shot(), 1, "{from}: the card's line");
 
         choose("Vector");
-        assert_eq!(shot(), 0, "folded under the vectorscope");
+        assert_eq!(shot(), 1, "kept under the vectorscope");
         let (box_at, box_size) = bounds("PanelHead::scope-box");
         let (plot_at, plot_size) = bounds("PanelHead::scope-plot");
         assert_eq!(box_size.height, 180.0);
@@ -174,24 +173,78 @@ fn the_vectorscope_folds_the_shot_away_and_back() {
         let left = plot_at.x - box_at.x;
         let right = box_at.x + box_size.width - (plot_at.x + plot_size.width);
         assert!((left - right).abs() <= 0.5, "centered: {left} and {right}");
-        // Four 14 px lines (the time's kept when empty), a 6 px
-        // spacer, and 2 px of net spacing fold away.
         let moved = bounds("App::panel-view").0.y - top;
-        assert_eq!(
-            moved,
-            180.0 - before.height - (4.0 * 14.0 + 6.0 + 2.0),
-            "from {from}"
-        );
+        assert_eq!(moved, 180.0 - before.height, "from {from}");
 
         choose(from);
-        assert_eq!(shot(), 1, "{from}: the lines back");
+        assert_eq!(shot(), 1, "{from}: the line still");
         assert_eq!(bounds("App::panel-view").0.y, top, "{from}: back in place");
     }
+    // Shut, the card says no size. A click opens it, and it stays so.
+    assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 0);
+    assert!(!app.get_info_expanded());
+    crate::testing::click_id(&app, "PhotoCard::card");
+    assert!(app.get_info_expanded());
+    assert_eq!(crate::testing::count_labeled(&app, "6000 x 4000"), 1);
 }
 
-/// Library's Loupe heads its panel with the photo's card, and the head
-/// over it says the file's name and the shot's lines no second time.
-/// Develop's head keeps them, with no card under it.
+/// The scopes are the first thing in the panel, edge to edge, with the
+/// frame's card under them. Shift+I puts them and their bar away, and
+/// the card stays.
+#[test]
+fn the_scopes_come_first_and_go_away_leaving_the_card() {
+    let app = window(1);
+    let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
+    app.set_file_name("A.NEF".into());
+    app.set_shot_exposure("1/250 s".into());
+    app.set_panel_tab("Develop".into());
+    crate::testing::settle(&app);
+    let count = |id: &str| crate::testing::count_id(&app, id);
+    let shown = |n: usize, why: &str| {
+        assert_eq!(count("PanelHead::scope-box"), n, "{why}: the scopes");
+        assert_eq!(count("PanelHead::scope-drop"), n, "{why}: their bar");
+        assert_eq!(count("PanelHead::frame-card"), 1, "{why}: the card");
+    };
+    shown(1, "at first");
+    let (head_at, head_size) = crate::testing::by_id(&app, "App::head");
+    let (box_at, box_size) = crate::testing::by_id(&app, "PanelHead::scope-box");
+    let (card_at, _) = crate::testing::by_id(&app, "PanelHead::frame-card");
+    assert_eq!(
+        (box_at.x, box_at.y, box_size.width),
+        (head_at.x, head_at.y, head_size.width),
+        "no margin over or beside the scopes"
+    );
+    assert!(card_at.y > box_at.y + box_size.height, "the card is under");
+    over_picture(&app);
+    let fold = || {
+        crate::testing::press_shift(&app, "I");
+        crate::testing::settle(&app);
+    };
+    fold();
+    shown(0, "put away");
+    // With no card either, the head takes no room and draws no line.
+    app.set_file_name("".into());
+    crate::testing::settle(&app);
+    let (_, head) = crate::testing::by_id(&app, "App::head");
+    assert_eq!(head.height, 0.0, "an empty head");
+    assert_eq!(count("App::head-rule"), 0);
+    app.set_file_name("A.NEF".into());
+    fold();
+    shown(1, "back");
+    assert_eq!(count("App::head-rule"), 0, "the card has its own line");
+    app.set_file_name("".into());
+    crate::testing::settle(&app);
+    assert_eq!(count("App::head-rule"), 1, "the scopes alone take one");
+    // Over a queued export's preview the card is kept.
+    app.set_file_name("A.NEF".into());
+    app.set_frozen(true);
+    crate::testing::settle(&app);
+    shown(1, "a queued export");
+}
+
+/// Library's Loupe heads its panel with the frame's card, and the head
+/// over it shows no second one. Develop's head has the card under its
+/// scopes.
 #[test]
 fn the_loupes_panel_says_the_files_name_once() {
     let app = window(1);
@@ -202,21 +255,14 @@ fn the_loupes_panel_says_the_files_name_once() {
     let count = |id: &str| crate::testing::count_id(&app, id);
     app.set_panel_tab("Develop".into());
     crate::testing::settle(&app);
-    assert_eq!(count("PanelHead::file-text"), 1, "Develop's head names it");
-    assert_eq!(count("PanelHead::shot-exposure-text"), 1);
+    assert_eq!(count("PanelHead::frame-card"), 1, "Develop's head has it");
     assert_eq!(count("App::loupe-card"), 0);
     for culling in [false, true] {
         app.set_culling(culling);
         app.set_panel_tab("Cull".into());
         crate::testing::settle(&app);
         assert_eq!(count("App::loupe-card"), 1, "the Loupe's card");
-        assert_eq!(count("PanelHead::file-text"), 0, "said by the card alone");
-        assert_eq!(count("PanelHead::shot-exposure-text"), 0);
-        assert_eq!(
-            count("PanelHead::undo-button"),
-            1,
-            "the head's buttons stay"
-        );
+        assert_eq!(count("PanelHead::frame-card"), 0, "one card alone");
     }
 }
 
@@ -7330,18 +7376,16 @@ fn a_glide_to_fit_reads_as_fit_all_the_way() {
     assert_eq!(read, ("fit", glide.to.0));
 }
 
-/// The panels' hide buttons and the undo and redo buttons show a
-/// picture and no text: each says its word at the pointer after a
-/// rest, the word names what a press will do, and the press takes it
-/// down.
+/// The panels' hide buttons show a picture and no text: each says its
+/// word at the pointer after a rest, the word names what a press will
+/// do, and the press takes it down. A scroll or a key takes down the
+/// word of a control in the panel's head.
 #[test]
-fn the_hide_buttons_and_undo_say_their_words_after_a_rest() {
+fn the_hide_buttons_say_their_words_after_a_rest() {
     use crate::testing::rest_on_id;
     let app = window(1);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    app.set_can_undo(true);
-    app.set_can_redo(true);
     let away = || {
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerMoved {
@@ -7351,8 +7395,6 @@ fn the_hide_buttons_and_undo_say_their_words_after_a_rest() {
     };
     // Each by its id, and the word it says, in the window's language.
     for (label, words) in [
-        ("PanelHead::undo-button", "Undo"),
-        ("PanelHead::redo-button", "Redo"),
         ("App::left-collapse", "Hide panel"),
         ("StripBar::strip-collapse", "Hide filmstrip"),
     ] {
@@ -7365,18 +7407,19 @@ fn the_hide_buttons_and_undo_say_their_words_after_a_rest() {
     // The panel scrolled under a resting pointer takes the word
     // down; the Develop tab is long enough to scroll.
     app.set_panel_tab("Develop".into());
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), "Undo");
+    let proof = format!("{} (S)", crate::tr!("Soft proof"));
+    crate::testing::rest_on_id(&app, "PanelHead::proof-pill");
+    assert_eq!(app.get_tip_text(), proof);
     app.set_panel_scroll(-40.0);
     assert_ne!(app.get_panel_scroll(), 0.0, "the panel scrolls");
     slint::platform::update_timers_and_animations();
     assert_eq!(app.get_tip_text(), "", "a scroll took the word down");
     away();
     // A key takes the word down, and a panel the key puts away
-    // takes its controls with it: F8 over a resting Undo.
+    // takes its controls with it: F8 over the resting proof.
     away();
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), "Undo");
+    crate::testing::rest_on_id(&app, "PanelHead::proof-pill");
+    assert_eq!(app.get_tip_text(), proof);
     crate::testing::press(&app, slint::platform::Key::F8);
     slint::platform::update_timers_and_animations();
     assert_eq!(app.get_tip_text(), "", "a key took the word down");

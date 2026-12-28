@@ -4049,7 +4049,8 @@ fn the_shift_choices_grey_out_with_their_section_and_hide_for_a_paste() {
 }
 
 /// The develop panel's head offers the sync sheet over the
-/// selection, with as many frames named as the sheet goes onto.
+/// selection, with as many frames named as the sheet goes onto. Its
+/// button comes in under the scopes, which stay where they were.
 #[test]
 fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     let app = window(6);
@@ -4063,6 +4064,11 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
         0,
         "one frame, no button"
     );
+    // The scopes and the frame's card, over the button.
+    let over = || {
+        ["PanelHead::scope-box", "PanelHead::frame-card"].map(|id| crate::testing::by_id(&app, id))
+    };
+    let before = over();
     with_modifier(&app, Key::Control, || {
         let (x, y) = strip_cell(&app, 3);
         click(&app, x, y);
@@ -4072,6 +4078,9 @@ fn the_panels_sync_button_opens_the_sheet_on_the_selection() {
     assert_eq!(chosen_frames(&state.borrow()), vec![1, 3, 4]);
     assert_eq!(crate::testing::count_id(&app, "PanelHead::sync-button"), 1);
     let (at, size) = crate::testing::by_id(&app, "PanelHead::sync-button");
+    assert_eq!(over(), before, "neither moves");
+    let card = before[1];
+    assert!(at.y >= card.0.y + card.1.height, "{at:?} under the card");
     // In the panel's head, on the right, left of the tool strip.
     assert!(
         at.x > 1500.0 - app.get_edge_r() - crate::panel::sizes::RIGHT,

@@ -3182,17 +3182,38 @@ fn the_heads_fold_is_kept_across_a_restart() {
     assert!(!remember(&app).head_folded);
 }
 
-/// Shift+I folds the head in Develop's Loupe only: in Cull it does nothing.
+/// Shift+I puts the scopes away and brings them back in Develop and in
+/// Library's Loupe alike, since one choice holds in both. Over the grid,
+/// on the Info tab, and with the panel hidden, where there are none, it
+/// does nothing.
 #[test]
-fn shift_i_folds_the_head_in_develop_and_not_in_cull() {
+fn shift_i_puts_the_scopes_away_wherever_they_are() {
     let app = window(3);
+    let scopes = || crate::testing::count_id(&app, "PanelHead::scope-box");
     app.set_grid_open(false);
-    app.set_culling(true);
     crate::testing::press_shift(&app, "I");
-    assert!(!app.get_head_folded(), "in Cull");
-    app.set_culling(false);
-    crate::testing::press_shift(&app, "I");
+    crate::testing::settle(&app);
     assert!(app.get_head_folded(), "in Develop");
+    app.set_panel_tab("Cull".into());
+    app.set_culling(true);
+    crate::testing::settle(&app);
+    assert_eq!(scopes(), 0, "away in the Loupe too");
+    crate::testing::press_shift(&app, "I");
+    crate::testing::settle(&app);
+    assert!(!app.get_head_folded(), "and back from there");
+    assert_eq!(scopes(), 1);
+    app.set_grid_open(true);
+    crate::testing::press_shift(&app, "I");
+    assert!(!app.get_head_folded(), "over the grid");
+    app.set_grid_open(false);
+    app.set_culling(false);
+    app.set_panel_tab("Info".into());
+    crate::testing::press_shift(&app, "I");
+    assert!(!app.get_head_folded(), "on the Info tab");
+    app.set_panel_tab("Develop".into());
+    app.set_right_hidden(true);
+    crate::testing::press_shift(&app, "I");
+    assert!(!app.get_head_folded(), "with the panel hidden");
 }
 
 /// A file that bound the Masks panel's key under its earlier id,

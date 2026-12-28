@@ -374,10 +374,7 @@ pub(crate) const TABLE: &[Group] = &[
                 &["J"],
                 marked::tr!("In the Loupe, shadow and highlight clipping warnings"),
             ),
-            line(
-                &["Shift+I"],
-                marked::tr!("Fold or unfold the frame details and scopes"),
-            ),
+            line(&["Shift+I"], marked::tr!("Show or hide the scopes")),
             act(
                 "peaking",
                 &["Shift+J"],

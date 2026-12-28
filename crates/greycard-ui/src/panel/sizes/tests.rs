@@ -322,13 +322,16 @@ fn the_picture_keeps_its_place() {
     }
 }
 
-/// The panel's head keeps its height whether the open frame says
-/// when it was shot or not, so stepping across frames does not move
-/// the sections under the pointer.
+/// The panel's head, its card shut, keeps its height whether the open
+/// frame says when it was shot or not, so stepping across frames does
+/// not move the sections under the pointer.
 #[test]
 fn the_heads_shot_time_line_keeps_its_height_when_empty() {
     let app = loupe();
+    app.set_file_name("A.NEF".into());
+    app.set_shot_exposure("1/250 s".into());
     settle(&app);
+    assert_eq!(crate::testing::count_id(&app, "PanelHead::frame-card"), 1);
     let head = || {
         ElementHandle::find_by_element_type_name(&app, "PanelHead")
             .next()

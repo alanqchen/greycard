@@ -846,8 +846,8 @@ export component App inherits Window {
     /// draws them: J, off at each start and never saved, since the
     /// lightbox is the pictures alone unless asked.
     in-out property <bool> lightbox-badges: false;
-    /// The panel's head folded: the frame's details and the scopes
-    /// away, by its arrow or by I.
+    /// The panel's head folded: the scopes and their bar away, by
+    /// Shift+I.
     in-out property <bool> head-folded: false;
     /// The head came back: the scopes, not drawn while it was folded,
     /// are wanted again.
@@ -1987,6 +1987,14 @@ export component App inherits Window {
     /// The tab whose sections the panel shows: none of the develop
     /// tabs' over a frozen frame, Cull's as ever.
     out property <string> shown-tab: root.frozen && root.panel-tab != "Cull" ? "" : root.panel-tab;
+    /// The frame's card under the scopes: with a frame open, on the
+    /// edit tabs and over a queued export's preview. Info and
+    /// Library's Loupe head their panels with a card of their own.
+    property <bool> head-card: root.shown-tab != "Info" && root.shown-tab != "Cull" && !root.cull-mode
+        && root.file-name != "";
+    /// The head has the card or the Sync button under its scopes, and
+    /// ends on a line of its own.
+    property <bool> head-ends-on-line: root.head-card || root.set-count > 1;
     /// Each view's sections by name, in the order the user has dragged
     /// them into: the names and their first order are Rust's
     /// (`panel::order`), and the panel lays out whatever it is given.
@@ -3741,9 +3749,9 @@ export component App inherits Window {
     in property <bool> can-redo;
     callback undo();
     callback redo();
-    // The history panel's buttons: out of Cull the edit's own steps,
-    // never a mark's, as their being greyed out with the edit's says;
-    // in Cull the marks', as the keys there.
+    // Undo and redo of the edit alone. Out of Cull they take the
+    // edit's own steps and never a mark's. In Cull they take the
+    // marks', as the keys there do.
     callback undo-edit();
     callback redo-edit();
     callback export();
@@ -7105,9 +7113,9 @@ export component App inherits Window {
                 if (!repeat) { root.lightbox-badges = !root.lightbox-badges; }
                 return EventResult.accept;
             }
-            // The panel's head, folded and back, as its arrow does, in
-            // Develop's Loupe only.
-            if (chord == "Shift+I" && !root.grid-open && !root.cull-mode) {
+            // The scopes put away and brought back, wherever the panel
+            // has them: not where the change would be out of sight.
+            if (chord == "Shift+I" && !root.grid-open && !root.right-hidden && root.shown-tab != "Info") {
                 if (!repeat) { root.head-folded = !root.head-folded; }
                 return EventResult.accept;
             }
@@ -7375,14 +7383,21 @@ export component App inherits Window {
                 width: root.right-w;
                 background: Theme.surface;
                 Rectangle { x: 0; width: 1px; height: 100%; background: Theme.border; }
+                // The scopes' bar and what is under it on a section's
+                // ground, so they read as one with no line between.
+                if root.head-ends-on-line && root.shown-tab != "Info" && !root.grid-open: Rectangle {
+                    y: 0;
+                    height: head-box.height;
+                    background: Theme.section-body;
+                }
                 // The sections scroll; the view and export buttons stay
                 // put under them, so a long tab never hides them.
                 VerticalLayout {
-                // The file, what it was shot at and the scopes stay
-                // at the top while the sections scroll under them, so
-                // the histogram is in sight of whatever slider moves it.
+                // The scopes and the frame's card stay at the top
+                // while the sections scroll under them, so the
+                // histogram is in sight of whatever slider moves it.
                 head-box := VerticalLayout {
-                    // On Info, the photo card replaces the panel header.
+                    // Info heads its panel with the frame's card alone.
                     if root.shown-tab != "Info": head := PanelHead {
                         // Hidden behind the grid so screen readers do not
                         // read it underneath Library's Info card.
@@ -7390,14 +7405,18 @@ export component App inherits Window {
                         culling <=> root.culling;
                         jpeg-scopes: !root.grid-open;
                         folded <=> root.head-folded;
-                        // Library's Loupe heads its panel with the card.
-                        card: root.shown-tab != "Cull";
+                        card: root.head-card;
                         file-name: root.file-name;
                         file-companion: root.file-companion;
                         shot-camera: root.shot-camera;
+                        shot-style: root.shot-style;
+                        shot-settings: root.shot-settings;
+                        shot-taking: root.shot-taking;
                         shot-exposure: root.shot-exposure;
                         shot-size: root.shot-size;
                         shot-time: root.shot-time;
+                        info-expanded <=> root.info-expanded;
+                        info-toggled => { root.info-toggled(); }
                         scope-picture: root.scope-picture;
                         scopes: root.scopes;
                         scope <=> root.scope;
@@ -7431,10 +7450,6 @@ export component App inherits Window {
                             && root.shown-tab == "Develop" && root.target == 0
                             && root.light-enabled;
                         light-dragged => { root.view-changed(); }
-                        can-undo: root.can-undo && !root.frozen;
-                        can-redo: root.can-redo && !root.frozen;
-                        undo => { root.undo-edit(); }
-                        redo => { root.redo-edit(); }
                         set-count: root.set-count;
                         sync-asked => { root.sync-open-asked(); }
                         sync-now-asked => {
@@ -7465,8 +7480,8 @@ export component App inherits Window {
                     padding-bottom: Theme.space-2;
                     AdjustmentsList {
                         // What the panel has under its head (the
-                        // scope, whose height is the scope's), which
-                        // does not read the list.
+                        // scopes and the frame's card), which does not
+                        // read the list.
                         room: root.height - root.top-h - root.strip-room - root.edge-b - head-box.preferred-height;
                         rows-set <=> root.mask-rows;
                         adjustment-names <=> root.adjustment-names;
@@ -7534,8 +7549,12 @@ export component App inherits Window {
                 if root.shown-tab == "Masks" && root.adjustment-names.length > 1: list-foot := Rectangle { height: 1px; background: Theme.border; }
                 // Divider under the right panel head that fades in once
                 // sections scroll beneath it.
-                // Masks draws its own divider below the mask list.
-                if root.shown-tab != "Info" && root.shown-tab != "Masks" && !(root.culling && root.grid-open): head-rule := Rectangle {
+                // Masks draws its own divider below the mask list, and
+                // the frame's card and the Sync button the line they
+                // end on. A head with its scopes put away and nothing
+                // else in it has no foot to draw.
+                if root.shown-tab != "Info" && root.shown-tab != "Masks" && !(root.culling && root.grid-open)
+                    && !root.head-ends-on-line && !root.head-folded: head-rule := Rectangle {
                     height: 1px;
                     background: Theme.border;
                     opacity: root.panel-scroll < 0 ? 1 : 0;

@@ -8,13 +8,14 @@ greycard's colors don't match another app.
 
 ## The histogram and the scopes
 
-The scopes sit at the top of the right panel, under the file's name,
-and stay there while the sections scroll. Pick one from the menu at
-the left of the bar under them:
+The scopes sit at the top of the right panel and stay there while the
+sections scroll. Press **Shift+I** to put them away and leave their
+room to the sections, and again to bring them back. Pick a scope from
+the menu at the left of the bar under them:
 
 | Scope | Shows |
 |---|---|
-| **RGB** | the histogram: how many pixels at each level, dark at the left, bright at the right |
+| **RGB** | the histogram: how many pixels at each level, dark at the left, bright at the right, with a line for each of red, green, and blue |
 | **Wave** | a waveform: brightness up the scope against the picture's columns across it, so you can see where in the frame the bright and dark parts are |
 | **Parade** | the same as Wave, with red, green and blue side by side |
 | **Vector** | the colors on a wheel: grey in the middle, stronger color further out, with a line where skin tones fall and 75% saturation targets for the six Rec.709 hues (**R**, **Mg**, **B**, **Cy**, **G**, **Yl**); the **1× / 2×** button in the corner zooms in on the weaker colors, hiding the targets and leaving out colors too strong to fit |

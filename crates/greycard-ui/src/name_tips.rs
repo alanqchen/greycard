@@ -180,20 +180,23 @@ fn the_strips_names_cut_short_come_up_whole() {
     away(&app);
     // A re-flow (a thumbnail's shape come in, which the strip shares
     // with the grid) leaves another control's word alone.
-    app.set_can_undo(true);
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), crate::tr!("Undo"));
+    crate::testing::rest_on_id(&app, "App::left-collapse");
+    assert_eq!(app.get_tip_text(), crate::tr!("Hide panel"));
     assert!(crate::cells::note_aspect(&app, 2, 0.5));
     assert!(crate::cells::take_aspects(&app));
     slint::platform::update_timers_and_animations();
     assert_eq!(
         app.get_tip_text(),
-        crate::tr!("Undo"),
+        crate::tr!("Hide panel"),
         "a re-flow left the word up"
     );
     away(&app);
-    crate::testing::rest_on_id(&app, "PanelHead::undo-button");
-    assert_eq!(app.get_tip_text(), crate::tr!("Undo"), "and it comes again");
+    crate::testing::rest_on_id(&app, "App::left-collapse");
+    assert_eq!(
+        app.get_tip_text(),
+        crate::tr!("Hide panel"),
+        "and it comes again"
+    );
     away(&app);
     let long = *texts(&app, LONG)
         .last()
@@ -334,7 +337,6 @@ fn an_icons_word_is_clear_of_the_pointer_at_twice_the_scale() {
 fn icons_words_are_clear_at(scale: i32) {
     let (app, _state) = frames(&[LONG, SHORT]);
     app.set_ui_scale_started(scale);
-    app.set_can_undo(true);
     settle(&app);
     let (mut under, mut over) = (0, 0);
     // Develop, the filmstrip put away, whose bar is then at the
@@ -490,6 +492,9 @@ fn the_open_frames_name_cut_short_comes_up_whole() {
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
     let long = "a frame named at such length that the panel's head cuts it short, 0001.CR3";
+    // The name is in the frame's card, opened, under its exposure.
+    app.set_info_expanded(true);
+    app.set_shot_exposure("1/250 s".into());
     app.set_file_name(long.into());
     let at = *texts(&app, long).first().expect("the head's name");
     // A name that fits, in the same place.
@@ -505,6 +510,16 @@ fn the_open_frames_name_cut_short_comes_up_whole() {
     assert_eq!(app.get_tip_text(), "", "a name that fits says nothing");
     app.set_file_name(long.into());
     says_the_whole(&app, at, None, long, PointerEventButton::Left);
+    // A frame with no exposure to say has its name on the shut card.
+    away(&app);
+    app.set_info_expanded(false);
+    app.set_shot_exposure("".into());
+    crate::testing::rest_on_id(&app, "PhotoCard::card");
+    assert_eq!(app.get_tip_text(), long, "on the shut card");
+    away(&app);
+    app.set_file_name(SHORT.into());
+    crate::testing::rest_on_id(&app, "PhotoCard::card");
+    assert_eq!(app.get_tip_text(), "", "nothing cut short");
 }
 
 #[test]
@@ -632,6 +647,9 @@ fn sort_says(app: &App, words: &str) -> (Placed, slint::LogicalSize) {
 fn name_says(width: f32, name: &str) -> (App, Placed, slint::LogicalSize) {
     let app = window(1);
     app.window().set_size(slint::LogicalSize::new(width, 700.0));
+    // The name is in the frame's card, opened, under its exposure.
+    app.set_info_expanded(true);
+    app.set_shot_exposure("1/250 s".into());
     app.set_file_name(name.into());
     settle(&app);
     let at = *texts(&app, name).first().expect("the head's name");

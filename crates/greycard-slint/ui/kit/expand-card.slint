@@ -97,7 +97,7 @@ export component ExpandCard inherits Rectangle {
         }
         HorizontalLayout {
             spacing: Theme.space-1;
-            Text {
+            line-text := Text {
                 // The card's description.
                 accessible-role: none;
                 text: root.line;
@@ -107,6 +107,18 @@ export component ExpandCard inherits Rectangle {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
+                // A stand-in cut short, the whole of it at the pointer.
+                NameTip {
+                    width: 100%;
+                    height: 100%;
+                    name: root.line;
+                    cut: root.line-quiet && line-text.preferred-width > line-text.width;
+                    row-hover: ta.has-hover;
+                    hover: ta.has-hover;
+                    pointer-x: ta.mouse-x;
+                    pointer-y: ta.mouse-y;
+                    downs: ta.downs;
+                }
             }
             Image {
                 accessible-role: none;

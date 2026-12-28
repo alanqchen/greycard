@@ -5260,7 +5260,7 @@ fn a_one_row_list_reaches_every_row_by_the_wheel() {
         let app = window(1);
         app.window().set_size(slint::LogicalSize::new(
             1500.0,
-            720.0 + crate::testing::STRIP_BAR,
+            650.0 + crate::testing::STRIP_BAR,
         ));
         let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
         app.set_panel_tab("Masks".into());
@@ -5328,7 +5328,7 @@ fn a_one_row_lists_thumb_drags_a_row_at_a_time() {
     let app = window(1);
     app.window().set_size(slint::LogicalSize::new(
         1500.0,
-        720.0 + crate::testing::STRIP_BAR,
+        650.0 + crate::testing::STRIP_BAR,
     ));
     let (_state, _worker) = crate::testing::state_for(&app, Vec::new());
     app.set_panel_tab("Masks".into());
@@ -5376,7 +5376,7 @@ fn the_lists_foot_sets_its_rows_and_they_are_kept() {
     let short = |app: &App| {
         app.window().set_size(slint::LogicalSize::new(
             1500.0,
-            830.0 + crate::testing::STRIP_BAR,
+            690.0 + crate::testing::STRIP_BAR,
         ));
         app.set_panel_tab("Masks".into());
         for _ in 0..5 {

@@ -13,7 +13,7 @@ use crate::sidecars::{write_file, write_sidecar};
 use crate::worker::{Job, Worker};
 use crate::{App, HistoryRow, Shared, State};
 
-/// The undo and redo buttons, the history's rows and the snapshots'
+/// Whether undo and redo can step, the history's rows and the snapshots'
 /// names follow the current file's sidecar. The rows are newest
 /// first, each named for what it changed from the one before, and
 /// each export made from a state a row just above that state's.
@@ -930,8 +930,7 @@ fn clear_history(st: &mut State, app: &App) {
 pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     // Undo and redo walk the sidecar's history; the keys (`mixed`)
     // the session's marks too, when one of those was the last thing
-    // done. The history panel's buttons are the edit's alone, as their
-    // being greyed out says.
+    // done. `undo-edit` and `redo-edit` step the edit alone.
     for (back, mixed) in [(true, true), (false, true), (true, false), (false, false)] {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         let step = move || {
@@ -941,7 +940,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             let mut st = state.borrow_mut();
             // The keys' undo with a Fill's strokes painted takes the
             // last of them back, and nothing of the edit: they are in
-            // neither it nor its history. The history panel's buttons
+            // neither it nor its history. `undo-edit` and `redo-edit`
             // are the edit's alone.
             if back && mixed && crate::panel::painted::undo_last(&mut st, &app) {
                 return;

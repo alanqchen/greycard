@@ -1806,7 +1806,7 @@ fn a_drag_on_the_histogram_moves_the_tone_it_starts_on() {
     // Releasing Alt during a histogram drag still clears the overlay after a
     // panel button held keyboard focus, even though buttons have no
     // key-released handler.
-    let (ub, us) = crate::testing::by_id(&app, "PanelHead::undo-button");
+    let (ub, us) = crate::testing::by_id(&app, "App::left-collapse");
     click(&app, ub.x + us.width / 2.0, ub.y + us.height / 2.0);
     let x = at.x + size.width * 0.5;
     pointer(&app, (x, y), Some(true));

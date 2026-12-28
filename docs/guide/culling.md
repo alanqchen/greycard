@@ -298,10 +298,10 @@ only the size of the view.
 
 ### In the Loupe and Compare
 
-Under the file name at the top of the panel, the Loupe shows the body
-and lens, then the focal length, aperture, shutter and ISO, as Develop
-does. In Compare, they are the chosen frame's. They fill in once
-greycard has indexed the folder.
+Under the scopes at the top of the panel, a card shows the file's name
+and the focal length, aperture, shutter, and ISO. Click it for the body
+and lens and the rest. In Compare, they are the chosen frame's. They
+fill in once greycard has indexed the folder.
 
 - **← →** move between frames. A mouse's back and forward side
   buttons do the same, wherever the pointer is, when

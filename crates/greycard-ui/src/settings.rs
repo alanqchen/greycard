@@ -112,7 +112,7 @@ pub struct Settings {
     pub warn_highlights: bool,
     /// Focus peaking over the picture in the Loupe.
     pub peaking: bool,
-    /// The panel's head (the frame's details and the scopes) folded away.
+    /// The scopes at the top of the panel put away.
     pub head_folded: bool,
     /// The proof's profile, a space's name or a file's path, and its
     /// intent; whether the proof is on is not kept, as a proof is a

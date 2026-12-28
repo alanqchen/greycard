@@ -37,10 +37,10 @@ pub struct Mark {
 /// across the frame it is, from 0 to 1, which the waveform and the
 /// parade place it by. Each mark sits in the middle of the cell the
 /// binning puts the color in and the drawing draws that cell at, so
-/// it is on the trace the pixel is part of: the histogram's bar for
-/// each channel and the luma's level, the waveform's three channels
-/// at the pixel's column, the parade's the same in their panels, and
-/// the vectorscope's one cell.
+/// it is on the trace the pixel is part of: the histogram's level for
+/// each channel and the luma's, the waveform's three channels at the
+/// pixel's column, the parade's the same in their panels, and the
+/// vectorscope's one cell.
 #[cfg(test)]
 pub fn marks(scope: Scope, c: [f32; 3], across: f32) -> Vec<Mark> {
     marks_with_zoom(scope, c, across, 1.0)
@@ -181,8 +181,17 @@ fn add_at(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, x: isize, y: isize, r
     p.b = p.b.saturating_add(rgb[2]);
 }
 
-/// Bars per channel, additive, as an editor's histogram.
+/// Half the width of the histogram's lines, in the picture's pixels.
+const HALF_LINE: f32 = 1.5;
+
+/// Each channel as a line over a translucent fill. The fills add up, so
+/// where the channels overlap they turn grey, and the lines are drawn
+/// over all of them in their channels' colors.
 fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
+    // The lines' colors, and the share of them a fill adds: low enough
+    // that all three over one another are still well under the lines.
+    const COLORS: [[u8; 3]; 3] = [[240, 82, 72], [84, 214, 112], [92, 136, 255]];
+    const FILL: f32 = 0.13;
     // The end bins hold everything clipped; they set no scale.
     let peak = (0..3)
         .flat_map(|c| {
@@ -193,28 +202,86 @@ fn histogram(px: &mut [slint::Rgb8Pixel], w: usize, h: usize, bins: &[u32]) {
         .max()
         .unwrap_or(1)
         .max(1) as f32;
-    let height = |n: u32| ((n as f32 / peak).min(1.0).sqrt() * h as f32).ceil() as usize;
-    for x in 0..w {
-        let bin = x * LEVELS / w;
-        let hs = [
-            height(bins[bin]),
-            height(bins[LEVELS + bin]),
-            height(bins[2 * LEVELS + bin]),
-        ];
-        for y in 0..h {
-            let from_bottom = h - 1 - y;
-            let on = [
-                hs[0] > from_bottom,
-                hs[1] > from_bottom,
-                hs[2] > from_bottom,
-            ];
-            if !on.iter().any(|&o| o) {
+    let (wide, high) = (w as f32, h as f32);
+    let heights: Vec<f32> = bins[..3 * LEVELS]
+        .iter()
+        .map(|&n| (n as f32 / peak).min(1.0).sqrt() * high)
+        .collect();
+    for (color, heights) in COLORS.iter().zip(heights.as_chunks::<LEVELS>().0) {
+        let fill = |share: f32| color.map(|c| (c as f32 * FILL * share) as u8);
+        let whole = fill(1.0);
+        for x in 0..w {
+            // A level is in the middle of its share of the width, and
+            // between two the height runs straight from one to the other.
+            let at =
+                ((x as f32 + 0.5) * LEVELS as f32 / wide - 0.5).clamp(0.0, LEVELS as f32 - 1.0);
+            let (left, part) = (at as usize, at.fract());
+            let right = (left + 1).min(LEVELS - 1);
+            let top = heights[left] * (1.0 - part) + heights[right] * part;
+            let full = h as isize - top as isize;
+            for y in full..h as isize {
+                add_at(px, w, h, x as isize, y, whole);
+            }
+            // The topmost pixel as far as the fill covers it.
+            add_at(px, w, h, x as isize, full - 1, fill(top.fract()));
+        }
+    }
+    for (color, heights) in COLORS.iter().zip(heights.as_chunks::<LEVELS>().0) {
+        // The line's own width stays inside the picture at the top and
+        // the bottom.
+        let point = |l: usize| {
+            (
+                (l as f32 + 0.5) * wide / LEVELS as f32,
+                (high - heights[l]).clamp(HALF_LINE, high - HALF_LINE),
+            )
+        };
+        // Along the foot, where a channel has nothing, it has no line.
+        for l in (1..LEVELS).filter(|&l| heights[l - 1] > 0.0 || heights[l] > 0.0) {
+            line(px, w, h, point(l - 1), point(l), *color);
+        }
+        // Level to the picture's edges from the first and the last.
+        for (l, edge) in [(0, 0.0), (LEVELS - 1, wide)] {
+            if heights[l] > 0.0 {
+                line(px, w, h, point(l), (edge, point(l).1), *color);
+            }
+        }
+    }
+}
+
+/// A line from `a` to `b`, [`HALF_LINE`] to each side, its edge
+/// softened over a pixel. It never darkens what it is drawn on, so two
+/// that meet leave no seam.
+fn line(
+    px: &mut [slint::Rgb8Pixel],
+    w: usize,
+    h: usize,
+    a: (f32, f32),
+    b: (f32, f32),
+    color: [u8; 3],
+) {
+    /// Where the soft edge ends.
+    const OUTER: f32 = HALF_LINE + 0.5;
+    let span = |a: f32, b: f32, len: usize| {
+        let from = (a.min(b) - OUTER).max(0.0) as usize;
+        from..((a.max(b) + OUTER).ceil() as usize).min(len)
+    };
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let length2 = (dx * dx + dy * dy).max(f32::MIN_POSITIVE);
+    for y in span(a.1, b.1, h) {
+        for x in span(a.0, b.0, w) {
+            let (ox, oy) = (x as f32 + 0.5 - a.0, y as f32 + 0.5 - a.1);
+            let t = ((ox * dx + oy * dy) / length2).clamp(0.0, 1.0);
+            let (rx, ry) = (ox - t * dx, oy - t * dy);
+            let off2 = rx * rx + ry * ry;
+            // A steep line's box is mostly beside it.
+            if off2 >= OUTER * OUTER {
                 continue;
             }
+            let share = (OUTER - off2.sqrt()).min(1.0);
             let p = &mut px[y * w + x];
-            p.r = if on[0] { 0xd0 } else { 0x30 };
-            p.g = if on[1] { 0xd0 } else { 0x30 };
-            p.b = if on[2] { 0xd0 } else { 0x30 };
+            p.r = p.r.max((color[0] as f32 * share) as u8);
+            p.g = p.g.max((color[1] as f32 * share) as u8);
+            p.b = p.b.max((color[2] as f32 * share) as u8);
         }
     }
 }
@@ -321,20 +388,113 @@ mod tests {
         )
     }
 
+    /// The histogram's column in the middle of `level`'s share of it.
+    fn column_of(level: usize, w: usize) -> usize {
+        ((level as f32 + 0.5) * w as f32 / LEVELS as f32) as usize
+    }
+
     #[test]
     fn the_histogram_picture_follows_the_bins() {
         // Red in the shadows, blue in the highlights, nothing else.
         let mut bins = vec![0u32; HIST];
         bins[20] = 1000;
-        bins[512 + 200] = 500;
-        let (px, w, _) = pixels(&draw(Scope::Rgb, &bins));
-        let at = |x: usize, y: usize| px[y * w + x];
-        // Column 20 is red to the top; column 200 blue to about
-        // sqrt(1/2) of the height; column 100 is background.
-        assert!(at(20, 1).r > 0xc0 && at(20, 1).b < 0x40);
-        assert!(at(200, 79).b > 0xc0 && at(200, 79).r < 0x40);
-        assert!(at(200, 10).b < 0x20, "blue does not reach the top");
-        assert!(at(100, 79).r < 0x20 && at(100, 79).g < 0x20);
+        bins[2 * LEVELS + 200] = 500;
+        let (px, w, h) = pixels(&draw(Scope::Rgb, &bins));
+        let at = |level: usize, y: usize| px[y * w + column_of(level, w)];
+        // Level 20 is red to the top, level 200 blue to about sqrt(1/2)
+        // of the height, and level 100 background.
+        let reddish = |p: slint::Rgb8Pixel| p.r > 0xc0 && p.b < p.r / 2 && p.g < p.r / 2;
+        let bluish =
+            |p: slint::Rgb8Pixel| p.b > 0xc0 && p.r < p.b / 2 && (p.g as u16) < p.b as u16 * 2 / 3;
+        assert!(reddish(at(20, 1)), "{:?}", at(20, 1));
+        let blue_top = h - (0.5f32.sqrt() * h as f32) as usize;
+        assert!(bluish(at(200, blue_top)), "{:?}", at(200, blue_top));
+        assert!(at(200, h / 8).b < 0x20, "blue does not reach the top");
+        assert!(at(100, h - 1).r < 0x20 && at(100, h - 1).g < 0x20);
+    }
+
+    /// Under its line a channel is a faint fill, and where two overlap
+    /// the fills add up. The line keeps its own color over both.
+    #[test]
+    fn the_histograms_fills_are_translucent_under_the_lines() {
+        // Red over a range at full height, green over its upper half at
+        // a quarter of the count, so half the height.
+        let mut bins = vec![0u32; HIST];
+        bins[40..160].fill(1000);
+        bins[LEVELS + 100..LEVELS + 160].fill(250);
+        let (px, w, h) = pixels(&draw(Scope::Rgb, &bins));
+        let at = |level: usize, y: usize| px[y * w + column_of(level, w)];
+        let (ground, red, both) = (at(10, h - 5), at(70, h - 5), at(130, h - 5));
+        assert!(
+            red.r > ground.r && red.r < 0x50,
+            "red alone is faint: {red:?}"
+        );
+        assert!(red.g < 0x20 && red.b < 0x20, "and red: {red:?}");
+        assert!(
+            both.r > red.r && both.g > red.g && both.g < 0x50,
+            "the two add up: {both:?}"
+        );
+        assert!(at(70, 1).r > 0xc0, "red's line along its top");
+        let line = at(130, h / 2);
+        assert!(line.g > 0xc0 && line.r < 0x80, "green's over red: {line:?}");
+    }
+
+    /// What is clipped reaches the picture's edge and sets no scale: the
+    /// levels between keep the height they have without it.
+    #[test]
+    fn the_histograms_clipped_ends_reach_the_edges_and_set_no_scale() {
+        let mut bins = vec![0u32; HIST];
+        bins[60..200].fill(100);
+        let line_at = |bins: &[u32], x: usize| {
+            let (px, w, h) = pixels(&draw(Scope::Rgb, bins));
+            (0..h).find(|&y| px[y * w + x].r > 0xc0)
+        };
+        let (w, _) = Scope::Rgb.size();
+        let w = w as usize;
+        let mid = line_at(&bins, w / 2);
+        assert!(mid.is_some_and(|y| y < 3), "at the top: {mid:?}");
+        assert_eq!(line_at(&bins, 0), None);
+        bins[0] = 100_000;
+        bins[LEVELS - 1] = 100_000;
+        assert_eq!(line_at(&bins, w / 2), mid, "the scale is as it was");
+        for x in [0, w - 1] {
+            assert!(line_at(&bins, x).is_some_and(|y| y < 3), "column {x}");
+        }
+        // Nothing but clipped pixels, and nothing at all.
+        bins[1..LEVELS - 1].fill(0);
+        assert!(line_at(&bins, 0).is_some());
+        assert_eq!(line_at(&bins, w / 2), None);
+        bins.fill(0);
+        assert_eq!(line_at(&bins, 0), None);
+    }
+
+    /// Between two levels the line runs straight from one to the other,
+    /// with soft edges, and not in a step a level wide.
+    #[test]
+    fn the_histograms_line_slopes_between_its_levels() {
+        let mut bins = vec![0u32; HIST];
+        // Heights that rise by the same step, the last the full one.
+        for (i, n) in bins[..=200].iter_mut().enumerate() {
+            *n = (i * i) as u32;
+        }
+        let (px, w, h) = pixels(&draw(Scope::Rgb, &bins));
+        // The line's middle in a column, weighed by its red.
+        let middle = |x: usize| {
+            let (sum, all) = (0..h)
+                .map(|y| (y as f32, (px[y * w + x].r as f32 - 80.0).max(0.0)))
+                .fold((0.0, 0.0), |(s, a), (y, n)| (s + y * n, a + n));
+            sum / all
+        };
+        let (from, to) = (column_of(60, w), column_of(180, w));
+        let slope = (middle(to) - middle(from)) / (to - from) as f32;
+        for x in from..to {
+            let want = middle(from) + slope * (x - from) as f32;
+            assert!(
+                (middle(x) - want).abs() < 0.3,
+                "column {x}: {} for {want}",
+                middle(x)
+            );
+        }
     }
 
     #[test]
@@ -446,7 +606,7 @@ mod tests {
     }
 
     #[test]
-    fn a_colors_marks_land_on_its_histogram_bars_and_its_wheel_cell() {
+    fn a_colors_marks_land_on_its_histogram_peaks_and_its_wheel_cell() {
         let colors = [
             [0.8, 0.45, 0.3],
             [0.2, 0.6, 0.9],
@@ -458,11 +618,11 @@ mod tests {
                 let (w, h) = (16, 8);
                 let bins = bins(scope, &flat(w, h, c), w, h);
                 let (px, pw, ph) = pixels(&draw(scope, &bins));
-                // The histogram's bar reaches the top for a flat
-                // picture; read its foot, under the luma's line, which
-                // has no bar of its own.
-                let foot = |m: Mark| Mark {
-                    y: if scope == Scope::Rgb { 0.99 } else { m.y },
+                // The histogram's line peaks at the top for a flat
+                // picture, so a mark, which is as tall as the picture,
+                // is read there.
+                let peak = |m: Mark| Mark {
+                    y: if scope == Scope::Rgb { 0.01 } else { m.y },
                     ..m
                 };
                 for m in marks(scope, c, 0.5)
@@ -470,7 +630,7 @@ mod tests {
                     .filter(|m| scope == Scope::Vector || m.channel < 3)
                 {
                     assert!(
-                        under(&px, pw, ph, foot(m)) > 0xc0,
+                        under(&px, pw, ph, peak(m)) > 0xc0,
                         "{scope:?} {c:?} {m:?} is on the trace"
                     );
                 }
@@ -485,7 +645,7 @@ mod tests {
                     };
                     if differs {
                         assert!(
-                            under(&px, pw, ph, foot(m)) < 0x90,
+                            under(&px, pw, ph, peak(m)) < 0x90,
                             "{scope:?} {other:?} {m:?} is off it"
                         );
                     }
