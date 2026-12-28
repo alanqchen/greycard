@@ -2,7 +2,7 @@
 // was shot at, and the scopes.
 
 import { Theme } from "../theme.slint";
-import { PanelButton, ClipMark, TipArea } from "../controls.slint";
+import { PanelButton, ClipMark, TipArea, SliderHold, AltView, HeldKeys, Typing } from "../controls.slint";
 import { PhotoCard } from "photo-card.slint";
 import { IconToggle, DropdownButton, PillToggle } from "../kit/mod.slint";
 import { ScopeMark } from "../structs.slint";
@@ -106,37 +106,6 @@ component VectorOverlay inherits Rectangle {
 }
 
 export component PanelHead inherits VerticalLayout {
-    /// Light's five tones, set by a drag in the histogram, and the
-    /// develop asked for after each move (`view-changed`); whether
-    /// the drag is offered (Develop, the global target).
-    in-out property <float> exposure;
-    in-out property <float> highlights;
-    in-out property <float> shadows;
-    in-out property <float> whites;
-    in-out property <float> blacks;
-    in property <bool> light-draggable;
-    callback light-dragged();
-    pure function tone-value(r: int) -> float {
-        return r == 0 ? root.blacks : r == 1 ? root.shadows : r == 2 ? root.exposure
-            : r == 3 ? root.highlights : root.whites;
-    }
-    pure function tone-name(r: int) -> string {
-        return r == 0 ? @tr("Blacks") : r == 1 ? @tr("Shadows") : r == 2 ? @tr("Exposure")
-            : r == 3 ? @tr("Highlights") : @tr("Whites");
-    }
-    pure function tone-text(r: int) -> string {
-        let v = root.tone-value(r);
-        return r == 0 ? ((v >= 0 ? "+" : "") + round(v * 100) + "%")
-            : ((v >= 0 ? "+" : "") + round(v * 100) / 100 + " EV");
-    }
-    function set-tone(r: int, v: float) {
-        if (r == 0) { root.blacks = clamp(v, -0.3, 0.3); }
-        else if (r == 1) { root.shadows = clamp(v, -2, 2); }
-        else if (r == 2) { root.exposure = clamp(v, -5, 5); }
-        else if (r == 3) { root.highlights = clamp(v, -2, 2); }
-        else { root.whites = clamp(v, -2, 2); }
-        root.light-dragged();
-    }
     /// The photo's card expanded (`info_expanded`), and its click.
     in-out property <bool> info-expanded: false;
     callback info-toggled();
@@ -151,7 +120,7 @@ export component PanelHead inherits VerticalLayout {
     /// The camera's JPEG beside the raw, in words; empty for none.
     in property <string> file-companion;
     /// Whether its photo card shows: not under a panel that heads with
-    /// its own, as Library's Loupe does (§1070).
+    /// its own, as Library's Loupe does (§1112).
     in property <bool> card: true;
     in property <string> shot-camera;
     in property <string> shot-exposure;
@@ -190,6 +159,46 @@ export component PanelHead inherits VerticalLayout {
     in-out property <bool> warn-shadows;
     in-out property <bool> warn-highlights;
     callback warn-changed();
+    /// Whole-frame LIGHT tone values adjusted by dragging the RGB histogram (`tone-ta`).
+    in-out property <float> exposure;
+    in-out property <float> highlights;
+    in-out property <float> shadows;
+    in-out property <float> whites;
+    in-out property <float> blacks;
+    in property <bool> light-draggable;
+    callback light-dragged();
+    // Histogram tone zones from left to right:
+    // 0 = Blacks, 1 = Shadows, 2 = Exposure, 3 = Highlights, 4 = Whites.
+    // Returns each zone's start as a fraction of the histogram width (5 = right edge).
+    pure function tone-from(tone: int) -> float {
+        tone <= 0 ? 0 : tone == 1 ? 0.1 : tone == 2 ? 0.35 : tone == 3 ? 0.65 : tone == 4 ? 0.9 : 1
+    }
+    pure function tone-at(x: float) -> int {
+        x < tone-from(1) ? 0 : x < tone-from(2) ? 1 : x < tone-from(3) ? 2 : x < tone-from(4) ? 3 : 4
+    }
+    pure function tone-value(tone: int) -> float {
+        tone == 0 ? root.blacks : tone == 1 ? root.shadows : tone == 2 ? root.exposure
+            : tone == 3 ? root.highlights : root.whites
+    }
+    pure function tone-name(tone: int) -> string {
+        tone == 0 ? @tr("Blacks") : tone == 1 ? @tr("Shadows") : tone == 2 ? @tr("Exposure")
+            : tone == 3 ? @tr("Highlights") : @tr("Whites")
+    }
+    // Match the formatting used by LightSection sliders.
+    pure function tone-text(tone: int) -> string {
+        (tone-value(tone) >= 0 ? "+" : "") + (tone == 0
+            ? round(tone-value(tone) * 100) + "%"
+            : round(tone-value(tone) * 100) / 100 + " EV")
+    }
+    // Ranges match LightSection.
+    function set-tone(tone: int, value: float) {
+        if (tone == 0) { root.blacks = clamp(value, -0.3, 0.3); }
+        else if (tone == 1) { root.shadows = clamp(value, -2, 2); }
+        else if (tone == 2) { root.exposure = clamp(value, -5, 5); }
+        else if (tone == 3) { root.highlights = clamp(value, -2, 2); }
+        else { root.whites = clamp(value, -2, 2); }
+        root.light-dragged();
+    }
 
     /// Folded away (Shift+I in Develop's Loupe): the scopes away.
     in-out property <bool> folded: false;
@@ -296,62 +305,6 @@ export component PanelHead inherits VerticalLayout {
                     }
                 }
             }
-            // Direct histogram drag: its five tonal zones from left to
-            // right are Blacks, Shadows, Exposure, Highlights, and Whites;
-            // a press picks a zone and dragging sideways moves its slider.
-            // Layered under the clipping marks so their clicks take priority.
-            // Develop only.
-            if root.scope == "RGB" && !root.culling && root.light-draggable: tone-ta := TouchArea {
-                property <int> region: self.mouse-x < self.width * 0.1 ? 0
-                    : self.mouse-x < self.width * 0.35 ? 1
-                    : self.mouse-x < self.width * 0.65 ? 2
-                    : self.mouse-x < self.width * 0.9 ? 3 : 4;
-                property <int> held: -1;
-                property <float> start;
-                mouse-cursor: MouseCursor.ew-resize;
-                pointer-event(e) => {
-                    if (e.button != PointerEventButton.left) { return; }
-                    if (e.kind == PointerEventKind.down) {
-                        self.held = self.region;
-                        self.start = root.tone-value(self.held);
-                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
-                        self.held = -1;
-                    }
-                }
-                moved => {
-                    if (self.pressed && self.held >= 0) {
-                        let span = self.held == 0 ? 0.6 : 4;
-                        root.set-tone(self.held,
-                            self.start + (self.mouse-x - self.pressed-x) / self.width * span);
-                    }
-                }
-                // The region under the pointer, and its value.
-                if self.has-hover || self.pressed: tone-band := Rectangle {
-                    property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
-                    x: (r == 0 ? 0 : r == 1 ? 0.1 : r == 2 ? 0.35 : r == 3 ? 0.65 : 0.9) * parent.width;
-                    width: (r == 0 ? 0.1 : r == 1 ? 0.25 : r == 2 ? 0.3 : r == 3 ? 0.25 : 0.1) * parent.width;
-                    height: parent.height;
-                    background: #ffffff14;
-                }
-                // On a dark plate, so it reads over a histogram that
-                // runs up to white under it.
-                if self.has-hover || self.pressed: Rectangle {
-                    x: Theme.space-1;
-                    y: parent.height - self.height - 2px;
-                    width: tone-word.preferred-width + 2 * Theme.space-1;
-                    height: tone-word.preferred-height + 2px;
-                    border-radius: Theme.radius-sm;
-                    background: #000000a0;
-                    tone-word := Text {
-                        property <int> r: tone-ta.pressed ? tone-ta.held : tone-ta.region;
-                        x: Theme.space-1;
-                        y: 1px;
-                        text: root.tone-name(r) + " " + root.tone-text(r);
-                        color: #ffffff;
-                        font-size: Theme.font-xs;
-                    }
-                }
-            }
             if root.scope == "Vector" && !root.culling: Rectangle {
                 x: 4px;
                 y: parent.height - self.height - 4px;
@@ -383,6 +336,77 @@ export component PanelHead inherits VerticalLayout {
                     clicked => {
                         root.vector-zoom = !root.vector-zoom;
                         root.vector-zoom-changed();
+                    }
+                }
+            }
+            // Horizontal drag on the RGB histogram adjusts the tone zone under
+            // the pointer. Placed under ClipMark so the corner warning toggles
+            // stay clickable.
+            if root.scope == "RGB" && !root.culling && root.light-draggable: tone-ta := TouchArea {
+                property <bool> holding: false;
+                property <int> held;
+                property <int> tone: self.holding ? self.held
+                    : self.width > 0px ? root.tone-at(self.mouse-x / self.width) : 0;
+                property <float> start;
+                // A click moves nothing: a drag starts past the dead zone the
+                // sliders' handles have, and from its edge.
+                property <length> dead-zone: 4px;
+                property <bool> dragging;
+                property <length> from-x;
+                mouse-cursor: MouseCursor.ew-resize;
+                pointer-event(e) => {
+                    if (self.holding && (e.kind == PointerEventKind.cancel
+                            || (e.kind == PointerEventKind.up && e.button == PointerEventButton.left))) {
+                        self.holding = false;
+                        if (SliderHold.held) {
+                            SliderHold.held = false;
+                            SliderHold.released();
+                        }
+                    }
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left && self.width > 0px) {
+                        // Return keyboard focus to the window so Alt press and
+                        // release are heard even if a panel button was focused.
+                        Typing.close-all();
+                        Typing.done += 1;
+                        self.holding = true;
+                        self.held = root.tone-at(self.mouse-x / self.width);
+                        self.start = root.tone-value(self.held);
+                        self.dragging = false;
+                        HeldKeys.heard(e.modifiers);
+                        SliderHold.hold(self.held < 2 ? AltView.shadows : AltView.highlights);
+                    }
+                }
+                moved => {
+                    if (self.holding && SliderHold.held && self.width > 0px) {
+                        if (!self.dragging) {
+                            if (abs(self.mouse-x - self.pressed-x) <= self.dead-zone) { return; }
+                            self.dragging = true;
+                            self.from-x = self.pressed-x
+                                + (self.mouse-x > self.pressed-x ? self.dead-zone : -self.dead-zone);
+                        }
+                        // Full histogram width maps to 4 EV, or 60% (full range) for Blacks.
+                        root.set-tone(self.held, self.start
+                            + (self.mouse-x - self.from-x) / self.width * (self.held == 0 ? 0.6 : 4));
+                    }
+                }
+                if self.has-hover || self.holding: Rectangle {
+                    x: root.tone-from(tone-ta.tone) * parent.width;
+                    width: (root.tone-from(tone-ta.tone + 1) - root.tone-from(tone-ta.tone)) * parent.width;
+                    background: Theme.text.with-alpha(0.08);
+                }
+                if self.has-hover || self.holding: Rectangle {
+                    x: 3px;
+                    y: parent.height - self.height - 3px;
+                    width: tone-words.preferred-width + 2 * Theme.space-2;
+                    height: tone-words.preferred-height + 2px;
+                    border-radius: Theme.radius-sm;
+                    background: Theme.base.with-alpha(0.85);
+                    tone-words := Text {
+                        text: root.tone-name(tone-ta.tone) + " " + root.tone-text(tone-ta.tone);
+                        color: Theme.text;
+                        font-size: Theme.font-xs;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
                     }
                 }
             }
@@ -474,7 +498,7 @@ export component PanelHead inherits VerticalLayout {
             }
         }
     }
-    // The photo's card (§757, §1070): the exposure on one line, a
+    // The photo's card (§757, §1112): the exposure on one line, a
     // click opening the file, body and lens, size and timestamp under
     // it (`info_expanded`). Hidden in culling (where INFO sits right
     // below), under a panel with a card of its own, and when there is

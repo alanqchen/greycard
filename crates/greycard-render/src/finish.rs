@@ -110,8 +110,8 @@ pub struct Baked {
 
 /// What the finish is handed. A raw's develop is a scene, which the
 /// finish brightens by its body's baseline and takes to a display
-/// through the curve. A JPEG, PNG or TIFF is a picture something has
-/// already rendered for a display (§50): it takes neither, so a
+/// through the curve. A JPEG, PNG, TIFF, or JPEG XL is a picture
+/// something has already rendered for a display (§50): it takes neither, so a
 /// picture with nothing done to it comes out as it went in, and the
 /// Light sliders act on it as they do on a scene, clipped at white
 /// where the curve would have rolled off.
@@ -153,10 +153,12 @@ impl Default for FilmPrint {
 }
 
 impl FilmPrint {
-    /// The greys the print is read at, half a stop apart: the reach of
-    /// [`WHITES_PIVOT`] at the least contrast the slider gives.
-    pub const GREYS: [f32; 11] = [
-        -5.0, -4.5, -4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.0,
+    /// The greys the print is read at, half a stop apart: from the reach
+    /// of [`WHITES_PIVOT`] at the least contrast the slider gives to
+    /// well over scene white, where Auto aims Highlights and Whites.
+    pub const GREYS: [f32; 23] = [
+        -5.0, -4.5, -4.0, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5,
+        3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0,
     ];
 
     /// A film exposed at `stops`, whose print has each of
@@ -190,6 +192,52 @@ impl FilmPrint {
         let i = (x as usize).min(last - 1);
         let [a, b] = [self.greys[i], self.greys[i + 1]].map(|v| f32::from(v) / 1000.0);
         a + (b - a) * (x - i as f32)
+    }
+}
+
+/// The scene a film printed, as Auto reads it ([`Guide::before_film`]):
+/// the print is no measure of the picture the Exposure acts on.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BeforeFilm {
+    /// Of a grid of its pixels, before any exposure.
+    histogram: greycard_edit::auto::Histogram,
+    /// What it was: a raw's scene, or a picture already rendered.
+    source: Source,
+}
+
+impl BeforeFilm {
+    /// About how many pixels across the grid is: the viewport's, which
+    /// Auto reads a picture with no film by.
+    const ACROSS: usize = 512;
+
+    pub fn of(image: &WorkingImage, source: Source) -> Self {
+        let step = (image.width / Self::ACROSS).max(1);
+        let on = |n: usize| (step / 2..n).step_by(step);
+        let pixels: Vec<[f32; 3]> = on(image.height)
+            .flat_map(|y| on(image.width).map(move |x| image.pixel(x, y)))
+            .collect();
+        BeforeFilm {
+            histogram: greycard_edit::auto::Histogram::of_pixels(&pixels),
+            source,
+        }
+    }
+
+    /// The light Auto sets under `edit` over `print`, the film's of this
+    /// scene: none for a picture that was no raw's.
+    pub fn auto_light(
+        &self,
+        print: FilmPrint,
+        edit: &Edit,
+    ) -> Option<greycard_edit::auto::LightChanges> {
+        let source = self.source.lifted(edit);
+        source.is_scene().then(|| {
+            greycard_edit::auto::auto_light_printed(
+                &self.histogram,
+                source.baseline(&edit.light),
+                source.headroom(),
+                &|stops| print.at(stops),
+            )
+        })
     }
 }
 
@@ -899,6 +947,9 @@ pub struct Guide {
     /// for an edit that refines a mask, and set beside the plane by
     /// whoever made it ([`Guide::with_picture`]).
     pub picture: Option<Arc<crate::refine::MaskPicture>>,
+    /// The scene a film printed, under the print of it alone
+    /// ([`Guide::over`]).
+    pub before_film: Option<Arc<BeforeFilm>>,
 }
 
 impl Guide {
@@ -918,7 +969,16 @@ impl Guide {
         hold: Vec::new(),
         range: [0.0, 0.0],
         picture: None,
+        before_film: None,
     };
+
+    /// This plane with the scene a film printed beside it.
+    pub fn with_before_film(self, before: BeforeFilm) -> Self {
+        Self {
+            before_film: Some(Arc::new(before)),
+            ..self
+        }
+    }
 
     /// This plane with `picture` beside it.
     pub fn with_picture(&self, picture: Option<Arc<crate::refine::MaskPicture>>) -> Self {
@@ -1004,7 +1064,19 @@ impl Guide {
     /// print: the regions stay the scene's, and the cells are the
     /// print's, since a pixel is placed among cells of its own picture.
     pub fn over(&self, print: &WorkingImage) -> Self {
-        let cells = GuideCells::of_image(print);
+        self.over_cells(GuideCells::of_image(print))
+    }
+
+    /// [`Guide::over`] for a print made of the picture reduced by
+    /// `factor` ([`crate::reduce::reduce_to_cover`]), `full` the
+    /// picture's own size: the cells are this plane's, each the mean of
+    /// the print's pixels it lies over, as of the print laid up on the
+    /// picture's pixels.
+    pub fn over_reduced(&self, print: &WorkingImage, factor: usize, full: (usize, usize)) -> Self {
+        self.over_cells(GuideCells::of_reduced(print, factor, full))
+    }
+
+    fn over_cells(&self, cells: GuideCells) -> Self {
         if (cells.width, cells.height) != (self.width, self.height) {
             debug_assert!(self.data.is_empty(), "a print of another size");
             return self.clone();
@@ -1018,6 +1090,7 @@ impl Guide {
             cells: cells.data,
             range: self.range,
             picture: self.picture.clone(),
+            before_film: self.before_film.clone(),
         }
     }
 
@@ -1079,6 +1152,7 @@ pub fn guide_plane(image: &WorkingImage) -> Guide {
         cells: cells.data,
         range,
         picture: None,
+        before_film: None,
     }
 }
 
@@ -1140,6 +1214,46 @@ impl GuideCells {
             spread,
             ..cells
         }
+    }
+
+    /// The cells of a `full` picture of which `image` is the reduced one
+    /// by `factor`: those of `image` with each pixel laid over the block
+    /// it stands for, read once a pixel and weighed by its share of the
+    /// cell.
+    fn of_reduced(image: &WorkingImage, factor: usize, full: (usize, usize)) -> Self {
+        let factor = factor.max(1);
+        let mut cells = Self::of(0, 0, &|_, _| [0.0; 3]);
+        cells.picture = full;
+        cells.scale = full.0.max(full.1).div_ceil(GUIDE_EDGE).max(1);
+        cells.width = full.0.div_ceil(cells.scale);
+        cells.height = full.1.div_ceil(cells.scale);
+        // The reduced pixels under a span of the picture's, and how many
+        // of the span's each covers.
+        let under = |span: std::ops::Range<usize>, most: usize| {
+            (span.start / factor..=(span.end - 1) / factor).map(move |i| {
+                let n = ((i + 1) * factor).min(span.end) - (i * factor).max(span.start);
+                (i.min(most - 1), n as f32)
+            })
+        };
+        let measured: Vec<(f32, f32)> = (0..cells.width * cells.height)
+            .into_par_iter()
+            .map(|i| {
+                let (xs, ys) = cells.span(i % cells.width, i / cells.width);
+                let n = (xs.len() * ys.len()) as f32;
+                let (mut acc, mut squares) = (0.0f32, 0.0f32);
+                for (y, wy) in under(ys, image.height) {
+                    for (x, wx) in under(xs.clone(), image.width) {
+                        let v = guide_luminance(image.pixel(x, y));
+                        acc += wx * wy * v;
+                        squares += wx * wy * v * v;
+                    }
+                }
+                let mean = acc / n;
+                (mean, (squares / n - mean * mean).max(0.0))
+            })
+            .collect();
+        (cells.data, cells.spread) = measured.into_iter().unzip();
+        cells
     }
 
     /// The pixels of cell (`gx`, `gy`): columns, then rows.
@@ -3709,6 +3823,7 @@ mod tests {
         assert_eq!(auto::SPAN, HIGHLIGHTS_SPAN);
         assert_eq!(auto::WHITES_PIVOT, WHITES_PIVOT);
         assert_eq!(auto::WHITES_FLOOR, WHITES_RANGE.0);
+        assert_eq!(auto::PRINT_PIVOT_TOP, PRINT_PIVOT_TOP);
     }
 
     /// Auto's reading of a merge's pull is the finish's at contrast
@@ -6367,6 +6482,40 @@ mod tests {
             }
         }
         [band, lighter]
+    }
+
+    /// The plane under a reduced print has the cells of that print laid
+    /// up on the picture's own pixels: the whole picture's grid, where a
+    /// block straddles two cells or the picture's edge cuts it too.
+    #[test]
+    fn a_reduced_print_s_cells_are_those_of_it_laid_up() {
+        // Cells of three and of one pixel, by factors that split them.
+        for (w, h) in [(2600usize, 47usize), (61, 83)] {
+            let data = (0..w * h)
+                .flat_map(|i| {
+                    let v = 0.02 + 0.9 * ((i * 7919) % 1013) as f32 / 1013.0;
+                    [v, 0.8 * v, 0.5 * v + 0.1]
+                })
+                .collect();
+            let image = WorkingImage::from_data(w, h, data).expect("a picture");
+            let guide = guide_plane(&image);
+            for k in [1usize, 2, 3, 5] {
+                let small = crate::reduce::reduce_to_cover(&image, k);
+                let up = (0..w * h)
+                    .flat_map(|i| small.pixel(i % w / k, i / w / k))
+                    .collect();
+                let up = WorkingImage::from_data(w, h, up).expect("laid up");
+                let (got, want) = (guide.over_reduced(&small, k, (w, h)), guide.over(&up));
+                assert_eq!((got.width, got.height), (want.width, want.height));
+                assert_eq!((got.scale, &got.data), (want.scale, &want.data));
+                for (got, want) in [(&got.cells, &want.cells), (&got.hold, &want.hold)] {
+                    assert_eq!(got.len(), want.len());
+                    let off = got.iter().zip(want).map(|(a, b)| (a - b).abs());
+                    let worst = off.fold(0.0, f32::max);
+                    assert!(worst < 1e-3, "{w}x{h} by {k}: {worst}");
+                }
+            }
+        }
     }
 
     #[test]

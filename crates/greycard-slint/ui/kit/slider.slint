@@ -1,7 +1,7 @@
 // Value entry field, step table, and the single-handle EditSlider.
 
 import { Theme, LabelColumn } from "../theme.slint";
-import { AltView, SliderKeys, SliderHold, Typing, TypedNumber } from "globals.slint";
+import { AltView, SliderKeys, SliderHold, Typing, TypedNumber, HeldKeys } from "globals.slint";
 import { NameTip } from "tip.slint";
 
 // A reading that a click turns into a text field. Enter hands the
@@ -256,8 +256,9 @@ export component EditSlider inherits Rectangle {
     // typed over the value is read back through it. A logarithmic
     // slider shows its multiplier, so a typed one is the multiplier.
     in property <float> scale: 1;
-    /// What a drag with Alt held shows on the picture (`AltView`).
-    in property <string> alt-shows: "";
+    /// Overlay shown while this slider is held with Alt down
+    /// (`SliderHold.showing`).
+    in property <AltView> alt-shows: AltView.none;
     callback changed(float);
     callback hovered(bool);
     // A slider whose default is not a number of its own: the
@@ -599,6 +600,7 @@ export component EditSlider inherits Rectangle {
             return accept;
         }
         key-released(e) => {
+            HeldKeys.heard(e.modifiers);
             SliderKeys.let-go-text = e.text;
             SliderKeys.let-go += 1;
             return reject;
@@ -614,6 +616,11 @@ export component EditSlider inherits Rectangle {
         focus-gained(reason) => {
             if (reason == FocusReason.tab-navigation) { root.reveal(); }
         }
+        focus-lost(reason) => {
+            if (reason == FocusReason.window-activation) {
+                HeldKeys.heard({ alt: false, control: false, shift: false, meta: false });
+            }
+        }
     }
     ta := TouchArea {
         enabled: root.enabled;
@@ -624,18 +631,6 @@ export component EditSlider inherits Rectangle {
             // move's.
             root.fine-held = e.modifiers.shift;
             if (e.kind == PointerEventKind.down) { root.downs += 1; }
-            // Alt held through the drag shows what this slider moves
-            // on the picture; either let go, it goes.
-            if (root.alt-shows != "") {
-                let held = (e.kind == PointerEventKind.down || self.pressed)
-                    && e.kind != PointerEventKind.up && e.kind != PointerEventKind.cancel
-                    && e.modifiers.alt;
-                if (held) {
-                    AltView.showing = root.alt-shows;
-                } else if (AltView.showing == root.alt-shows) {
-                    AltView.showing = "";
-                }
-            }
             // The hold, for the history (`SliderHold`): let go at the
             // left's release, or at a cancel, whatever its button. Not
             // released twice: the window's own hearing of the release
@@ -651,7 +646,9 @@ export component EditSlider inherits Rectangle {
             if (e.button != PointerEventButton.left) { return; }
             if (e.kind == PointerEventKind.down) {
                 root.holding = true;
-                SliderHold.held = true;
+                // Sync modifiers in case Alt was already held before the window gained focus.
+                HeldKeys.heard(e.modifiers);
+                SliderHold.hold(root.alt-shows);
                 fs.focus();
                 root.press-x = self.mouse-x;
                 root.dragging = false;
@@ -1138,6 +1135,7 @@ export component RangeSlider inherits Rectangle {
             return root.key(0, e) ? accept : reject;
         }
         key-released(e) => {
+            HeldKeys.heard(e.modifiers);
             SliderKeys.let-go-text = e.text;
             SliderKeys.let-go += 1;
             return reject;
@@ -1147,6 +1145,11 @@ export component RangeSlider inherits Rectangle {
             // Reached by Tab from above or below the panel's view.
             if (reason == FocusReason.tab-navigation) { root.reveal(); }
         }
+        focus-lost(reason) => {
+            if (reason == FocusReason.window-activation) {
+                HeldKeys.heard({ alt: false, control: false, shift: false, meta: false });
+            }
+        }
     }
     high-fs := FocusScope {
         enabled: root.enabled;
@@ -1154,6 +1157,7 @@ export component RangeSlider inherits Rectangle {
             return root.key(1, e) ? accept : reject;
         }
         key-released(e) => {
+            HeldKeys.heard(e.modifiers);
             SliderKeys.let-go-text = e.text;
             SliderKeys.let-go += 1;
             return reject;
@@ -1161,6 +1165,11 @@ export component RangeSlider inherits Rectangle {
         focus-gained(reason) => {
             root.active-end = 1;
             if (reason == FocusReason.tab-navigation) { root.reveal(); }
+        }
+        focus-lost(reason) => {
+            if (reason == FocusReason.window-activation) {
+                HeldKeys.heard({ alt: false, control: false, shift: false, meta: false });
+            }
         }
     }
     ta := TouchArea {
@@ -1182,7 +1191,7 @@ export component RangeSlider inherits Rectangle {
             if (e.button != PointerEventButton.left) { return; }
             if (e.kind == PointerEventKind.down) {
                 root.holding = true;
-                SliderHold.held = true;
+                SliderHold.hold(AltView.none);
                 root.press-x = self.mouse-x;
                 root.dragging = false;
                 let on-low = abs(self.mouse-x - root.low-x) <= root.handle-size / 2;

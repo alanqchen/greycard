@@ -1,7 +1,7 @@
 //! The map module's map: a continuous mln-rs map drawing into textures
 //! of the window's own wgpu device, which the window shows as images.
 //!
-//! The map lives on a thread of its own, which drives it (§1081): mln-rs
+//! The map lives on a thread of its own, which drives it (§1123): mln-rs
 //! loads and lays out tiles on its workers, and the map's thread takes
 //! in what they finished and draws a frame, so a frame slow to draw (a
 //! zoom's new tiles) never holds up the window. The window's calls here

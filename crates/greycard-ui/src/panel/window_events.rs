@@ -178,7 +178,8 @@ impl Pointer {
 }
 
 /// The window's events heard from now on: the side buttons, the
-/// pointer over the picture's view and over the filmstrip, and its
+/// pointer over the picture's view and over the filmstrip, the Mac's
+/// title bar, and its
 /// frames held while it is minimized. Nothing on a backend other than
 /// winit's.
 pub(crate) fn install(app: &App) {
@@ -193,6 +194,7 @@ pub(crate) fn install(app: &App) {
         // Before Slint has the event, which may rebuild the menu.
         if let Some(app) = weak.upgrade() {
             crate::keys::follow_layout(&app);
+            crate::window_fit::title_bar::event(&app, window, event);
         }
         if let Some(app) = weak.upgrade()
             && let Some(over) = pointer.event(&app, window, event)

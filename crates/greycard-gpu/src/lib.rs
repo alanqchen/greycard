@@ -85,11 +85,11 @@ mod xtrans_blend;
 pub use demosaic::Kernels as DemosaicKernels;
 pub use denoise::DenoiseTerms;
 pub use film::FilmTables;
-pub use film_frame::{FilmPasses, FilmStage};
+pub use film_frame::{FilmPasses, FilmRate, FilmStage};
 pub use lens_blur::{Depth as LensBlurDepth, Planes as LensBlurPlanes};
 pub use local_contrast::KernelBuild;
 pub use memory::{Shortage, declined_for_room, no_room_lately};
-pub use pace::PacedRun;
+pub use pace::{Budget, PacedRun};
 pub use sharpen::{BACKGROUND_BUDGET, Batching, SUBMIT_BUDGET, SharpenWatch};
 pub use stage_pace::{Pacing, StagePace};
 pub use working::{DeviceDemosaic, IntoWorking};
@@ -199,6 +199,9 @@ fn wait_on_until(
     drop(waiting);
     match polled {
         Ok(Ok(_)) => Ok(()),
+        // A lost device refuses a submission and gives no index to wait
+        // for: everything sent, then, and what comes after shows the loss.
+        Ok(Err(wgpu::PollError::WrongSubmissionIndex(..))) => wait_on(device, lost),
         Ok(Err(e)) => Err(Error::ReadBack(format!("waiting for the device: {e}"))),
         Err(payload) => {
             lost.store(true, Ordering::Release);
@@ -456,9 +459,9 @@ pub struct Context {
     /// The most bytes the last film print held ([`Context::film_print_held`]).
     film_print_held: std::sync::atomic::AtomicU64,
     /// The seconds a megapixel the last whole print took, as a caller
-    /// measured it, its bits; zero while none is known
+    /// measured it
     /// ([`Context::film_seconds_per_megapixel`]).
-    film_rate: std::sync::atomic::AtomicU64,
+    film_rate: film_frame::FilmRate,
     /// The pixels of the whole print this device's free memory was last
     /// too short for, as its caller notes it
     /// ([`Context::film_room_said`]).
@@ -633,7 +636,7 @@ impl Context {
             shrink: OnceLock::new(),
             film_frame_pace: pace::Learned::default(),
             film_print_held: std::sync::atomic::AtomicU64::new(0),
-            film_rate: std::sync::atomic::AtomicU64::new(0),
+            film_rate: film_frame::FilmRate::default(),
             film_room_said: std::sync::Mutex::new(None),
             demosaic_rows: std::sync::atomic::AtomicUsize::new(0),
             demosaic_frame_rows: std::sync::atomic::AtomicUsize::new(0),

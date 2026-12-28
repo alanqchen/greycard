@@ -17,7 +17,7 @@
 //!   makes again, a proof whose absence only costs a check).
 //!
 //! - [`Since::Fork`]: this fork's own field, which `levels::fork_floor`
-//!   gives one of this fork's levels while it holds it (§763, §1052).
+//!   gives one of this fork's levels while it holds it (§763, §1094).
 //!
 //! [`AT_TEN`] is what every build at schema 10 writes (0.13.0 on): read
 //! from that build's own types, and never added to.
@@ -564,7 +564,7 @@ const LATER: &[(&str, &str, Since)] = &[
         "PublicDomain",
         Since::Fork(crate::levels::CREDIT),
     ),
-    // This fork: looked-up place names and cleared place fields (§1085).
+    // This fork: looked-up place names and cleared place fields (§1127).
     ("Meta", "place_blank", Since::Fork(crate::levels::PLACE)),
     ("Meta", "place_found", Since::Fork(crate::levels::PLACE)),
     ("Blank", "sublocation", Since::Fork(crate::levels::PLACE)),
@@ -577,7 +577,7 @@ const LATER: &[(&str, &str, Since)] = &[
     ("Found", "state", Since::Fork(crate::levels::PLACE)),
     ("Found", "country", Since::Fork(crate::levels::PLACE)),
     ("Found", "credit", Since::Fork(crate::levels::PLACE)),
-    // This fork: the location a Lightroom import laid (§1086). Dropped,
+    // This fork: the location a Lightroom import laid (§1128). Dropped,
     // the position and the names stay as they are and count as ours.
     ("Laid", "position", Since::Dropped(LAID)),
     ("Laid", "sublocation", Since::Dropped(LAID)),

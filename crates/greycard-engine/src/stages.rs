@@ -1777,7 +1777,10 @@ pub fn stages(
     // The film's stage, resolved here, where its halation decides ours:
     // a print with its own halation takes our Halation's place, as its
     // grain takes our Grain's in the finish (§878).
-    let film = film(edit, facts, &mut s);
+    let mut film = film(edit, facts, &mut s);
+    if let (Some(film), Purpose::Held(factor)) = (&mut film, purpose) {
+        film.reduced_by = *factor;
+    }
     let mut effects = edit.effects;
     if film.as_ref().is_some_and(|f| f.halation > 0.0) {
         effects.halation.enabled = false;
@@ -1845,15 +1848,18 @@ pub fn held_factor(zoom: f32) -> Option<u32> {
 }
 
 /// Whether `edit` may be developed reduced while a slider of it is
-/// held ([`Purpose::Held`]): not with a film, whose pass is the CPU's
-/// over the frame's own size; nor with a mask that reads the Detail
-/// section's planes or the picture from before it, which are the size
-/// of the whole picture and drawn over one that size.
+/// held ([`Purpose::Held`]): not with a mask that reads the Detail
+/// section's planes, which are the size of the whole picture and drawn
+/// over one that size; nor with one that reads the picture (a luminance
+/// or a color range), on or off, whichever picture it reads: a range
+/// over a reduced one is read over more of the frame, and its edge would
+/// move at the release.
 pub fn may_reduce_held(edit: &Edit) -> bool {
-    !edit.film.acts() && edit.detail_wants() == greycard_edit::DetailWants::default()
+    edit.detail_wants() == greycard_edit::DetailWants::default()
+        && !edit.adjustments.iter().any(|a| a.mask.reads_picture())
 }
 
-/// What a held Detail slider's develop of `edit` is for: reduced on a
+/// What a held slider's develop of `edit` is for: reduced on a
 /// view at `fit`, its zoom there, that shows the picture small enough
 /// ([`held_factor`]) where the edit lets it ([`may_reduce_held`]); the
 /// viewport's own, in full, otherwise. `reduces` is false on a device

@@ -180,6 +180,11 @@ impl Ai {
 /// in one smooth surface made that surface, whatever the model drew
 /// there ([`greycard_ai::remove::surfaced`]); 9, that surface made only
 /// where the surround decides it and the model departs from it.
+///
+/// Not raised for the fills at a frame's edge, past white, and in
+/// texture mended on 2026-12-24: most fills come out as they were, and
+/// one kept from before keeps its look until its patch or the picture
+/// under it changes, or it is remade.
 pub(super) const FILL_VERSION: u8 = 9;
 
 /// The version before the print was kept in the file, whose file holds

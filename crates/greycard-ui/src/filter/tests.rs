@@ -433,9 +433,9 @@ fn a_kind_is_answered_from_the_path_typed_or_chipped() {
         .map(|v| facet_chip_text(Facet::Kind, v))
         .collect();
     if greycard_core::picture::heif_readable() {
-        assert_eq!(said, ["Raw", "JPEG", "PNG", "TIFF", "HEIF"]);
+        assert_eq!(said, ["Raw", "JPEG", "PNG", "TIFF", "JPEG XL", "HEIF"]);
     } else {
-        assert_eq!(said, ["Raw", "JPEG", "PNG", "TIFF"]);
+        assert_eq!(said, ["Raw", "JPEG", "PNG", "TIFF", "JPEG XL"]);
     }
 
     // `--filter kind:` needs no frame to name its chip: it is on
@@ -758,7 +758,7 @@ fn the_parts_in_use_are_said_and_each_comes_off_alone() {
     assert!(parts(&f).is_empty());
 }
 
-/// The Type menu (§1077) sets the File type chips the Metadata column
+/// The Type menu (§1119) sets the File type chips the Metadata column
 /// shows, and reads its choice back from them: a chip pressed there
 /// is the menu's choice where the menu has a name for it, and Mixed
 /// where it has none.

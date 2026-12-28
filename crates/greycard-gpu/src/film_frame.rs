@@ -403,6 +403,23 @@ pub enum FilmStage {
     Scan,
 }
 
+/// The seconds a megapixel a device's last whole print took, its bits;
+/// zero while none is known ([`Context::film_seconds_per_megapixel`]).
+/// Its clones are one rate.
+#[doc(hidden)]
+#[derive(Clone, Default)]
+pub struct FilmRate(std::sync::Arc<std::sync::atomic::AtomicU64>);
+
+impl FilmRate {
+    /// [`Context::note_film_seconds_per_megapixel`].
+    pub fn note(&self, seconds: f64) {
+        if seconds.is_finite() && seconds > 0.0 {
+            self.0
+                .store(seconds.to_bits(), std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
 impl Context {
     fn film_frame_pipelines(&self) -> Result<&Pipelines> {
         crate::build_once(
@@ -701,7 +718,7 @@ impl Context {
     /// first. Held by the context, so a new device, or one made again
     /// after a loss, starts with none.
     pub fn film_seconds_per_megapixel(&self) -> Option<f64> {
-        let bits = self.film_rate.load(std::sync::atomic::Ordering::Relaxed);
+        let bits = self.film_rate.0.load(std::sync::atomic::Ordering::Relaxed);
         (bits != 0).then(|| f64::from_bits(bits))
     }
 
@@ -709,10 +726,14 @@ impl Context {
     /// the latest stands, slower or quicker than the last. A figure not
     /// finite or not above zero is not noted.
     pub fn note_film_seconds_per_megapixel(&self, seconds: f64) {
-        if seconds.is_finite() && seconds > 0.0 {
-            self.film_rate
-                .store(seconds.to_bits(), std::sync::atomic::Ordering::Relaxed);
-        }
+        self.film_rate.note(seconds);
+    }
+
+    /// A hold of that rate, to note one without the context in hand, for
+    /// a test whose context is a worker's.
+    #[doc(hidden)]
+    pub fn film_rate(&self) -> FilmRate {
+        self.film_rate.clone()
     }
 
     /// The pixels of the print this device's free memory was last too

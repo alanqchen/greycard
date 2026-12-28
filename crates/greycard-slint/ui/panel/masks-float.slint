@@ -59,6 +59,7 @@ export component MasksFloat inherits Rectangle {
     callback create-with-shape(string);
     callback create-with-part(string);
     callback create-with-landscape();
+    callback quick-brush(string);
     callback menu-opening();
     in-out property <[string]> landscape-offers;
     in-out property <[string]> landscape-kinds;
@@ -162,6 +163,7 @@ export component MasksFloat inherits Rectangle {
             create-with-shape(kind) => { root.create-with-shape(kind); }
             create-with-part(part) => { root.create-with-part(part); }
             create-with-landscape => { root.create-with-landscape(); }
+            quick-brush(which) => { root.quick-brush(which); }
             menu-opening => { root.menu-opening(); }
             landscape-offers <=> root.landscape-offers;
             landscape-kinds <=> root.landscape-kinds;

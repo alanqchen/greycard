@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::grading::Range;
 use crate::migration::refused;
 use crate::{Edit, Error, Result, VERSION, migrate};
 
@@ -274,6 +275,7 @@ impl Section {
                 onto.geometry.aspect = from.geometry.aspect;
                 onto.geometry.portrait = from.geometry.portrait;
                 onto.geometry.past_edge = from.geometry.past_edge;
+                onto.geometry.fill_edge = from.geometry.fill_edge;
                 onto.geometry.angle = from.geometry.angle;
             }
             Section::Adjustments => {
@@ -283,9 +285,15 @@ impl Section {
                     .adjustments
                     .iter()
                     .enumerate()
-                    .map(|(i, a)| crate::Adjustment {
-                        id: i as u64 + 1,
-                        ..a.clone()
+                    .map(|(i, a)| {
+                        let mut copy = crate::Adjustment {
+                            id: i as u64 + 1,
+                            ..a.clone()
+                        };
+                        if let Some(brush) = &mut copy.quick_brush {
+                            brush.fresh = false;
+                        }
+                        copy
                     })
                     .collect();
             }
@@ -347,9 +355,10 @@ impl Section {
 /// A part of a section: one slider, or the few settings that make one
 /// control in the panel, to carry alone, the rest of its section left
 /// as the picture has it. A section with one control has none and goes
-/// whole. The section's own switch is not a part: it goes only with
-/// the whole section, so a part laid over a picture whose section is
-/// off is there, and shows, once the section is on.
+/// whole. The section's own switch is not a part, nor is the rule that
+/// links the grading's wheels: each goes only with the whole section,
+/// so a part laid over a picture whose section is off is there, and
+/// shows, once the section is on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Part {
     /// The film base and how it was got, alone: what Use this base
@@ -726,9 +735,12 @@ impl Part {
             CurvesBlueYellow => o.curves.blue_yellow = f.curves.blue_yellow.clone(),
             BlackWhiteWeights => o.bw.weights = f.bw.weights,
             BlackWhiteStrength => o.bw.strength = f.bw.strength,
-            GradingShadows => o.grading.shadows = f.grading.shadows,
-            GradingMidtones => o.grading.midtones = f.grading.midtones,
-            GradingHighlights => o.grading.highlights = f.grading.highlights,
+            // A wheel without the harmony it may stand in, which goes
+            // with the whole section; one laid against the target's
+            // ends that (`Grading::lay_wheel`).
+            GradingShadows => o.grading.lay_wheel(Range::Shadows, &f.grading),
+            GradingMidtones => o.grading.lay_wheel(Range::Midtones, &f.grading),
+            GradingHighlights => o.grading.lay_wheel(Range::Highlights, &f.grading),
             GradingBalance => o.grading.balance = f.grading.balance,
             LensProfile => {
                 o.lens.profile = f.lens.profile;
@@ -1006,12 +1018,33 @@ fn has_mask(edit: &Edit, mask: &crate::Adjustment) -> bool {
             })
     };
     edit.adjustments.iter().any(|a| {
-        named(&a.name)
-            && crate::Adjustment {
-                id: mask.id,
-                name: mask.name.clone(),
-                ..a.clone()
-            } == *mask
+        if !named(&a.name) {
+            return false;
+        }
+        let matching = crate::Adjustment {
+            id: mask.id,
+            name: mask.name.clone(),
+            ..a.clone()
+        };
+        if matching == *mask {
+            return true;
+        }
+        // A joined copy may have lost its association to avoid two
+        // masks for one brush. It is still the same copied mask.
+        let collides = mask.quick_brush.as_ref().is_some_and(|brush| {
+            edit.adjustments.iter().any(|existing| {
+                existing
+                    .quick_brush
+                    .as_ref()
+                    .is_some_and(|other| other.id == brush.id)
+            })
+        });
+        if matching.quick_brush.is_none() && collides {
+            let mut detached = mask.clone();
+            detached.quick_brush = None;
+            return matching == detached;
+        }
+        false
     })
 }
 
@@ -1186,6 +1219,7 @@ impl Preset {
                 out.edit.geometry.aspect = g.aspect;
                 out.edit.geometry.portrait = g.portrait;
                 out.edit.geometry.past_edge = g.past_edge;
+                out.edit.geometry.fill_edge = g.fill_edge;
                 out.edit.geometry.angle = g.angle;
             }
             None => out.sections.retain(|s| *s != Section::Crop),
@@ -1220,11 +1254,25 @@ impl Preset {
                     if onto.adjustments.len() < crate::MAX_MASKS && again {
                         let id = onto.next_id();
                         let name = copy_name(onto, &a.name);
-                        onto.adjustments.push(crate::Adjustment {
+                        let mut copy = crate::Adjustment {
                             id,
                             name,
                             ..a.clone()
-                        });
+                        };
+                        if let Some(brush) = &mut copy.quick_brush {
+                            brush.fresh = false;
+                        }
+                        if let Some(brush) = &copy.quick_brush
+                            && onto.adjustments.iter().any(|existing| {
+                                existing
+                                    .quick_brush
+                                    .as_ref()
+                                    .is_some_and(|other| other.id == brush.id)
+                            })
+                        {
+                            copy.quick_brush = None;
+                        }
+                        onto.adjustments.push(copy);
                     }
                 }
             } else {
@@ -2812,6 +2860,63 @@ mod tests {
     }
 
     #[test]
+    fn a_quick_brush_copy_detaches_only_on_collision() {
+        let brush = crate::brush::QuickBrush {
+            id: "midtones-minus".into(),
+            radius: 0.2,
+            opacity: 0.4,
+            ..Default::default()
+        };
+        let mut source = Edit::default();
+        source.adjustments.push(crate::Adjustment {
+            id: 1,
+            name: "Darker".into(),
+            quick_brush: Some(brush.clone()),
+            ..Default::default()
+        });
+        let mut duplicate = source.clone();
+        duplicate.duplicate_mask(0).unwrap();
+        assert_eq!(duplicate.adjustments[0].quick_brush, Some(brush.clone()));
+        assert!(duplicate.same_brush_settings(&source));
+        assert_eq!(duplicate.adjustments[1].quick_brush, None);
+
+        let copied = Preset::of_mask(&source, 1);
+        let mut fresh_source = source.clone();
+        fresh_source.adjustments[0]
+            .quick_brush
+            .as_mut()
+            .unwrap()
+            .fresh = true;
+        let fresh_copy = Preset::of_mask(&fresh_source, 1);
+        assert!(
+            !fresh_copy.edit.adjustments[0]
+                .quick_brush
+                .as_ref()
+                .unwrap()
+                .fresh
+        );
+        let mut ordinary = source.clone();
+        ordinary.adjustments[0].quick_brush = None;
+        copied.apply(&mut ordinary);
+        assert_eq!(ordinary.adjustments.len(), 2);
+        assert!(ordinary.adjustments[1].quick_brush.is_some());
+        let mut target = Edit::default();
+        copied.apply(&mut target);
+        assert_eq!(target.adjustments[0].quick_brush, Some(brush));
+        assert!(target.same_brush_settings(&source));
+        target.adjustments[0].name = "Modified".into();
+        copied.apply(&mut target);
+        assert_eq!(target.adjustments.len(), 2);
+        assert_eq!(target.adjustments[1].quick_brush, None);
+        // Paste mask lays a copy every time (`Masks::Copy`), and each
+        // one past the first is detached too.
+        copied.apply(&mut target);
+        assert_eq!(target.adjustments.len(), 3);
+        assert_eq!(target.adjustments[2].name, "Darker copy");
+        assert_eq!(target.adjustments[2].quick_brush, None);
+    }
+
+    #[test]
     fn adjustments_come_with_fresh_ids() {
         let mut edit = Edit::default();
         for id in [7, 9] {
@@ -3285,6 +3390,52 @@ mod tests {
                 Section::Adjustments,
             ]
         );
+    }
+
+    /// The grading whole carries its harmony, through a file too; one
+    /// wheel carries none, and laid against the target's ends it.
+    #[test]
+    fn the_grading_whole_carries_its_harmony_and_a_wheel_none() {
+        use crate::grading::Range;
+        use crate::harmony::Rule;
+        let linked = |hue: f32, rule| {
+            let mut e = Edit::default();
+            e.grading.shadows.hue = hue;
+            e.grading.shadows.saturation = 0.3;
+            e.grading.harmonize(Some(rule), Range::Shadows);
+            e
+        };
+        let (from, onto) = (linked(60.0, Rule::Triad), linked(200.0, Rule::Analogous));
+        let whole = Preset::from_edit("Triad", &from, &[Section::Grading]);
+        let whole = Preset::from_json(&whole.to_json()).unwrap();
+        for onto in [&onto, &Edit::default()] {
+            let laid = whole.applied(onto);
+            assert_eq!(laid.grading, from.grading);
+            assert!(whole.is_applied(&laid));
+        }
+        // A grading with none takes the target's away with its hues.
+        let mut plain = from.clone();
+        plain.grading.harmonize(None, Range::Shadows);
+        let off = Preset::from_edit("Off", &plain, &[Section::Grading]);
+        assert_eq!(off.applied(&onto).grading, plain.grading);
+
+        let part = |part| {
+            let choice = Choice {
+                parts: vec![part],
+                ..Choice::default()
+            };
+            Preset::between_frames(&from, &choice)
+        };
+        let wheel = part(Part::GradingMidtones);
+        assert_eq!(wheel.edit.grading.harmony, None);
+        assert_eq!(wheel.applied(&Edit::default()).grading.harmony, None);
+        let laid = wheel.applied(&onto);
+        assert_eq!(laid.grading.harmony, None, "the rule is broken: ended");
+        assert_eq!(laid.grading.midtones, from.grading.midtones);
+        assert_eq!(laid.grading.shadows, onto.grading.shadows);
+        assert!(wheel.is_applied(&laid));
+        let balance = part(Part::GradingBalance).applied(&onto);
+        assert_eq!(balance.grading.harmony, onto.grading.harmony, "kept");
     }
 
     /// A preset of the effects' sections, each its own, round trips
@@ -4043,6 +4194,34 @@ mod tests {
         };
         e.light.exposure = 0.4;
         e
+    }
+
+    /// The fill of a crop's corners goes with the crop, on and off, as it
+    /// stands and fitted to the frame it lands on.
+    #[test]
+    fn a_crop_carries_whether_its_corners_are_filled() {
+        use crate::geometry::{Aspect, Stood};
+        let at = Stood {
+            shape: Some(1.5),
+            facing: None,
+        };
+        for fill in [true, false] {
+            let mut from = cropped([0.0, 0.0, 1.0, 1.0], Aspect::Free);
+            from.geometry.past_edge = true;
+            from.geometry.fill_edge = fill;
+            let mut onto = Edit::default();
+            onto.geometry.fill_edge = !fill;
+            let mut p = Preset::between_frames(&from, &Choice::whole(&[Section::Crop]));
+            assert!(!p.is_applied(&onto));
+            assert_eq!(p.applied(&onto).geometry.fill_edge, fill);
+            p.crop_from = Some((from.geometry.clone(), at));
+            // As it reaches the frame, whatever it stood at in hand.
+            p.edit.geometry.fill_edge = !fill;
+            let fitted = p.crop_onto(&onto.geometry, at);
+            assert_eq!(fitted.applied(&onto).geometry.fill_edge, fill);
+            let light = Preset::between_frames(&from, &Choice::whole(&[Section::Light]));
+            assert_eq!(light.applied(&onto).geometry.fill_edge, !fill);
+        }
     }
 
     #[test]

@@ -60,7 +60,7 @@ const COUNTED: [AccessibleRole; 3] = [
 /// switch, a row of choices' group) drops a count under its pin. Raise
 /// a pin when a place gains controls; lower one only for a control
 /// taken out on purpose.
-const LEAST: [(&str, [usize; 3]); 41] = [
+const LEAST: [(&str, [usize; 3]); 42] = [
     ("Cull", [71, 21, 11]),
     ("the Crop tab", [69, 1, 0]),
     ("the Develop tab", [89, 21, 11]),
@@ -89,6 +89,7 @@ const LEAST: [(&str, [usize; 3]); 41] = [
     ("the model sheet", [91, 21, 11]),
     ("the overwrite sheet", [93, 21, 11]),
     ("the preset group sheet", [91, 21, 11]),
+    ("the folder sheet", [91, 21, 11]),
     ("the preset report", [90, 21, 11]),
     ("the preset sheet", [93, 21, 11]),
     ("the rejects sheet", [91, 21, 11]),
@@ -458,7 +459,7 @@ fn walk() -> Vec<(String, Survey)> {
     app.set_export_border(true);
     settle(&app);
     type Sheet = (&'static str, fn(&App, bool));
-    let sheets: [Sheet; 23] = [
+    let sheets: [Sheet; 24] = [
         ("the sync sheet", App::set_sync_open),
         ("the collection sheet", App::set_collection_sheet_open),
         ("the archive sheet", App::set_archive_open),
@@ -469,6 +470,7 @@ fn walk() -> Vec<(String, Survey)> {
         ("the rejects sheet", App::set_rejects_open),
         ("the delete sheet", App::set_delete_open),
         ("the preset group sheet", App::set_preset_group_sheet_open),
+        ("the folder sheet", App::set_folder_sheet_open),
         ("the preset report", |a, v| {
             a.global::<crate::PresetReportState>().set_open(v)
         }),
@@ -603,7 +605,7 @@ fn a_chip_held_out_says_excluded() {
     app.set_filter_attribute_open(true);
     settle(&app);
     // The filter's chips: the strip bar's marks of the selection
-    // (§1053) carry the flags' names too, and set rather than filter.
+    // (§1095) carry the flags' names too, and set rather than filter.
     let chips = |label: &str| -> Vec<ElementHandle> {
         found(&app, AccessibleRole::Button, label)
             .into_iter()

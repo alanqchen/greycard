@@ -43,6 +43,14 @@ msgid "preparing..."
 msgstr "正在准备..."
 
 #: crates/greycard-slint/ui/app.slint
+msgid "developing..."
+msgstr "正在处理..."
+
+#: crates/greycard-slint/ui/app.slint
+msgid "decoding..."
+msgstr "正在解码..."
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Proof: {}"
 msgstr "打样：{}"
 
@@ -962,6 +970,12 @@ msgstr "没有匹配的应用。"
 msgid "No matching archives."
 msgstr "没有匹配的归档。"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Open folder"
+msgid "New folder"
+msgstr "打开文件夹"
+
 # draft
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
@@ -1320,15 +1334,6 @@ msgid "Weight"
 msgstr "权重"
 
 #: crates/greycard-slint/ui/panel/color.slint
-msgid "COLOR GRADING"
-msgstr "颜色分级"
-
-#. Spoken by a screen reader: the color grading wheel shown large
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Enlarged wheel"
-msgstr "放大的色轮"
-
-#: crates/greycard-slint/ui/panel/color.slint
 msgid "Highlights"
 msgstr "高光"
 
@@ -1340,10 +1345,73 @@ msgstr "中间调"
 msgid "Shadows"
 msgstr "阴影"
 
+#. Color grading, Harmony: all three wheels at one hue
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Monochromatic"
+msgstr ""
+
+#. Color grading, Harmony: hues beside each other
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Analogous"
+msgstr ""
+
+#. Color grading, Harmony: two opposite hues
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "Compare"
+msgid "Complementary"
+msgstr "比较"
+
+#. Color grading, Harmony: a hue and the two beside its opposite
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Split complementary"
+msgstr ""
+
+#. Color grading, Harmony: three hues evenly apart
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Triad"
+msgstr ""
+
+#. Color grading, Harmony: no rule, each wheel its own
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Off"
+msgstr "关"
+
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "COLOR GRADING"
+msgstr "颜色分级"
+
+#. Spoken by a screen reader: the color grading wheel shown large
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel"
+msgstr "放大的色轮"
+
+#. The enlarged grading wheel, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel, linked, the anchor"
+msgstr ""
+
+#. The enlarged grading wheel; {} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "Enlarged wheel"
+msgid "Enlarged wheel, linked at {}"
+msgstr "放大的色轮"
+
 #. Spoken by a screen reader: the color grading wheel for {}
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "{} wheel"
 msgstr "{}色轮"
+
+#. The grading wheel for {}, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{} wheel, linked, the anchor"
+msgstr ""
+
+#. The grading wheel for {0}; {1} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{0} wheel, linked at {1}"
+msgstr ""
 
 #. Color grading: show the {} wheel large, or small again
 #: crates/greycard-slint/ui/panel/color.slint
@@ -1354,6 +1422,28 @@ msgstr "放大{}色轮"
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Shrink {}"
 msgstr "缩小{}色轮"
+
+#. Color grading: under the wheel its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Anchor"
+msgstr ""
+
+#. Color grading: the menu of rules that link the wheels' hues
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Harmony"
+msgstr ""
+
+#. Beside Harmony; {} is the wheel to link in place of the linked one
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Pair {} instead"
+msgstr ""
+
+#. Beside Harmony; {0} and {1} are two wheels that trade hues
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "{} and {}"
+msgid "Swap {0} and {1}"
+msgstr "{} 和 {}"
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Balance"
@@ -1444,10 +1534,26 @@ msgstr "超出边缘"
 # draft
 #. Crop section: the Past the edge switch's hover text
 #: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid ""
+#| "Lets the crop reach past the picture after a rotation or a perspective. "
+#| "What the picture does not cover is exported black."
 msgid ""
 "Lets the crop reach past the picture after a rotation or a perspective. What "
-"the picture does not cover is exported black."
+"the picture does not cover is exported black, unless Fill the corners is on."
 msgstr "允许裁剪在旋转或透视校正后超出图像。图像未覆盖的部分导出为黑色。"
+
+#. Crop section: the switch that fills the corners past the edge
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid "in the store"
+msgid "Fill the corners"
+msgstr "已在模型库中"
+
+#. Crop section: the Fill the corners switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fills what the picture does not cover, instead of black"
+msgstr ""
 
 #. Crop section: the list of composition guides over the crop
 #: crates/greycard-slint/ui/panel/crop.slint
@@ -1783,11 +1889,6 @@ msgstr "高"
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Low"
 msgstr "低"
-
-#. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Off"
-msgstr "关"
 
 #. Export sharpen: the four levels
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -2548,6 +2649,13 @@ msgstr "包含子文件夹"
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "Make local previews..."
 msgstr "生成本地预览..."
+
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+#, fuzzy
+#| msgid "Open folder..."
+msgid "New folder..."
+msgstr "打开文件夹..."
 
 # draft
 #. Frame menu: pin a readout at the point right-clicked
@@ -3328,6 +3436,20 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "People"
 msgstr "人物"
+
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "所有照片"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Brush"
+msgid "Quick Brush"
+msgstr "画笔"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -4696,6 +4818,33 @@ msgid "Previews allow culling on offline drives; about 0.5 MB a frame."
 msgstr "有了预览，脱机的驱动器也能选片；每张照片约 0.5 MB。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "MISSING FRAMES"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forget missing frames"
+msgstr "忘记 {n} 张缺失的照片"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forget {n} missing frame?"
+msgid_plural "Forget {n} missing frames?"
+msgstr[0] "忘记 {n} 张缺失的照片"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Only the library's records go; no file is touched."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NETWORK FOLDERS"
 msgstr "网络文件夹"
 
@@ -5330,10 +5479,11 @@ msgstr "视图"
 msgid "Pin this frame on the left"
 msgstr "将此照片固定在左侧"
 
-#. The word over the stand-in picture while the frame develops
+# draft
+#. A picture's badge and tip: making the picture from the edit failed
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "camera preview"
-msgstr "相机预览"
+msgid "Could not render the edit"
+msgstr "无法渲染编辑结果"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 #, fuzzy
@@ -5350,6 +5500,19 @@ msgstr "已固定"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "All people"
 msgstr "所有人物"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Drag along two lines that should stand upright"
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr "沿两条应当竖直的线拖动"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Now the second line"
+msgid "Now the next line"
+msgstr "现在画第二条线"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 #, fuzzy
@@ -5385,6 +5548,78 @@ msgstr "身体"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "衣服"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Exposure"
+msgid "Exposure (-)"
+msgstr "曝光度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Exposure"
+msgid "Exposure (+)"
+msgstr "曝光度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Highlights"
+msgid "Highlights (-)"
+msgstr "高光"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Highlights"
+msgid "Highlights (+)"
+msgstr "高光"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (-)"
+msgstr "中间调"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (+)"
+msgstr "中间调"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Shadows"
+msgid "Shadows (-)"
+msgstr "阴影"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Shadows"
+msgid "Shadows (+)"
+msgstr "阴影"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Saturation"
+msgid "Saturation (-)"
+msgstr "饱和度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Saturation"
+msgid "Saturation (+)"
+msgstr "饱和度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Clarity"
+msgid "Clarity (-)"
+msgstr "清晰度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Clarity"
+msgid "Clarity (+)"
+msgstr "清晰度"
 
 # draft
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
@@ -5455,12 +5690,6 @@ msgstr "正在显示编辑结果"
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Showing the camera preview"
 msgstr "正在显示相机预览"
-
-# draft
-#. A thumbnail's tip and badge: making the picture from the edit failed
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Could not render the edit"
-msgstr "无法渲染编辑结果"
 
 # draft
 #. A thumbnail's tip and badge: the picture from the edit is on its way
@@ -6531,6 +6760,13 @@ msgstr ""
 msgid "Toggle Fit and 3:1 zoom"
 msgstr ""
 
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "In Compare, open the pinned frame or the one beside it"
+msgid "In Compare, fit or zoom the open frame alone"
+msgstr "在比较中，打开固定的照片或旁边的照片"
+
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle canvas border around fitted photo"
 msgstr ""
@@ -6753,6 +6989,11 @@ msgid ""
 "while dragging for fine control)"
 msgstr ""
 
+#. Keys sheet: Alt held on a tone slider, Dehaze, or the histogram
+#: crates/greycard-ui/src/keys.rs
+msgid "On a tone slider, Dehaze, or the histogram, show what clips"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Previous or next slider"
@@ -6814,6 +7055,11 @@ msgstr "{} 或 {}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "单击"
+
+#. A drag's word, after its chord: "Alt+drag".
+#: crates/greycard-ui/src/keys.rs
+msgid "drag"
+msgstr ""
 
 # draft
 #. The mouse wheel's word, after its chord: "Alt+wheel".
@@ -8183,12 +8429,6 @@ msgstr "失败：{message}"
 msgid "With the camera's JPEG, {}"
 msgstr "带相机 JPEG，{}"
 
-#: crates/greycard-ui/src/panel/browser.rs crates/greycard-ui/src/panel/cull.rs
-#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/edit.rs
-#: crates/greycard-ui/src/panel/history.rs
-msgid "developing..."
-msgstr "正在处理..."
-
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "Read-only: made with a newer greycard"
 msgstr "只读：由更新版本的 greycard 创建"
@@ -8217,10 +8457,6 @@ msgstr "正在读取 {} 的附属文件..."
 #: crates/greycard-ui/src/panel/browser/open.rs
 msgid ": nothing to develop, and no change is kept"
 msgstr "：没有可处理的内容，更改不会保留"
-
-#: crates/greycard-ui/src/panel/browser/open.rs
-msgid "decoding..."
-msgstr "正在解码..."
 
 #: crates/greycard-ui/src/panel/bursts.rs
 #: crates/greycard-ui/src/panel/stacks.rs
@@ -8596,9 +8832,13 @@ msgstr "参考线需要两条不同的线"
 # draft
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
+#, fuzzy
+#| msgid ""
+#| "these lines need more rotation or shear than there is; draw the two "
+#| "upright ones first"
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr "这些线所需的旋转或倾斜超出可用范围；请先画两条竖直线"
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -8717,46 +8957,28 @@ msgstr "自动白平衡"
 msgid "Flash fired"
 msgstr "闪光灯"
 
-# draft
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{name} pinned on the left"
-msgstr "已将 {name} 固定在左侧"
-
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
 msgstr "{said}；{status}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{version}, {what}"
-msgstr "{version}，{what}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling, {n} up"
-msgstr "选片，{n} 张对比"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling"
-msgstr "选片"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: nothing to show; {why}"
+#, fuzzy
+#| msgid "{mode}: nothing to show; {why}"
+msgid "nothing to show; {why}"
 msgstr "{mode}：没有可显示的内容；{why}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: no camera preview ({why}); Enter develops"
-msgstr "{mode}：没有相机预览（{why}）；Enter 修改照片"
+#, fuzzy
+#| msgid "camera preview"
+msgid "no camera preview ({why})"
+msgstr "相机预览"
 
+#. On the photo in Loupe and Compare, until its picture is read
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: decoding the camera JPEG..."
-msgstr "{mode}：正在解码相机 JPEG..."
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops; {note}"
-msgstr "{mode}：{what}，{at}；Enter 修改照片；{note}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops"
-msgstr "{mode}：{what}，{at}；Enter 修改照片"
+#, fuzzy
+#| msgid "decoding..."
+msgid "Decoding..."
+msgstr "正在解码..."
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "a rejects folder in each of the {n} folder they are in"
@@ -9071,14 +9293,27 @@ msgstr ""
 msgid "Lens blur needs the Depth model"
 msgstr "镜头模糊需要深度模型"
 
-#. Why is the log's.
+# draft
+#. Status line: a Fill refused for the system's memory
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
-msgid "{name} skipped (AI Fill failed: {why})"
-msgstr ""
-"\n"
-"\n"
-"此处跳过 {n} 个：{why}。"
+#| msgid "{name} left as it was: the fill model failed"
+msgid "{name} left as it was: not enough memory for the fill"
+msgstr "{name} 保持原样：填充模型运行失败"
+
+# draft
+#. Status line: a Fill greycard ended in the making of
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "{name} left as it was: the fill model failed"
+msgid "{name} left as it was: the fill was stopped before it finished"
+msgstr "{name} 保持原样：填充模型运行失败"
+
+# draft
+#. Why is the log's.
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "{name} left as it was: the fill model failed"
+msgstr "{name} 保持原样：填充模型运行失败"
 
 # draft
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -9090,11 +9325,6 @@ msgstr "正在生成深度图..."
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "failed: {message}; {why}"
 msgstr "失败：{message}；{why}"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#, fuzzy
-msgid "no {name} found in this picture"
-msgstr "此图像中未找到天空"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
@@ -9161,6 +9391,13 @@ msgstr[0] "{n} 张照片不在 {label} 上"
 msgid "{failed} of {n} photo not exported"
 msgid_plural "{failed} of {n} photos not exported"
 msgstr[0] "已取消，{n} 张照片未拷贝"
+
+# draft
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "Could not render the edit"
+msgid "{name}: could not render the edit"
+msgstr "无法渲染编辑结果"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
@@ -9330,6 +9567,7 @@ msgid "not sent: {app} takes a camera raw"
 msgstr "未发送：{app} 只接收相机 RAW 文件"
 
 # draft
+#. A toast too: the export's end takes the status line.
 #: crates/greycard-ui/src/panel/edit_in.rs
 msgid "{app} would not start"
 msgstr "无法启动 {app}"
@@ -10231,6 +10469,16 @@ msgstr ""
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "reading the catalog..."
 msgstr "正在读取目录..."
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is damaged"
+msgstr ""
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is too large to read"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "the import failed: {}"
@@ -11556,6 +11804,72 @@ msgstr "已保存导出预设 {name}"
 msgid "metadata preset {name} not saved: {e}"
 msgstr "已保存导出预设 {name}"
 
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "The library index could not be read"
+msgid "The library index could not be read."
+msgstr "无法读取图库索引"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "No missing frames."
+msgstr "忘记 {n} 张缺失的照片"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "{n} missing frame, since {date}."
+msgid_plural "{n} missing frames, the oldest since {date}."
+msgstr[0] "忘记 {n} 张缺失的照片"
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} other may be on an offline drive or a network folder, and is kept."
+msgid_plural ""
+"{n} others may be on an offline drive or a network folder, and are kept."
+msgstr[0] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "opening the library index..."
+msgid "Shown when the library has been indexed."
+msgstr "正在打开图库索引..."
+
+#: crates/greycard-ui/src/panel/missing.rs
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Counting..."
+msgstr "正在统计..."
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "no library is indexed"
+msgid "Nothing forgotten: the library is being indexed."
+msgstr "没有已编入索引的图库"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forgetting the missing frames..."
+msgstr "忘记 {n} 张缺失的照片"
+
+# draft
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "The sidecars could not be moved; see the log."
+msgid "The missing frames could not be forgotten; see the log."
+msgstr "无法移动附属文件；见日志。"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forgot {n} missing frame."
+msgid_plural "Forgot {n} missing frames."
+msgstr[0] "忘记 {n} 张缺失的照片"
+
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
@@ -12006,10 +12320,6 @@ msgstr "{k} 个无法移动；原因见日志。"
 #, fuzzy
 msgid "No cache folder available; thumbnails are rebuilt each time."
 msgstr "没有缓存文件夹：每次都重新生成缩略图。"
-
-#: crates/greycard-ui/src/panel/prefs.rs
-msgid "Counting..."
-msgstr "正在统计..."
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
@@ -12964,6 +13274,10 @@ msgid "GPS"
 msgstr ""
 
 #: crates/greycard-ui/src/placeholder.rs
+msgid "camera preview"
+msgstr "相机预览"
+
+#: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}：{what}，{at}；正在处理..."
 
@@ -12990,6 +13304,50 @@ msgstr "小尺寸相机预览，{w} × {h}"
 #: crates/greycard-ui/src/placeholder.rs
 msgid "the camera JPEG, {w} × {h}"
 msgstr "相机 JPEG，{w} × {h}"
+
+# draft
+#. On the photo: a kept picture of the frame's edit
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Make previews"
+msgid "Edit preview"
+msgstr "生成预览"
+
+# draft
+#. On the photo: greycard's own kept copy
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Local previews"
+msgid "Local preview"
+msgstr "本地预览"
+
+# draft
+#. On the photo: the camera's JPEG file, not the raw's preview
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "JPEG beside the raw"
+msgstr "RAW 文件旁的 JPEG"
+
+# draft
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "Small JPEG beside the raw"
+msgstr "RAW 文件旁的 JPEG"
+
+#. On the photo: the JPEG inside the raw
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Camera preview"
+msgstr "相机预览"
+
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Small camera preview"
+msgstr "相机预览"
 
 #. Culling status: the zoom when the picture is fitted to the window
 #: crates/greycard-ui/src/placeholder.rs
@@ -13538,8 +13896,15 @@ msgid_plural "{n} photos moved or are gone; {not_applied}"
 msgstr[0] "{n} 张照片已移动或不存在；{not_applied}"
 
 #: crates/greycard-ui/src/rows.rs
-msgid "{} dropped: the sidecars did not come in"
-msgstr "{} 已丢弃：附属文件未载入"
+msgid "gave up on {}: the sidecars took too long to read"
+msgstr ""
+
+# draft
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgid "{name} could not be read; see the log"
+msgid "{name}: could not read its sidecar"
+msgstr "无法读取 {name}；见日志"
 
 #: crates/greycard-ui/src/rows.rs
 msgid ": left out"
@@ -13898,6 +14263,34 @@ msgid ""
 "No photos directly in {name}. Enable \"With subfolders\" to view nested "
 "folders."
 msgstr "{name} 中没有直接包含的照片：开启“包含子文件夹”可查看其下的照片"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "{name} is there already"
+msgid "\"{name}\" is there already."
+msgstr "{name} 已存在"
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "the rejects folder cannot be read: {e}"
+msgid "The folder was not made: {e}"
+msgstr "无法读取排除文件夹：{e}"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/update.rs
@@ -15007,10 +15400,6 @@ msgstr "已在浏览器中打开发布页面：{url}"
 #~ msgid "{name} left as it was: the remove needs a GPU"
 #~ msgstr "{name} 保持原样：移除需要 GPU"
 
-# draft
-#~ msgid "{name} left as it was: the fill model failed"
-#~ msgstr "{name} 保持原样：填充模型运行失败"
-
 #~ msgid "one thing the edit names that this machine has not got (see the log)"
 #~ msgid_plural ""
 #~ "{n} things the edit names that this machine has not got (see the log)"
@@ -15490,6 +15879,60 @@ msgstr "已在浏览器中打开发布页面：{url}"
 
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "已在浏览器中打开发布页面：{url}"
+
+# draft
+#~ msgid ""
+#~ "Lets the crop reach past the picture after a rotation or a perspective. "
+#~ "What the picture does not cover is exported black."
+#~ msgstr "允许裁剪在旋转或透视校正后超出图像。图像未覆盖的部分导出为黑色。"
+
+# draft
+#~ msgid ""
+#~ "these lines need more rotation or shear than there is; draw the two "
+#~ "upright ones first"
+#~ msgstr "这些线所需的旋转或倾斜超出可用范围；请先画两条竖直线"
+
+#~ msgid "{mode}: nothing to show; {why}"
+#~ msgstr "{mode}：没有可显示的内容；{why}"
+
+#, fuzzy
+#~ msgid "{name} skipped (AI Fill failed: {why})"
+#~ msgstr ""
+#~ "\n"
+#~ "\n"
+#~ "此处跳过 {n} 个：{why}。"
+
+#, fuzzy
+#~ msgid "no {name} found in this picture"
+#~ msgstr "此图像中未找到天空"
+
+# draft
+#~ msgid "{name} pinned on the left"
+#~ msgstr "已将 {name} 固定在左侧"
+
+#~ msgid "{version}, {what}"
+#~ msgstr "{version}，{what}"
+
+#~ msgid "culling, {n} up"
+#~ msgstr "选片，{n} 张对比"
+
+#~ msgid "culling"
+#~ msgstr "选片"
+
+#~ msgid "{mode}: no camera preview ({why}); Enter develops"
+#~ msgstr "{mode}：没有相机预览（{why}）；Enter 修改照片"
+
+#~ msgid "{mode}: decoding the camera JPEG..."
+#~ msgstr "{mode}：正在解码相机 JPEG..."
+
+#~ msgid "{mode}: {what}, {at}; Enter develops; {note}"
+#~ msgstr "{mode}：{what}，{at}；Enter 修改照片；{note}"
+
+#~ msgid "{mode}: {what}, {at}; Enter develops"
+#~ msgstr "{mode}：{what}，{at}；Enter 修改照片"
+
+#~ msgid "{} dropped: the sidecars did not come in"
+#~ msgstr "{} 已丢弃：附属文件未载入"
 
 #, fuzzy
 #~| msgid ""

@@ -33,6 +33,8 @@ enum Ready<'a> {
     Range(&'a Shape),
     /// A window on the frame's depth map; nothing while it is not made.
     Depth(&'a Shape, Option<&'a Raster16>),
+    /// `Shape::FillFrame`: one everywhere.
+    Whole,
 }
 
 /// A live component of the mask.
@@ -147,7 +149,9 @@ impl Ready<'_> {
     /// a window on the picture can be something anywhere.
     fn reach(&self) -> Reach {
         match *self {
-            Ready::Linear(_) | Ready::Range(_) | Ready::Depth(_, Some(_)) => Reach::Anywhere,
+            Ready::Linear(_) | Ready::Range(_) | Ready::Depth(_, Some(_)) | Ready::Whole => {
+                Reach::Anywhere
+            }
             Ready::Radial {
                 center,
                 turn: (s, c),
@@ -212,6 +216,7 @@ impl<'a> Reader<'a> {
                         _ if c.shape.is_depth() => {
                             Ready::Depth(&c.shape, local.depth.as_ref().map(|d| &*d.0))
                         }
+                        Shape::FillFrame {} => Ready::Whole,
                         _ => Ready::Range(&c.shape),
                     }
                 };
@@ -297,6 +302,7 @@ impl<'a> Reader<'a> {
                 Ready::Raster(r) => r.map_or(0.0, |r| r.at(u, v)),
                 Ready::Depth(shape, map) => map.map_or(0.0, |m| shape.of_depth(m.at(u, v))),
                 Ready::Range(shape) => sample.map_or(0.0, |s| shape.of_sample(s)),
+                Ready::Whole => 1.0,
             };
             if step.paints {
                 let cut = match step.ready {
@@ -478,6 +484,16 @@ mod tests {
             local(Vec::new(), Vec::new(), true),
             refined,
             local(vec![add(bent)], vec![None], false),
+            local(vec![add(Shape::FillFrame {})], vec![None], false),
+            local(
+                vec![
+                    add(radial([0.4, 0.3], 0.0, 0.5)),
+                    c(Shape::FillFrame {}, Mode::Subtract, true),
+                    add(Shape::FillFrame {}),
+                ],
+                vec![None, None, None],
+                false,
+            ),
             local(vec![add(depth)], vec![None], false).with_depth(Some(&Arc::new(map))),
         ]
     }

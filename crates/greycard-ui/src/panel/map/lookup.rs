@@ -1,11 +1,11 @@
 //! A frame's place names (the place within the city, the city, the
 //! state or province, the country) looked up from its position at the
 //! provider chosen, where it is one that names places and lets the
-//! names be kept ([`Provider::names_places`]) (§1061): when a frame is
+//! names be kept ([`Provider::names_places`]) (§1103): when a frame is
 //! given a position by hand (a drop on the map, a dragged pin, a typed
 //! or copied position), and with LOCATION's Fill in from position.
 //!
-//! Looked-up names are stored apart from the four place fields (§1085),
+//! Looked-up names are stored apart from the four place fields (§1127),
 //! in the meta's `place_found`, together with the position they belong
 //! to. A field shows its typed text, or the looked-up name when nothing
 //! is typed and the photo hasn't moved. So this module never has to tell

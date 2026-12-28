@@ -5,14 +5,16 @@
 
 import { Theme } from "../theme.slint";
 import { SidebarEntry } from "../structs.slint";
-import { ButtonKeys } from "../kit/globals.slint";
+import { ButtonKeys, Tips } from "../kit/globals.slint";
 
 // The card beside a strip's icon: its name and its key, sliding out
 // from the icon after a short rest, gone with the pointer or a click.
 // It takes no room: it is placed from the icon's top left, `anchor-w`
 // by `anchor-h`, on the icon's right, with `left` on its left, or with
 // `below` under it, its right edge on the icon's (the top bar's), or
-// with `start` too, its left edge on the icon's (the top bar's left end).
+// with `start` too, its left edge on the icon's (the top bar's left end). Under
+// the icon, it stays clear of the pointer's arrow where the pointer came
+// to rest.
 export component StripCard inherits Rectangle {
     in property <string> label;
     in property <string> key;
@@ -23,6 +25,9 @@ export component StripCard inherits Rectangle {
     in property <bool> start: false;
     in property <length> anchor-w;
     in property <length> anchor-h;
+    /// The pointer's place down the icon.
+    in property <length> pointer-y;
+    property <length> rested-y;
     x: 0;
     y: 0;
     width: 0px;
@@ -33,7 +38,10 @@ export component StripCard inherits Rectangle {
     Timer {
         interval: 350ms;
         running: root.hovered && !root.rested && !root.dismissed;
-        triggered => { root.rested = true; }
+        triggered => {
+            root.rested-y = root.pointer-y;
+            root.rested = true;
+        }
     }
     property <float> shown: root.rested ? 1 : 0;
     animate shown { duration: 140ms; easing: ease-out; }
@@ -42,7 +50,7 @@ export component StripCard inherits Rectangle {
         x: root.below ? (root.start ? 0px : root.anchor-w - self.width)
             : root.left ? -self.width - Theme.space-2 + self.slide
             : root.anchor-w + Theme.space-2 - self.slide;
-        y: root.below ? root.anchor-h + Theme.space-2 - self.slide
+        y: root.below ? max(root.anchor-h + Theme.space-2, root.rested-y + Tips.pointer-hangs) - self.slide
             : (root.anchor-h - self.height) / 2;
         width: card-row.preferred-width;
         height: 32px;
@@ -88,7 +96,7 @@ export component StripCard inherits Rectangle {
 
 // One icon of a strip, its hover card beside it: on the right of a
 // left strip's icon, on the left of a right strip's, under the top
-// bar's, whose buttons are these too (§1076).
+// bar's, whose buttons are these too (§1118).
 export component StripIcon inherits Rectangle {
     in property <SidebarEntry> entry;
     in property <bool> lit;
@@ -186,6 +194,7 @@ export component StripIcon inherits Rectangle {
         start: root.card-start;
         anchor-w: root.width;
         anchor-h: root.height;
+        pointer-y: ta.mouse-y;
     }
 }
 

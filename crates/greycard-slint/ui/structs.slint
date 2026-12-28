@@ -139,6 +139,34 @@ export struct WheelPoint {
     y: float,
 }
 
+/// A grading wheel as the harmony has it (`panel::color::wheel_link`):
+/// whether it is linked, whether it is the anchor, its offset from the
+/// anchor's hue in words, and the tick at its rim, from `(x0, y0)` to
+/// `(x1, y1)` as `WheelPoint` has them.
+export struct WheelLink {
+    linked: bool,
+    anchor: bool,
+    offset: string,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+}
+
+/// The harmony over the grading's wheels: the rule's name, `off` for
+/// none, the anchor wheel, and whether it is swapped; and what follows
+/// from them (`panel::color::put_harmony`): whether it can be swapped,
+/// the two wheels beside the anchor, and the one left free, -1 for none.
+export struct GradeHarmony {
+    rule: string,
+    anchor: int,
+    swapped: bool,
+    swaps: bool,
+    first: int,
+    second: int,
+    free: int,
+}
+
 /// The guide a wheel in a held drag shows (`panel::color::wheel_guide`):
 /// `kind` 0 none, 1 the held hue's line from `(x0, y0)` to `(x1, y1)`,
 /// 2 the held strength's circle of radius `r` about the center. All
@@ -270,7 +298,7 @@ export struct ThumbCell {
 
 /// A heading of the grid: a row of its own, full width, above the
 /// frames it heads. `row` is the first of them, by the list's number.
-/// The Export module's (§1069) is a set's: its name (`text`), the last
+/// The Export module's (§1111) is a set's: its name (`text`), the last
 /// folder it goes to (`place`, after a folder's icon when `folder`;
 /// else in words, next to each original), and its frames (`count`, and in words
 /// `photos`).
@@ -354,6 +382,13 @@ export struct CompareTile {
     rating: int,
     flag: int,
     label: int,
+    /// True while the tile shows a stand-in and waits for a developed picture.
+    developing: bool,
+    /// Camera picture label for the tile's pill. Empty over a developed
+    /// picture or while `developing` is true.
+    picture: string,
+    /// True when rendering the tile's edit failed.
+    unmade: bool,
 }
 
 /// The two side panes and the strip, a flag each: which are put away,
@@ -410,7 +445,7 @@ export struct GeotagRow {
     far: bool,
 }
 
-/// One item of the strip's filter pill's summary (§1053), drawn as an
+/// One item of the strip's filter pill's summary (§1095), drawn as an
 /// icon: "pick", "unflagged" or "reject"; "stars" (`value` stars or
 /// more) or "stars-exact" (exactly `value`); "no-label"; "label" (the
 /// label whose code is `value`); "text", "facets"; "dot" between
@@ -746,7 +781,7 @@ export struct QueueRow {
     failed: bool,
 }
 
-/// How a queued photo will come out of its set's export (§1069), drawn
+/// How a queued photo will come out of its set's export (§1111), drawn
 /// over its tile in the lightbox when As exported is on: the border
 /// round the picture, as a share of the picture's long edge (0 for
 /// none), and the watermark, its text or its picture, its width and
@@ -781,7 +816,7 @@ export struct SectionAdd {
 
 /// One row of the METADATA section, as Lightroom lays them (§768): its
 /// key, the label over it, the chosen photos' value, whether they
-/// differ, and whether it can be typed into. For a place field (§1085):
+/// differ, and whether it can be typed into. For a place field (§1127):
 /// whether the value is a looked-up name, and whether a reset would
 /// bring one back.
 export struct MetaField {

@@ -2877,7 +2877,7 @@ fn walk_holds(
 #[test]
 fn every_sheet_holds_the_focus() {
     type Sheet = (&'static str, fn(&App, bool), fn(&App) -> bool);
-    let sheets: [Sheet; 23] = [
+    let sheets: [Sheet; 24] = [
         ("model", App::set_fetch_open, App::get_fetch_open),
         ("rejects", App::set_rejects_open, App::get_rejects_open),
         ("delete", App::set_delete_open, App::get_delete_open),
@@ -2942,6 +2942,11 @@ fn every_sheet_holds_the_focus() {
             "preset group",
             App::set_preset_group_sheet_open,
             App::get_preset_group_sheet_open,
+        ),
+        (
+            "folder",
+            App::set_folder_sheet_open,
+            App::get_folder_sheet_open,
         ),
         (
             "root",

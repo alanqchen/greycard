@@ -133,7 +133,7 @@ pub(crate) use greycard_slint::*;
     about = "RAW editor: open a file or a folder, develop it, export it"
 )]
 struct Cli {
-    /// A RAW, JPEG, PNG or TIFF file to open, or a directory of them.
+    /// A RAW, JPEG, PNG, TIFF, or JPEG XL file to open, or a directory of them.
     /// Without one: the last file's folder if the settings remember
     /// one that still exists, else the desktop's folder chooser.
     path: Option<PathBuf>,
@@ -561,6 +561,12 @@ struct Cli {
     /// to its frame, then quit with the mean
     #[arg(long, value_name = "N", hide = true)]
     time_texture: Option<u32>,
+    /// Once the first develop is at rest, drag each of these sliders as
+    /// a hand does, logging the pictures the drag showed, the gap
+    /// between its frames, and the time from its release to the picture
+    /// at rest, then quit
+    #[arg(long, value_name = "SLIDERS", value_delimiter = ',', hide = true)]
+    time_drag: Vec<panel::time_drag::Slider>,
     /// Open with the before and after view on (Y), side by side, or
     /// split: for the timing runs, a slider timed with the view open
     /// against the same run without it
@@ -1080,11 +1086,13 @@ impl State {
                 drawn_generation: 0,
                 drawn_planes: None,
                 picture_asked: None,
+                corners: Default::default(),
                 as_shot_white: None,
                 before_as_shot: None,
                 white_cache: None,
                 shown_white: None,
                 debounce: slint::Timer::default(),
+                held_pause: slint::Timer::default(),
                 live: None,
                 send_now: false,
                 held_reduced: Default::default(),
@@ -1159,6 +1167,7 @@ impl State {
                 people_all: Default::default(),
                 picking: None,
                 wheel_rest: None,
+                curve_rest: RefCell::new(None),
                 mask_drag: None,
                 rasters: HashMap::new(),
                 refined: HashMap::new(),
@@ -1187,6 +1196,7 @@ impl State {
                 lens_depth_pending: false,
                 focus_shown: None,
                 asked: HashMap::new(),
+                sent_from: HashMap::new(),
                 tried: HashMap::new(),
                 masks_failed: HashMap::new(),
                 mask_tries: HashMap::new(),
@@ -1283,6 +1293,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     sidebars::show(app);
     keys::install_sheet(app, &state);
     window_fit::full_screen::install(app);
+    window_fit::title_bar::install(app);
     window_fit::menu_bar::install(app, &state);
     window_fit::install_quit(app);
     panel::cull::install(app, &state, &worker);

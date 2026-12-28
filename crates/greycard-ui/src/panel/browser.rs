@@ -1092,6 +1092,7 @@ pub(crate) fn turn_frames(
     st.develop.lens_depth_pending = false;
     st.develop.focus_shown = None;
     st.develop.asked.clear();
+    st.develop.sent_from.clear();
     st.develop.masks_failed.clear();
     crate::panel::mask::tries_afresh(st);
     // The open frame, turned from the culling loupe or among a
@@ -1141,7 +1142,7 @@ pub(crate) fn show_thumb(st: &mut State, app: &App, i: usize, turns: u8, flip: b
     if st.views.thumb_base[i].is_none() {
         return;
     }
-    // The map's pin of it, which a hidden frame may have too (§1063).
+    // The map's pin of it, which a hidden frame may have too (§1105).
     crate::panel::map::thumb_came(st, app, i, turns, flip);
     let Some((w, h, rgb)) = &st.views.thumb_base[i] else {
         return;
@@ -1180,7 +1181,7 @@ fn turned_image(w: u32, h: u32, rgb: &[u8], turns: u8, flip: bool) -> slint::Ima
 }
 
 /// Cell `c`'s picture as the strip shows it, for a view that has no
-/// row's cell to carry it (the map's card, §1068): made from the
+/// row's cell to carry it (the map's card, §1110): made from the
 /// thumbnail in hand, turned as the frame is, or as `turned` says.
 /// None until the thumbnail comes.
 pub(crate) fn picture_of(
@@ -1458,9 +1459,8 @@ pub(crate) static HEADER_READS: std::sync::Mutex<std::collections::BTreeMap<Path
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// The window's [`greycard_edit_io::on_disk::FrameShape`] for a read on
-/// its own thread: the frame's header through a memory map, as
-/// [`stance`] reads it, never the unmapped read that takes a raw whole
-/// where its format has no other way.
+/// its own thread: the frame's header at once, as [`stance`] reads it,
+/// never waiting its turn behind the background's reads.
 pub(crate) fn header_shape(frame: &Path, turn: u8) -> Option<f32> {
     #[cfg(test)]
     {
@@ -2206,13 +2206,14 @@ pub(super) fn seed_near(st: &State, worker: &Worker, row: Option<usize>) -> Opti
 /// ([`crate::thumbpool::near_rows`]), as the list stands now: by row,
 /// so a filter's hidden cells between two rows are never near. Compare
 /// on Developed's tiles are near wherever they stand, a pinned frame
-/// far off among them. Before any rows were on screen (a launch into
+/// far off among them, along with Compare versions' edited tiles.
+/// Before any rows were on screen (a launch into
 /// the Loupe with the strip put away), none, unless Compare on
 /// Developed shows tiles: then those and the rows about the open one,
 /// as [`seed_near`] has them, since the pool makes no edit's picture
 /// until it is told what is near.
 pub(crate) fn near_cells(st: &State) -> Option<std::collections::HashSet<usize>> {
-    let tiles = crate::panel::cull::developed_tiles(st);
+    let tiles = crate::panel::cull::edit_tiles(st);
     let len = st.views.shown.len();
     let rows = match st.views.near_rows {
         Some((first, last)) => crate::thumbpool::near_rows(first, last, len),
@@ -3105,10 +3106,12 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 drawn_generation: _,
                 drawn_planes: _,
                 picture_asked: _,
+                corners: _,
                 as_shot_white: _,
                 white_cache: _,
                 shown_white: _,
                 debounce: _,
+                held_pause: _,
                 live: _,
                 send_now: _,
                 held_reduced: _,
@@ -3162,7 +3165,6 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 crop_start_due: _,
                 fill_choice: _,
                 target: _,
-                tried: _,
                 fresh_mask: _,
                 fresh_learned: _,
                 placing: _,
@@ -3177,6 +3179,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 part_dismissed: _,
                 picking: _,
                 wheel_rest: _,
+                curve_rest: _,
                 mask_drag: _,
                 rasters: _,
                 refined: _,
@@ -3200,6 +3203,8 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 depth: _,
                 depth_in_store: _,
                 asked: _,
+                sent_from: _,
+                tried: _,
                 mask_tries: _,
                 retries: _,
                 learned_version: _,
@@ -4068,7 +4073,7 @@ fn meta_on(
     }
     let was_shown: Vec<bool> = frames.iter().map(|&i| row_of(&st, i).is_some()).collect();
     // A position set by hand: look up place names for the new position
-    // (§1061, §1085).
+    // (§1103, §1127).
     let placing = matches!(
         change,
         meta::Change::Position(_) | meta::Change::CameraPosition

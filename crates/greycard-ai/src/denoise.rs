@@ -459,6 +459,10 @@ pub struct Denoiser {
     /// device lost while it runs puts it off the card
     /// ([`runtime::HELD`]).
     on_card: Option<runtime::OnCard>,
+    /// A test's failure, and the tiles before it
+    /// ([`Denoiser::fail_after`]).
+    #[cfg(any(test, feature = "testing"))]
+    fails_by_test: Option<(usize, String)>,
 }
 
 /// What a run's answer is made on, which the disk cache keys it by
@@ -956,6 +960,8 @@ impl Denoiser {
             fp32: None,
             measured: None,
             on_card,
+            #[cfg(any(test, feature = "testing"))]
+            fails_by_test: None,
         })
     }
 
@@ -1225,6 +1231,48 @@ impl Denoiser {
         self.on_card = Some(on);
     }
 
+    /// The provider it says it runs on, whatever it was loaded on: for a
+    /// test of what is asked of one on the card.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn say_on(&mut self, provider: Provider) {
+        self.loaded.provider = provider;
+    }
+
+    /// Every run after `tiles` of its tiles fails with `why`: for a test
+    /// of a card lost in one.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn fail_after(&mut self, tiles: usize, why: &str) {
+        self.fails_by_test = Some((tiles, why.to_string()));
+    }
+
+    /// How many tiles [`Denoiser::run_until`] makes of a `width` by
+    /// `height` mosaic of `pattern` at `tiling`, before each of which it
+    /// asks whether to stop.
+    pub fn tiles(
+        &self,
+        width: usize,
+        height: usize,
+        pattern: &CfaPattern,
+        tiling: Tiling,
+    ) -> usize {
+        // As the tiles are walked: from this far before the first sample.
+        let (tile, before) = match self.takes {
+            Takes::Bayer => (
+                tiling.even().0,
+                rggb_offset(pattern).map(|(dx, dy)| (2 * dx, 2 * dy)),
+            ),
+            Takes::XTrans => {
+                let first = |d: usize| if d == 0 { 0 } else { 6 - d };
+                (
+                    tiling.xtrans().0,
+                    xtrans_offset(pattern).map(|(dx, dy)| (first(dx), first(dy))),
+                )
+            }
+        };
+        let (x, y) = before.unwrap_or_default();
+        (width + x).div_ceil(tile) * (height + y).div_ceil(tile)
+    }
+
     /// Whether it computes at fp16, on the tier's fp16 file or the
     /// NPU: loaded so, and fp16 not turned off since ([`fp16_off`]).
     pub fn fp16(&self) -> bool {
@@ -1422,6 +1470,13 @@ trait Answer {
 
 impl Answer for Denoiser {
     fn answer(&mut self, input: &[f32], shape: [usize; 4], fp32: bool) -> Result<Vec<f32>> {
+        #[cfg(any(test, feature = "testing"))]
+        if let Some((left, why)) = self.fails_by_test.as_mut() {
+            if *left == 0 {
+                return Err(Error::Shape(why.clone()));
+            }
+            *left -= 1;
+        }
         let name = self.takes.input();
         let run = |session: &mut runtime::Gated| -> Result<Vec<f32>> {
             let tensor = Tensor::from_array((shape, input.to_vec()))?;

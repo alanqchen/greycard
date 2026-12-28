@@ -198,6 +198,43 @@ impl SpatialParams {
         }
     }
 
+    /// The passes for a frame reduced by `factor`, `pixel_um` its own
+    /// pitch, that is to look as the whole frame's render does once
+    /// that is drawn as small. The halation, the couplers' spread, and
+    /// the crystals are sized on the film and follow the pitch by
+    /// themselves; the three blurs upstream has in pixels (the grain's
+    /// last, the glare's, and the unsharp mask's) cover the same film
+    /// as the whole frame's do. And the grain is drawn stronger, by what
+    /// a view between the two sizes takes off it: that reads the reduced
+    /// frame by bilinear taps between its pixels, which smooth a grain
+    /// as fine as they are, where the whole frame's is averaged over
+    /// many. One gain serves every view a factor stands for: with the
+    /// unsharp mask, which strengthens the whole frame's finest grain,
+    /// the reduced one's is about a seventh weaker at exactly half, and
+    /// about a twentieth at most at the smaller sizes measured.
+    pub fn reduced_by(mut self, factor: u32) -> Self {
+        let k = f64::from(factor.max(1));
+        let stronger = match factor {
+            0 | 1 => 1.0,
+            2 => 1.14,
+            3 => 1.31,
+            4 => 1.45,
+            5 => 1.55,
+            _ => 1.65,
+        };
+        self.grain = self.grain.map(|g| {
+            let blur = g.blur / k;
+            GrainParams { blur, ..g }.at(stronger)
+        });
+        if let Some(g) = &mut self.glare {
+            g.blur /= k;
+        }
+        if let Some((sigma, _)) = &mut self.unsharp {
+            *sigma /= k;
+        }
+        self
+    }
+
     /// Every pass off: the frame is the per-pixel model's.
     pub fn off(pixel_um: f64) -> Self {
         Self {
@@ -1823,6 +1860,77 @@ mod tests {
             // fine pitch's clouds leak over the block's edge.
             let tol = 0.06 + 3.0 * (2.0 / ((m / b) * (m / b)) as f64).sqrt();
             assert!((vf / vh - 1.0).abs() < tol, "{c} at {b}: {vf} vs {vh}");
+        }
+    }
+
+    /// A frame reduced by a factor for a view that shows it smaller still
+    /// has the whole frame's grain there, at the sizes a factor stands
+    /// for, the one it is shown a pixel for a pixel at among them: both
+    /// read as the viewport reads them, bilinear taps spread over a view
+    /// pixel, as many a side as it covers of the whole frame's pixels,
+    /// four at most (`minify::taps`), whichever is read. With the blurs
+    /// left in pixels the grain is three quarters as strong at best. The
+    /// sizes on the film stay as they are.
+    #[test]
+    fn a_reduced_frame_s_grain_is_the_whole_one_s_seen_as_small() {
+        /// The grain's rms in a view of the whole frame at `whole`, of
+        /// its picture reduced by `k`, `n` pixels a side.
+        fn seen(p: &Plane, n: usize, whole: f64, k: u32) -> f64 {
+            let taps = (1.0 / whole).ceil().clamp(1.0, 4.0) as usize;
+            let zoom = whole * f64::from(k);
+            let at = |x: usize, y: usize| f64::from(p.data[y.min(n - 1) * n + x.min(n - 1)]);
+            let read = |x: f64, y: f64| {
+                let (x, y) = ((x - 0.5).max(0.0), (y - 0.5).max(0.0));
+                let (i, j) = (x as usize, y as usize);
+                let (fx, fy) = (x.fract(), y.fract());
+                (at(i, j) * (1.0 - fx) + at(i + 1, j) * fx) * (1.0 - fy)
+                    + (at(i, j + 1) * (1.0 - fx) + at(i + 1, j + 1) * fx) * fy
+            };
+            let m = (n as f64 * zoom) as usize;
+            let place = |v: usize, t: usize| (v as f64 + (t as f64 + 0.5) / taps as f64) / zoom;
+            let mut view = Vec::with_capacity(m * m);
+            for y in 0..m {
+                for x in 0..m {
+                    let sum: f64 = (0..taps * taps)
+                        .map(|t| read(place(x, t % taps), place(y, t / taps)))
+                        .sum();
+                    view.push((sum / (taps * taps) as f64) as f32);
+                }
+            }
+            stats(&view).1.sqrt()
+        }
+        let whole = defaults(5.0);
+        assert_eq!(whole.clone().reduced_by(1), whole);
+        for k in [2u32, 3, 4, 5] {
+            let coarse = SpatialParams {
+                pixel_um: 5.0 * f64::from(k),
+                ..whole
+            };
+            let reduced = coarse.clone().reduced_by(k);
+            assert_eq!(reduced.halation, whole.halation);
+            assert_eq!(reduced.coupler_diffusion, whole.coupler_diffusion);
+            let sigmas = |sp: &SpatialParams| {
+                let (g, l) = (sp.grain.unwrap().blur, sp.glare.unwrap().blur);
+                [g, l, sp.unsharp.unwrap().0]
+            };
+            assert_eq!(sigmas(&reduced), sigmas(&whole).map(|s| s / f64::from(k)));
+
+            let m = 160;
+            let n = m * k as usize;
+            let full = flat_grain(&whole.grain.unwrap(), 5.0, n);
+            let of = |sp: &SpatialParams| flat_grain(&sp.grain.unwrap(), sp.pixel_um, m);
+            let (held, pixels) = (of(&reduced), of(&coarse));
+            for past in [0.0, 0.1, 0.45, 0.9] {
+                let zoom = 1.0 / (f64::from(k) + past);
+                for c in 0..3 {
+                    let want = seen(&full[c], n, zoom, 1);
+                    let share = |p: &[Plane; 3]| seen(&p[c], m, zoom, k) / want;
+                    let (held, pixels) = (share(&held), share(&pixels));
+                    let at = format!("by {k} at 1/{}, {c}", f64::from(k) + past);
+                    assert!((0.92..1.12).contains(&held), "{at}: {held}");
+                    assert!(pixels < 0.75, "{at}, in pixels: {pixels}");
+                }
+            }
         }
     }
 

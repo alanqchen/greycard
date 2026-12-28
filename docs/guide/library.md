@@ -218,8 +218,8 @@ Moving rejects, Move back and deleting take the JPEG with its raw, and
 the delete menu counts the JPEGs. An export writes the raw's develop.
 
 Culling shows the camera's JPEG when it is at least as large as the
-preview inside the raw, and the status line says "the camera's JPEG
-beside the raw". A JPEG with no raw of its name beside it is a frame
+preview inside the raw, and a label on it says "JPEG beside the raw".
+A JPEG with no raw of its name beside it is a frame
 of its own. An Olympus or OM System High Res Shot saves its merge as
 `.ORF` and one single frame as `.ORI`: both are frames, and the
 camera's JPEG goes with the `.ORF`.
@@ -270,7 +270,10 @@ Library.
 
 - Click a folder to open its frames. Click its triangle to fold or
   unfold it without opening it.
-- Right-click a folder for **Make local previews...**, below.
+- Right-click a folder for **Make local previews...**, below, or
+  **New folder...** to make an empty folder inside it. The new folder
+  stays in the tree while it is empty, ready to move frames into.
+  Under an offline root or an archive, **New folder...** is grey.
 - The count beside a folder is its own frames when it is unfolded, and
   everything under it when it is folded.
 - **With subfolders** off (the default) opens a folder's own frames
@@ -428,8 +431,8 @@ A column's counts are the photos the rest of the filter leaves, so
 they change as you tick values elsewhere.
 
 Click a column's name to show another facet in it: **Camera**,
-**Lens**, **File type** (**Raw**, **JPEG**, **PNG**, **TIFF**, or
-**HEIF** where greycard can open one, from the file's name), **Style**
+**Lens**, **File type** (**Raw**, **JPEG**, **PNG**, **TIFF**, **JPEG
+XL**, or **HEIF** where greycard can open one, from the file's name), **Style**
 (the camera's picture style), **ISO**, **Focal length**, **Date** or
 **Keyword**. The same menu has
 **Remove column**. **+** after the last column adds one, up to six.
@@ -567,7 +570,7 @@ You can also type tests, with no spaces inside them:
 | `date` | A year, month or day: `date:2026-09`, `date<=2026-09-21` |
 | `flag` | `pick`, `reject` or `none` |
 | `label` | `red`, `yellow`, `green`, `blue`, `purple` or `none` |
-| `kind` | `raw`, `jpeg`, `png`, `tiff`, or, where greycard can open one, `heif`: `kind:raw`, `kind!=jpeg` |
+| `kind` | `raw`, `jpeg`, `png`, `tiff`, `jxl`, or, where greycard can open one, `heif`: `kind:raw`, `kind!=jpeg` |
 | `has:versions` | Frames with at least one version |
 
 The tests are:
@@ -717,6 +720,10 @@ that is offline or not answering, or one in a folder the library has
 not finished reading. The item is not offered while the library is
 being indexed.
 
+That lets them go from the collection alone. To clear every missing
+frame out of the library's records, see
+[Settings](settings.md#missing-frames).
+
 ### Versions in a collection
 
 A [version of a frame](presets-and-history.md#versions-of-a-frame)
@@ -803,7 +810,7 @@ read either way. A reject with no stars is written as a rating of -1, as
 Bridge and darktable spell it; a pick is written in a field of
 greycard's own that other apps do not read.
 
-A JPEG, TIFF, or DNG that another program saved its title, caption,
+A JPEG, TIFF, JPEG XL, or DNG that another program saved its title, caption,
 keywords, rating, or label inside shows them too. An `.xmp` beside the
 file is read in their place, and what you set in greycard stays.
 

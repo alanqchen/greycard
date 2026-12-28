@@ -45,6 +45,14 @@ msgid "preparing..."
 msgstr "準備中..."
 
 #: crates/greycard-slint/ui/app.slint
+msgid "developing..."
+msgstr "現像中..."
+
+#: crates/greycard-slint/ui/app.slint
+msgid "decoding..."
+msgstr "デコード中..."
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Proof: {}"
 msgstr "校正：{}"
 
@@ -963,6 +971,12 @@ msgstr "一致するアプリはありません。"
 msgid "No matching archives."
 msgstr "一致するアーカイブはありません。"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Open folder"
+msgid "New folder"
+msgstr "フォルダーを開く"
+
 # draft
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
@@ -1321,15 +1335,6 @@ msgid "Weight"
 msgstr "ウェイト"
 
 #: crates/greycard-slint/ui/panel/color.slint
-msgid "COLOR GRADING"
-msgstr "カラーグレーディング"
-
-#. Spoken by a screen reader: the color grading wheel shown large
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Enlarged wheel"
-msgstr "拡大したホイール"
-
-#: crates/greycard-slint/ui/panel/color.slint
 msgid "Highlights"
 msgstr "ハイライト"
 
@@ -1341,10 +1346,73 @@ msgstr "中間調"
 msgid "Shadows"
 msgstr "シャドウ"
 
+#. Color grading, Harmony: all three wheels at one hue
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Monochromatic"
+msgstr ""
+
+#. Color grading, Harmony: hues beside each other
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Analogous"
+msgstr ""
+
+#. Color grading, Harmony: two opposite hues
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "Compare"
+msgid "Complementary"
+msgstr "比較"
+
+#. Color grading, Harmony: a hue and the two beside its opposite
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Split complementary"
+msgstr ""
+
+#. Color grading, Harmony: three hues evenly apart
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Triad"
+msgstr ""
+
+#. Color grading, Harmony: no rule, each wheel its own
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Off"
+msgstr "オフ"
+
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "COLOR GRADING"
+msgstr "カラーグレーディング"
+
+#. Spoken by a screen reader: the color grading wheel shown large
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel"
+msgstr "拡大したホイール"
+
+#. The enlarged grading wheel, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel, linked, the anchor"
+msgstr ""
+
+#. The enlarged grading wheel; {} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "Enlarged wheel"
+msgid "Enlarged wheel, linked at {}"
+msgstr "拡大したホイール"
+
 #. Spoken by a screen reader: the color grading wheel for {}
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "{} wheel"
 msgstr "{}のホイール"
+
+#. The grading wheel for {}, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{} wheel, linked, the anchor"
+msgstr ""
+
+#. The grading wheel for {0}; {1} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{0} wheel, linked at {1}"
+msgstr ""
 
 #. Color grading: show the {} wheel large, or small again
 #: crates/greycard-slint/ui/panel/color.slint
@@ -1355,6 +1423,28 @@ msgstr "{}を拡大"
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Shrink {}"
 msgstr "{}を縮小"
+
+#. Color grading: under the wheel its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Anchor"
+msgstr ""
+
+#. Color grading: the menu of rules that link the wheels' hues
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Harmony"
+msgstr ""
+
+#. Beside Harmony; {} is the wheel to link in place of the linked one
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Pair {} instead"
+msgstr ""
+
+#. Beside Harmony; {0} and {1} are two wheels that trade hues
+#: crates/greycard-slint/ui/panel/color.slint
+#, fuzzy
+#| msgid "{} and {}"
+msgid "Swap {0} and {1}"
+msgstr "{}と{}"
 
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Balance"
@@ -1445,12 +1535,28 @@ msgstr "画像の外まで"
 # draft
 #. Crop section: the Past the edge switch's hover text
 #: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid ""
+#| "Lets the crop reach past the picture after a rotation or a perspective. "
+#| "What the picture does not cover is exported black."
 msgid ""
 "Lets the crop reach past the picture after a rotation or a perspective. What "
-"the picture does not cover is exported black."
+"the picture does not cover is exported black, unless Fill the corners is on."
 msgstr ""
 "回転や遠近補正の後に、切り抜きが画像の外まで届くようにします。画像のない部分"
 "は黒で書き出されます。"
+
+#. Crop section: the switch that fills the corners past the edge
+#: crates/greycard-slint/ui/panel/crop.slint
+#, fuzzy
+#| msgid "in the store"
+msgid "Fill the corners"
+msgstr "保存済み"
+
+#. Crop section: the Fill the corners switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fills what the picture does not cover, instead of black"
+msgstr ""
 
 #. Crop section: the list of composition guides over the crop
 #: crates/greycard-slint/ui/panel/crop.slint
@@ -1786,11 +1892,6 @@ msgstr "高"
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Low"
 msgstr "低"
-
-#. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Off"
-msgstr "オフ"
 
 #. Export sharpen: the four levels
 #: crates/greycard-slint/ui/panel/deliver.slint
@@ -2555,6 +2656,13 @@ msgstr "サブフォルダーを含む"
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "Make local previews..."
 msgstr "ローカルのプレビューを作成..."
+
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+#, fuzzy
+#| msgid "Open folder..."
+msgid "New folder..."
+msgstr "フォルダーを開く..."
 
 # draft
 #. Frame menu: pin a readout at the point right-clicked
@@ -3338,6 +3446,20 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "People"
 msgstr "人物"
+
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "すべての写真"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Brush"
+msgid "Quick Brush"
+msgstr "ブラシ"
 
 #: crates/greycard-slint/ui/panel/mask.slint
 #, fuzzy
@@ -4711,6 +4833,33 @@ msgstr ""
 "す。"
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "MISSING FRAMES"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forget missing frames"
+msgstr "見つからない{n}枚の登録を解除"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forget {n} missing frame?"
+msgid_plural "Forget {n} missing frames?"
+msgstr[0] "見つからない{n}枚の登録を解除"
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Only the library's records go; no file is touched."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NETWORK FOLDERS"
 msgstr "ネットワークフォルダー"
 
@@ -5348,10 +5497,11 @@ msgstr "表示"
 msgid "Pin this frame on the left"
 msgstr "この写真を左に固定"
 
-#. The word over the stand-in picture while the frame develops
+# draft
+#. A picture's badge and tip: making the picture from the edit failed
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "camera preview"
-msgstr "カメラのプレビュー"
+msgid "Could not render the edit"
+msgstr "編集結果をレンダリングできませんでした"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 #, fuzzy
@@ -5368,6 +5518,19 @@ msgstr "固定中"
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "All people"
 msgstr "すべての人物"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Drag along two lines that should stand upright"
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr "垂直にしたい2本の線に沿ってドラッグしてください"
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+#, fuzzy
+#| msgid "Now the second line"
+msgid "Now the next line"
+msgstr "次に2本目の線"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 #, fuzzy
@@ -5403,6 +5566,78 @@ msgstr "体"
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
 msgstr "衣服"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Exposure"
+msgid "Exposure (-)"
+msgstr "露光量"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Exposure"
+msgid "Exposure (+)"
+msgstr "露光量"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Highlights"
+msgid "Highlights (-)"
+msgstr "ハイライト"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Highlights"
+msgid "Highlights (+)"
+msgstr "ハイライト"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (-)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (+)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Shadows"
+msgid "Shadows (-)"
+msgstr "シャドウ"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Shadows"
+msgid "Shadows (+)"
+msgstr "シャドウ"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Saturation"
+msgid "Saturation (-)"
+msgstr "彩度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Saturation"
+msgid "Saturation (+)"
+msgstr "彩度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Clarity"
+msgid "Clarity (-)"
+msgstr "明瞭度"
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+#, fuzzy
+#| msgid "Clarity"
+msgid "Clarity (+)"
+msgstr "明瞭度"
 
 # draft
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
@@ -5473,12 +5708,6 @@ msgstr "編集結果を表示中"
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Showing the camera preview"
 msgstr "カメラのプレビューを表示中"
-
-# draft
-#. A thumbnail's tip and badge: making the picture from the edit failed
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Could not render the edit"
-msgstr "編集結果をレンダリングできませんでした"
 
 # draft
 #. A thumbnail's tip and badge: the picture from the edit is on its way
@@ -6559,6 +6788,13 @@ msgstr ""
 msgid "Toggle Fit and 3:1 zoom"
 msgstr ""
 
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "In Compare, open the pinned frame or the one beside it"
+msgid "In Compare, fit or zoom the open frame alone"
+msgstr "比較で、固定した写真または隣の写真を開く"
+
 #: crates/greycard-ui/src/keys.rs
 msgid "Toggle canvas border around fitted photo"
 msgstr ""
@@ -6785,6 +7021,11 @@ msgid ""
 "while dragging for fine control)"
 msgstr ""
 
+#. Keys sheet: Alt held on a tone slider, Dehaze, or the histogram
+#: crates/greycard-ui/src/keys.rs
+msgid "On a tone slider, Dehaze, or the histogram, show what clips"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 #, fuzzy
 msgid "Previous or next slider"
@@ -6849,6 +7090,11 @@ msgstr "{}または{}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "クリック"
+
+#. A drag's word, after its chord: "Alt+drag".
+#: crates/greycard-ui/src/keys.rs
+msgid "drag"
+msgstr ""
 
 # draft
 #. The mouse wheel's word, after its chord: "Alt+wheel".
@@ -8268,12 +8514,6 @@ msgstr "失敗：{message}"
 msgid "With the camera's JPEG, {}"
 msgstr "カメラのJPEGあり、{}"
 
-#: crates/greycard-ui/src/panel/browser.rs crates/greycard-ui/src/panel/cull.rs
-#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/edit.rs
-#: crates/greycard-ui/src/panel/history.rs
-msgid "developing..."
-msgstr "現像中..."
-
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "Read-only: made with a newer greycard"
 msgstr "読み取り専用：新しいgreycardで作成されています"
@@ -8302,10 +8542,6 @@ msgstr "{}のサイドカーを読み取り中..."
 #: crates/greycard-ui/src/panel/browser/open.rs
 msgid ": nothing to develop, and no change is kept"
 msgstr "：現像するものがなく、変更は保存されません"
-
-#: crates/greycard-ui/src/panel/browser/open.rs
-msgid "decoding..."
-msgstr "デコード中..."
 
 #: crates/greycard-ui/src/panel/bursts.rs
 #: crates/greycard-ui/src/panel/stacks.rs
@@ -8700,9 +8936,13 @@ msgstr "ガイドには異なる2本の線が必要です"
 # draft
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
+#, fuzzy
+#| msgid ""
+#| "these lines need more rotation or shear than there is; draw the two "
+#| "upright ones first"
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 "これらの線には、可能な範囲を超える回転または傾斜が必要です。先に垂直の2本を引"
 "いてください"
@@ -8823,46 +9063,28 @@ msgstr "自動ホワイトバランス"
 msgid "Flash fired"
 msgstr "フラッシュ"
 
-# draft
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{name} pinned on the left"
-msgstr "{name}を左に固定しました"
-
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
 msgstr "{said}。{status}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{version}, {what}"
-msgstr "{version}、{what}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling, {n} up"
-msgstr "選別、{n}枚表示"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling"
-msgstr "選別"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: nothing to show; {why}"
+#, fuzzy
+#| msgid "{mode}: nothing to show; {why}"
+msgid "nothing to show; {why}"
 msgstr "{mode}：表示するものがありません。{why}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: no camera preview ({why}); Enter develops"
-msgstr "{mode}：カメラのプレビューがありません（{why}）。Enterで現像"
+#, fuzzy
+#| msgid "camera preview"
+msgid "no camera preview ({why})"
+msgstr "カメラのプレビュー"
 
+#. On the photo in Loupe and Compare, until its picture is read
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: decoding the camera JPEG..."
-msgstr "{mode}：カメラのJPEGをデコード中..."
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops; {note}"
-msgstr "{mode}：{what}、{at}。Enterで現像。{note}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops"
-msgstr "{mode}：{what}、{at}。Enterで現像"
+#, fuzzy
+#| msgid "decoding..."
+msgid "Decoding..."
+msgstr "デコード中..."
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "a rejects folder in each of the {n} folder they are in"
@@ -9187,14 +9409,27 @@ msgstr ""
 msgid "Lens blur needs the Depth model"
 msgstr "レンズぼかしには奥行きモデルが必要です"
 
-#. Why is the log's.
+# draft
+#. Status line: a Fill refused for the system's memory
 #: crates/greycard-ui/src/panel/deliver.rs
 #, fuzzy
-msgid "{name} skipped (AI Fill failed: {why})"
-msgstr ""
-"\n"
-"\n"
-"{n}個はここではスキップ：{why}。"
+#| msgid "{name} left as it was: the fill model failed"
+msgid "{name} left as it was: not enough memory for the fill"
+msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました"
+
+# draft
+#. Status line: a Fill greycard ended in the making of
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "{name} left as it was: the fill model failed"
+msgid "{name} left as it was: the fill was stopped before it finished"
+msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました"
+
+# draft
+#. Why is the log's.
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "{name} left as it was: the fill model failed"
+msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました"
 
 # draft
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -9206,11 +9441,6 @@ msgstr "深度マップを作成中..."
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "failed: {message}; {why}"
 msgstr "失敗：{message}。{why}"
-
-#: crates/greycard-ui/src/panel/deliver.rs
-#, fuzzy
-msgid "no {name} found in this picture"
-msgstr "この画像には空が見つかりません"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} found on {provider} in {seconds} s"
@@ -9277,6 +9507,13 @@ msgstr[0] "{label}にない写真{n}枚"
 msgid "{failed} of {n} photo not exported"
 msgid_plural "{failed} of {n} photos not exported"
 msgstr[0] "キャンセルしました。{n}枚はコピーされていません"
+
+# draft
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "Could not render the edit"
+msgid "{name}: could not render the edit"
+msgstr "編集結果をレンダリングできませんでした"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
@@ -9446,6 +9683,7 @@ msgid "not sent: {app} takes a camera raw"
 msgstr "送信しませんでした：{app}が受け取るのはカメラのRAWです"
 
 # draft
+#. A toast too: the export's end takes the status line.
 #: crates/greycard-ui/src/panel/edit_in.rs
 msgid "{app} would not start"
 msgstr "{app}を起動できませんでした"
@@ -10353,6 +10591,16 @@ msgstr ""
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "reading the catalog..."
 msgstr "カタログを読み取り中..."
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is damaged"
+msgstr ""
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is too large to read"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "the import failed: {}"
@@ -11717,6 +11965,72 @@ msgstr "書き出しプリセット「{name}」を保存しました"
 msgid "metadata preset {name} not saved: {e}"
 msgstr "書き出しプリセット「{name}」を保存しました"
 
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "The library index could not be read"
+msgid "The library index could not be read."
+msgstr "ライブラリのインデックスを読み取れませんでした"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "No missing frames."
+msgstr "見つからない{n}枚の登録を解除"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "{n} missing frame, since {date}."
+msgid_plural "{n} missing frames, the oldest since {date}."
+msgstr[0] "見つからない{n}枚の登録を解除"
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} other may be on an offline drive or a network folder, and is kept."
+msgid_plural ""
+"{n} others may be on an offline drive or a network folder, and are kept."
+msgstr[0] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "opening the library index..."
+msgid "Shown when the library has been indexed."
+msgstr "ライブラリのインデックスを開いています..."
+
+#: crates/greycard-ui/src/panel/missing.rs
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Counting..."
+msgstr "計算中..."
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "no library is indexed"
+msgid "Nothing forgotten: the library is being indexed."
+msgstr "インデックス済みのライブラリがありません"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forgetting the missing frames..."
+msgstr "見つからない{n}枚の登録を解除"
+
+# draft
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "The sidecars could not be moved; see the log."
+msgid "The missing frames could not be forgotten; see the log."
+msgstr "サイドカーを移動できませんでした。ログを参照してください。"
+
+#: crates/greycard-ui/src/panel/missing.rs
+#, fuzzy
+#| msgid "Forget {n} missing frame"
+#| msgid_plural "Forget {n} missing frames"
+msgid "Forgot {n} missing frame."
+msgid_plural "Forgot {n} missing frames."
+msgstr[0] "見つからない{n}枚の登録を解除"
+
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
 #, fuzzy
@@ -12172,10 +12486,6 @@ msgstr "{k}個は移動できませんでした。理由はログにあります
 #, fuzzy
 msgid "No cache folder available; thumbnails are rebuilt each time."
 msgstr "キャッシュフォルダーがないため、サムネイルは毎回作り直されます。"
-
-#: crates/greycard-ui/src/panel/prefs.rs
-msgid "Counting..."
-msgstr "計算中..."
 
 #: crates/greycard-ui/src/panel/prefs.rs
 #, fuzzy
@@ -13144,6 +13454,10 @@ msgid "GPS"
 msgstr ""
 
 #: crates/greycard-ui/src/placeholder.rs
+msgid "camera preview"
+msgstr "カメラのプレビュー"
+
+#: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}：{what}、{at}。現像中..."
 
@@ -13170,6 +13484,50 @@ msgstr "小さなカメラのプレビュー、{w} × {h}"
 #: crates/greycard-ui/src/placeholder.rs
 msgid "the camera JPEG, {w} × {h}"
 msgstr "カメラのJPEG、{w} × {h}"
+
+# draft
+#. On the photo: a kept picture of the frame's edit
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Make previews"
+msgid "Edit preview"
+msgstr "プレビューを作成"
+
+# draft
+#. On the photo: greycard's own kept copy
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Local previews"
+msgid "Local preview"
+msgstr "ローカルのプレビュー"
+
+# draft
+#. On the photo: the camera's JPEG file, not the raw's preview
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "JPEG beside the raw"
+msgstr "RAWと並ぶJPEG"
+
+# draft
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "Small JPEG beside the raw"
+msgstr "RAWと並ぶJPEG"
+
+#. On the photo: the JPEG inside the raw
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Camera preview"
+msgstr "カメラのプレビュー"
+
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Small camera preview"
+msgstr "カメラのプレビュー"
 
 #. Culling status: the zoom when the picture is fitted to the window
 #: crates/greycard-ui/src/placeholder.rs
@@ -13722,8 +14080,15 @@ msgid_plural "{n} photos moved or are gone; {not_applied}"
 msgstr[0] "{n}枚は移動または削除されました。{not_applied}"
 
 #: crates/greycard-ui/src/rows.rs
-msgid "{} dropped: the sidecars did not come in"
-msgstr "{}を破棄しました：サイドカーを取得できませんでした"
+msgid "gave up on {}: the sidecars took too long to read"
+msgstr ""
+
+# draft
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgid "{name} could not be read; see the log"
+msgid "{name}: could not read its sidecar"
+msgstr "{name}を読み取れませんでした。ログを参照してください"
 
 #: crates/greycard-ui/src/rows.rs
 msgid ": left out"
@@ -14091,6 +14456,34 @@ msgid ""
 msgstr ""
 "{name}の直下には何もありません：下にある写真を表示するには「サブフォルダーを"
 "含む」をオンにしてください"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "{name} is there already"
+msgid "\"{name}\" is there already."
+msgstr "{name}は既にあります"
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "the rejects folder cannot be read: {e}"
+msgid "The folder was not made: {e}"
+msgstr "除外フォルダーを読み取れません：{e}"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/update.rs
@@ -15253,10 +15646,6 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ msgid "{name} left as it was: the remove needs a GPU"
 #~ msgstr "{name}は元のまま：除去にはGPUが必要です"
 
-# draft
-#~ msgid "{name} left as it was: the fill model failed"
-#~ msgstr "{name}は元のまま：塗りつぶしモデルが失敗しました"
-
 #~ msgid "one thing the edit names that this machine has not got (see the log)"
 #~ msgid_plural ""
 #~ "{n} things the edit names that this machine has not got (see the log)"
@@ -15768,6 +16157,64 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 
 #~ msgid "the release page is open in the browser: {url}"
 #~ msgstr "ブラウザーでリリースページを開きました：{url}"
+
+# draft
+#~ msgid ""
+#~ "Lets the crop reach past the picture after a rotation or a perspective. "
+#~ "What the picture does not cover is exported black."
+#~ msgstr ""
+#~ "回転や遠近補正の後に、切り抜きが画像の外まで届くようにします。画像のない部"
+#~ "分は黒で書き出されます。"
+
+# draft
+#~ msgid ""
+#~ "these lines need more rotation or shear than there is; draw the two "
+#~ "upright ones first"
+#~ msgstr ""
+#~ "これらの線には、可能な範囲を超える回転または傾斜が必要です。先に垂直の2本"
+#~ "を引いてください"
+
+#~ msgid "{mode}: nothing to show; {why}"
+#~ msgstr "{mode}：表示するものがありません。{why}"
+
+#, fuzzy
+#~ msgid "{name} skipped (AI Fill failed: {why})"
+#~ msgstr ""
+#~ "\n"
+#~ "\n"
+#~ "{n}個はここではスキップ：{why}。"
+
+#, fuzzy
+#~ msgid "no {name} found in this picture"
+#~ msgstr "この画像には空が見つかりません"
+
+# draft
+#~ msgid "{name} pinned on the left"
+#~ msgstr "{name}を左に固定しました"
+
+#~ msgid "{version}, {what}"
+#~ msgstr "{version}、{what}"
+
+#~ msgid "culling, {n} up"
+#~ msgstr "選別、{n}枚表示"
+
+#~ msgid "culling"
+#~ msgstr "選別"
+
+#~ msgid "{mode}: no camera preview ({why}); Enter develops"
+#~ msgstr "{mode}：カメラのプレビューがありません（{why}）。Enterで現像"
+
+#~ msgid "{mode}: decoding the camera JPEG..."
+#~ msgstr "{mode}：カメラのJPEGをデコード中..."
+
+#~ msgid "{mode}: {what}, {at}; Enter develops; {note}"
+#~ msgstr "{mode}：{what}、{at}。Enterで現像。{note}"
+
+#~ msgid "{mode}: {what}, {at}; Enter develops"
+#~ msgstr "{mode}：{what}、{at}。Enterで現像"
+
+#~ msgid "{} dropped: the sidecars did not come in"
+#~ msgstr "{}を破棄しました：サイドカーを取得できませんでした"
 
 #, fuzzy
 #~| msgid ""

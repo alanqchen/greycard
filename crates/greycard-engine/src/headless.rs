@@ -612,13 +612,24 @@ pub fn plan(
         if let Some(problem) = problem {
             tracing::warn!("{problem}");
         }
+        let versions: Vec<_> = frames
+            .iter()
+            .map(|f| f.version.as_ref().map(|v| v.id.clone()))
+            .collect();
         for (frame, (out, moved_from)) in frames.iter_mut().zip(queue::named_as(
             &sources,
             &stems,
             Some(target),
             None,
-            sheet_settings.format,
+            &sheet_settings,
             sheet.on_exists(),
+            &|i| {
+                Some(queue::Known {
+                    sidecar: std::borrow::Cow::Borrowed(&sidecars[i]),
+                    version: versions[i].clone(),
+                    read: write_sidecars,
+                })
+            },
         )) {
             frame.out = out;
             frame.moved_from = moved_from;
@@ -635,12 +646,14 @@ pub fn plan(
         (None, settings, preset_name)
     };
     let on_exists = sheet.on_exists();
-    if on_exists == export::OnExists::OverwriteIfChanged {
-        for (frame, sidecar) in frames.iter_mut().zip(&sidecars) {
-            let version = frame.version.as_ref().map(|v| v.id.as_str());
-            frame.ours = queue::ours(sidecar, version, &frame.out);
-            frame.ours_beside = queue::ours_beside(sidecar, version, &frame.out);
-        }
+    for (frame, sidecar) in frames.iter_mut().zip(&sidecars) {
+        (frame.ours, frame.ours_beside) = queue::claims(
+            sidecar,
+            frame.version.as_ref().map(|v| v.id.as_str()),
+            &frame.out,
+            frame.moved_from.as_deref(),
+            on_exists,
+        );
     }
     Ok(Plan {
         frames,
@@ -1011,7 +1024,7 @@ thread_local! {
 fn check_file_target(target: &Path, files: &[PathBuf]) -> Result<()> {
     anyhow::ensure!(
         export::Format::from_path(target).is_some(),
-        "{} names no format an export writes: end it in .jpg, .png, .tif, or .webp, or give a folder (one that is there, or a path ending in a separator)",
+        "{} names no format an export writes: end it in .jpg, .png, .tif, .webp, or .jxl, or give a folder (one that is there, or a path ending in a separator)",
         target.display()
     );
     let same = |f: &PathBuf| match (f.canonicalize(), target.canonicalize()) {
@@ -1552,6 +1565,25 @@ mod tests {
         assert!(kept.current_exports.is_empty());
     }
 
+    /// `.jxl` names the JPEG XL export, and the file opens as a picture.
+    #[test]
+    fn a_jxl_path_writes_a_jpeg_xl() {
+        let scratch = Scratch::new("jxl");
+        let source = scratch.0.join("frame.dng");
+        dng(&source, 96, 64);
+        let out = scratch.0.join("out.JXL");
+        let req = Request {
+            no_sidecars: true,
+            ..to(&[&source], &out)
+        };
+        let planned = plan(&req, &Shared::default(), None, None).unwrap();
+        assert_eq!(planned.settings.format, export::Format::JpegXl);
+        assert!(run(planned, lent()).succeeded());
+        let back = greycard_core::picture::decode_picture_path(&out).unwrap();
+        assert_eq!((back.image.width, back.image.height), (96, 64));
+        assert_eq!(back.bits, 16);
+    }
+
     /// `.webp` names the WebP export, as `.png` names the PNG; into a
     /// folder, a sheet set to WebP names its files `.webp`.
     #[test]
@@ -1997,6 +2029,32 @@ mod tests {
             message.contains("frame.dng") && message.contains("Cool"),
             "{message}"
         );
+    }
+
+    /// A long file name and a long version name, each fine by itself,
+    /// make one the file system takes.
+    #[test]
+    fn a_long_version_name_on_a_long_file_name_is_exported() {
+        let scratch = Scratch::new("version-long");
+        let source = scratch.0.join(format!("{}.dng", "f".repeat(150)));
+        dng(&source, 96, 64);
+        let version = "v".repeat(150);
+        let mut sidecar = Sidecar::default();
+        sidecar.new_version(None, Some(&version)).unwrap();
+        sidecar
+            .save_unchecked(&source, greycard_edit::Placement::Beside)
+            .unwrap();
+        let out = scratch.0.join("out");
+        std::fs::create_dir_all(&out).unwrap();
+        let named = Request {
+            version_name: Some(version),
+            ..to(&[&source], &out)
+        };
+        let planned = plan(&named, &Shared::default(), None, None).unwrap();
+        let path = planned.frames[0].out.clone();
+        let finished = run(planned, lent());
+        assert!(finished.succeeded(), "{}", finished.line);
+        assert!(path.is_file());
     }
 
     /// `--all --version-name NAME`: the set is the folder's frames that
@@ -3105,6 +3163,7 @@ mod tests {
             export::Format::Tiff8,
             export::Format::Png,
             export::Format::WebP,
+            export::Format::JpegXl,
         ];
         for (format, metadata) in formats.into_iter().map(|f| (f, "None")).chain(
             formats

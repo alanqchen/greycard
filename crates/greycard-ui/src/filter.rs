@@ -349,6 +349,8 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
         Facet::Focal => format!("{label} mm"),
         // Filter bar: the kind chip for raws
         Facet::Kind if label == greycard_library::filter::RAW => tr!("Raw"),
+        // The format's name, as the export's Format row has it.
+        Facet::Kind if label == greycard_library::filter::JXL => "JPEG XL".into(),
         Facet::Kind => label.to_uppercase(),
         // Filter bar: the Location chip for photos with a GPS position
         Facet::Location if label == "yes" => tr!("Has position"),
@@ -552,7 +554,7 @@ fn cut(text: &str, goes: impl Fn(&str) -> bool) -> String {
 }
 
 /// The term the Map's Place button adds: the frames with no position
-/// (§1063).
+/// (§1105).
 pub const UNPLACED: &str = "has!=gps";
 
 /// A token that asks for the frames with no position, however it is
@@ -564,7 +566,7 @@ fn asks_unplaced(token: &str) -> bool {
 }
 
 /// Whether the text asks for the frames with no position: the Map is
-/// placing photos (§1063).
+/// placing photos (§1105).
 pub fn placing(text: &str) -> bool {
     spans(text).iter().any(|&(s, e)| asks_unplaced(&text[s..e]))
 }
@@ -868,7 +870,7 @@ impl Filter {
         );
     }
 
-    /// The Attribute section's Type menu (§1077), read from the File
+    /// The Attribute section's Type menu (§1119), read from the File
     /// type chips it shares with the Metadata section: "" with none,
     /// a kind alone ("raw" or a format's), "!raw" with Raw alone held
     /// out, and "mixed" for any other set the chips were given.

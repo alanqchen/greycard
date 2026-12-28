@@ -83,7 +83,8 @@ The `parts` names are:
   `mixer.aqua`, `mixer.blue`, `mixer.purple`, `mixer.magenta`
 - `black-and-white.weights`, `black-and-white.strength`
 - `grading.shadows`, `grading.midtones`, `grading.highlights`,
-  `grading.balance`
+  `grading.balance` (one wheel carries no harmony, and ends the
+  frame's where it changes a linked wheel's hue)
 - `lens.profile`, `lens.vignetting`,
   `lens.profile-chromatic-aberration`,
   `lens.measured-chromatic-aberration`,
@@ -157,6 +158,7 @@ editor are usually fractions in the file: `0.5` is 50%.
 | `bw.strength` | `1` | 0 to 3 |
 | `grading` wheel `hue`, `saturation` | `0` each | Hue 0 to 360 degrees, saturation 0 to 1 |
 | `grading.balance` | `0` | -1 to 1 |
+| `grading.harmony.swapped` | `false` | `true` or `false` |
 | `tint.hue`, `amount` | `0` each | Hue 0 to 360 degrees, amount 0 to 1 |
 | `noise.profiled`, `strength` | `false`, `1.5` when omitted; a new edit starts at `1` and writes it | Strength 0.1 to 3 |
 | `detail.texture`, `clarity`, `structure`, `dehaze` | `0` each | -1 to 1 |
@@ -228,6 +230,7 @@ with; this build renders it using its own current rendering.
 | `mixer` | `enabled` and eight-element arrays `hue`, `saturation`, `luminance`: red, orange, yellow, green, aqua, blue, purple, magenta. Hue is in Oklab degrees, saturation is a chroma change, luminance is in stops. |
 | `bw` | `enabled`, eight band `weights` in the same order as the mixer, and `strength`. |
 | `grading` | `enabled`, `shadows`, `midtones`, `highlights`, and `balance`. Each range is an object with Oklab `hue` in degrees and `saturation` (Strength) from `0` to `1`; balance runs from `-1` to `1`. |
+| `grading.harmony` | Left out for Off. An object with a `rule` (`monochromatic`, `analogous`, `complementary`, `split_complementary`, or `triad`), the `anchor` wheel (`shadows`, `midtones`, or `highlights`), and `swapped`. It links the wheels while they are edited and draws nothing: the hues come from the wheels, so write them to fit the rule. |
 | `tint` | `enabled`, Oklab `hue` in degrees, and `amount` from `0` to `1`. |
 
 ### White balance, detail, and noise
@@ -369,6 +372,7 @@ guided filter; it is a setting, not a stored refined raster.
 | `luminance` | `low`, `high`, `low_feather`, `high_feather`, in Oklab lightness. |
 | `color` | Oklab `hue`, `width`, and `hue_feather` in degrees, plus `chroma` and `chroma_feather`. |
 | `depth` | `near`, `far`, `near_feather`, `far_feather`; depth is relative to the frame, from near `0` to far `1`. |
+| `fill_frame` | No additional fields; the whole frame, edge to edge. |
 
 Points and radii are pairs of numbers in units of the developed
 picture's width, in both directions. A `pick` has `pos` and a
@@ -511,15 +515,23 @@ These rows include optional fields accepted by the reader, even where
 the writer leaves them out. Frame-only geometry, retouch, learned
 denoising, and frame metadata are not preset controls.
 
+A quick-brush association may be carried with a mask.
+`masking_brush.id` identifies the brush, and an id the reader does not
+know is kept as it is; `radius`, `feather`, `opacity`, and `op` hold its
+next-stroke settings. They do not change strokes already recorded in
+the mask, or the picture.
+
 | Object | Fields |
 |---|---|
-| `adjustments[]` | `enabled`, `id`, `look`, `mask`, `name`, `opacity` |
+| `adjustments[]` | `enabled`, `id`, `look`, `mask`, `masking_brush`, `name`, `opacity` |
+| `adjustments[].masking_brush` | `feather`, `id`, `opacity`, `op`, `radius` |
 | `adjustments[].look` | `color`, `curves`, `detail`, `grading`, `grain`, `light`, `mixer`, `tint`, `white_balance` |
 | `adjustments[].look.color` | `enabled`, `saturation`, `vibrance` |
 | `adjustments[].look.curves` | `blue`, `blue_yellow`, `enabled`, `green`, `parametric`, `red`, `red_green`, `rgb` |
 | `adjustments[].look.curves.parametric` | `darks`, `highlights`, `lights`, `shadows`, `splits` |
 | `adjustments[].look.detail` | `clarity`, `dehaze`, `enabled`, `output_sharpen`, `output_sharpen_radius`, `output_sharpen_threshold`, `sharpen`, `structure`, `texture` |
-| `adjustments[].look.grading` | `balance`, `enabled`, `highlights`, `midtones`, `shadows` |
+| `adjustments[].look.grading` | `balance`, `enabled`, `harmony`, `highlights`, `midtones`, `shadows` |
+| `adjustments[].look.grading.harmony` | `anchor`, `rule`, `swapped` |
 | `adjustments[].look.grading.highlights` | `hue`, `saturation` |
 | `adjustments[].look.grading.midtones` | `hue`, `saturation` |
 | `adjustments[].look.grading.shadows` | `hue`, `saturation` |
@@ -538,6 +550,7 @@ denoising, and frame metadata are not preset controls.
 | `adjustments[].mask.components[].shape{brush}` | `kind`, `strokes` |
 | `adjustments[].mask.components[].shape{brush}.strokes[]` | `feather`, `flow`, `op`, `points`, `radius` |
 | `adjustments[].mask.components[].shape{color}` | `chroma`, `chroma_feather`, `hue`, `hue_feather`, `kind`, `width` |
+| `adjustments[].mask.components[].shape{fill_frame}` | `kind` |
 | `adjustments[].mask.components[].shape{depth}` | `far`, `far_feather`, `kind`, `near`, `near_feather` |
 | `adjustments[].mask.components[].shape{landscape}` | `group`, `kind` |
 | `adjustments[].mask.components[].shape{linear}` | `curvature`, `from`, `kind`, `to` |
@@ -563,7 +576,8 @@ denoising, and frame metadata are not preset controls.
 | `effects.diffusion` | `amount`, `enabled`, `radius` |
 | `effects.halation` | `amount`, `enabled`, `hue`, `radius`, `threshold` |
 | `film` | `base`, `enabled`, `exposure`, `filter`, `grain`, `grain_amount`, `halation`, `halation_amount`, `negative`, `paper` |
-| `grading` | `balance`, `enabled`, `highlights`, `midtones`, `shadows` |
+| `grading` | `balance`, `enabled`, `harmony`, `highlights`, `midtones`, `shadows` |
+| `grading.harmony` | `anchor`, `rule`, `swapped` |
 | `grading.highlights` | `hue`, `saturation` |
 | `grading.midtones` | `hue`, `saturation` |
 | `grading.shadows` | `hue`, `saturation` |

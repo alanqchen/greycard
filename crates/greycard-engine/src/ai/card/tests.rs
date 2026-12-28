@@ -2946,3 +2946,137 @@ fn sessions_let_go_for_an_op_clear_a_removals_refusal() {
     set_free_by_test(None);
     assert!(went && ai.refused.is_empty());
 }
+
+/// A denoise run ahead takes only what is free: at its own tile, or the
+/// largest smaller one with the room, its weights counted while it is
+/// not loaded, and beside another model's session with the floor to
+/// spare. Short of all, or where the free figure is not known, it is
+/// refused. Nothing is given back for it in any case, the engine's sets
+/// stay, no short is left behind, and none begins beside a merge or a
+/// UNet, held or being opened.
+#[test]
+fn a_denoise_run_ahead_takes_only_what_is_free() {
+    use greycard_ai::DENOISE_BEST;
+    let model = &DENOISE_BEST;
+    let tile = greycard_ai::denoise::DEFAULT_TILE;
+    let need = |t| denoise_needs_of(model, t) + DENOISE_WEIGHTS;
+    let least = denoise_least(tile);
+    let ask = |free: u64, freed: u64| {
+        let (mut ai, calls) = denoiser_on_card(free, GIB);
+        ai.freed_by_test = freed;
+        let on = ai.denoise_ahead_room(model);
+        assert_eq!(calls.load(std::sync::atomic::Ordering::Relaxed), 0);
+        assert!(ai.take_short().is_none() && !ai.short_failed());
+        assert_eq!(ai.freed_by_test, freed, "another model's kept");
+        on
+    };
+    assert_eq!(ask(need(tile), 0), Ok(DenoiseOn::Card));
+    assert_eq!(ask(need(least), 0), Ok(DenoiseOn::Tile(least)));
+    assert!(ask(need(least) - 1, 0).is_err(), "to the byte");
+    assert!(ask(need(least) - 1, GIB).is_err());
+    assert!(ask(need(least) + KEEP_FLOOR - 1, GIB).is_err());
+    assert_eq!(
+        ask(need(least) + KEEP_FLOOR, GIB),
+        Ok(DenoiseOn::Tile(least)),
+        "beside another model's, with the floor to spare"
+    );
+
+    let unet = Err("the remove's model is open or being opened".to_string());
+    let (mut ai, _) = denoiser_on_card(u64::MAX, GIB);
+    ai.unet_by_test = Some((512, GIB));
+    assert_eq!(ai.denoise_ahead_room(model), unet);
+    assert!(ai.unet_by_test.is_some());
+    ai.unet_by_test = None;
+    greycard_ai::remove::while_unet_opens_by_test(|| {
+        assert_eq!(ai.denoise_ahead_room(model), unet);
+    });
+
+    let merge = MergeRunning::new();
+    assert_eq!(
+        ai.denoise_ahead_room(model),
+        Err("a merge runs".to_string())
+    );
+    drop(merge);
+    assert!(ai.denoise_ahead_room(model).is_ok());
+    ai.free_memory_by_test = None;
+    set_free_by_test(Some(vec![None]));
+    assert_eq!(
+        ai.denoise_ahead_room(model),
+        Err("the card's free memory is not known".to_string())
+    );
+    set_free_by_test(None);
+}
+
+/// While a run ahead is under way, not even the denoiser's own load,
+/// short of the card, lets another model go; asked for by the open frame
+/// it does, as it always has.
+#[test]
+fn a_run_ahead_lets_no_model_go_for_its_load() {
+    let model = &greycard_ai::DENOISE_BEST;
+    let (mut ai, _) = denoiser_on_card(0, 0);
+    ai.freed_by_test = 8 * GIB;
+    ai.unet_by_test = Some((512, GIB));
+    let open_s = ai.ahead_begins(model);
+    assert!(ai.denoise_small_load_room(model).is_err());
+    ai.ahead_ends(open_s);
+    assert_eq!(ai.freed_by_test, 8 * GIB);
+    assert!(ai.unet_by_test.is_some());
+    assert!(ai.denoise_small_load_room(model).is_ok());
+    assert_eq!((ai.freed_by_test, ai.unet_by_test), (0, None));
+}
+
+/// An AMD card under Mesa has no free figure, whatever the kernel counts
+/// of it for where a model's weights go: nothing is refused on it, taken
+/// smaller, or judged by an offer, at any size, as before that count was
+/// read. The same table on a card of 5.4 GiB free is refused in part, so
+/// it is one that can be.
+#[test]
+fn a_card_with_no_free_figure_is_refused_nothing() {
+    let refused = |free: Option<u64>| {
+        set_free_by_test(Some(vec![free]));
+        let mut no = Vec::new();
+        for (_, model) in greycard_ai::DENOISERS
+            .iter()
+            .chain(greycard_ai::registry::XTRANS_DENOISERS)
+        {
+            for tile in [256, 384, 512, 1024] {
+                if denoise_room(model, tile).is_err() {
+                    no.push(format!("{} at {tile}", model.id));
+                }
+            }
+        }
+        let mut ai = Ai::for_test(Store::at("no-store"), vec![Provider::WebGpu, Provider::Cpu]);
+        let mut ask = |what: &str, need: u64| {
+            if ai
+                .room(what, &|_| need, &|_| None, false, false, false)
+                .is_err()
+            {
+                no.push(what.to_string());
+            }
+        };
+        for size in [512, 1024] {
+            for held in [false, true] {
+                ask(&format!("removal {size} {held}"), remove_needs(size, held));
+            }
+        }
+        for (what, model) in [
+            ("sky", MaskModel::Sky),
+            ("subject", MaskModel::Subject),
+            ("sam", MaskModel::Sam),
+            ("people", MaskModel::People),
+            ("depth", MaskModel::Depth),
+        ] {
+            ask(what, mask_needs(model));
+        }
+        assert_eq!(ai.card_budget(), None);
+        if !op_fits(64 * GIB) {
+            no.push("an op".into());
+        }
+        set_free_by_test(None);
+        no
+    };
+    assert_eq!(refused(None), Vec::<String>::new());
+    let some = refused(Some(54 * GIB / 10));
+    assert!(some.iter().any(|w| w == "removal 1024 false") && some.iter().any(|w| w == "subject"));
+    assert!(!some.iter().any(|w| w == "sky"));
+}

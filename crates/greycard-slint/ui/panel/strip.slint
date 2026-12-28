@@ -496,6 +496,7 @@ export component Filmstrip inherits Rectangle {
                             self.dragging = true;
                             self.map-drag = false;
                             FrameDrag.source-row = i;
+                            FrameDrag.from-grid = false;
                             FrameDrag.count = root.drag-count(i);
                             FrameDrag.active = true;
                         }

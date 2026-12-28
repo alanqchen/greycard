@@ -939,13 +939,16 @@ pub(super) fn read_raster16(path: &Path, width: usize, height: usize) -> Option<
 
 /// A 16-bit map `height` rows tall, as wide as `data` makes it, as a
 /// 16-bit grey PNG, written as [`write_raster`] writes the 8-bit ones:
-/// whole or not at all, the slot's older keys evicted.
+/// whole or not at all, the slot's older keys evicted. The temporary
+/// file is this process's own, so two editors saving one map never
+/// write into one file, and does not end in `.png`, which the cache
+/// takes for a finished map.
 pub(super) fn write_raster16(path: &Path, height: usize, data: &[u16]) {
+    let part = path.with_extension(format!("png.{}.partial", std::process::id()));
     let write = || -> Result<(), Box<dyn std::error::Error>> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let part = path.with_extension("part");
         let width = (data.len() / height.max(1)) as u32;
         let img = image::ImageBuffer::<image::Luma<u16>, _>::from_raw(width, height as u32, data)
             .ok_or("not whole rows")?;
@@ -955,7 +958,11 @@ pub(super) fn write_raster16(path: &Path, height: usize, data: &[u16]) {
     };
     match write() {
         Ok(()) => evict_other_bases(path),
-        Err(e) => tracing::warn!("depth cache {}: {e}", path.display()),
+        Err(e) => {
+            tracing::warn!("depth cache {}: {e}", path.display());
+            // No later run of the editor would write over it.
+            let _ = std::fs::remove_file(&part);
+        }
     }
 }
 

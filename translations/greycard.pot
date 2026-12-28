@@ -40,6 +40,14 @@ msgid "preparing..."
 msgstr ""
 
 #: crates/greycard-slint/ui/app.slint
+msgid "developing..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
+msgid "decoding..."
+msgstr ""
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Proof: {}"
 msgstr ""
 
@@ -888,6 +896,10 @@ msgstr ""
 msgid "No matching archives."
 msgstr ""
 
+#: crates/greycard-slint/ui/app.slint
+msgid "New folder"
+msgstr ""
+
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
 msgid "Show L only"
@@ -1234,15 +1246,6 @@ msgid "Weight"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/color.slint
-msgid "COLOR GRADING"
-msgstr ""
-
-#. Spoken by a screen reader: the color grading wheel shown large
-#: crates/greycard-slint/ui/panel/color.slint
-msgid "Enlarged wheel"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/color.slint
 msgid "Highlights"
 msgstr ""
 
@@ -1254,9 +1257,68 @@ msgstr ""
 msgid "Shadows"
 msgstr ""
 
+#. Color grading, Harmony: all three wheels at one hue
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Monochromatic"
+msgstr ""
+
+#. Color grading, Harmony: hues beside each other
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Analogous"
+msgstr ""
+
+#. Color grading, Harmony: two opposite hues
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Complementary"
+msgstr ""
+
+#. Color grading, Harmony: a hue and the two beside its opposite
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Split complementary"
+msgstr ""
+
+#. Color grading, Harmony: three hues evenly apart
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Triad"
+msgstr ""
+
+#. Color grading, Harmony: no rule, each wheel its own
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Off"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "COLOR GRADING"
+msgstr ""
+
+#. Spoken by a screen reader: the color grading wheel shown large
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel"
+msgstr ""
+
+#. The enlarged grading wheel, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel, linked, the anchor"
+msgstr ""
+
+#. The enlarged grading wheel; {} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Enlarged wheel, linked at {}"
+msgstr ""
+
 #. Spoken by a screen reader: the color grading wheel for {}
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "{} wheel"
+msgstr ""
+
+#. The grading wheel for {}, the one its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{} wheel, linked, the anchor"
+msgstr ""
+
+#. The grading wheel for {0}; {1} is its hue from the anchor, as +150°
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "{0} wheel, linked at {1}"
 msgstr ""
 
 #. Color grading: show the {} wheel large, or small again
@@ -1267,6 +1329,26 @@ msgstr ""
 #. Color grading: show the {} wheel large, or small again
 #: crates/greycard-slint/ui/panel/color.slint
 msgid "Shrink {}"
+msgstr ""
+
+#. Color grading: under the wheel its harmony is set from
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Anchor"
+msgstr ""
+
+#. Color grading: the menu of rules that link the wheels' hues
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Harmony"
+msgstr ""
+
+#. Beside Harmony; {} is the wheel to link in place of the linked one
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Pair {} instead"
+msgstr ""
+
+#. Beside Harmony; {0} and {1} are two wheels that trade hues
+#: crates/greycard-slint/ui/panel/color.slint
+msgid "Swap {0} and {1}"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/color.slint
@@ -1350,7 +1432,17 @@ msgstr ""
 #: crates/greycard-slint/ui/panel/crop.slint
 msgid ""
 "Lets the crop reach past the picture after a rotation or a perspective. What "
-"the picture does not cover is exported black."
+"the picture does not cover is exported black, unless Fill the corners is on."
+msgstr ""
+
+#. Crop section: the switch that fills the corners past the edge
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fill the corners"
+msgstr ""
+
+#. Crop section: the Fill the corners switch's hover text
+#: crates/greycard-slint/ui/panel/crop.slint
+msgid "Fills what the picture does not cover, instead of black"
 msgstr ""
 
 #. Crop section: the list of composition guides over the crop
@@ -1681,11 +1773,6 @@ msgstr ""
 #. Export sharpen: the four levels
 #: crates/greycard-slint/ui/panel/deliver.slint
 msgid "Low"
-msgstr ""
-
-#. Export sharpen: the four levels
-#: crates/greycard-slint/ui/panel/deliver.slint
-msgid "Off"
 msgstr ""
 
 #. Export sharpen: the four levels
@@ -2374,6 +2461,11 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/folders.slint
 msgid "Make local previews..."
+msgstr ""
+
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+msgid "New folder..."
 msgstr ""
 
 #. Frame menu: pin a readout at the point right-clicked
@@ -3117,6 +3209,15 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "People"
+msgstr ""
+
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Fill frame"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Quick Brush"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
@@ -4382,6 +4483,28 @@ msgid "Previews allow culling on offline drives; about 0.5 MB a frame."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "MISSING FRAMES"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget missing frames"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget {n} missing frame?"
+msgid_plural "Forget {n} missing frames?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Only the library's records go; no file is touched."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NETWORK FOLDERS"
 msgstr ""
 
@@ -4971,9 +5094,9 @@ msgstr ""
 msgid "Pin this frame on the left"
 msgstr ""
 
-#. The word over the stand-in picture while the frame develops
+#. A picture's badge and tip: making the picture from the edit failed
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "camera preview"
+msgid "Could not render the edit"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -4988,6 +5111,15 @@ msgstr ""
 #. People mask: the button over the picture that takes everyone in it
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "All people"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid ""
+"Drag along two lines that should stand upright and two that should lie flat"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/viewport.slint
+msgid "Now the next line"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/viewport.slint
@@ -5018,6 +5150,54 @@ msgstr ""
 
 #: crates/greycard-slint/ui/widgets/mask-menus.slint
 msgid "Clothing"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Exposure (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Exposure (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Highlights (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Highlights (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Midtones (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Midtones (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Shadows (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Shadows (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Saturation (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Saturation (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Clarity (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/widgets/mask-menus.slint
+msgid "Clarity (+)"
 msgstr ""
 
 #: crates/greycard-slint/ui/widgets/rating-controls.slint
@@ -5084,11 +5264,6 @@ msgstr ""
 #. A thumbnail's tip: the picture is the camera's own preview
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Showing the camera preview"
-msgstr ""
-
-#. A thumbnail's tip and badge: making the picture from the edit failed
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Could not render the edit"
 msgstr ""
 
 #. A thumbnail's tip and badge: the picture from the edit is on its way
@@ -6085,6 +6260,10 @@ msgid "Toggle Fit and 3:1 zoom"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
+msgid "In Compare, fit or zoom the open frame alone"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
 msgid "Toggle canvas border around fitted photo"
 msgstr ""
 
@@ -6278,6 +6457,11 @@ msgid ""
 "while dragging for fine control)"
 msgstr ""
 
+#. Keys sheet: Alt held on a tone slider, Dehaze, or the histogram
+#: crates/greycard-ui/src/keys.rs
+msgid "On a tone slider, Dehaze, or the histogram, show what clips"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 msgid "Previous or next slider"
 msgstr ""
@@ -6330,6 +6514,11 @@ msgstr ""
 #. The pointer's word, after its chord: "Ctrl+click".
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
+msgstr ""
+
+#. A drag's word, after its chord: "Alt+drag".
+#: crates/greycard-ui/src/keys.rs
+msgid "drag"
 msgstr ""
 
 #. The mouse wheel's word, after its chord: "Alt+wheel".
@@ -7640,12 +7829,6 @@ msgstr ""
 msgid "With the camera's JPEG, {}"
 msgstr ""
 
-#: crates/greycard-ui/src/panel/browser.rs crates/greycard-ui/src/panel/cull.rs
-#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/edit.rs
-#: crates/greycard-ui/src/panel/history.rs
-msgid "developing..."
-msgstr ""
-
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "Read-only: made with a newer greycard"
 msgstr ""
@@ -7673,10 +7856,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/browser/open.rs
 msgid ": nothing to develop, and no change is kept"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/browser/open.rs
-msgid "decoding..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/bursts.rs
@@ -8053,8 +8232,8 @@ msgstr ""
 #. The Four lines guide, past what Angle or Shear can do.
 #: crates/greycard-ui/src/panel/crop.rs
 msgid ""
-"these lines need more rotation or shear than there is; draw the two upright "
-"ones first"
+"these lines need more rotation or shear than there is; draw two upright ones "
+"and two level"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -8150,43 +8329,20 @@ msgid "Flash fired"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{name} pinned on the left"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{version}, {what}"
+msgid "nothing to show; {why}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "culling, {n} up"
+msgid "no camera preview ({why})"
 msgstr ""
 
+#. On the photo in Loupe and Compare, until its picture is read
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "culling"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: nothing to show; {why}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: no camera preview ({why}); Enter develops"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: decoding the camera JPEG..."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops; {note}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops"
+msgid "Decoding..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/cull.rs
@@ -8504,9 +8660,19 @@ msgstr ""
 msgid "Lens blur needs the Depth model"
 msgstr ""
 
+#. Status line: a Fill refused for the system's memory
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "{name} left as it was: not enough memory for the fill"
+msgstr ""
+
+#. Status line: a Fill greycard ended in the making of
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "{name} left as it was: the fill was stopped before it finished"
+msgstr ""
+
 #. Why is the log's.
 #: crates/greycard-ui/src/panel/deliver.rs
-msgid "{name} skipped (AI Fill failed: {why})"
+msgid "{name} left as it was: the fill model failed"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -8516,10 +8682,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "failed: {message}; {why}"
-msgstr ""
-
-#: crates/greycard-ui/src/panel/deliver.rs
-msgid "no {name} found in this picture"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
@@ -8584,6 +8746,10 @@ msgid "{failed} of {n} photo not exported"
 msgid_plural "{failed} of {n} photos not exported"
 msgstr[0] ""
 msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/deliver.rs
+msgid "{name}: could not render the edit"
+msgstr ""
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
@@ -8750,6 +8916,7 @@ msgstr[1] ""
 msgid "not sent: {app} takes a camera raw"
 msgstr ""
 
+#. A toast too: the export's end takes the status line.
 #: crates/greycard-ui/src/panel/edit_in.rs
 msgid "{app} would not start"
 msgstr ""
@@ -9572,6 +9739,16 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
 msgid "reading the catalog..."
+msgstr ""
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is damaged"
+msgstr ""
+
+#. Lightroom import: why the catalog was not read
+#: crates/greycard-ui/src/panel/lightroom.rs
+msgid "this catalog is too large to read"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/lightroom.rs
@@ -10804,6 +10981,54 @@ msgstr ""
 msgid "metadata preset {name} not saved: {e}"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "The library index could not be read."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "No missing frames."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} missing frame, since {date}."
+msgid_plural "{n} missing frames, the oldest since {date}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} other may be on an offline drive or a network folder, and is kept."
+msgid_plural ""
+"{n} others may be on an offline drive or a network folder, and are kept."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Shown when the library has been indexed."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Counting..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Nothing forgotten: the library is being indexed."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Forgetting the missing frames..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "The missing frames could not be forgotten; see the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Forgot {n} missing frame."
+msgid_plural "Forgot {n} missing frames."
+msgstr[0] ""
+msgstr[1] ""
+
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
 msgid "waiting for runtime"
@@ -11208,10 +11433,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "No cache folder available; thumbnails are rebuilt each time."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/prefs.rs
-msgid "Counting..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
@@ -12125,6 +12346,10 @@ msgid "GPS"
 msgstr ""
 
 #: crates/greycard-ui/src/placeholder.rs
+msgid "camera preview"
+msgstr ""
+
+#: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr ""
 
@@ -12150,6 +12375,34 @@ msgstr ""
 
 #: crates/greycard-ui/src/placeholder.rs
 msgid "the camera JPEG, {w} × {h}"
+msgstr ""
+
+#. On the photo: a kept picture of the frame's edit
+#: crates/greycard-ui/src/placeholder.rs
+msgid "Edit preview"
+msgstr ""
+
+#. On the photo: greycard's own kept copy
+#: crates/greycard-ui/src/placeholder.rs
+msgid "Local preview"
+msgstr ""
+
+#. On the photo: the camera's JPEG file, not the raw's preview
+#: crates/greycard-ui/src/placeholder.rs
+msgid "JPEG beside the raw"
+msgstr ""
+
+#: crates/greycard-ui/src/placeholder.rs
+msgid "Small JPEG beside the raw"
+msgstr ""
+
+#. On the photo: the JPEG inside the raw
+#: crates/greycard-ui/src/placeholder.rs
+msgid "Camera preview"
+msgstr ""
+
+#: crates/greycard-ui/src/placeholder.rs
+msgid "Small camera preview"
 msgstr ""
 
 #. Culling status: the zoom when the picture is fitted to the window
@@ -12716,7 +12969,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/rows.rs
-msgid "{} dropped: the sidecars did not come in"
+msgid "gave up on {}: the sidecars took too long to read"
+msgstr ""
+
+#: crates/greycard-ui/src/rows.rs
+msgid "{name}: could not read its sidecar"
 msgstr ""
 
 #: crates/greycard-ui/src/rows.rs
@@ -13062,6 +13319,30 @@ msgstr ""
 msgid ""
 "No photos directly in {name}. Enable \"With subfolders\" to view nested "
 "folders."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "\"{name}\" is there already."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "The folder was not made: {e}"
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
 msgstr ""
 
 #: crates/greycard-ui/src/update.rs

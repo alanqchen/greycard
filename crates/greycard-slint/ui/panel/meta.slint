@@ -80,7 +80,7 @@ component MetaRow inherits VerticalLayout {
     /// shown (`panel/words.rs`); `edited` once the field is done with.
     callback typed(string, string);
     callback edited(string, string);
-    /// Reset to the looked-up name (§1085).
+    /// Reset to the looked-up name (§1127).
     callback reset(string);
     callback focus-keys();
     spacing: 3px;
@@ -128,7 +128,7 @@ component MetaRow inherits VerticalLayout {
             escaped => { root.focus-keys(); }
         }
         // A typed or cleared place field over a looked-up name: back to
-        // that name (§1085).
+        // that name (§1127).
         if root.field.resettable && root.enabled: IconButton {
             icon: @image-url("../icons/undo.svg");
             // METADATA: back to the place name looked up from the position
@@ -180,11 +180,11 @@ export component MetaSection inherits Section {
     /// The Location group folded: kept across photos and runs, open
     /// until it is folded.
     in-out property <bool> collapsed-meta-location: false;
-    /// On the Map, where the Location tool edits the place (§1070): the
+    /// On the Map, where the Location tool edits the place (§1112): the
     /// group here is one line saying where, a click on it that tool.
     in property <bool> location-elsewhere: false;
     callback location-asked();
-    /// The map provider chosen names places (§1061), and a lookup is
+    /// The map provider chosen names places (§1103), and a lookup is
     /// out; the chosen frames' empty place fields filled.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -788,7 +788,7 @@ export component LocationSection inherits Section {
     callback position-removed();
     callback position-camera();
     callback position-copied();
-    /// The map provider chosen names places (§1061), and a lookup of the
+    /// The map provider chosen names places (§1103), and a lookup of the
     /// chosen frames' is out.
     in property <bool> places-on;
     in property <bool> places-busy;
@@ -808,7 +808,7 @@ export component LocationSection inherits Section {
         reset(k) => { root.meta-field-reset(k); }
         focus-keys => { root.focus-keys(); }
     }
-    // Wrapped at a narrow panel, each button's words whole (§1070).
+    // Wrapped at a narrow panel, each button's words whole (§1112).
     location-buttons := WrapRow {
         copy-button := PanelButton {
             // LOCATION: put the current photo's position on every chosen one

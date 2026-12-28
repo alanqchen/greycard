@@ -17,6 +17,7 @@
 // says now, since flipping it moves nothing by itself; whether the
 // camera's JPEG beside a raw is a frame of its own; the cache, a line
 // and a bar for the thumbnails and for the previews, and their caps;
+// the missing frames, how many and since when, and their forget;
 // and the network folders' rescan. Editing: whether a raw's new edit
 // starts with its lens corrections on and its measured chromatic
 // aberration correction, the aspect an uncropped
@@ -330,6 +331,12 @@ export component SettingsSheet inherits Rectangle {
     /// The cap in megabytes as typed; taken on Enter or Done.
     in-out property <string> thumb-cache-cap;
     callback thumb-cache-clear();
+    /// The missing frames that can be forgotten: how many (none offers
+    /// nothing), that in words, and what is said under it.
+    in property <int> missing-frames;
+    in property <string> missing-words;
+    in property <string> missing-note;
+    callback missing-forget();
     callback thumb-cache-cap-changed();
     /// The local previews' own cap in megabytes as typed; taken on
     /// Enter or Done.
@@ -412,6 +419,8 @@ export component SettingsSheet inherits Rectangle {
     }
     /// The move asked for and not yet confirmed.
     property <bool> confirming: false;
+    /// The forget of the missing frames asked for and not yet confirmed.
+    property <bool> forgetting: false;
     // Sidecars: the move row's count
     property <string> elsewhere-words: @tr("{n} sidecar" | "{n} sidecars" % root.sidecars-elsewhere);
     property <string> frames-words: root.open-frames == 1
@@ -1267,6 +1276,58 @@ export component SettingsSheet inherits Rectangle {
                                 }
                             }
                             Rule { }
+                            Heading { text: @tr("MISSING FRAMES"); }
+                            VerticalLayout {
+                                padding-left: root.indent;
+                                spacing: Theme.space-2;
+                                Text {
+                                    text: root.missing-words;
+                                    font-size: Theme.font-sm;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                                if root.missing-note != "": Text {
+                                    text: root.missing-note;
+                                    font-size: Theme.font-xs;
+                                    color: Theme.text-secondary;
+                                    wrap: word-wrap;
+                                }
+                                if root.missing-frames > 0 && !root.forgetting: missing-ask := PanelButton {
+                                    text: @tr("Forget missing frames");
+                                    clicked => { root.forgetting = true; }
+                                }
+                                if root.missing-frames > 0 && root.forgetting: VerticalLayout {
+                                    spacing: Theme.space-2;
+                                    Text {
+                                        text: @tr("Forget {n} missing frame?" | "Forget {n} missing frames?" % root.missing-frames);
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        text: @tr("Only the library's records go; no file is touched.");
+                                        font-size: Theme.font-xs;
+                                        color: Theme.text-secondary;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        PanelButton {
+                                            text: @tr("Cancel");
+                                            clicked => { root.forgetting = false; }
+                                        }
+                                        missing-confirm := PanelButton {
+                                            text: @tr("Forget");
+                                            primary: true;
+                                            clicked => {
+                                                root.forgetting = false;
+                                                root.missing-forget();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Rule { }
                             Heading { text: @tr("NETWORK FOLDERS"); }
                             VerticalLayout {
                                 padding-left: root.indent;
@@ -1553,10 +1614,12 @@ export component SettingsSheet inherits Rectangle {
                                     spacing: Theme.space-2;
                                     format-words := Text { accessible-role: none; text: @tr("Format"); width: root.label-w; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
                                     format-row := Segmented {
-                                        height: Theme.input-height;
                                         name: format-words.text;
-                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP"];
-                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP"];
+                                        options: ["JPEG", "PNG", "TIFF 8-bit", "TIFF 16-bit", "WebP", "JPEG XL"];
+                                        labels: ["JPEG", "PNG", @tr("TIFF 8-bit"), @tr("TIFF 16-bit"), "WebP", "JPEG XL"];
+                                        // As the color's below.
+                                        per-row: 3;
+                                        option-height: Theme.input-height - 6px;
                                         current <=> root.export-format;
                                     }
                                 }
@@ -2084,7 +2147,7 @@ export component SettingsSheet inherits Rectangle {
                                     }
                                 }
                             }
-                            // Settings › Map › Usage (§1078): only once MapTiler's API key works
+                            // Settings › Map › Usage (§1120): only once MapTiler's API key works
                             if MapSettings.usage-shown: Rule { }
                             // Settings › Map: the group of MapTiler's usage this billing period
                             if MapSettings.usage-shown: Heading { text: @tr("USAGE"); }
@@ -2716,7 +2779,7 @@ export component SettingsSheet inherits Rectangle {
             }
         }
     }
-    // MapTiler usage's detail card (§1078), under its bar, or over it
+    // MapTiler usage's detail card (§1120), under its bar, or over it
     // where the window has no room below. Drawn over the whole sheet,
     // so the category's scrolling pane doesn't cut it off, and not in
     // a popup, which would take the pointer from the bar. The bar puts
@@ -2758,7 +2821,7 @@ export component SettingsSheet inherits Rectangle {
             wrap: word-wrap;
         }
     }
-    // A pinned usage card (§1078) goes down on a click anywhere off
+    // A pinned usage card (§1120) goes down on a click anywhere off
     // it, as a popover does; the click does nothing else. On its bar,
     // resting there doesn't bring it back until the pointer has left.
     // A click inside it leaves it up.

@@ -47,6 +47,7 @@ use greycard_core::image::WorkingImage;
 use greycard_edit::Edit;
 use greycard_edit::geometry::Geometry;
 use greycard_library::thumbs::{Tag, Thumb};
+use greycard_render::edges::Past;
 
 pub use greycard_render::reduce::reduce;
 use greycard_render::reduce::reduce_halves;
@@ -132,8 +133,18 @@ use crate::worker::ThumbCache;
 /// an edge and placed by each pixel's own luminance (process 18 too),
 /// 2026-12-24. Here for 0x8005's reason: a change of finish.
 ///
+/// 0x801f: a mask's Refine edge leaves out the Exposure of a Light
+/// section switched off (process 18 too), 2026-12-26. Here for 0x8005's
+/// reason: the refining is the finish's, and a learned mask's raster is
+/// kept from before it.
+///
+/// 0x8021: a Heal carries the light around it along its slope (process
+/// 18 too), 2026-12-27. Here for 0x800d's reason: a repair is before
+/// the finish, and a learned mask's raster is made from the picture
+/// without its Heals.
+///
 /// On a Mac it also carries [`FP16_CHECKED_MAC`].
-pub const EDITED_RECIPE: u16 = 0x801d | FP16_CHECKED_MAC;
+pub const EDITED_RECIPE: u16 = 0x8021 | FP16_CHECKED_MAC;
 
 /// What a Mac's [`EDITED_RECIPE`] carries beside the low bits: the
 /// learned denoiser's fp16 file, which ran on Core ML only, answered
@@ -152,8 +163,8 @@ pub const FP16_CHECKED_MAC: u16 = if cfg!(target_os = "macos") { 0x4000 } else {
 /// [`EDITED_RECIPE`]'s, but made from the binned mosaic with no capture
 /// sharpen and no denoise. The open frame's develop makes the edit's
 /// pictures under [`EDITED_RECIPE`] when the frame is opened, and they
-/// take these ones' place. 0x801e with [`EDITED_RECIPE`]'s 0x801d.
-pub const REDUCED_RECIPE: u16 = 0x801e;
+/// take these ones' place. 0x8022 with [`EDITED_RECIPE`]'s 0x8021.
+pub const REDUCED_RECIPE: u16 = 0x8022;
 
 /// The process the edit's recipes were last raised for, and the recipe:
 /// a new process (`greycard_edit::PROCESS`) that changes the finish
@@ -165,15 +176,15 @@ pub const REDUCED_RECIPE: u16 = 0x801e;
 /// (`greycard_edit::key::PROCESS_BY_NEGATIVE_MEASURE`) or conversion
 /// (`greycard_edit::key::PROCESS_BY_NEGATIVE_CONVERT`), leaves both.
 #[cfg(test)]
-const RECIPE_FOR_PROCESS: (u32, u16) = (18, 0x801d);
+const RECIPE_FOR_PROCESS: (u32, u16) = (18, 0x8021);
 
 /// The values the two recipes held before, never used again: a picture
 /// kept under one is never asked for.
 #[cfg(test)]
-const RETIRED_RECIPES: [u16; 28] = [
+const RETIRED_RECIPES: [u16; 32] = [
     0x8001, 0x8002, 0x8003, 0x8004, 0x8005, 0x8006, 0x8007, 0x8008, 0x8009, 0x800a, 0x800b, 0x800c,
     0x800d, 0x800e, 0x800f, 0x8010, 0x8011, 0x8012, 0x8013, 0x8014, 0x8015, 0x8016, 0x8017, 0x8018,
-    0x8019, 0x801a, 0x801b, 0x801c,
+    0x8019, 0x801a, 0x801b, 0x801c, 0x801d, 0x801e, 0x801f, 0x8020,
 ];
 
 /// Both recipes of the edit's pictures, in the order they are looked
@@ -207,6 +218,10 @@ const THUMB_QUALITY: u8 = 90;
 /// camera gave none; `None`: no row stood in for it), which the learned
 /// blend's seed is judged against (`greycard_library::is_untouched`).
 pub type Iso = Option<Option<u32>>;
+
+/// Returned when another thread holds the edited-frames map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Busy;
 
 /// What is known of a frame the window holds as edited.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -274,6 +289,14 @@ impl Held {
         }
     }
 
+    /// Best known develop key for this frame (see [`Edited::key_held`]).
+    fn known(&self) -> Option<u64> {
+        match self.want {
+            Want::Key(k) => Some(k),
+            Want::Read | Want::Unread => self.hint.or(self.row),
+        }
+    }
+
     /// What it shows when its sidecar is not read: the key found, else
     /// the row's, else the picture kept last for its content.
     fn unread(&self) -> Shows {
@@ -315,6 +338,17 @@ pub enum Picture {
     /// The edit's pictures could not be made under its key (a failed
     /// develop, a look or a model not there): the camera's stands in.
     Unmade,
+}
+
+/// Result of [`Edited::tile_wants`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TileWants {
+    /// Needs reduced pictures made under this key.
+    Made(u64),
+    /// Nothing to make: already cached, not a tile, or cache is off.
+    Nothing,
+    /// Cannot be developed because the file or sidecar is unreadable.
+    Unreadable,
 }
 
 /// Which frames show an edit and under what key, with the cache their
@@ -969,10 +1003,33 @@ impl Edited {
     /// else its row's. What a save compares its new key with, to tell a
     /// change of the picture from a rating.
     pub fn key_held(&self, frame: &Key) -> Option<Option<u64>> {
-        self.wants().get(frame).map(|held| match held.want {
-            Want::Key(k) => Some(k),
-            Want::Read | Want::Unread => held.hint.or(held.row),
-        })
+        self.wants().get(frame).map(Held::known)
+    }
+
+    /// Run `work` while holding the map lock, matching [`Edited::settle_key`].
+    #[cfg(test)]
+    pub(crate) fn while_held(&self, work: impl FnOnce()) {
+        let _wants = self.wants();
+        work();
+    }
+
+    /// Non-blocking version of [`Edited::key_held`]. Returns [`Busy`] if
+    /// another thread holds the map lock (for example during
+    /// [`Edited::settle_key`]).
+    pub fn try_key_held(&self, frame: &Key) -> Result<Option<Option<u64>>, Busy> {
+        match self.wants.try_lock() {
+            Ok(wants) => Ok(wants.get(frame).map(Held::known)),
+            Err(_) => Err(Busy),
+        }
+    }
+
+    /// True when the frame is held as edited with no key (unreadable
+    /// sidecar and no row key). No develop starts for it, and the last
+    /// cached picture for its content stays up.
+    pub fn keyless(&self, frame: &Key) -> bool {
+        self.wants()
+            .get(frame)
+            .is_some_and(|held| held.want == Want::Unread && held.row.is_none())
     }
 
     /// Whether the frame is held as edited.
@@ -1148,19 +1205,29 @@ impl Edited {
         }
     }
 
-    /// The key of the pictures a tile with no edit wants made, when they
-    /// are not all kept: a frame shown developed with or without an edit
-    /// ([`Edited::shows_tile`]) that holds none, with a cache to keep
-    /// them in. None for any other frame, whose thumbnail says.
-    pub fn tile_behind(&self, frame: &Key) -> Option<u64> {
-        if !self.cache_on() || self.holds(frame) || self.tile_fresh(frame).is_none() {
-            return None;
+    /// Checks whether a frame whose thumbnail is the camera JPEG still
+    /// needs reduced pictures made: an unedited tile shown developed
+    /// ([`Edited::shows_tile`]) when the cache is on. An edited frame only
+    /// has a camera thumbnail when its file could not be read
+    /// ([`Edited::picture`]).
+    pub fn tile_wants(&self, frame: &Key) -> TileWants {
+        if !self.cache_on() {
+            return TileWants::Nothing;
+        }
+        if self.holds(frame) {
+            return TileWants::Unreadable;
+        }
+        if self.tile_fresh(frame).is_none() {
+            return TileWants::Nothing;
         }
         let Shows::Edit(key) = self.shows_tile(frame) else {
-            return None;
+            return TileWants::Unreadable;
         };
-        let hash = greycard_library::hash_file(&frame.path).ok()?;
-        (!self.all_kept(&hash, key)).then_some(key)
+        match greycard_library::hash_file(&frame.path) {
+            Err(_) => TileWants::Unreadable,
+            Ok(hash) if self.all_kept(&hash, key) => TileWants::Nothing,
+            Ok(_) => TileWants::Made(key),
+        }
     }
 
     /// What a frame whose file and sidecar are out of reach shows: the
@@ -1804,6 +1871,9 @@ pub struct Finish {
     /// The camera's frame on the developed picture
     /// (`stages::Facts::camera`), which frames an edit with no crop.
     pub camera: Option<greycard_edit::geometry::Crop>,
+    /// What is past the picture's edge, of the developed picture `source`
+    /// is the size of, where the edit fills it.
+    pub edges: Option<Arc<greycard_render::edges::Edges>>,
     /// The frame's own render's curve (`walk::Meta::own_curve`).
     pub own_curve: Option<Arc<greycard_core::tone_curve::ToneCurve>>,
 }
@@ -1907,6 +1977,15 @@ pub fn make(
         geometry: finish.edit.geometry.decided_at(fw, fh, finish.camera),
         ..finish.edit.clone()
     };
+    // What is past its edge, reduced as the picture was.
+    let edges = finish
+        .edges
+        .as_ref()
+        .filter(|_| edit.geometry.fills_edge())
+        .map(|e| {
+            let by = (e.size().0 as f32 / reduced.width as f32).round() as usize;
+            e.reduced(by.max(1), (reduced.width, reduced.height))
+        });
     let framed;
     // Whether the geometry frames anything is asked at the full
     // develop's size, as `fitted_size` asks it, so the two agree.
@@ -1914,7 +1993,11 @@ pub fn make(
     let image = if whole {
         reduced
     } else {
-        framed = greycard_render::geometry::apply(reduced, &edit.geometry)?;
+        framed = greycard_render::geometry::apply_past(
+            reduced,
+            &edit.geometry,
+            edges.as_ref().map_or(Past::Held, Past::Made),
+        )?;
         &framed
     };
     // At the size an export at BIG of the full develop has, to the
@@ -1966,11 +2049,15 @@ pub fn make(
         dither: false,
         ..greycard_render::export::Settings::default()
     };
+    let filled = match edges {
+        Some(_) => std::borrow::Cow::Owned(crate::finish::filled_whole(edit)),
+        None => std::borrow::Cow::Borrowed(edit),
+    };
     let rendered = greycard_render::export::render_framed(
         image,
         frame_width,
         full_width,
-        edit,
+        &filled,
         &greycard_edit::ForFrame {
             stores: &greycard_edit_io::Stores::user(),
             own_curve: finish.own_curve.clone(),
@@ -2563,6 +2650,7 @@ pub mod tests {
                 white: None,
                 detail: None,
                 camera: None,
+                edges: None,
                 own_curve: None,
             };
             let big = make(&reduced, &finish).unwrap().big;
@@ -2609,6 +2697,7 @@ pub mod tests {
             white: None,
             detail: None,
             camera: None,
+            edges: None,
             own_curve: None,
         };
         let big = make(&reduced, &finish).unwrap().big;
@@ -2662,6 +2751,7 @@ pub mod tests {
                 white: None,
                 detail: None,
                 camera: None,
+                edges: None,
                 own_curve: None,
             };
             make(&reduced, &finish).unwrap().big

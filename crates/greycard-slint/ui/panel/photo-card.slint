@@ -1,8 +1,8 @@
-// The photo's card (§757, §1070, §1073): the file's name with when it was
+// The photo's card (§757, §1112, §1115): the file's name with when it was
 // taken at its right, and what it was shot at under them; a click
 // opens the body and lens, the camera's style and
-// the settings on top of it, how the camera was set, the size, the whole time and the camera's
-// JPEG beside it. Develop's is one line, the exposure, a click opening
+// the settings on top of it, how the camera was set, the whole time, the camera's
+// JPEG beside it and the size. Develop's is one line, the exposure, a click opening
 // the name and the rest under it: its panel is the edit's.
 
 import { Theme } from "../theme.slint";
@@ -95,12 +95,6 @@ export component PhotoCard inherits HorizontalLayout {
             font-size: Theme.font-xs;
             wrap: word-wrap;
         }
-        if root.shot-size != "": Text {
-            text: root.shot-size;
-            color: Theme.text-secondary;
-            font-size: Theme.font-xs;
-            overflow: elide;
-        }
         // When, and the camera's JPEG: one line in two, on their own
         // under one.
         if !root.one-line && (root.shot-time != "" || root.file-companion != ""): Text {
@@ -117,6 +111,16 @@ export component PhotoCard inherits HorizontalLayout {
         }
         if root.one-line && root.file-companion != "": Text {
             text: root.file-companion;
+            color: Theme.text-muted;
+            font-size: Theme.font-xs;
+            overflow: elide;
+        }
+        // Show dimensions here unless they already occupy the summary line.
+        // They come with the develop, so the Loupe has none on Camera JPEG:
+        // the line is kept while empty, last so that it leaves no gap, and
+        // the panel under the card does not move as they come and go.
+        if root.shot-exposure != "" || root.shot-camera != "" || root.one-line: size-text := Text {
+            text: root.shot-size;
             color: Theme.text-muted;
             font-size: Theme.font-xs;
             overflow: elide;

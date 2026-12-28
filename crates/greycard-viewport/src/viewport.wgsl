@@ -47,8 +47,9 @@ struct Params {
     turn1: vec2<f32>,
     persp: vec4<f32>,
     cubic: vec4<f32>,
-    // Its x: which clipping warnings to paint over the picture, 1 the
-    // shadows, 2 the highlights, 3 both. (cubic.z: the source is
+    // x: clipping warning bitmask (1 = shadows, 2 = highlights, 3 = both).
+    // y: Alt+drag clipping view (`View::clipping`, 0 = off, 1 = highlights,
+    // 2 = shadows). (cubic.z: the source is
     // encoded sRGB already, the camera's JPEG, and takes the second
     // path below, to the display table and nowhere else. cubic.w: 1 the
     // scopes' analysis draw, which stops at the export space's encoded
@@ -56,7 +57,7 @@ struct Params {
     // stops where the curves take the picture in, 2 before every
     // curve, 3 after the locals' curves and before the global one, 4
     // after every point curve and before the color curves (`Tap`).)
-    // Its y: whether the display table marks any color the soft proof
+    // Its z: whether the display table marks any color the soft proof
     // cannot hold, in its alpha.
     clip: vec4<f32>,
     zoom: f32,
@@ -304,6 +305,18 @@ struct Params {
     // `grain_ahead` (`fs_grain`), lowest (xy) and highest (zw); none
     // (lowest past highest) where it was not.
     grain_box: vec4<f32>,
+    // What is read past the picture's edge (`greycard_render::edges`):
+    // the size in `edge_strips`' texels of the picture its strips stand
+    // round, in xy; in z the texels of `src` one of those stands for; and
+    // in w 1 for the strips, 2 for the picture mirrored, which stands in
+    // for them, and 0 for neither.
+    edge_size: vec4<f32>,
+    // How far they reach past the picture's left, top, right, and bottom,
+    // in the texels of `edge_strips`; without end for the mirror.
+    edge_reach: vec4<f32>,
+    // The frame positions they are shown within, lowest (xy) and highest
+    // (zw): the crop, while the frame is the turned source's bounds.
+    edge_within: vec4<f32>,
 };
 
 // A local adjustment: its look's parameters as the global ones are
@@ -495,14 +508,14 @@ const LUMA: vec3<f32> = vec3<f32>(0.2627, 0.6780, 0.0593);
 // three, the color it was read from, full floats read by load. Read by
 // `fs_kept` alone, which `osharp::with_kept` writes from `fs_main`. A
 // texel of nothing otherwise.
-@group(0) @binding(20) var osharp_kept: texture_2d<f32>;
+@group(0) @binding(21) var osharp_kept: texture_2d<f32>;
 // The source's reduced levels (`greycard_gpu::levels`): the first half
 // the source's size, the rest its mips. A texel of nothing without
 // them (`Params::range_sample.w`).
-@group(0) @binding(21) var src_levels: texture_2d<f32>;
+@group(0) @binding(22) var src_levels: texture_2d<f32>;
 // The sharpen's delta's reduced levels, likewise
 // (`Params::range_sample.y`).
-@group(0) @binding(22) var sharpen_levels: texture_2d<f32>;
+@group(0) @binding(23) var sharpen_levels: texture_2d<f32>;
 // The black and white's wide mean at the source's size and the
 // preview's white, Oklab L, a, and b (`fs_wide`), read where
 // `p.wide_box` says; a texel of nothing while it holds no mean.
@@ -510,6 +523,10 @@ const LUMA: vec3<f32> = vec3<f32>(0.2627, 0.6780, 0.0593);
 // The grain's field past 1:1, a texel a picture pixel of those
 // `p.grain_box` names (`fs_grain`); a texel of nothing elsewhere.
 @group(0) @binding(19) var grain_ahead: texture_2d<f32>;
+// The strips made past the picture's edge (`edges::atlas`): the left and
+// the right side by side, the top under them, and the bottom under that.
+// A texel of nothing where there are none.
+@group(0) @binding(20) var edge_strips: texture_2d<f32>;
 
 @vertex
 fn vs_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -572,13 +589,22 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         // crate's `geometry.rs`), so the blur at the edge is the
         // export's and not one held at the picture's last texel.
         if (share <= 0.0 && !(p.osharp.w > 0.5 && p.osharp.w < 1.5)) {
-            return vec4<f32>(0.0, 0.0, 0.0, select(1.0, 0.0, p.range.w > 0.5 || p.persp.w > 0.5));
+            // Out-of-bounds pixels count as unclipped in the shadow clipping view.
+            let empty = select(0.0, 1.0, p.clip.y > 1.5);
+            return vec4<f32>(vec3<f32>(empty), select(1.0, 0.0, p.range.w > 0.5 || p.persp.w > 0.5));
         }
     } else if (at.x < 0.0 || at.y < 0.0 || at.x >= p.image.x || at.y >= p.image.y) {
         // Nothing of the source is here, so nothing of a mask either:
         // the canvas, as outside the frame (the turned source's
-        // corners, which crop mode shows).
-        return canvas_out();
+        // corners, which crop mode shows). What the crop fills past the
+        // edge is picture.
+        var filled = false;
+        // #if EDGE
+        filled = p.edge_size.w > 0.5 && all(q >= p.edge_within.xy) && all(q < p.edge_within.zw);
+        // #endif
+        if (!filled) {
+            return canvas_out();
+        }
     }
     // Past 1:1 every target pixel of a picture pixel reads at that
     // picture pixel's center, so the whole of what follows, the masks,
@@ -631,6 +657,17 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     } else {
         t4 = sample_cubic(src, tex_at);
     }
+    // #if EDGE
+    if (p.edge_size.w > 0.5) {
+        if (minified) {
+            t4 = edge_mean(pos.xy, taps);
+        } else if (p.cubic.x < 0.5) {
+            t4 = edge_load(vec2<i32>(floor(tex_at)));
+        } else {
+            t4 = edge_cubic(tex_at);
+        }
+    }
+    // #endif
     // The second path: the camera's JPEG, display-referred sRGB
     // already, so none of the look, the tone, the curves or the
     // output matrix applies. It goes through the monitor's table as
@@ -1154,6 +1191,8 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
     }
     // #endif
+    // Save unblended picture levels before edge-coverage darkening for clipping checks.
+    let whole = e;
     // A pixel the edge of a frame let past the picture runs through:
     // its share of the picture, the rest black, as the export has it.
     // For the scopes (persp.w) it keeps the picture's color, and the
@@ -1185,10 +1224,10 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         // op brings it into the output: it is where the proof's profile
         // cannot hold the color the edit made, which is where the op
         // moves it, so an sRGB output proofed for sRGB still warns.
-        // Only under a table that marks anything (`clip.y`): no other
+        // Only under a table that marks anything (`clip.z`): no other
         // has an alpha over nothing, and the lookup and its encoding
         // were a part of every draw.
-        if (p.clip.y > 0.5) {
+        if (p.clip.z > 0.5) {
             let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
             let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
             if (mark.a > 0.5 && !bare) {
@@ -1247,6 +1286,16 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             d = vec3<f32>(0.2, 0.4, 1.0);
             overlaid = true;
         }
+    }
+    // Per-channel clipping view (`Clipping::view`), replacing the picture and other overlays.
+    if (p.clip.y > 0.5 && !bare) {
+        let level = floor(whole * 255.0 + 0.5);
+        if (p.clip.y < 1.5) {
+            d = select(vec3<f32>(0.0), vec3<f32>(1.0), level >= vec3<f32>(255.0));
+        } else {
+            d = select(vec3<f32>(1.0), vec3<f32>(0.0), level <= vec3<f32>(0.0));
+        }
+        overlaid = true;
     }
     if (p.tile.w > 0.5 && !overlaid) {
         discard;
@@ -1663,6 +1712,9 @@ fn shape_at(sh: Shape, uv: vec2<f32>, sample: vec3<f32>) -> f32 {
         // no layer, so it cannot sample the next shape's paint, and
         // its mode and its invert still act, as they do there.
         s = 0.0;
+    } else if (sh.kind == 8u) {
+        // The whole frame.
+        s = 1.0;
     } else if (sh.kind == 4u) {
         // High never under low; an edge at an end of the scale open.
         s = open_window(sample.x, sh.a.x, max(sh.a.y, sh.a.x), sh.a.z, sh.a.w);
@@ -2275,6 +2327,12 @@ fn levels_mean(tex: texture_2d<f32>, levels: texture_2d<f32>, pt: vec2<f32>) -> 
 // the frame's (`frame_texels`), as the export, which has the frame
 // alone, has them.
 fn local_ab(s: vec2<f32>) -> vec2<f32> {
+    // #if EDGE
+    if (p.edge_size.w > 0.5) {
+        let e = edge_texels();
+        return local_ab_in(src, clamp(vec2<i32>(floor(s)), e.xy, e.zw), e.xy, e.zw);
+    }
+    // #endif
     return local_ab_of(src, s);
 }
 
@@ -2332,7 +2390,13 @@ fn texel_kept(t: vec3<f32>) -> bool {
 // box none, a square as wide as the mean. Read before any arithmetic
 // on it.
 fn ab_tap(tex: texture_2d<f32>, sx: i32, sy: i32) -> vec3<f32> {
-    let t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
+    var t = textureLoad(tex, vec2<i32>(sx, sy), 0).rgb;
+    // #if EDGE
+    // Only the source's taps are let past the texture's edges.
+    if (off_source(vec2<i32>(sx, sy))) {
+        t = edge_load(vec2<i32>(sx, sy)).rgb;
+    }
+    // #endif
     if (!texel_kept(t)) {
         return vec3<f32>(0.0);
     }
@@ -2355,6 +2419,12 @@ fn pinned3(v: vec3<f32>) -> vec3<f32> {
 // texels (`frame_texels`), as the export, which has the frame alone,
 // holds them to its edges.
 fn wide_lab(s: vec2<f32>, local: vec2<f32>) -> vec3<f32> {
+    // #if EDGE
+    if (p.edge_size.w > 0.5) {
+        let e = edge_texels();
+        return wide_lab_in(clamp(vec2<i32>(floor(s)), e.xy, e.zw), local, e.xy, e.zw);
+    }
+    // #endif
     let edges = frame_texels(vec2<i32>(textureDimensions(src)) - vec2<i32>(1, 1));
     return wide_lab_in(clamp(vec2<i32>(floor(s)), edges.xy, edges.zw), local, edges.xy, edges.zw);
 }
@@ -2378,7 +2448,12 @@ fn wide_lab_in(center: vec2<i32>, local: vec2<f32>, lo: vec2<i32>, hi: vec2<i32>
         let sy = clamp(center.y + j * step, lo.y, hi.y);
         for (var i = -BW_WIDE_TAPS; i <= BW_WIDE_TAPS; i = i + 1) {
             let sx = clamp(center.x + i * step, lo.x, hi.x);
-            let raw = textureLoad(src, vec2<i32>(sx, sy), 0).rgb;
+            var raw = textureLoad(src, vec2<i32>(sx, sy), 0).rgb;
+            // #if EDGE
+            if (off_source(vec2<i32>(sx, sy))) {
+                raw = edge_load(vec2<i32>(sx, sy)).rgb;
+            }
+            // #endif
             // A texel the means leave out counts for nothing, as
             // `wide_lab` in `finish.rs` skips it.
             if (!texel_kept(raw)) {
@@ -2488,6 +2563,11 @@ fn frame_box() -> vec4<i32> {
 
 // A texel's Oklab L, a, and b through the white balance.
 fn wide_tap(at: vec2<i32>) -> vec3<f32> {
+    // #if EDGE
+    if (off_source(at)) {
+        return lab_of(edge_load(at).rgb);
+    }
+    // #endif
     return lab_of(textureLoad(src, at, 0).rgb);
 }
 
@@ -2750,6 +2830,107 @@ fn sample_cubic(tex: texture_2d<f32>, s: vec2<f32>) -> vec4<f32> {
     }
     return out;
 }
+
+// #if EDGE
+// Whether `at` is no texel of the source.
+fn off_source(at: vec2<i32>) -> bool {
+    let size = vec2<i32>(textureDimensions(src));
+    return any(at < vec2<i32>(0)) || any(at >= size);
+}
+
+// The pixel of a side of `n` standing in at `i`, the picture mirrored at
+// its edges as often as it takes, as `edges::mirrored`.
+fn mirrored(i: i32, n: i32) -> i32 {
+    let m = ((i % (2 * n)) + 2 * n) % (2 * n);
+    return select(2 * n - 1 - m, m, m < n);
+}
+
+// The source's texel at `at` or, past its edge, what stands there: the
+// strips' own, held at their ends, or the picture's mirrored, as
+// `edges::Past::load`.
+fn edge_load(at: vec2<i32>) -> vec4<f32> {
+    if (!off_source(at)) {
+        return textureLoad(src, at, 0);
+    }
+    let whole = vec2<i32>(textureDimensions(src));
+    if (p.edge_size.w > 1.5) {
+        return textureLoad(src, vec2<i32>(mirrored(at.x, whole.x), mirrored(at.y, whole.y)), 0);
+    }
+    // In the strips' texels, rounded down.
+    let by = i32(p.edge_size.z);
+    let size = vec2<i32>(p.edge_size.xy);
+    let reach = vec4<i32>(p.edge_reach);
+    var i = (at - select(vec2<i32>(0), vec2<i32>(by - 1), at < vec2<i32>(0))) / by;
+    i = clamp(i, -reach.xy, size - 1 + reach.zw);
+    if (i.y < 0) {
+        return textureLoad(edge_strips, vec2<i32>(i.x + reach.x, size.y + i.y + reach.y), 0);
+    }
+    if (i.y >= size.y) {
+        return textureLoad(edge_strips, vec2<i32>(i.x + reach.x, i.y + reach.y), 0);
+    }
+    if (i.x < 0) {
+        return textureLoad(edge_strips, vec2<i32>(i.x + reach.x, i.y), 0);
+    }
+    if (i.x >= size.x) {
+        return textureLoad(edge_strips, vec2<i32>(reach.x + i.x - size.x, i.y), 0);
+    }
+    // A side not reached: the picture's edge.
+    return textureLoad(src, clamp(at, vec2<i32>(0), whole - 1), 0);
+}
+
+// `sample_cubic` of the source and what is past its edge.
+fn edge_cubic(s: vec2<f32>) -> vec4<f32> {
+    let f = floor(s - 0.5);
+    let wx = cubic_weights(s.x - 0.5 - f.x);
+    let wy = cubic_weights(s.y - 0.5 - f.y);
+    var out = vec4<f32>(0.0);
+    for (var j = 0; j < 4; j = j + 1) {
+        for (var i = 0; i < 4; i = i + 1) {
+            out = out + wx[i] * wy[j] * edge_load(vec2<i32>(f) + vec2<i32>(i - 1, j - 1));
+        }
+    }
+    return out;
+}
+
+// `footprint_mean` of the source and what is past its edge: a tap that
+// reads only the source goes through the sampler as there, and one that
+// does not weighs its four texels here.
+fn edge_mean(pt: vec2<f32>, n: u32) -> vec4<f32> {
+    let size = vec2<f32>(textureDimensions(src));
+    let cell = 1.0 / f32(n);
+    var acc = vec4<f32>(0.0);
+    for (var j = 0u; j < n; j = j + 1u) {
+        for (var i = 0u; i < n; i = i + 1u) {
+            let off = (vec2<f32>(f32(i), f32(j)) + 0.5) * cell - 0.5;
+            let s = to_texture(texel_at(source_of(frame_at(pt + off))));
+            if (all(s >= vec2<f32>(0.5)) && all(s <= size - 0.5)) {
+                acc = acc + textureSampleLevel(src, samp, s / size, 0.0);
+            } else {
+                let f = floor(s - 0.5);
+                let t = s - 0.5 - f;
+                let a = vec2<i32>(f);
+                let top = mix(edge_load(a), edge_load(a + vec2<i32>(1, 0)), t.x);
+                let low = mix(edge_load(a + vec2<i32>(0, 1)), edge_load(a + vec2<i32>(1, 1)), t.x);
+                acc = acc + mix(top, low, t.y);
+            }
+        }
+    }
+    return acc / f32(n * n);
+}
+
+// `frame_texels` of a frame whose picture runs on past the source: the
+// box its corners fall in, held to what is there to read.
+fn edge_texels() -> vec4<i32> {
+    let last = vec2<i32>(textureDimensions(src)) - vec2<i32>(1, 1);
+    if (!have_frame_edges) {
+        frame_edges = frame_box();
+        have_frame_edges = true;
+    }
+    let reach = vec4<i32>(p.edge_reach * p.edge_size.z);
+    let lo = clamp(frame_edges.xy, -reach.xy, last);
+    return vec4<i32>(lo, clamp(frame_edges.zw, lo, last + reach.zw));
+}
+// #endif
 
 // The output sharpen's weight of a tap `d` target pixels out in a blur
 // of standard deviation `sigma`, as `output_sharpen::kernel` has it

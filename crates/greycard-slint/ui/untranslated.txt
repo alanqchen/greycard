@@ -116,6 +116,7 @@
 "JPEG"
 "PNG"
 "WebP"
+"JPEG XL"
 "+JPEG"
 "RAW+JPEG"
 "{name}"

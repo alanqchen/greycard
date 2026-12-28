@@ -15,6 +15,7 @@
 
 use std::path::{Path, PathBuf};
 
+use greycard_engine::settings::MOST_FILE;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use greycard_engine::settings::Shared;
@@ -396,6 +397,11 @@ pub(crate) struct Settings {
     /// Off by default: a folder's own frames are the cheap way into a
     /// large archive. Written as the switch is flipped.
     pub(crate) folder_tree_subfolders: bool,
+    /// The folders made from a row's menu in FOLDERS that the index has
+    /// no frame in yet: kept in their root's tree, which is the index's
+    /// and would not show them, until a frame is found in them or they
+    /// are gone from the disk.
+    pub(crate) made_folders: Vec<PathBuf>,
     /// Whether the CAMERA PROFILE list shows every camera's profiles,
     /// grouped by camera, or only the open frame's camera's. Off by
     /// default. A view of the list, not part of any edit. Written as
@@ -1287,6 +1293,7 @@ impl Default for Settings {
             filter_tabs: Vec::new(),
             filter_tabs_loupe: Vec::new(),
             folder_tree_subfolders: false,
+            made_folders: Vec::new(),
             profiles_all_cameras: false,
             thumb_cache_mb: greycard_library::thumbs::DEFAULT_CAP / (1024 * 1024),
             preview_cache_mb: greycard_library::thumbs::DEFAULT_PREVIEW_CAP / (1024 * 1024),
@@ -1375,7 +1382,8 @@ pub(crate) fn install_id() -> Option<String> {
 /// waits a moment for the other's write before taking it.
 fn install_id_at(file: &Path) -> Option<String> {
     let read = || {
-        let text = std::fs::read_to_string(file).ok()?;
+        let bytes = greycard_core::fs::read_regular(file, MOST_FILE).ok()?;
+        let text = String::from_utf8(bytes).ok()?;
         let id = text.trim();
         (id.len() == 16 && id.chars().all(|c| c.is_ascii_hexdigit())).then(|| id.to_string())
     };
@@ -1557,7 +1565,7 @@ impl Settings {
     /// parse is moved aside as `.json.bad` (`aside`), over an older
     /// one, so no write of this run's can put a typo out of reach.
     fn read(path: &std::path::Path, aside: bool) -> (Self, Found) {
-        let bytes = match std::fs::read(path) {
+        let bytes = match greycard_core::fs::read_regular(path, MOST_FILE) {
             Ok(b) => b,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Default::default(),
             Err(e) => {
@@ -1718,6 +1726,19 @@ mod tests {
         mine.save_to(&link);
         assert!(link.symlink_metadata().unwrap().file_type().is_symlink());
         assert_eq!(Settings::load_from(&real), mine);
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A pipe in the settings' place is the defaults at once, and stays:
+    /// nothing is written over a file that was not read.
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_in_the_settings_place_is_refused() {
+        let dir = crate::testing::scratch_dir("settings-pipe");
+        let (file, path) = (dir.join("settings.json"), dir.join("settings.json"));
+        let read = move || Settings::load_from(&path) == Settings::default();
+        assert!(greycard_core::testing::read_of_a_pipe(&file, read));
+        assert!(file.symlink_metadata().is_ok());
         crate::testing::remove_dir_retry(&dir);
     }
 
@@ -2152,6 +2173,7 @@ mod tests {
             filter_tabs: vec!["attribute".into(), "metadata".into()],
             filter_tabs_loupe: vec!["text".into()],
             folder_tree_subfolders: true,
+            made_folders: vec!["/home/x/Pictures/b/new".into()],
             profiles_all_cameras: true,
             thumb_cache_mb: 1024,
             preview_cache_mb: 20000,
@@ -2249,6 +2271,7 @@ mod tests {
                         height: 2160,
                     }),
                     full_screen: true,
+                    title_inside: true,
                 },
             )]
             .into(),
@@ -2284,6 +2307,7 @@ mod tests {
         assert!(read.preset_folds.is_empty());
         // And from before the folder tree, a folder's own frames.
         assert!(!read.folder_tree_subfolders);
+        assert!(read.made_folders.is_empty());
         // And from before every camera's profiles, this camera's.
         assert!(!read.profiles_all_cameras);
         // And from before the previews' own cap, 8 GB of them.

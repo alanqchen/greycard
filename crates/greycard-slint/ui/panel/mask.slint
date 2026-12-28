@@ -7,7 +7,7 @@ import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, LabelColumn } from "../theme.slint";
 import { Tips, TipArea, Eye, Section, EditSlider, RangeSlider, Steps, Toggle, PanelButton, Segmented, Typing, ScrollPane, MaskModels, DragEdge } from "../controls.slint";
 import { IconButton, IconToggle, TextField } from "../kit/mod.slint";
-import { PeopleMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
+import { PeopleMenuPopup, QuickBrushMenuPopup, ShapePickerMenu } from "../widgets/mask-menus.slint";
 import { MasksState } from "../stores/masks.slint";
 
 // Empty state for the Masks tool in Look.plain when no masks exist yet:
@@ -19,6 +19,7 @@ export component MaskEmptyPicker inherits VerticalLayout {
     callback create-with-shape(string);
     callback create-with-part(string);
     callback create-with-landscape();
+    callback quick-brush(string);
     callback menu-opening();
     padding-left: Theme.space-2;
     padding-right: Theme.space-2;
@@ -122,7 +123,7 @@ export component MaskEmptyPicker inherits VerticalLayout {
         }
     }
     Rectangle { height: 1px; background: Theme.border; }
-    // Range tools (2-column row)
+    // Range tools, and the whole picture (3-column row)
     HorizontalLayout {
         spacing: Theme.space-1 + 2px;
         PanelButton {
@@ -134,6 +135,25 @@ export component MaskEmptyPicker inherits VerticalLayout {
             text: @tr("Color");
             icon: @image-url("../icons/palette.svg");
             clicked => { root.create-with-shape("Color"); }
+        }
+        PanelButton {
+            // Add a shape: a mask over all of the picture
+            text: @tr("Fill frame");
+            icon: @image-url("../icons/mask-fill-frame.svg");
+            clicked => { root.create-with-shape("Fill frame"); }
+        }
+    }
+    Rectangle { height: 1px; background: Theme.border; }
+    // A brush with its look set already, by what it does.
+    empty-quick-brush := PanelButton {
+        text: @tr("Quick Brush");
+        icon: @image-url("../icons/plus.svg");
+        clicked => {
+            root.menu-opening();
+            empty-quick-brush-menu.open(0px, self.height);
+        }
+        empty-quick-brush-menu := QuickBrushMenuPopup {
+            picked(which) => { root.quick-brush(which); }
         }
     }
     // A mask copied on another photo: pasted here as this one's first.
@@ -227,6 +247,7 @@ export component AdjustmentsList inherits Section {
     in-out property <int> shape-lit: -1;
     callback shape-lit-changed();
     changed component-names => { root.shape-lit = -1; root.shape-lit-changed(); }
+    callback quick-brush(string);
     callback delete-adjustment();
     in property <bool> ctrl-click-menu;
     // The menu's chosen mask, which its row's menu works on: whether
@@ -376,6 +397,8 @@ export component AdjustmentsList inherits Section {
     }
     new-shape-menu := ShapePickerMenu {
         depth-offered: root.depth-offered;
+        quick-brushes: true;
+        quick-brush(which) => { root.quick-brush(which); }
         shape-picked(s) => { root.create-with-shape(s); }
         part-picked(p) => { root.create-with-part(p); }
         landscape-picked => { root.create-with-landscape(); }

@@ -110,7 +110,7 @@ pub(super) fn placed(st: &State, app: &App) -> (Vec<Pin>, Vec<bool>) {
 
 /// While the filter asks for the frames with no position, the files it
 /// would show without that, and doesn't: placed already, drawn faded
-/// for where they are (§1063). Made with the list, as the index's answer
+/// for where they are (§1105). Made with the list, as the index's answer
 /// costs a query.
 pub(crate) fn refresh_faded(st: &State) {
     let faded = if filter::placing(&st.views.filter.text) {

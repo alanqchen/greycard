@@ -160,6 +160,9 @@ use greycard_edit::meta::{
 pub use greycard_edit::xmp::{Adopted, Base, Culled, Taken};
 use greycard_edit::{Error, Result};
 
+use crate::encoding::{declared, text_of};
+use greycard_edit::meta::Text;
+
 /// The XMP basic namespace: `xmp:Rating` and `xmp:Label`.
 const XMP: &str = "http://ns.adobe.com/xap/1.0/";
 /// Dublin Core: `dc:subject`, `dc:title`, `dc:description`.
@@ -496,7 +499,7 @@ fn scalar_value(
         Prop::Label => (meta.label != Label::None).then(|| meta.label.name().to_string()),
         Prop::Sublocation | Prop::City | Prop::State | Prop::Country => prop
             .place()
-            // The shown name (§1085), looked up where nothing is typed.
+            // The shown name (§1127), looked up where nothing is typed.
             .map(|t| meta.shown(t))
             .filter(|t| !t.is_empty())
             .map(str::to_string),
@@ -1223,7 +1226,7 @@ impl Packet {
             out.credit.email.clone_from(&c.email);
             out.credit.website.clone_from(&c.website);
         }
-        // The position goes in before the place names (§1085): one that
+        // The position goes in before the place names (§1127): one that
         // moves the photo drops the names looked up for the old place,
         // and the packet's own names then count as typed. A looked-up
         // name we wrote, read back, stays automatic (`Meta::put_text`).
@@ -1341,7 +1344,7 @@ fn stars_of(n: i64) -> Option<u8> {
 /// nothing, and the tag stands.
 pub fn camera_stars(found: &greycard_core::decode::CameraRating) -> Option<u8> {
     let said = found.packet.as_deref().and_then(|bytes| {
-        let text = String::from_utf8_lossy(bytes);
+        let text = text_of(bytes);
         read(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n']))
             .ok()?
             .camera_stars()
@@ -1371,9 +1374,9 @@ pub struct Inside {
 /// three, a packet that will not parse giving no words, no mark, and
 /// the tag's stars.
 pub fn inside(found: &greycard_core::decode::CameraRating) -> Inside {
-    let text = found.packet.as_deref().map(String::from_utf8_lossy);
+    let text = found.packet.as_deref().map(text_of);
     let doc = text.as_deref().and_then(|text| {
-        roxmltree::Document::parse(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n'])).ok()
+        greycard_core::xml::parse(text.trim_end_matches(['\0', ' ', '\t', '\r', '\n'])).ok()
     });
     let packet = doc.as_ref().map(read_doc);
     let stars = packet
@@ -1420,8 +1423,31 @@ pub fn made_from(doc: &roxmltree::Document<'_>) -> Option<String> {
 /// default, as the `.gcd`'s does (§117): a label spelled a way this
 /// build does not know costs that field and nothing else.
 pub fn read(xml: &str) -> Result<Packet> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
+    let doc = greycard_core::xml::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
     Ok(read_doc(&doc))
+}
+
+/// The title [`read`] finds in a packet already parsed, empty for none.
+/// None of its other fields is read: a packet's keywords are most of the
+/// work of it.
+pub fn title_of(doc: &roxmltree::Document<'_>) -> String {
+    let mut title = "";
+    for desc in descriptions(doc) {
+        for a in desc.attributes() {
+            if prop_of(a.namespace(), a.name()) == Some(Prop::Title) {
+                title = a.value();
+            }
+        }
+        for child in desc.children().filter(|n| n.is_element()) {
+            let tag = child.tag_name();
+            if prop_of(tag.namespace(), tag.name()) == Some(Prop::Title) {
+                title = default_text(&child);
+            }
+        }
+    }
+    let mut meta = Meta::default();
+    meta.set_title(title);
+    meta.title
 }
 
 /// The position a packet holds ([`exif::Position::from_xmp`]), each of the
@@ -1470,7 +1496,7 @@ fn position_in(path: &Path) -> Option<exif::Position> {
     let bytes = bytes_of(path)
         .map_err(|e| log::debug!("{}: {e}", path.display()))
         .ok()?;
-    said_position(&String::from_utf8_lossy(&bytes)).unwrap_or_else(|why| {
+    said_position(&text_of(&bytes)).unwrap_or_else(|why| {
         log::debug!("{}: {why}", path.display());
         None
     })
@@ -1478,13 +1504,28 @@ fn position_in(path: &Path) -> Option<exif::Position> {
 
 /// [`position`], what is wrong with it given back rather than logged.
 fn said_position(xml: &str) -> std::result::Result<Option<exif::Position>, &'static str> {
+    let doc = greycard_core::xml::parse(xml).map_err(|_| "an XMP that does not parse")?;
+    said_position_in(&doc)
+}
+
+/// [`position`] of a packet already parsed.
+pub fn position_of_doc(doc: &roxmltree::Document<'_>) -> Option<exif::Position> {
+    said_position_in(doc).unwrap_or_else(|why| {
+        log::debug!("{why}");
+        None
+    })
+}
+
+/// [`said_position`] of a packet already parsed.
+fn said_position_in(
+    doc: &roxmltree::Document<'_>,
+) -> std::result::Result<Option<exif::Position>, &'static str> {
     const NAMES: [&str; 4] = [
         "GPSLatitude",
         "GPSLongitude",
         "GPSAltitude",
         "GPSAltitudeRef",
     ];
-    let doc = roxmltree::Document::parse(xml).map_err(|_| "an XMP that does not parse")?;
     let mut found: [Option<String>; 4] = Default::default();
     let mut take = |ns: Option<&str>, name: &str, value: Option<&str>| {
         if ns == Some(EXIF)
@@ -1494,7 +1535,7 @@ fn said_position(xml: &str) -> std::result::Result<Option<exif::Position>, &'sta
             found[i].get_or_insert_with(|| v.to_string());
         }
     };
-    for desc in descriptions(&doc) {
+    for desc in descriptions(doc) {
         for a in desc.attributes() {
             take(a.namespace(), a.name(), Some(a.value()));
         }
@@ -1808,13 +1849,42 @@ fn contact_rest(node: &roxmltree::Node<'_, '_>) -> Vec<(String, String)> {
 pub(crate) fn descriptions<'a, 'input: 'a>(
     doc: &'a roxmltree::Document<'input>,
 ) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
-    let is_description = |n: &roxmltree::Node<'_, '_>| {
-        n.is_element()
-            && n.tag_name().namespace() == Some(RDF)
-            && n.tag_name().name() == "Description"
-    };
-    doc.descendants()
-        .filter(move |n| is_description(n) && !n.ancestors().skip(1).any(|a| is_description(&a)))
+    outermost(doc, is_description)
+}
+
+fn is_description(n: &roxmltree::Node<'_, '_>) -> bool {
+    n.is_element() && n.tag_name().namespace() == Some(RDF) && n.tag_name().name() == "Description"
+}
+
+/// The nodes `is` takes that are inside no other it takes, in the order
+/// of the text. Each node is asked about once at most: past one taken,
+/// the walk goes on after all it holds.
+fn outermost<'a, 'input: 'a>(
+    doc: &'a roxmltree::Document<'input>,
+    mut is: impl FnMut(&roxmltree::Node<'a, 'input>) -> bool,
+) -> impl Iterator<Item = roxmltree::Node<'a, 'input>> {
+    let mut walk = doc.descendants();
+    std::iter::from_fn(move || {
+        let taken = walk.find(|n| is(n))?;
+        // Itself first among them, already passed.
+        if let Some(last) = taken.descendants().len().checked_sub(2) {
+            walk.nth(last);
+        }
+        Some(taken)
+    })
+}
+
+/// [`descriptions`] against the plain sense of it, for the tests here and
+/// the presets': how many `text` has.
+#[cfg(test)]
+pub(crate) fn check_descriptions(text: &str) -> usize {
+    let doc = roxmltree::Document::parse(text).unwrap();
+    let plain: Vec<_> = doc
+        .descendants()
+        .filter(|n| is_description(n) && !n.ancestors().skip(1).any(|a| is_description(&a)))
+        .collect();
+    assert_eq!(descriptions(&doc).collect::<Vec<_>>(), plain, "{text}");
+    plain.len()
 }
 
 /// The `rdf:li` texts under a property, whichever container it uses.
@@ -1948,7 +2018,7 @@ fn write_had(
     had: Option<&Adopted>,
     label_was: Option<Label>,
 ) -> Result<String> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
+    let doc = greycard_core::xml::parse(xml).map_err(|e| Error::Xmp(e.to_string()))?;
     let descs: Vec<_> = descriptions(&doc).collect();
     let carries = |prop: Prop| {
         descs.iter().any(|d| {
@@ -2827,8 +2897,8 @@ fn culled_for(frame: &Path, short: PathBuf, others: &[PathBuf]) -> Option<Shared
         return None;
     }
     let bytes = bytes_of(&short).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
-    let doc = roxmltree::Document::parse(&text).ok()?;
+    let text = text_of(&bytes);
+    let doc = greycard_core::xml::parse(&text).ok()?;
     let extension = frame.extension().and_then(|x| x.to_str()).unwrap_or("");
     if !culled_only(&doc, extension) {
         return None;
@@ -2968,27 +3038,20 @@ pub fn shares_short_xmp(entry: &Path) -> bool {
 /// a raw (`crate::ours::marked_beside`), the raw's own work, even named
 /// as the camera's JPEG is. Names only, so the folder is read and
 /// nothing in it is stat'ed but a picture of the stem beside a raw,
-/// whose packet is read for the mark where it was written apart: one pass, one folded stem an entry, and the rule
-/// asked of the stem's few names.
+/// whose packet is read for the mark where it was written apart; and the
+/// folder is not read either where a pass has its listing in place
+/// (`greycard_core::kept::Names`).
 fn stem_sharers(frame: &Path) -> Option<Vec<PathBuf>> {
     let raw = greycard_core::decode::is_raw_path(frame);
-    let (Some(dir), Some(stem), Some(name)) =
-        (frame.parent(), frame.file_stem(), frame.file_name())
-    else {
+    let (Some(dir), Some(name)) = (frame.parent(), frame.file_name()) else {
         return Some(Vec::new());
     };
-    let stem = stem.to_string_lossy().to_lowercase();
     // The stem's pictures, the frame's own name among them.
-    let mut same: Vec<PathBuf> = greycard_core::kept::names_in(dir)
+    let mut same: Vec<PathBuf> = greycard_core::kept::same_stem_in(dir, name)
         .into_iter()
         .flatten()
         .map(PathBuf::from)
-        .filter(|entry| {
-            (entry.as_os_str() == name || shares_short_xmp(entry))
-                && entry
-                    .file_stem()
-                    .is_some_and(|s| s.to_string_lossy().to_lowercase() == stem)
-        })
+        .filter(|entry| entry.as_os_str() == name || shares_short_xmp(entry))
         .collect();
     if raw && !greycard_core::decode::owns_short_names(frame, &same) {
         return None;
@@ -3189,6 +3252,34 @@ fn taken_over(meta: &Meta, said: &Packet, now: &Culled, was: Option<&Culled>) ->
     out
 }
 
+/// The letters an earlier build lost from an XMP that is not UTF-8, put
+/// back: it read each as U+FFFD, and a word still exactly as it read it
+/// is read again. One changed here since stands. True when any moved.
+/// The file is parsed only while a word of the frame's holds a U+FFFD.
+fn letters_caught_up(bytes: &[u8], sidecar: &mut greycard_edit::Sidecar) -> bool {
+    let lost = |s: &str| s.contains(char::REPLACEMENT_CHARACTER);
+    let meta = &mut sidecar.meta;
+    if !Text::ALL.iter().any(|f| lost(meta.text(*f))) && !meta.keywords.iter().any(|k| lost(k)) {
+        return false;
+    }
+    let (Ok(was), Ok(now)) = (read(&String::from_utf8_lossy(bytes)), read(&text_of(bytes))) else {
+        return false;
+    };
+    let (was, now) = (was.meta, now.meta);
+    let mut moved = false;
+    for field in Text::ALL {
+        if meta.text(field) == was.text(field) && was.text(field) != now.text(field) {
+            meta.put_text(field, now.text(field));
+            moved = true;
+        }
+    }
+    if meta.keywords == was.keywords && was.keywords != now.keywords {
+        meta.keywords = now.keywords;
+        moved = true;
+    }
+    moved
+}
+
 /// The location a packet an earlier build took carries, put into the
 /// parts of it the frame has never set; true when any moved. That build
 /// took the packet under the mark it still has, so it is not read again
@@ -3221,7 +3312,7 @@ fn place_caught_up(bytes: &[u8], sidecar: &mut greycard_edit::Sidecar) -> bool {
     if !open.iter().any(named) {
         return false;
     }
-    let Ok(packet) = read(&String::from_utf8_lossy(bytes)) else {
+    let Ok(packet) = read(&text_of(bytes)) else {
         return false;
     };
     let mut moved = false;
@@ -3254,7 +3345,7 @@ fn paths_caught_up(bytes: &[u8], sidecar: &mut greycard_edit::Sidecar) -> bool {
     if !slashed && !named(b"hierarchicalSubject") && !named(b"TagsList") {
         return false;
     }
-    let Ok(packet) = read(&String::from_utf8_lossy(bytes)) else {
+    let Ok(packet) = read(&text_of(bytes)) else {
         return false;
     };
     let was = packet.said.flat_only().unwrap_or_default();
@@ -3315,13 +3406,14 @@ fn adopt_own(
             mark.unturned = unturned;
             sidecar.xmp = Some(mark);
         }
+        took.meta |= letters_caught_up(&bytes, sidecar);
         // A turn it says that could not be told before, unless the frame
         // was turned here since.
         if let Some(was) = unturned
             && let Some(camera) = camera()
         {
             if sidecar.xmp_turn() == was % 4
-                && let Ok(packet) = read(&String::from_utf8_lossy(&bytes))
+                && let Ok(packet) = read(&text_of(&bytes))
                 && let Some(turn) = packet.turn_over(camera)
             {
                 turn_taken(path, sidecar, turn, &mut shape, say, &mut took);
@@ -3332,7 +3424,7 @@ fn adopt_own(
         }
         return took;
     }
-    let packet = match read(&String::from_utf8_lossy(&bytes)) {
+    let packet = match read(&text_of(&bytes)) {
         Ok(p) => p,
         Err(e) => {
             crate::on_disk::said(
@@ -3492,7 +3584,7 @@ pub fn gps_beside(frame: &Path) -> Option<Position> {
 /// [`gps_beside`] of the XMP at `xmp`, found already.
 pub fn gps_of(xmp: &Path) -> Option<Position> {
     let bytes = bytes_of(xmp).ok()?;
-    let packet = read(&String::from_utf8_lossy(&bytes)).ok()?;
+    let packet = read(&text_of(&bytes)).ok()?;
     // A position withheld here holds back whatever GPS the file has.
     if packet.meta.position == Some(Place::Withheld) {
         return None;
@@ -3675,7 +3767,7 @@ pub fn remember(frame: &Path, sidecar: &mut greycard_edit::Sidecar) {
         && let path = frame.with_file_name(name)
         && let Ok(bytes) = bytes_of(&path)
         && mark.same_file(&Adopted::of(&path, &bytes))
-        && let Some((said, stood)) = said_of(&String::from_utf8_lossy(&bytes), &sidecar.meta)
+        && let Some((said, stood)) = said_of(&text_of(&bytes), &sidecar.meta)
     {
         mark.said = Some(said);
         mark.stood = stood.filter(|_| mark.unturned.is_none());
@@ -3705,7 +3797,7 @@ fn met(
     if known.is_some_and(|m| m.unturned.is_none()) && base.stood.is_none() {
         return Ok(None);
     }
-    let packet = read(&String::from_utf8_lossy(bytes))?;
+    let packet = read(&text_of(bytes))?;
     let quarters = turn.and_then(|turn| turned_there(path, &packet, turn, base));
     let taken = |meta: &Meta| Taken {
         meta: meta.clone(),
@@ -3767,20 +3859,11 @@ fn turned_there(path: &Path, packet: &Packet, turn: Turn, base: &Base) -> Option
 
 /// The text of an XMP that is to be written into. One that is not UTF-8,
 /// by its bytes or by what it says of itself, is an error, and is left as
-/// it is: we write no other encoding, and its letters read as UTF-8 would
-/// be lost in the file.
+/// it is: we write no other encoding.
 fn as_utf8(bytes: &[u8]) -> Result<&str> {
-    let declared = |xml: &str| {
-        let xml = xml.trim_start_matches('\u{feff}');
-        let head = xml.strip_prefix("<?xml")?.split("?>").next()?;
-        let said = head.split_once("encoding")?.1.trim_start();
-        let said = said.strip_prefix('=')?.trim_start();
-        let quote = said.chars().next().filter(|c| matches!(c, '"' | '\''))?;
-        Some(said[1..].split(quote).next()?.to_ascii_lowercase())
-    };
     std::str::from_utf8(bytes)
         .ok()
-        .filter(|xml| declared(xml).is_none_or(|e| matches!(&*e, "utf-8" | "utf8" | "us-ascii")))
+        .filter(|_| declared(bytes).is_none_or(|e| matches!(&*e, "utf-8" | "utf8" | "us-ascii")))
         .ok_or_else(|| Error::Xmp("it is not in UTF-8; left as it is".into()))
 }
 
@@ -4024,6 +4107,124 @@ mod tests {
         assert_eq!(meta_of(&written), meta, "{written}");
     }
 
+    /// The descriptions inside no other are the ones we take, in files
+    /// as programs write them and in trees of any shape.
+    #[test]
+    fn the_descriptions_taken_are_those_inside_no_other() {
+        for text in [DIGIKAM_GEOTAGGED, THEIRS, GEOTAGGED] {
+            assert!(check_descriptions(text) > 0);
+        }
+        let ours = fresh(&Meta::default(), None);
+        assert_eq!(check_descriptions(&ours), 1);
+        // The sidecars and presets the fuzz targets begin with.
+        let mut read = 0;
+        // Each path is whole, for tools/affected to find what we read.
+        for dir in [
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus/xmp_meta"),
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus/lightroom_xmp"),
+        ] {
+            for file in std::fs::read_dir(dir).unwrap() {
+                let bytes = std::fs::read(file.unwrap().path()).unwrap();
+                let text = String::from_utf8_lossy(&bytes);
+                if roxmltree::Document::parse(&text).is_ok() {
+                    check_descriptions(&text);
+                    read += 1;
+                }
+            }
+        }
+        assert!(read >= 15, "{read}");
+        let (mut seed, mut found) = (1u64, 0);
+        let mut next = |n: u64| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        for _ in 0..20_000 {
+            let mut text = format!("<r xmlns:rdf='{RDF}'>");
+            let mut open = Vec::new();
+            for _ in 0..next(24) {
+                match next(6) {
+                    0 | 1 => {
+                        let name = ["rdf:Description", "b", "Description"][next(3) as usize];
+                        text += &format!("<{name}>");
+                        open.push(name);
+                    }
+                    2 => text += "<rdf:Description/>",
+                    3 => text += "<b/>word<!-- c -->",
+                    _ => {
+                        if let Some(name) = open.pop() {
+                            text += &format!("</{name}>");
+                        }
+                    }
+                }
+            }
+            while let Some(name) = open.pop() {
+                text += &format!("</{name}>");
+            }
+            found += check_descriptions(&(text + "</r>"));
+        }
+        assert!(found > 20_000, "{found}");
+    }
+
+    /// A packet's title read alone is the one the whole read has.
+    #[test]
+    fn a_title_read_alone_is_the_whole_reads() {
+        let titled = |inside: &str| {
+            format!(
+                "<rdf:RDF xmlns:rdf='{RDF}' xmlns:dc='{DC}'>\
+                 <rdf:Description dc:title=' first '/>{inside}</rdf:RDF>"
+            )
+        };
+        let of = |inside: &str| format!("<rdf:Description>{inside}</rdf:Description>");
+        let alt = |items: &str| of(&format!("<dc:title><rdf:Alt>{items}</rdf:Alt></dc:title>"));
+        for (text, want) in [
+            (titled(""), "first"),
+            (titled(&of("<dc:title> two </dc:title>")), "two"),
+            (titled(&of("<dc:title/>")), ""),
+            (titled(&of("<b><dc:title>two</dc:title></b>")), "first"),
+            (
+                titled(&alt(
+                    "<rdf:li>a</rdf:li><rdf:li xml:lang='x-default'>b</rdf:li>",
+                )),
+                "b",
+            ),
+            (titled(&alt("<rdf:li>a</rdf:li><rdf:li>b</rdf:li>")), "a"),
+            (THEIRS.to_string(), &meta_of(THEIRS).title),
+            (fresh(&full(), None), "Low tide"),
+        ] {
+            let doc = greycard_core::xml::parse(&text).unwrap();
+            assert_eq!(title_of(&doc), want, "{text}");
+            assert_eq!(meta_of(&text).title, want, "{text}");
+        }
+    }
+
+    /// Finding the descriptions asks about each node once at most, however
+    /// the text nests.
+    #[test]
+    fn each_node_is_asked_about_once() {
+        let (open, shut) = ("<b>".repeat(300), "</b>".repeat(300));
+        let one = "<rdf:Description/>";
+        for (inside, taken) in [
+            (one.repeat(300), 300),
+            (
+                format!("<rdf:Description>{}</rdf:Description>", one.repeat(300)),
+                1,
+            ),
+        ] {
+            let text = format!("<r xmlns:rdf='{RDF}'>{open}{inside}{shut}</r>");
+            let doc = roxmltree::Document::parse(&text).unwrap();
+            let mut asked = 0;
+            let found = outermost(&doc, |n| {
+                asked += 1;
+                is_description(n)
+            })
+            .count();
+            assert_eq!(found, taken);
+            assert!(asked <= doc.descendants().len(), "{asked}");
+        }
+    }
+
     #[test]
     fn every_field_round_trips_through_a_packet() {
         let meta = full();
@@ -4262,7 +4463,7 @@ mod tests {
 </x:xmpmeta>
 "#;
 
-    /// A looked-up name (§1085) is written to the XMP for other tools,
+    /// A looked-up name (§1127) is written to the XMP for other tools,
     /// and reading it back leaves it automatic. A name another tool
     /// changed becomes typed. A position moved in the packet drops the
     /// looked-up names, and the packet's own names become typed.
@@ -8385,6 +8586,83 @@ mod tests {
             (said.title.as_str(), said.label),
             ("Z\u{fc}rich", Label::Red)
         );
+    }
+
+    /// `text` as another program would write it: UTF-16 with a mark, and
+    /// Latin-1 that says so and that does not.
+    fn in_other_encodings(text: &str) -> [Vec<u8>; 3] {
+        let latin =
+            |text: &str| -> Vec<u8> { text.chars().map(|c| u8::try_from(c).unwrap()).collect() };
+        let body = &text[text.find("<x:xmpmeta").unwrap()..];
+        let body = &body[..body.rfind("</x:xmpmeta>").unwrap() + "</x:xmpmeta>".len()];
+        let said = format!("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n{body}");
+        let wide = format!("\u{feff}{body}");
+        [
+            wide.encode_utf16().flat_map(u16::to_le_bytes).collect(),
+            latin(&said),
+            latin(body),
+        ]
+    }
+
+    /// The words of an XMP in another encoding are taken with their
+    /// letters, by the frame and by what is inside a file, and the file is
+    /// left as it is.
+    #[test]
+    fn an_xmp_in_another_encoding_keeps_its_letters() {
+        let mut meta = with_keywords(&["Åre", "Malmö"]);
+        meta.rating = 4;
+        meta.set_title("Blåbär i Småland");
+        meta.set_caption("Älg på väg");
+        meta.set_text(Text::City, "Jönköping");
+        for (i, bytes) in in_other_encodings(&fresh(&meta, None))
+            .into_iter()
+            .enumerate()
+        {
+            let dir = greycard_core::testing::Scratch::new(&format!("xmp-encoding-{i}"));
+            let raw = dir.join("IMG.CR3");
+            std::fs::write(&raw, b"not a raw").unwrap();
+            let path = long_path(&raw);
+            std::fs::write(&path, &bytes).unwrap();
+            let mut s = greycard_edit::Sidecar::default();
+            assert!(adopt(&raw, &mut s, || None).moved(), "{i}");
+            assert_eq!(s.meta, meta, "{i}");
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+
+            let inside = inside(&greycard_core::decode::CameraRating {
+                packet: Some(bytes),
+                tag: None,
+            });
+            assert_eq!(inside.stars, Some(4), "{i}");
+            assert_eq!(inside.words.title, meta.title, "{i}");
+            assert_eq!(inside.words.keywords, meta.keywords, "{i}");
+        }
+    }
+
+    /// Letters an earlier build lost come back at the next look, and a
+    /// word changed here since stands.
+    #[test]
+    fn letters_an_earlier_build_lost_come_back() {
+        let mut meta = with_keywords(&["Åre"]);
+        meta.set_title("Blåbär");
+        meta.set_caption("Älg");
+        let [_, latin, _] = in_other_encodings(&fresh(&meta, None));
+        let dir = greycard_core::testing::Scratch::new("xmp-encoding-lost");
+        let raw = dir.join("IMG.CR3");
+        std::fs::write(&raw, b"not a raw").unwrap();
+        let path = long_path(&raw);
+        std::fs::write(&path, &latin).unwrap();
+        let mut s = greycard_edit::Sidecar {
+            meta: read(&String::from_utf8_lossy(&latin)).unwrap().meta,
+            xmp: Some(Adopted::of(&path, &latin)),
+            ..Default::default()
+        };
+        assert_eq!(s.meta.title, "Bl\u{fffd}b\u{fffd}r");
+        s.meta.set_caption("Mine \u{fffd}");
+        assert!(adopt(&raw, &mut s, || None).moved());
+        assert_eq!(s.meta.title, "Blåbär");
+        assert_eq!(s.meta.keywords, ["Åre"]);
+        assert_eq!(s.meta.caption, "Mine \u{fffd}");
+        assert!(!adopt(&raw, &mut s, || None).moved(), "once");
     }
 
     /// A raw and its JPEG with one `IMG.xmp` between them, a culling

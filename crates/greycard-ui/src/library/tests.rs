@@ -672,6 +672,84 @@ fn a_background_pass_held_waits_and_runs_when_let_go() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// A root's first walk does not say how far it is; the next launch's
+/// does, of the files the index holds, and begins at the folder the last
+/// one had reached when a quit cut it short.
+#[test]
+fn a_root_walked_again_says_how_far_and_begins_where_a_quit_left_it() {
+    let dir = scratch("root-progress");
+    let root = dir.join("root");
+    for (i, d) in ["a", "b", "c"].iter().enumerate() {
+        std::fs::create_dir_all(root.join(d)).unwrap();
+        write_frame(&root.join(d).join("x.tif"), &R6, i as u16);
+    }
+    let root = dunce::canonicalize(&root).unwrap();
+    let db = dir.join("data").join("library.sqlite");
+    let launch = || {
+        let (tx, rx) = mpsc::channel();
+        let looked = Arc::new(Mutex::new(Vec::new()));
+        let seen = looked.clone();
+        let indexer = Indexer::start_with(
+            db.clone(),
+            move |told| {
+                let _ = tx.send(told);
+            },
+            Guard {
+                each_file: Some(Arc::new(move |file: &Path| {
+                    seen.lock().unwrap().push(file.to_path_buf());
+                })),
+                ..Guard::default()
+            },
+        )
+        .expect("the indexer starts");
+        indexer.roots(vec![root.clone()]);
+        let mut said = Vec::new();
+        loop {
+            match rx.recv_timeout(Duration::from_secs(20)).unwrap() {
+                Told::RootProgress { root, done, total } => said.push((root, done, total)),
+                Told::Background { error, .. } => {
+                    assert_eq!(error, None);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        indexer.stop(Duration::from_secs(20));
+        let looked = std::mem::take(&mut *looked.lock().unwrap());
+        (said, looked)
+    };
+    let of =
+        |d: &[&str]| -> Vec<PathBuf> { d.iter().map(|d| root.join(d).join("x.tif")).collect() };
+    assert_eq!(launch(), (vec![], of(&["a", "b", "c"])), "a first walk");
+    let again = vec![(root.clone(), 0, 3)];
+    assert_eq!(launch(), (again.clone(), of(&["a", "b", "c"])));
+    // As a walk that had reached `b` leaves it.
+    #[cfg(unix)]
+    {
+        let hex = |p: &Path| -> String {
+            p.as_os_str()
+                .as_encoded_bytes()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect()
+        };
+        let conn = rusqlite::Connection::open(&db).unwrap();
+        conn.execute(
+            "INSERT INTO meta (name, value) VALUES (?, ?)",
+            [format!("walk_place {}", hex(&root)), hex(&root.join("b"))],
+        )
+        .unwrap();
+        drop(conn);
+        assert_eq!(launch(), (again.clone(), of(&["b", "c", "a"])));
+        assert_eq!(
+            launch(),
+            (again, of(&["a", "b", "c"])),
+            "done, from its top"
+        );
+    }
+    crate::testing::remove_dir_retry(&dir);
+}
+
 /// A panic on the indexer's thread is said to the window as a
 /// failure, not left as a pass that never ends.
 #[test]
@@ -1465,19 +1543,22 @@ fn writes_kept_out_past_the_wait_are_answered_and_still_land() {
 #[test]
 fn a_file_there_since_a_write_was_kept_out_has_its_row() {
     let dir = scratch("moves-since");
-    let guard = lock_guard(Duration::from_secs(60));
+    let guard = lock_guard(Duration::from_millis(100));
     let (shoot, db, indexer, rx, holder) = locked_out(&dir, guard);
     let reader = Library::open_read_only(&db).unwrap();
     let (a, b) = (shoot.join("a.tif"), shoot.join("b.tif"));
     let id = reader.by_path(&b).unwrap().unwrap().id;
     let aside = dir.join("trash.tif");
     greycard_core::testing::rename_retry(&a, &aside);
+    // Each answered as kept out, so it has been tried: a fixed sleep can
+    // end before that on a slow machine.
+    let kept_out = || wait_for(&rx, &|t| matches!(t, Told::NotWritten(_)));
     indexer.forget(vec![a.clone()]);
+    kept_out();
     let c = shoot.join("c.tif");
     greycard_core::testing::rename_retry(&b, &c);
     indexer.moved(vec![(b.clone(), c.clone())]);
-    // Tried and kept out by now.
-    std::thread::sleep(Duration::from_millis(300));
+    kept_out();
     greycard_core::testing::rename_retry(&aside, &a);
     write_frame(&b, &A7, 3);
     holder.execute_batch("ROLLBACK").unwrap();
@@ -1985,20 +2066,19 @@ fn a_moved_frame_that_never_reads_is_let_go_of() {
 }
 
 /// The indexer's pass over a folder of raws, and the thumbnail and
-/// the local preview the pool makes of each, map no raw: they walk
-/// shares, and a mapped raw whose volume drops while the machine
-/// sleeps is a SIGBUS nothing catches. The test DNGs carry no
+/// the local preview the pool makes of each, read each raw in
+/// its turn. The test DNGs carry no
 /// preview, so the thumbnail is the quick develop, read whole; it
 /// decodes, and stops at the color matrix the DNGs do not carry.
 #[test]
-fn the_indexers_pass_and_the_thumbnails_map_no_raw() {
+fn the_indexers_pass_and_the_thumbnails_read_raws_in_turn() {
     let dir = scratch("unmapped");
     let shoot = dir.join("shoot");
     std::fs::create_dir_all(&shoot).unwrap();
     let (a, b) = (shoot.join("a.dng"), shoot.join("b.DNG"));
     write_mosaic_dng(&a, "RGGB");
     write_mosaic_dng(&b, "RGGB");
-    greycard_core::decode::watch_maps_under(&shoot);
+    greycard_core::decode::watch_direct_reads_under(&shoot);
     let db = dir.join("data").join("library.sqlite");
     let (tx, rx) = std::sync::mpsc::channel();
     let indexer = Indexer::start(db.clone(), move |told| {
@@ -2025,7 +2105,11 @@ fn the_indexers_pass_and_the_thumbnails_map_no_raw() {
         assert!(e.contains("calibration"), "{e}");
         assert!(crate::cull::camera_picture(p).is_err(), "no preview in it");
     }
-    assert_eq!(greycard_core::decode::maps_under(&shoot), 0, "raws mapped");
+    assert_eq!(
+        greycard_core::decode::direct_reads_under(&shoot),
+        0,
+        "raws read out of turn"
+    );
     crate::testing::remove_dir_retry(&dir);
 }
 
@@ -5671,7 +5755,7 @@ fn a_root_added_under_the_windows_pass_walks_its_whole_tree() {
     crate::testing::remove_dir_retry(&dir);
 }
 
-/// The Attribute section's Type menu (§1077) and the Metadata column's
+/// The Attribute section's Type menu (§1119) and the Metadata column's
 /// File type chips are one state: a pick in the menu is the chips'
 /// state, and a chip pressed in the column is the menu's words.
 #[test]

@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use greycard_render::halves::Halves;
 
 use crate::Rgba8;
-use crate::scope::{self, Scope};
+use crate::scope::{self, ClipEnd, Scope};
 use greycard_core::lut;
 use greycard_edit::curve::LUT_SIZE;
 use greycard_edit::mask::{LinearRamp, Shape};
@@ -22,6 +22,11 @@ use greycard_render::finish::{DepthRef, Local, MAX_LOCALS, RasterRef, Source};
 #[cfg(test)]
 mod dab_tests;
 mod draw;
+mod edges;
+pub use edges::PastEdge;
+#[cfg(test)]
+mod edges_tests;
+mod follow;
 mod grain_field;
 mod inputs;
 mod lend;
@@ -51,6 +56,8 @@ pub mod reduce;
 mod reduced_tests;
 mod sample;
 mod scopes;
+#[cfg(test)]
+mod spent_exposure_tests;
 #[cfg(test)]
 mod tests;
 mod variants;
@@ -168,6 +175,14 @@ pub struct View {
     /// canvas. Off while cropping, where the frame is the bounds and
     /// the canvas shows past the picture as it always has.
     pub empty_black: bool,
+    /// What fills the part of the frame past the picture's edge
+    /// (`Geometry::fills_edge`), over the black of `empty_black` and,
+    /// while cropping, within the crop.
+    pub past: PastEdge,
+    /// The crop in the frame's pixels, left, top, right, and bottom,
+    /// where the frame is the bounds and `past` is shown within the crop
+    /// alone; none where it is shown wherever the frame reaches.
+    pub past_within: Option<[f32; 4]>,
     /// The rectangle of the leveled plane the view shows, source
     /// pixels: the crop, or the turned source's bounds while cropping.
     pub frame_origin: (f32, f32),
@@ -214,6 +229,10 @@ pub struct View {
     pub output_sharpen: OutputSharpen,
     /// The clipping warnings to paint over the picture.
     pub warn: Warn,
+    /// Replace the rendered picture with a per-channel clipping view for this
+    /// end ([`Clipping::view`](crate::scope::Clipping::view)): clipped highlights
+    /// on black, or clipped shadows on white. Overrides all other overlays.
+    pub clipping: Option<ClipEnd>,
     /// Focus peaking: the sharpest parts of the picture as displayed
     /// painted over it in this color, encoded (`crate::peaking`).
     pub peaking: Option<[f32; 3]>,
@@ -242,6 +261,7 @@ pub struct View {
 /// The table it holds is remembered so that a strength moved on the
 /// slider does not send the whole of it again; it is let go of, with
 /// the texture, the moment the edit names no table (`set_look(None)`).
+#[derive(Clone)]
 struct LookTable {
     texture: gpu::Texture,
     /// The table the texture holds, to tell a new one from the same
@@ -288,6 +308,8 @@ impl View {
             plane: (1.0, 1.0),
             cubic: false,
             empty_black: false,
+            past: PastEdge::Empty,
+            past_within: None,
             frame_origin: (0.0, 0.0),
             frame_size: (1.0, 1.0),
             curves: greycard_edit::Curves::default().bake(),
@@ -304,6 +326,7 @@ impl View {
             film_grain: false,
             output_sharpen: OutputSharpen::default(),
             warn: Warn::default(),
+            clipping: None,
             peaking: None,
             canvas: [0.0; 3],
             source: Source::SCENE,
@@ -339,6 +362,28 @@ impl View {
     /// print whose film lays its own on (`finish::film_grain`).
     pub fn picture_grain(&self) -> Grain {
         greycard_render::finish::film_grain(self.grain, self.source, self.film_grain)
+    }
+
+    /// This view as its pixels depend on it: over a film's print, whose
+    /// film spent the Exposure ([`Source::baseline`] cancels it), at no
+    /// Exposure, so a move of it is the same view until the print it
+    /// asks for lands. As it is where a mask's shape reads the picture
+    /// (a range window, over lightness or color): the shader reads it at
+    /// the Exposure (`Params::range`), whatever the source. A refined
+    /// mask's raster is made at the Exposure too, and is in
+    /// [`View::locals`].
+    fn as_drawn(&self) -> std::borrow::Cow<'_, View> {
+        if self.source.is_film() && self.light.exposure != 0.0 && range_reads(&self.locals) == 0.0 {
+            let light = Light {
+                exposure: 0.0,
+                ..self.light
+            };
+            return std::borrow::Cow::Owned(View {
+                light,
+                ..self.clone()
+            });
+        }
+        std::borrow::Cow::Borrowed(self)
     }
 }
 
@@ -453,6 +498,11 @@ pub struct Renderer {
     /// so a window at rest costs no frame.
     drawn: Option<(u32, u32, View)>,
     redraw: bool,
+    /// The last change of what the pictures are drawn from (the source,
+    /// its planes, a table), numbered across every renderer, and the
+    /// change of another's this one last took up ([`Renderer::follow`]).
+    change: u64,
+    followed: Option<u64>,
     /// The peaking passes, made the first time peaking is on.
     peaking: Option<peaking::Peaking>,
     /// The display table carries the proof's gamut marks.
@@ -476,6 +526,9 @@ pub struct Renderer {
     /// The grain past 1:1, drawn ahead once a picture pixel of what
     /// the view shows ([`grain_field`]).
     grain_field: grain_field::GrainField,
+    /// What is past the picture's edge, up while the view shows it
+    /// ([`edges`]).
+    edges: edges::EdgeStrips,
     /// The developed picture in memory while its texture is lent to the
     /// card for a model's run, a stand-in drawn meanwhile
     /// ([`Renderer::lend`]).
@@ -718,6 +771,18 @@ impl Renderer {
                     },
                     count: None,
                 },
+                // The strips past the picture's edge, half floats read by
+                // load.
+                gpu::BindGroupLayoutEntry {
+                    binding: 20,
+                    visibility: gpu::ShaderStages::FRAGMENT,
+                    ty: gpu::BindingType::Texture {
+                        sample_type: gpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: gpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
                 // The brushes, a layer each.
                 gpu::BindGroupLayoutEntry {
                     binding: 9,
@@ -799,7 +864,7 @@ impl Renderer {
                 // The output sharpen's first pass with the color kept
                 // beside the luminance, full floats read by load.
                 gpu::BindGroupLayoutEntry {
-                    binding: 20,
+                    binding: 21,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: false },
@@ -824,7 +889,7 @@ impl Renderer {
                 // The source's reduced levels and the sharpen's
                 // delta's, a texel of nothing without them.
                 gpu::BindGroupLayoutEntry {
-                    binding: 21,
+                    binding: 22,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: true },
@@ -834,7 +899,7 @@ impl Renderer {
                     count: None,
                 },
                 gpu::BindGroupLayoutEntry {
-                    binding: 22,
+                    binding: 23,
                     visibility: gpu::ShaderStages::FRAGMENT,
                     ty: gpu::BindingType::Texture {
                         sample_type: gpu::TextureSampleType::Float { filterable: true },
@@ -905,6 +970,8 @@ impl Renderer {
             scopes: Scopes::new(device),
             drawn: None,
             redraw: true,
+            change: follow::next_change(),
+            followed: None,
             peaking: None,
             gamut_marks: false,
             most_taps: minify::MOST_TAPS,
@@ -913,6 +980,7 @@ impl Renderer {
             levels: levels::Held::new(device),
             wide_mean,
             grain_field,
+            edges: edges::EdgeStrips::new(device),
             lent: None,
             device: device.clone(),
             queue: queue.clone(),

@@ -38,8 +38,8 @@ pub(crate) struct Work {
     pub(crate) export_looking: Option<PathBuf>,
     /// The line a set of one frame ends on, made as its frame is done:
     /// the file's name, a rename and what the edit went without, which
-    /// a set's count does not say; and whether it says a rename or
-    /// something left out, which holds the card until Close.
+    /// a set's count does not say; and whether it says something left
+    /// out, which holds the card until Close.
     pub(crate) export_one_line: Option<(Arc<queue::Set>, String, bool)>,
     /// The status line the export wrote on its way to a set (the folder
     /// looked at or chosen, an overwrite asked, the queue's files looked
@@ -65,7 +65,7 @@ pub(crate) struct Work {
     /// A queued set open in the Export dialog as Edit queued set, and
     /// the dialog's own choices kept to be put back when it closes.
     pub(crate) queue_editing: Option<crate::panel::export_queue::Editing>,
-    /// The queued frames that failed in a run, by id, with why (§1069):
+    /// The queued frames that failed in a run, by id, with why (§1111):
     /// they stay queued, marked, until one exports or the window
     /// closes. Nothing of it is written to the queue's file.
     pub(crate) queue_failures: HashMap<u64, crate::panel::export_queue::Failure>,

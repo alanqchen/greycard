@@ -351,7 +351,7 @@ pub const RAW: &str = "raw";
 
 /// What kind of file a path names, by its extension: [`RAW`] for
 /// anything the decoder takes for a raw, and for a picture its
-/// format, `jpeg`, `png` or `tiff`, as its MIME type names it, so
+/// format, `jpeg`, `png`, `tiff`, or `jxl`, as its MIME type names it, so
 /// `.jpg` and `.jpeg` are one kind. `None` for a file that is neither.
 /// A format added to `picture::EXTENSIONS` has its name checked here:
 /// not every MIME type's is a word (`x-exr`).
@@ -372,6 +372,10 @@ pub fn kind_of(path: &Path) -> Option<&'static str> {
     if greycard_core::picture::is_heif_path(path) {
         return Some(HEIF);
     }
+    // Nor does it know a JPEG XL.
+    if greycard_core::picture::is_jxl_path(path) {
+        return Some(JXL);
+    }
     image::ImageFormat::from_extension(path.extension()?)?
         .to_mime_type()
         .strip_prefix("image/")
@@ -380,6 +384,9 @@ pub fn kind_of(path: &Path) -> Option<&'static str> {
 /// The kind [`kind_of`] gives a HEIF, where one is read
 /// (`picture::heif_readable`).
 pub const HEIF: &str = "heif";
+
+/// The kind [`kind_of`] gives a JPEG XL, as its MIME type names it.
+pub const JXL: &str = "jxl";
 
 /// Every kind there is, raw first, then the pictures' in the order
 /// their extensions are listed.
@@ -395,8 +402,8 @@ pub fn kinds() -> Vec<&'static str> {
     out
 }
 
-/// The kinds as a refused `kind:` term lists them: "raw, jpeg, png or
-/// tiff", and "heif" after them where a HEIF is read.
+/// The kinds as a refused `kind:` term lists them: "raw, jpeg, png,
+/// tiff or jxl", and "heif" after them where a HEIF is read.
 pub fn kinds_said() -> String {
     or_list(&kinds())
 }
@@ -1868,11 +1875,12 @@ mod tests {
         assert_eq!(kind("a.tif"), Some("tiff"));
         assert_eq!(kind("a.Tiff"), Some("tiff"));
         assert_eq!(kind("a.png"), Some("png"));
+        assert_eq!(kind("a.JXL"), Some(JXL));
         for name in ["a.xmp", "a.gif", "jpg", "a.cr3.txt", ""] {
             assert_eq!(kind(name), None, "{name}");
         }
         // Every extension either list takes has a kind, and the
-        // kinds are four, with a HEIF's a fifth where one is read.
+        // kinds are five, with a HEIF's a sixth where one is read.
         let heif = greycard_core::picture::heif_readable();
         for ext in greycard_core::decode::RAW_EXTENSIONS {
             assert_eq!(kind(&format!("x.{ext}")), Some(RAW), "{ext}");
@@ -1882,11 +1890,11 @@ mod tests {
             assert_eq!(kind(&format!("x.{ext}")).is_some(), readable, "{ext}");
         }
         if heif {
-            assert_eq!(kinds(), ["raw", "jpeg", "png", "tiff", "heif"]);
+            assert_eq!(kinds(), ["raw", "jpeg", "png", "tiff", "jxl", "heif"]);
             assert_eq!(kind("IMG_0001.HEIC"), Some(HEIF));
             assert_eq!(kind("a.heif"), Some(HEIF));
         } else {
-            assert_eq!(kinds(), ["raw", "jpeg", "png", "tiff"]);
+            assert_eq!(kinds(), ["raw", "jpeg", "png", "tiff", "jxl"]);
             assert_eq!(kind("IMG_0001.HEIC"), None);
         }
     }
@@ -1921,6 +1929,7 @@ mod tests {
             ("kind:tif", "tiff"),
             ("kind:TIFFS", "tiff"),
             ("kind:pngs", "png"),
+            ("kind:jxl", JXL),
             ("kind:Raws", RAW),
         ] {
             assert_eq!(one(text), Term::Kind { is: true, kind }, "{text}");

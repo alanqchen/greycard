@@ -1,5 +1,5 @@
 //! Whether a point another tool gives a photo is the camera's own or a
-//! position set by hand (§1085, §1086).
+//! position set by hand (§1127, §1128).
 //!
 //! Lightroom and other tools copy the camera's GPS into the XMP they
 //! write and into their catalogs. Read as a hand-set position, that

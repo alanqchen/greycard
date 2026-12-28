@@ -220,7 +220,7 @@ export component GridSheet inherits Rectangle {
     property <bool> bar-held: bar-ta.has-hover || root.bar-under || bar-close.hovered
         || bar-close.focused || bar-size.held || bar-size.focused || bar-size.hovered;
     function bar-wake() {
-        // Library's lightbox has its toolbar (§1075); the Export
+        // Library's lightbox has its toolbar (§1117); the Export
         // queue's keeps this bar for its own controls.
         if (!root.lightbox || !root.queue-view) { return; }
         root.bar-up = true;
@@ -266,6 +266,9 @@ export component GridSheet inherits Rectangle {
     callback frame-drag-ended();
     /// The slot a drag is over, -1 for none.
     property <int> drop-slot: -1;
+    /// A drag put back, by Esc or with its cell gone, is over none.
+    property <int> drag-cancels: FrameDrag.cancels;
+    changed drag-cancels => { root.drop-slot = -1; }
     /// The slot under a point of the sheet: the gap nearest the point
     /// in its row, held to the list.
     function slot-at(x: length, y: length) -> int {
@@ -325,7 +328,7 @@ export component GridSheet inherits Rectangle {
     /// The export queue's view: the header is the queue's bar, not the
     /// filter's, and there is no rejects folder to delete.
     in property <bool> queue-view;
-    /// The Export module's lightbox (§1069): each photo's tile as its
+    /// The Export module's lightbox (§1111): each photo's tile as its
     /// set will write it, border and watermark, while `as-exported`;
     /// by row, empty while it is off.
     in property <[ExportLook]> export-looks;
@@ -565,7 +568,7 @@ export component GridSheet inherits Rectangle {
                 }
                 // The headings, full width over the rows they head: a
                 // set's name, where it goes and its count, centered on a
-                // hairline between the sets (§1069).
+                // hairline between the sets (§1111).
                 for h in root.grid-heads: Rectangle {
                     property <GridPlace> p: root.place(h.row);
                     x: root.grid-left;
@@ -1083,7 +1086,6 @@ export component GridSheet inherits Rectangle {
                             if (self.dragging) {
                                 self.dragging = false;
                                 self.dragged = true;
-                                root.drop-slot = -1;
                             }
                         }
                         /// A middle press, as the strip's cell has it.
@@ -1097,6 +1099,7 @@ export component GridSheet inherits Rectangle {
                             if (!self.dragging && abs(self.mouse-x - self.down-x) + abs(self.mouse-y - self.down-y) > thresh) {
                                 self.dragging = true;
                                 FrameDrag.source-row = i;
+                                FrameDrag.from-grid = true;
                                 FrameDrag.count = root.drag-count(i);
                                 FrameDrag.active = true;
                             }

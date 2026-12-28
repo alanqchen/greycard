@@ -1477,12 +1477,30 @@ impl Outputs<'_> {
 }
 
 /// Whether two paths name one file: by their canonical forms where both
-/// have one, else as written.
+/// have one, else as written; and on Unix by the file itself, so a hard
+/// link is seen too.
 fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
-    match (a.canonicalize(), b.canonicalize()) {
+    let one_path = match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
         _ => a == b,
+    };
+    one_path || one_inode(a, b)
+}
+
+/// Whether two paths lead to one file on one device.
+#[cfg(unix)]
+fn one_inode(a: &std::path::Path, b: &std::path::Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (a.metadata(), b.metadata()) {
+        (Ok(a), Ok(b)) => (a.dev(), a.ino()) == (b.dev(), b.ino()),
+        _ => false,
     }
+}
+
+/// Windows has no stable call for it in the standard library.
+#[cfg(not(unix))]
+fn one_inode(_: &std::path::Path, _: &std::path::Path) -> bool {
+    false
 }
 
 /// The paths the outputs actually go to.
@@ -1573,7 +1591,9 @@ fn run_develop(
     let (frame, mut metadata) = RawlerDecoder
         .decode_path_with_metadata(file)
         .with_context(|| format!("decoding {}", file.display()))?;
-    // The outputs name the lens where the file names none.
+    // The outputs name the body as the camera wrote it, and the lens
+    // where the file names none.
+    greycard_core::exif::name_camera(&mut metadata, frame.shot.camera.as_ref());
     let identity = (frame.make.as_str(), frame.model.as_str(), &frame.shot, true);
     if let Some(name) = greycard_engine::lens::named(identity, lens, db.as_ref()) {
         greycard_core::exif::name_lens(&mut metadata, &name);
@@ -1859,8 +1879,11 @@ fn run_develop_picture(
         return Ok(());
     }
     let db = lens_database(lens)?;
-    let mut p = greycard_core::picture::decode_picture_path(file)
-        .with_context(|| format!("decoding {}", file.display()))?;
+    let mut p = greycard_core::picture::decode_picture_path_for(
+        file,
+        greycard_core::picture::Opened::ByHand,
+    )
+    .with_context(|| format!("decoding {}", file.display()))?;
     tracing::info!(
         "{}-bit picture taken as {}; {}x{}",
         p.bits,

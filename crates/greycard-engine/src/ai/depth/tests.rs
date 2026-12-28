@@ -825,6 +825,28 @@ fn a_bad_answer_on_disk_is_none() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// Each editor writes a map through a file of its own: another's, half
+/// written beside the map, is left alone, and nothing else is left.
+#[test]
+fn a_map_is_written_through_a_file_of_this_process_alone() {
+    let dir = crate::testing::scratch_dir("depth-partial");
+    let path = dir.join("slot-print.png");
+    let other = path.with_extension("part");
+    std::fs::write(&other, "another editor's, half written").unwrap();
+    let map: Vec<u16> = (0..6).map(|v| v * 10_000).collect();
+    write_raster16(&path, 2, &map);
+    assert_eq!(read_raster16(&path, 3, 2), Some(map));
+    assert_eq!(
+        std::fs::read_to_string(&other).unwrap(),
+        "another editor's, half written"
+    );
+    let left: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(left.len(), 2, "{left:?}");
+}
+
 /// The develop's depth is the disparity of the answer, keyed as the
 /// map is: what moves the map (the lens, the turns) gives another;
 /// what does not (a tone, a crop, a straighten) the same.

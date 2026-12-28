@@ -563,6 +563,8 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     let Some(c) = st.current else {
         return;
     };
+    // Restored history shapes are not newly added, so empty results stay (`mask::retract`).
+    st.develop.tried.clear();
     // The panel's white is the state's now, not one As shot's switch
     // replaced: an undo of the switch shows the custom white again,
     // and a redo of it gives back nothing.
@@ -584,7 +586,16 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     {
         st.develop.target = None;
     }
+    crate::panel::mask::tools_after(st, app, &edit);
     show_edit(st, &edit, app, st.develop.target);
+    if let Some(brush) = st
+        .develop
+        .target
+        .and_then(|i| edit.adjustments.get(i))
+        .and_then(|a| a.quick_brush.as_ref())
+    {
+        crate::panel::mask::show_brush(app, brush);
+    }
     // The panel's edit is the state's whether or not the engine has
     // to develop again: `read_edit` takes from it all the panel does
     // not show (the masks, the global look while a mask is chosen),
@@ -1060,7 +1071,11 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 // Named by what moved, not by the words it had: it
                 // follows the panel's state now, not the one the
                 // preset or sync was laid over.
-                target.is_some_and(|t| line.record(t))
+                target.is_some_and(|mut t| {
+                    // The brush in hand stays as it is set, as at a redo.
+                    t.take_brush_settings(line.current());
+                    line.record(t)
+                })
             } else {
                 line.go_to(index)
             };

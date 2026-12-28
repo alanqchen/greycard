@@ -250,11 +250,11 @@ pub struct Meta {
     /// raises the write floor ([`crate::levels`]).
     #[serde(deserialize_with = "loose", skip_serializing_if = "Option::is_none")]
     pub position: Option<Place>,
-    /// Place fields the user cleared to hide a looked-up name (§1085).
+    /// Place fields the user cleared to hide a looked-up name (§1127).
     /// Not written while none is.
     #[serde(deserialize_with = "loose", skip_serializing_if = "Blank::is_none")]
     pub place_blank: Blank,
-    /// Place names looked up for the position (§1085). The four place
+    /// Place names looked up for the position (§1127). The four place
     /// fields above hold only what was typed or read from a file. Not
     /// written while empty. A file holding this or `place_blank` gets
     /// this fork's write floor for them ([`crate::levels::PLACE`]).
@@ -263,7 +263,7 @@ pub struct Meta {
 }
 
 /// Which place fields the user cleared while they showed a looked-up
-/// name (§1085). A cleared field stays empty through later lookups until
+/// name (§1127). A cleared field stays empty through later lookups until
 /// the user types into it or resets it ([`Meta::reset_place`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -305,7 +305,7 @@ impl Blank {
     }
 }
 
-/// Place names a provider returned for a position (§1085), with the
+/// Place names a provider returned for a position (§1127), with the
 /// position they belong to (the camera's or one set by hand) and the
 /// provider's credit, which its terms require us to keep with stored
 /// answers. They apply only while the photo still has that position
@@ -781,7 +781,7 @@ pub struct Laid {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
     pub caption: Option<String>,
-    /// The position and the typed place names a catalog gave (§1086).
+    /// The position and the typed place names a catalog gave (§1128).
     /// A position laid as the camera's is not recorded, since a frame
     /// still on the camera's position is open to the next import anyway.
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "loose")]
@@ -846,7 +846,7 @@ impl Laid {
     /// The capture time's shift is `ours`, always: the import lays it
     /// itself, after this.
     ///
-    /// The location follows the same rule (§1086), with one difference.
+    /// The location follows the same rule (§1128), with one difference.
     /// A position or a typed place name an import laid and that was
     /// emptied here since (the position put back to the camera's, the
     /// name deleted) stays empty, where another field emptied here takes
@@ -1178,7 +1178,7 @@ impl Meta {
 
     /// Set one of the frame's words as typed: [`typed`]'s form, trimmed.
     ///
-    /// For a place field (§1085), clearing a field that shows a looked-up
+    /// For a place field (§1127), clearing a field that shows a looked-up
     /// name marks it cleared, and any text marks it typed, even text that
     /// equals the looked-up name. A name a preset or the user sets is
     /// theirs, and an export with Remove location keeps it.
@@ -1213,7 +1213,7 @@ impl Meta {
     }
 
     /// The looked-up place names, if they belong to the photo's current
-    /// position (§1085).
+    /// position (§1127).
     pub fn found(&self) -> Option<&Found> {
         self.place_found
             .as_ref()
@@ -1231,7 +1231,7 @@ impl Meta {
         field.is_place() && self.text(field).is_empty() && !self.place_blank.has(field)
     }
 
-    /// The text shown and exported for a field (§1085): the
+    /// The text shown and exported for a field (§1127): the
     /// typed text, or for an automatic place field the looked-up name.
     /// Every reader of the place fields should use this.
     pub fn shown(&self, field: Text) -> &str {
@@ -1261,7 +1261,7 @@ impl Meta {
         !self.is_automatic(field) && !self.looked_up(field).is_empty()
     }
 
-    /// Set the position (§1085). Looked-up names for any other position
+    /// Set the position (§1127). Looked-up names for any other position
     /// are dropped, so a moved or removed pin leaves no trace of the old
     /// place in memory or in the file. Removing the position also drops
     /// the cleared marks, since there is nothing left for them to hide.
@@ -1654,7 +1654,7 @@ impl Field {
             Field::Turn => into.turn = from.turn,
             Field::TimeShift => into.meta.time_shift = from.meta.time_shift,
             Field::Credit => into.meta.credit = from.meta.credit.clone(),
-            // Looked-up names go wherever their position goes (§1085).
+            // Looked-up names go wherever their position goes (§1127).
             Field::Position => {
                 into.meta.position = from.meta.position;
                 into.meta.place_found = from.meta.place_found.clone();
@@ -1732,7 +1732,7 @@ impl Field {
 
 /// A place field's value for [`Field::value_hash`]. An uncleared field
 /// hashes as its text alone, as it did before fields could be cleared
-/// (§1085).
+/// (§1127).
 fn place_json(text: &str, blank: bool) -> serde_json::Result<String> {
     if blank {
         serde_json::to_string(&(text, true))
@@ -1888,7 +1888,7 @@ pub fn join(a: Side, b: Side) -> (Facts, Times) {
             *field.of_mut(&mut times) = sb.clone();
         }
     }
-    // Looked-up names (§1085) are not a field with a time of their own.
+    // Looked-up names (§1127) are not a field with a time of their own.
     // They belong to the position, and a lookup stamps nothing. If it
     // did, a lookup on a copy that hadn't yet seen a position removed
     // elsewhere would count as the newer write and bring it back. The
@@ -1941,10 +1941,10 @@ pub enum Change {
     /// What was said of the position here taken back, so the camera's
     /// GPS, or another tool's XMP, stands again (the map's Camera's).
     CameraPosition,
-    /// Looked-up names for a photo's position (§1085). Ignored if the
+    /// Looked-up names for a photo's position (§1127). Ignored if the
     /// photo has moved since.
     Found(Box<Found>),
-    /// A place field returned to automatic (§1085).
+    /// A place field returned to automatic (§1127).
     Automatic(Text),
 }
 
@@ -2286,7 +2286,7 @@ mod tests {
     }
 
     /// A Lightroom import's location is laid as its other fields are
-    /// (§1086): over what an earlier import laid or a frame that says
+    /// (§1128): over what an earlier import laid or a frame that says
     /// nothing, and never over what was set here since.
     #[test]
     fn an_imports_location_goes_over_lightrooms_and_not_over_ours() {
@@ -2623,7 +2623,7 @@ mod tests {
 
     /// A place field shows the typed text, else the looked-up name for
     /// the current position, else nothing. The four fields themselves
-    /// hold only typed text (§1085).
+    /// hold only typed text (§1127).
     #[test]
     fn a_place_shows_what_was_typed_or_what_was_looked_up() {
         let at = set(bergen());

@@ -45,7 +45,7 @@ use greycard_core::develop::dehaze::{
 };
 use greycard_core::image::WorkingImage;
 
-use crate::pace::{Paced, PacedRun};
+use crate::pace::{Budget, Paced, PacedRun};
 use crate::plumbing::{
     PICTURE, PICTURE_OUT, STORAGE_BUFFER, STORAGE_BUFFER_READ, groups, layout_at, picture_texture,
     picture_view, pipeline, storage_texture, uniform,
@@ -326,6 +326,16 @@ impl Context {
     /// with its own threshold to find, and the stats the reference
     /// gives. Waits for the GPU, for the stats.
     pub fn dehaze(&self, image: &Image, model: &Model) -> Result<(Image, DehazeStats)> {
+        self.dehaze_within(image, model, Budget::DEFAULT)
+    }
+
+    /// [`Context::dehaze`], its submissions held to `budget`.
+    pub fn dehaze_within(
+        &self,
+        image: &Image,
+        model: &Model,
+        budget: Budget,
+    ) -> Result<(Image, DehazeStats)> {
         let (w, h) = (image.width, image.height);
         self.scoped("the dehaze", || {
             let texture = picture_texture(
@@ -336,7 +346,7 @@ impl Context {
                     | wgpu::TextureUsages::STORAGE_BINDING
                     | wgpu::TextureUsages::COPY_SRC,
             );
-            let stats = self.dehaze_into(image, model, Output::Full(&texture))?;
+            let stats = self.dehaze_into(image, model, Output::Full(&texture), budget)?;
             Ok((
                 Image {
                     texture,
@@ -358,6 +368,18 @@ impl Context {
         model: &Model,
         out: &wgpu::Texture,
     ) -> Result<DehazeStats> {
+        self.dehaze_to_viewport_within(image, model, out, Budget::DEFAULT)
+    }
+
+    /// [`Context::dehaze_to_viewport`], its submissions held to
+    /// `budget`.
+    pub fn dehaze_to_viewport_within(
+        &self,
+        image: &Image,
+        model: &Model,
+        out: &wgpu::Texture,
+        budget: Budget,
+    ) -> Result<DehazeStats> {
         if out.width() != image.width || out.height() != image.height {
             return Err(Error::Unsupported(format!(
                 "a {}x{} output for a {}x{} picture",
@@ -368,7 +390,7 @@ impl Context {
             )));
         }
         self.scoped("the dehaze", || {
-            self.dehaze_into(image, model, Output::Half(out))
+            self.dehaze_into(image, model, Output::Half(out), budget)
         })
     }
 
@@ -418,7 +440,13 @@ impl Context {
         buffer
     }
 
-    fn dehaze_into(&self, image: &Image, model: &Model, out: Output<'_>) -> Result<DehazeStats> {
+    fn dehaze_into(
+        &self,
+        image: &Image,
+        model: &Model,
+        out: Output<'_>,
+        budget: Budget,
+    ) -> Result<DehazeStats> {
         let p = &self.dehaze;
         // The texture the result goes to, filled on its own under the
         // stage pacing.
@@ -479,7 +507,8 @@ impl Context {
         let half_view = out_half.create_view(&Default::default());
         let full_view = picture_view(out_full);
         self.probe_settle("dehaze: wait for what came before")?;
-        let mut paced = Paced::new(self, "dehaze apply", &self.dehaze_pace, 2, 1);
+        let mut paced = Paced::new(self, "dehaze apply", &self.dehaze_pace, 2, 1)
+            .within(budget, f64::from(w) * f64::from(h));
         paced.rows(
             APPLY,
             gy,

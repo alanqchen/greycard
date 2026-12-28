@@ -69,7 +69,7 @@ impl Renderer {
         self.lut = Self::lut_texture(&self.device, &self.queue, lut);
         self.gamut_marks = !lut.warn.is_empty();
         self.scopes.output_changed();
-        self.redraw = true;
+        self.changed();
     }
 
     /// Use this table for encoded pictures from now on. The scopes
@@ -83,7 +83,7 @@ impl Renderer {
         if self.output != matrix {
             self.output = matrix;
             self.scopes.output_changed();
-            self.redraw = true;
+            self.changed();
         }
     }
 
@@ -168,7 +168,7 @@ impl Renderer {
                     self.look.texture = Self::look_texture(&self.device, &self.queue, table);
                     self.look.of = Some(table.clone());
                     self.scopes.output_changed();
-                    self.redraw = true;
+                    self.changed();
                 }
                 let (which, gamma) = match table.encoding {
                     lut::Encoding::Srgb => (0.0, 0.0),
@@ -204,7 +204,7 @@ impl Renderer {
         }
         if was != self.look.params {
             self.scopes.output_changed();
-            self.redraw = true;
+            self.changed();
         }
     }
 
@@ -236,7 +236,7 @@ impl Renderer {
     /// stand for `scale` source pixels each way, so the shader divides
     /// a source position by what the texture covers to sample it.
     pub fn set_guide(&mut self, guide: &greycard_render::finish::Guide) {
-        self.redraw = true;
+        self.changed();
         let (w, h) = (guide.width as u32, guide.height as u32);
         if guide.data.is_empty() || w == 0 || h == 0 {
             self.guide_cover = [1.0, 1.0, 0.0, 0.0];
@@ -276,7 +276,7 @@ impl Renderer {
         let cover = guide.scale as f32;
         self.guide_cover = [w as f32 * cover, h as f32 * cover, 1.0, 0.0];
         self.scopes.image_changed();
-        self.redraw = true;
+        self.changed();
     }
 
     pub(super) fn detail_texture(device: &gpu::Device, width: u32, height: u32) -> gpu::Texture {
@@ -350,7 +350,7 @@ impl Renderer {
     pub(super) fn drop_sample(&mut self) {
         self.sample = Self::sample_texture(&self.device, 1, 1);
         self.sample_of = None;
-        self.redraw = true;
+        self.changed();
         self.scopes.image_changed();
     }
 
@@ -425,7 +425,7 @@ impl Renderer {
             }
         }
         self.sample_of = Some(Arc::downgrade(&sample));
-        self.redraw = true;
+        self.changed();
         self.scopes.image_changed();
     }
 
@@ -483,7 +483,7 @@ impl Renderer {
         {
             return;
         }
-        self.redraw = true;
+        self.changed();
         self.scopes.image_changed();
         self.detail_of = planes.map(|p| {
             (

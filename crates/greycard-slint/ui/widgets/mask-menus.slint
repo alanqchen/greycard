@@ -40,11 +40,52 @@ export component PeopleMenuPopup inherits Rectangle {
     }
 }
 
+/// The Quick Brushes: each by the key Rust knows it by
+/// (`activate_quick_brush`) and its name.
+global QuickBrushes {
+    out property <[{ key: string, said: string }]> all: [
+        { key: "exposure-minus", said: @tr("Exposure (-)") },
+        { key: "exposure-plus", said: @tr("Exposure (+)") },
+        { key: "highlights-minus", said: @tr("Highlights (-)") },
+        { key: "highlights-plus", said: @tr("Highlights (+)") },
+        { key: "midtones-minus", said: @tr("Midtones (-)") },
+        { key: "midtones-plus", said: @tr("Midtones (+)") },
+        { key: "shadows-minus", said: @tr("Shadows (-)") },
+        { key: "shadows-plus", said: @tr("Shadows (+)") },
+        { key: "saturation-minus", said: @tr("Saturation (-)") },
+        { key: "saturation-plus", said: @tr("Saturation (+)") },
+        { key: "clarity-minus", said: @tr("Clarity (-)") },
+        { key: "clarity-plus", said: @tr("Clarity (+)") },
+    ];
+}
+
+/// Programmatic popup menu listing the Quick Brushes.
+export component QuickBrushMenuPopup inherits Rectangle {
+    callback picked(string);
+
+    public function open(at-x: length, at-y: length) {
+        cma.open(at-x, at-y);
+    }
+
+    width: 0px;
+    height: 0px;
+    cma := PopMenu {
+            for brush in QuickBrushes.all: PopItem {
+                text: brush.said;
+                activated => { root.picked(brush.key); }
+            }
+    }
+}
+
 /// Programmatic popup menu listing all mask shapes (AI subjects, People
-/// submenu, manual brushes/gradients, tonal/color ranges).
+/// submenu, manual brushes/gradients, tonal/color ranges), and for a
+/// new mask the Quick Brushes.
 export component ShapePickerMenu inherits Rectangle {
     /// The Depth shape's model is in the store or can be had.
     in property <bool> depth-offered;
+    /// The menu makes a new mask, which a Quick Brush is.
+    in property <bool> quick-brushes;
+    callback quick-brush(string);
     callback shape-picked(string);
     callback part-picked(string);
     callback landscape-picked();
@@ -93,5 +134,14 @@ export component ShapePickerMenu inherits Rectangle {
             PopLine { }
             PopItem { text: @tr("Luminance"); activated => { root.shape-picked("Luminance"); } }
             PopItem { text: @tr("Color"); activated => { root.shape-picked("Color"); } }
+            PopItem { text: @tr("Fill frame"); activated => { root.shape-picked("Fill frame"); } }
+            if root.quick-brushes: PopLine { }
+            if root.quick-brushes: PopSub {
+                text: @tr("Quick Brush");
+                for brush in QuickBrushes.all: PopItem {
+                    text: brush.said;
+                    activated => { root.quick-brush(brush.key); }
+                }
+            }
     }
 }

@@ -138,8 +138,10 @@ fn give_back_hold(
     }
 }
 
-/// Whether a merge runs now, for [`give_back_due`]'s answer.
-fn merge_running() -> bool {
+/// Whether a merge runs now, for [`give_back_due`]'s answer, and for a
+/// denoise run ahead ([`Ai::denoise_ahead_room`]), which gives way to
+/// one.
+pub(crate) fn merge_running() -> bool {
     give_back_lock().is_none()
 }
 
@@ -573,7 +575,7 @@ pub fn give_back_card(ais: &mut [&mut Ai], force: bool) -> bool {
     true
 }
 
-/// Whether [`give_back_card`] is to be asked now: a fill's model ran,
+/// Whether [`give_back_card`] is to be asked now: a fill's model ran
 /// no merge runs, and the card's free memory is known. It reads the
 /// card again and keeps the sessions while there is room. Asked under
 /// the queue's lock, so the give-back itself waits until it is let go.
@@ -1519,6 +1521,147 @@ impl Ai {
         self.denoise_room_at(model, tile)
     }
 
+    /// Where the learned denoiser `model` would run for a frame nobody
+    /// waits on yet (the next one, denoised while the open one is looked
+    /// at), or why it is not to begin now. [`Ai::denoise_room_for`] for
+    /// a run that takes nothing from anyone: at its own tile or the
+    /// largest smaller one the card has room for as it stands, its
+    /// weights counted where it is still to be loaded, and beside any
+    /// other model held with [`KEEP_FLOOR`] to spare, so that model's
+    /// next run is not short for it. Short of them all it is refused, and
+    /// nothing given back: no model's session, nor the engine's sets, nor
+    /// the window's pictures. Not beside a merge, a model at work on
+    /// another thread, or the remove's UNet, held or being opened, nor in
+    /// the place of another tier the open frame loaded. Refused, no short
+    /// is left for a job after it to find.
+    ///
+    /// Where the card's free memory is not known, it does not run: not
+    /// known is not room, for a run nobody asked for.
+    pub fn denoise_ahead_room(&mut self, model: &'static Model) -> Result<DenoiseOn, String> {
+        if merge_running() {
+            return Err("a merge runs".into());
+        }
+        if self.elsewhere.iter().any(|e| e.webgpu_in_use()) {
+            return Err("another model runs".into());
+        }
+        if self.holds_unet() {
+            return Err("the remove's model is open or being opened".into());
+        }
+        let on = self.denoiser.as_ref().filter(|(id, _)| *id == model.id);
+        if on.is_none() && self.denoiser.is_some() && !self.denoiser_ahead {
+            return Err("another tier of the denoiser is open".into());
+        }
+        let on_card = match on {
+            Some((_, d)) => d.provider() == Provider::WebGpu,
+            None => self.providers().contains(&Provider::WebGpu),
+        };
+        if !on_card {
+            return Ok(DenoiseOn::Card);
+        }
+        let Some((free, _)) = self.free_memory() else {
+            return Err("the card's free memory is not known".into());
+        };
+        let tile = self.denoise_tile(model);
+        let loaded = self.denoiser_provider(model).is_some();
+        let beside =
+            self.holds_beside_the_denoiser() || self.elsewhere.iter().any(|e| e.holds_webgpu());
+        let needs = |t: usize| {
+            denoise_needs_of(model, t)
+                + if loaded { 0 } else { DENOISE_WEIGHTS }
+                + if beside { KEEP_FLOOR } else { 0 }
+        };
+        let found = std::iter::once(tile)
+            .chain(DENOISE_SMALLER_TILES)
+            .filter(|&t| t <= tile)
+            .find(|&t| free >= needs(t));
+        match found {
+            Some(t) if t == tile => Ok(DenoiseOn::Card),
+            Some(t) => Ok(DenoiseOn::Tile(t)),
+            None => Err(format!(
+                "the card has {} GiB free, and it needs {} at its smallest tile",
+                gib_said(free),
+                gib_said(needs(denoise_least(tile))),
+            )),
+        }
+    }
+
+    /// Whether a model's session other than the learned denoiser's is
+    /// held here.
+    fn holds_beside_the_denoiser(&self) -> bool {
+        let held = self.subject.is_some()
+            || self.sam.is_some()
+            || self.sky.is_some()
+            || self.fill.is_some()
+            || self.remove.is_some()
+            || self.sam3.is_some()
+            || self.depth_session.is_some();
+        // A test's sessions are another model's.
+        #[cfg(any(test, feature = "testing"))]
+        let held = held || self.freed_by_test > 0;
+        held
+    }
+
+    /// A run for a frame nobody waits on begins, with the learned
+    /// denoiser `model`: until [`Ai::ahead_ends`], whatever it asks the
+    /// card for, nothing is let go to make the room
+    /// ([`Ai::give_back_own`]). Whether the open frame has that denoiser
+    /// loaded, for the end.
+    pub fn ahead_begins(&mut self, model: &'static Model) -> bool {
+        self.takes_nothing = true;
+        self.denoiser_provider(model).is_some() && !self.denoiser_ahead
+    }
+
+    /// The run ahead is over, to its end or not. A denoiser it loaded is
+    /// let go where the window's work would be short beside it; one the
+    /// open frame loaded (`open_s`) stays, and so does every other model.
+    pub fn ahead_ends(&mut self, open_s: bool) {
+        self.takes_nothing = false;
+        self.denoiser_ahead = !open_s && self.denoiser.is_some();
+        self.let_go_ahead();
+    }
+
+    /// The learned denoiser a run ahead loaded let go, where the card has
+    /// less than [`KEEP_FLOOR`] and [`CARD_MARGIN`] free with it held:
+    /// that session alone, never another model's.
+    fn let_go_ahead(&mut self) {
+        let on_card = self
+            .denoiser
+            .as_ref()
+            .is_some_and(|(_, d)| d.provider() == Provider::WebGpu);
+        if !(self.denoiser_ahead && on_card) {
+            return;
+        }
+        let Some((free, card)) = self.free_memory() else {
+            return;
+        };
+        if free >= KEEP_FLOOR + CARD_MARGIN {
+            return;
+        }
+        self.denoiser = None;
+        self.denoiser_ahead = false;
+        greycard_ai::runtime::trim_heap();
+        tracing::info!(
+            "{card}: the denoiser let go after its run ahead, {} GiB free with it held",
+            gib_said(free)
+        );
+    }
+
+    /// The card was lost in a run ahead: the sessions held on it are dead
+    /// with it, and each is loaded again at its next use.
+    pub fn lost_ahead(&mut self) {
+        self.drop_sessions();
+        self.denoiser_ahead = false;
+    }
+
+    /// `run` on these models, the shorts it meets forgotten: those of a
+    /// run nobody waits on are not the open frame's to say.
+    pub fn shorts_apart<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let said = self.shorts_said();
+        let out = run(self);
+        self.say_shorts(said);
+        out
+    }
+
     /// How to load the learned denoiser `model`, as the card has the room
     /// for its warm-up there ([`greycard_ai::denoise::card_warm_up`]), on
     /// a machine whose models run on WebGPU: asked right before the load,
@@ -2005,7 +2148,8 @@ impl Ai {
     /// merge's own models never give back), nor where the card's free
     /// memory is not known (unified memory). True when anything went.
     fn give_back_own(&mut self, keep_unet: bool) -> bool {
-        if self.free_memory().is_none() {
+        // Nor for a run nobody asked for ([`Ai::ahead_begins`]).
+        if self.takes_nothing || self.free_memory().is_none() {
             return false;
         }
         let Some(_hold) = give_back_lock() else {
@@ -2362,6 +2506,12 @@ impl Ai {
             depth_lenses: _,
             depth_kept: _,
             depth_awaiting_fp16: _,
+            denoiser_ahead: _,
+            takes_nothing: _,
+            #[cfg(any(test, feature = "testing"))]
+                denoiser_by_test: _,
+            #[cfg(any(test, feature = "testing"))]
+                tiling_by_test: _,
             depth_given: _,
             #[cfg(any(test, feature = "testing"))]
             depth_test_loaded,
@@ -2395,6 +2545,7 @@ impl Ai {
             failed: _,
             windows: _,
             shown: _,
+            unmade: _,
             hidden_keys: _,
             refused: _,
             op_unhelped: _,
@@ -2522,6 +2673,12 @@ impl Ai {
             depth_lenses: _,
             depth_kept: _,
             depth_awaiting_fp16: _,
+            denoiser_ahead: _,
+            takes_nothing: _,
+            #[cfg(any(test, feature = "testing"))]
+                denoiser_by_test: _,
+            #[cfg(any(test, feature = "testing"))]
+                tiling_by_test: _,
             depth_given: _,
             #[cfg(any(test, feature = "testing"))]
                 depth_test_loaded: _,
@@ -2555,6 +2712,7 @@ impl Ai {
             failed: _,
             windows: _,
             shown: _,
+            unmade: _,
             hidden_keys: _,
             refused: _,
             op_unhelped: _,

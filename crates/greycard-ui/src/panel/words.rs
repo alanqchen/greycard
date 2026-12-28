@@ -228,7 +228,7 @@ pub(crate) fn show_frame_words(st: &State, app: &App) {
             resettable: false,
         }
     };
-    // A place field (§1085) shows each photo's shown value. It is dimmed
+    // A place field (§1127) shows each photo's shown value. It is dimmed
     // when every photo shows a looked-up name, and offers Reset when any
     // photo has a typed or cleared value over one.
     let place = |key: &str, label: String, field: Text| {
@@ -775,7 +775,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
         });
     }
-    // Reset a place field to its looked-up name (§1085) on every photo the
+    // Reset a place field to its looked-up name (§1127) on every photo the
     // rows show.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());

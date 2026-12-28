@@ -39,6 +39,7 @@ use greycard_edit::retouch::{Patch, Retouch};
 
 mod card;
 mod depth;
+mod edges;
 mod fill;
 mod fill_disk;
 mod fill_mark;
@@ -53,6 +54,7 @@ mod unified;
 
 pub use card::*;
 pub use depth::*;
+pub use edges::*;
 pub use fill::*;
 pub use fill_disk::*;
 pub use fill_mark::let_go_of_fill_marks;
@@ -165,6 +167,10 @@ pub struct Ai {
     /// reach a Fill's window, as the last walk's retouch had it
     /// ([`Ai::set_shown`]).
     shown: Option<crate::shown::Shown>,
+    /// The strips of the corners' canvas not made yet while one before
+    /// them is ([`Ai::edges`]): hidden from its fill as what the crop
+    /// hides is. Empty at any other time.
+    unmade: Vec<Window>,
     /// [`Ai::hidden_key`] of each window and picture size asked under
     /// [`Ai::shown`], let go when the crop changes: working one out
     /// reads every pixel of the window against the outline, and a
@@ -340,7 +346,9 @@ pub struct Ai {
     pub scene_runs: usize,
     /// A Fill made with no model, every value this one, by LaMa's
     /// name: for a test of when the fills are made. Below nothing, each
-    /// fails as a model that will not load fails, not remembered.
+    /// fails as a model that will not load fails, not remembered, and at
+    /// minus infinity as one that ran, which is; at infinity each is at
+    /// work until nobody wants it; no number, each panics.
     #[cfg(any(test, feature = "testing"))]
     pub fill_by_test: Option<f32>,
     /// What the system says it could give, for a test of a fill too
@@ -425,6 +433,18 @@ pub struct Ai {
     /// A fill's model ran since the card was last given back
     /// ([`give_back_card`]).
     fills_ran: bool,
+    /// The learned denoiser held was loaded by a run ahead, and the open
+    /// frame has not asked for it since ([`Ai::ahead_begins`]).
+    denoiser_ahead: bool,
+    /// A run ahead is under way: nothing is let go to make room for it
+    /// ([`Ai::ahead_begins`]).
+    takes_nothing: bool,
+    /// What the learned denoiser's load gives, as a test has it.
+    #[cfg(any(test, feature = "testing"))]
+    pub denoiser_by_test: Option<DenoiserByTest>,
+    /// The tiling of a test's denoiser, known before its load.
+    #[cfg(any(test, feature = "testing"))]
+    pub tiling_by_test: Option<greycard_ai::denoise::Tiling>,
     /// A fill was refused for the card's memory since the shorts were
     /// cleared ([`Ai::take_fill_short`]).
     fill_short: bool,
@@ -518,6 +538,10 @@ pub struct Made {
     pub part: Option<Unresolved>,
 }
 
+/// What a test has the learned denoiser's load give ([`Ai::denoiser`]).
+#[cfg(any(test, feature = "testing"))]
+pub type DenoiserByTest = Arc<dyn Fn() -> greycard_ai::Denoiser + Send + Sync>;
+
 impl Ai {
     // Not `Default`: it reads the model store, which a default should
     // not go to disk for.
@@ -553,6 +577,7 @@ impl Ai {
             failed: HashMap::new(),
             windows: HashMap::new(),
             shown: None,
+            unmade: Vec::new(),
             hidden_keys: Default::default(),
             refused: HashMap::new(),
             op_unhelped: None,
@@ -642,6 +667,12 @@ impl Ai {
             unet_by_test: None,
             short: None,
             fills_ran: false,
+            denoiser_ahead: false,
+            takes_nothing: false,
+            #[cfg(any(test, feature = "testing"))]
+            denoiser_by_test: None,
+            #[cfg(any(test, feature = "testing"))]
+            tiling_by_test: None,
             fill_short: false,
             mask_short: false,
             card_release: None,

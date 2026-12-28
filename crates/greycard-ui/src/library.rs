@@ -46,6 +46,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
+use greycard_library::missing::Missing;
 use greycard_library::{Change, FacetCount, GIVE_UP_AFTER, Library, Report};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -94,6 +95,9 @@ enum Ask {
     File(PathBuf),
     /// Forget these files' rows: the window deleted the files.
     Forget(Vec<PathBuf>),
+    /// Forget these missing files' rows, those still missing: Settings'
+    /// Forget missing frames, which looked at the disk first.
+    ForgetMissing(Vec<Missing>),
     /// The lens database changed: every develop key in the index was
     /// made with the old one and is cleared, to be filled by the next
     /// pass over each folder.
@@ -218,6 +222,9 @@ pub(crate) enum Told {
     /// again: a rejects folder deleted whole leaves no row to be a
     /// node, and a delete inside a root need not move its count.
     Forgotten(usize, Vec<PathBuf>),
+    /// The missing files Settings asked to forget whose rows are gone;
+    /// `None` when the index could not be written, and none went.
+    ForgotMissing(Option<Vec<Missing>>),
     /// A pass in the background is done: a root's tree for the
     /// launch pass (`launch`), or a folder or a tree the watcher saw
     /// change. `error` as for `Indexed`.
@@ -238,6 +245,13 @@ pub(crate) enum Told {
         path: PathBuf,
         placed: usize,
         refreshed: usize,
+    },
+    /// A root walked whole before is being walked again, `done` files of
+    /// the `total` the index held under it when the walk began.
+    RootProgress {
+        root: PathBuf,
+        done: usize,
+        total: usize,
     },
     /// The focus scorer has written scores for rows in these folders
     /// (`greycard_library::score`): the rows are read again, so a list
@@ -743,6 +757,12 @@ impl Indexer {
         if !self.ask(Ask::Forget(paths)) {
             self.files_waiting.fetch_sub(1, Ordering::SeqCst);
         }
+    }
+
+    /// Forget the rows of `files`, those still missing. False when there
+    /// is no thread to ask.
+    pub(crate) fn forget_missing(&self, files: Vec<Missing>) -> bool {
+        self.ask(Ask::ForgetMissing(files))
     }
 
     /// A root taken out of the library: the archive writes owed by the
@@ -2075,6 +2095,13 @@ fn serve(
                         files.push(p);
                     }
                 }
+                Ask::ForgetMissing(files) => match lib.forget_missing(&files) {
+                    Ok(gone) => told(Told::ForgotMissing(Some(gone))),
+                    Err(e) => {
+                        tracing::warn!("index: missing files not forgotten: {e}");
+                        told(Told::ForgotMissing(None));
+                    }
+                },
                 Ask::KeysStale => {
                     match lib.clear_develop_keys() {
                         Ok(n) => tracing::info!(
@@ -2570,6 +2597,8 @@ fn serve(
                 // How far a walk has got, said in the log now and then.
                 let (mut first_read, mut logged) = (None::<usize>, Instant::now());
                 let walking = tree_on_lane.is_some();
+                // When the root's row last heard how far.
+                let mut row_told = None::<Instant>;
                 let mut progress = |p: greycard_library::Progress<'_>| {
                     let further = read.is_some_and(|r| p.read > r);
                     read = Some(p.read);
@@ -2577,7 +2606,7 @@ fn serve(
                     if walking && logged.elapsed() >= WALK_LOG_EVERY {
                         logged = Instant::now();
                         tracing::info!(
-                            "index: still walking {}: {} file(s) read from the disk by this leg, \
+                            "index: still walking {}: {} file(s) looked at by this leg, \
                              now in {}",
                             job.path().display(),
                             p.read.saturating_sub(first),
@@ -2585,6 +2614,16 @@ fn serve(
                         );
                     }
                     word(if further { Word::Read } else { Word::Beat });
+                    if let Some((done, total)) = p.of_root()
+                        && row_told.is_none_or(|t| t.elapsed() >= BACKGROUND_EVERY)
+                    {
+                        row_told = Some(Instant::now());
+                        word(Word::Told(Box::new(Told::RootProgress {
+                            root: job.path().to_path_buf(),
+                            done,
+                            total,
+                        })));
+                    }
                     #[cfg(test)]
                     if let Some(hold) = &each_file {
                         hold(p.path);
@@ -2630,7 +2669,14 @@ fn serve(
                             // changed) is not walked into by it.
                             let walk = match walk {
                                 Some(w) => Ok(w),
-                                None => lib.tree_walk(&dir),
+                                // A root's own walk goes on from where a
+                                // quit cut the last one short.
+                                None => lib.tree_walk(&dir).and_then(|w| match &job {
+                                    Background::Change(_) => Ok(w),
+                                    Background::Root(_) | Background::Poll(_) => {
+                                        lib.keeping_place(w)
+                                    }
+                                }),
                             }
                             .map(|w| w.leaving_out(&leave_out));
                             match walk {
@@ -3662,7 +3708,7 @@ pub(crate) fn open_reader(st: &mut State, app: &App) {
             // Counted now: a reader that did not open when the index did
             // left the roots uncounted, and a pass that places nothing
             // (every root skipped at launch) counts nothing after.
-            crate::roots::recount(st);
+            crate::roots::recount(st, app);
             if st.views.index_error.as_deref() == Some(READER_UNAVAILABLE) {
                 st.views.index_error = None;
             }
@@ -3780,7 +3826,7 @@ pub(crate) fn index_pass(st: &State) -> Vec<bool> {
 }
 
 /// [`index_pass`] for `filter`, which need not be the one shown (the
-/// Map's faded pins ask it without its "no position", §1063). On a
+/// Map's faded pins ask it without its "no position", §1105). On a
 /// failure, the last answer is kept when `shown`, else every file passes.
 pub(crate) fn index_pass_of(st: &State, filter: &crate::filter::Filter, shown: bool) -> Vec<bool> {
     let typed = filter.typed();
@@ -4585,6 +4631,11 @@ pub(crate) fn told(app: &App, told: Told) {
     let Some(state) = crate::STATE.with(|s| s.borrow().clone()) else {
         return;
     };
+    // How far a walk has got writes no row, so nothing below is stale.
+    if let Told::RootProgress { root, done, total } = told {
+        crate::jobs::index_root_progress(&mut state.borrow_mut(), app, &root, done, total);
+        return;
+    }
     // A reader that would not open is tried again at every word.
     open_reader(&mut state.borrow_mut(), app);
     // Any word may have changed the rows the narrowed counts are of.
@@ -4605,7 +4656,7 @@ pub(crate) fn told(app: &App, told: Told) {
             let mut st = state.borrow_mut();
             st.views.index_path = Some(path);
             open_reader(&mut st, app);
-            crate::roots::recount(&mut st);
+            crate::roots::recount(&mut st, app);
             crate::panel::collections::members_changed(&mut st, app);
             // The launch's folder, when it lies under a root, has its
             // root's tree once the index can be read.
@@ -4667,12 +4718,12 @@ pub(crate) fn told(app: &App, told: Told) {
                 back_online(&state, app, &path);
             }
             // A pass's last word counts the roots whatever its report says,
-            // one query a root: a pass that failed partway, or one taken up
+            // off this thread: a pass that failed partway, or one taken up
             // again that found its earlier batches' rows unchanged, wrote
             // rows its report does not name. One that names some is counted
             // by `background_done`.
             if !crate::roots::placed(&report) {
-                crate::roots::recount(&mut state.borrow_mut());
+                crate::roots::recount(&mut state.borrow_mut(), app);
             }
             // A merge reads the rows and the facets again with the
             // list; only without one are they read here.
@@ -4695,6 +4746,8 @@ pub(crate) fn told(app: &App, told: Told) {
                 }
             }
         }
+        // Taken above.
+        Told::RootProgress { .. } => {}
         Told::Scored(folders) => {
             // Read as a pass that refreshed rows there: a list under one
             // of them read again (a sort by focus), else the rows.
@@ -4950,7 +5003,7 @@ pub(crate) fn told(app: &App, told: Told) {
             // its root's count and may add a folder to its tree.
             if !placed_in.is_empty() {
                 let mut st = state.borrow_mut();
-                crate::roots::recount(&mut st);
+                crate::roots::recount(&mut st, app);
                 for folder in &placed_in {
                     crate::tree::passed(&mut st, folder);
                 }
@@ -4988,7 +5041,7 @@ pub(crate) fn told(app: &App, told: Told) {
         Told::Moved(folders) | Told::NotWritten(folders) => {
             let mut st = state.borrow_mut();
             // A move from one root to another moves both counts.
-            crate::roots::recount(&mut st);
+            crate::roots::recount(&mut st, app);
             for folder in &folders {
                 crate::tree::passed(&mut st, folder);
             }
@@ -5001,7 +5054,7 @@ pub(crate) fn told(app: &App, told: Told) {
                 let mut st = state.borrow_mut();
                 // Counted here: a pass that moves nothing no longer
                 // counts the roots again after.
-                crate::roots::recount(&mut st);
+                crate::roots::recount(&mut st, app);
                 for folder in &folders {
                     crate::tree::passed(&mut st, folder);
                 }
@@ -5011,6 +5064,16 @@ pub(crate) fn told(app: &App, told: Told) {
                 crate::panel::collections::members_changed(&mut st, app);
             }
             reread(&state, app, false);
+        }
+        Told::ForgotMissing(gone) => {
+            // No root's count or tree moves: a missing row is in neither.
+            // A list that asks for the missing (`missing:yes`) does.
+            let any = gone.as_ref().is_some_and(|g| !g.is_empty());
+            crate::panel::missing::forgotten(&state, app, gone);
+            if any {
+                crate::panel::collections::members_changed(&mut state.borrow_mut(), app);
+                reread(&state, app, false);
+            }
         }
     }
 }
@@ -5073,7 +5136,7 @@ pub(crate) fn skipped_words(roots: &greycard_library::Roots, root: &Path) -> Str
 /// The index moved under the window: the rows read again, and the
 /// browser's list rebuilt when the filter asks the index something
 /// and the answer changed; otherwise only the chips.
-fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
+pub(crate) fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
     let mut st = state.borrow_mut();
     let moved = refresh_ids(&mut st);
     // A row read again may say a camera's position the kept one did
@@ -5093,6 +5156,7 @@ fn reread(state: &Rc<Shared>, app: &App, changed: bool) {
     // The frame under the loupe may be one this answer reached.
     crate::panel::cull::show_shot(&state.borrow(), app);
     crate::panel::cull::show_style(&state.borrow(), app);
+    crate::panel::time_shift::show_shot_time(&mut state.borrow_mut(), app);
     crate::panel::position::show(&state.borrow(), app);
 }
 

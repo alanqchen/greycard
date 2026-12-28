@@ -26,8 +26,8 @@ struct Params {
     /// (`Through::Nothing`), or stops where the curves take it in
     /// (`Through::Tap`).
     cubic: [f32; 4],
-    /// Its x: which clipping warnings to paint, 1 the shadows, 2 the
-    /// highlights, 3 both (`Warn::bits`).
+    /// x: clipping warning bitmask (`Warn::bits`, 1 = shadows, 2 = highlights, 3 = both).
+    /// y: Alt+drag clipping view (`View::clipping`, 0 = off, 1 = highlights, 2 = shadows).
     clip: [f32; 4],
     zoom: f32,
     exposure: f32,
@@ -196,6 +196,10 @@ struct Params {
     /// The picture pixels the grain past 1:1 was drawn ahead for
     /// ([`grain_field::area`]), or [`grain_field::NOWHERE`].
     grain_box: [f32; 4],
+    /// What is read past the picture's edge ([`edges::Drawn`]).
+    edge_size: [f32; 4],
+    edge_reach: [f32; 4],
+    edge_within: [f32; 4],
 }
 
 impl Params {
@@ -230,6 +234,7 @@ impl Params {
             .with(Features::GAMUT, !(self.curve > 1.5 && self.curve < 2.5))
             .with(Features::OSHARP, self.osharp[3] > 0.5)
             .with(Features::GRAIN, self.grain0[0] > 0.0)
+            .with(Features::EDGE, self.edge_size[3] > 0.5)
     }
 }
 
@@ -483,6 +488,9 @@ impl Renderer {
                 }
             })
             .unwrap_or([1.0, 1.0]);
+        // What is past its edge, of this renderer's own picture alone.
+        let own = source.map(|(s, _)| s) == self.source.as_ref() && !encoded && !self.encoded;
+        let past = self.edges.for_draw(v, own);
         let (ox, oy, tw, th) = rect.unwrap_or((0, 0, target.width(), target.height()));
         // Below 1:1 the developed source is read from its reduced
         // levels where they are made (`levels`), and the sharpen's
@@ -548,7 +556,11 @@ impl Renderer {
             persp: [
                 v.persp[0],
                 v.persp[1],
-                if v.empty_black { 1.0 } else { 0.0 },
+                if v.empty_black && !past.shown() {
+                    1.0
+                } else {
+                    0.0
+                },
                 if v.weigh_share { 1.0 } else { 0.0 },
             ],
             cubic: [
@@ -565,8 +577,12 @@ impl Renderer {
             ],
             clip: [
                 v.warn.bits() as f32,
+                match v.clipping {
+                    None => 0.0,
+                    Some(ClipEnd::Highlights) => 1.0,
+                    Some(ClipEnd::Shadows) => 2.0,
+                },
                 if self.gamut_marks { 1.0 } else { 0.0 },
-                0.0,
                 0.0,
             ],
             zoom: v.zoom,
@@ -761,6 +777,9 @@ impl Renderer {
                 wide_mean::NOWHERE
             },
             grain_box: grain_field::NOWHERE,
+            edge_size: past.size,
+            edge_reach: past.reach,
+            edge_within: past.within,
         };
         // The output sharpen on the developed picture drawn whole: not
         // on the camera's JPEG, nor a compare view's tile.
@@ -781,6 +800,7 @@ impl Renderer {
         let taps = taps.filter(|_| {
             layer != Layer::Overlays
                 || v.warn != Warn::default()
+                || v.clipping.is_some()
                 || self.gamut_marks
                 || v.show_output_sharpen
         });
@@ -920,6 +940,7 @@ impl Renderer {
             let kept_view = kept.create_view(&Default::default());
             let wide_mean_view = wide_texture.create_view(&Default::default());
             let grain_view = grain_texture.create_view(&Default::default());
+            let edge_view = past.strips.create_view(&Default::default());
             let texture = |binding: u32, view| gpu::BindGroupEntry {
                 binding,
                 resource: gpu::BindingResource::TextureView(view),
@@ -972,9 +993,10 @@ impl Renderer {
                     },
                     texture(18, &wide_mean_view),
                     texture(19, &grain_view),
-                    texture(20, &kept_view),
-                    texture(21, &levels_view),
-                    texture(22, &delta_levels_view),
+                    texture(20, &edge_view),
+                    texture(21, &kept_view),
+                    texture(22, &levels_view),
+                    texture(23, &delta_levels_view),
                 ],
             });
             pass.set_pipeline(pipeline);
@@ -1169,7 +1191,7 @@ impl Renderer {
         // and no analysis taken of the last one is shown.
         self.scopes.pixels = None;
         self.scopes.new_source();
-        self.redraw = true;
+        self.changed();
     }
 
     /// A picture of encoded sRGB bytes, RGBA, on the GPU: the camera's
@@ -1343,7 +1365,7 @@ impl Renderer {
     /// before is taken down too, since the window's geometry is the new
     /// picture's from here.
     fn put_up(&mut self, image: &Halves, shared: Option<&Arc<Halves>>) -> bool {
-        self.redraw = true;
+        self.changed();
         let full = (image.width, image.height);
         let fits = reduce::factor(full.0, full.1, self.most_side);
         if self.lent.is_some() {
@@ -1627,7 +1649,7 @@ impl Renderer {
         // and no analysis taken of the last one is shown.
         self.scopes.pixels = None;
         self.scopes.new_source();
-        self.redraw = true;
+        self.changed();
     }
 
     /// Make the card refuse an upload of `texels` or more, its texture
@@ -1659,9 +1681,11 @@ impl Renderer {
     /// pixels per image pixel, the image pixel `center` in the middle.
     pub fn render(&mut self, width: u32, height: u32, v: &View) -> (gpu::Texture, bool) {
         let (width, height) = self.held(width, height);
+        self.sync_edges(v);
         self.sync_sample(v);
         self.sync_levels(v.zoom);
         self.sync_wide(v);
+        let v = &*v.as_drawn();
         let same = !self.redraw
             && self
                 .drawn
@@ -1708,6 +1732,7 @@ impl Renderer {
                         grain,
                         output_sharpen,
                         warn,
+                        clipping,
                         peaking,
                         canvas,
                         source,
@@ -1768,6 +1793,7 @@ impl Renderer {
             // the picture run on over its empty part, which this draw
             // then writes black.
             let overlays = v.warn != Warn::default()
+                || v.clipping.is_some()
                 || v.show_mask.is_some()
                 || v.show_sharpen
                 || v.show_output_sharpen

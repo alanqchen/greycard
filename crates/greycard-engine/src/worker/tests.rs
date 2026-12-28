@@ -285,7 +285,7 @@ fn a_panic_in_a_job_is_the_failure_that_job_was_waited_on_for() {
     }
     let message = panic_message(payload.as_ref());
     assert_eq!(message, "on purpose 1");
-    match Blame::of(&develop).outcome(message) {
+    match Blame::of(&develop, None).outcome(message) {
         Some(Outcome::Failed {
             generation,
             message,
@@ -305,14 +305,19 @@ fn a_panic_in_a_job_is_the_failure_that_job_was_waited_on_for() {
         model: None,
     };
     assert!(matches!(
-        Blame::of(&mask).outcome("x".into()),
-        Some(Outcome::MaskFailed { key: (3, 1), .. })
+        Blame::of(&mask, Some(std::path::Path::new("a"))).outcome("x".into()),
+        Some(Outcome::MaskFailed {
+            key: (3, 1),
+            shape: Shape::Linear { .. },
+            file: Some(file),
+            ..
+        }) if file == std::path::Path::new("a")
     ));
     let thumbnail = Job::Thumbnail {
         index: 0,
         frame: Frame::file("a"),
     };
-    assert_eq!(Blame::of(&thumbnail), Blame::Nobody);
+    assert_eq!(Blame::of(&thumbnail, None), Blame::Nobody);
     assert!(Blame::Nobody.outcome("x".into()).is_none());
     assert_eq!(panic_message(plain.as_ref()), "plain");
 }
@@ -4099,13 +4104,18 @@ fn a_learned_frame_and_the_open_one_are_not_prefetched() {
             None,
             &|_| Ahead::Nothing
         ),
-        Fetched::Skipped("its edit asks for the learned denoiser".into())
+        Fetched::Skipped(
+            "its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
+                .into()
+        )
     );
     assert_eq!(
         said("pf-learned-B.CR3"),
         vec![
             "the prefetch of the next frame, pf-learned-B.CR3, skipped: \
-             its edit asks for the learned denoiser"
+             its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
         ]
     );
 
@@ -4245,7 +4255,9 @@ fn timed_worker() -> (Worker, std::sync::mpsc::Receiver<(u64, Instant)>) {
 
 /// A device to lend a worker as the window lends its own
 /// (`Worker::set_gpu`), or none on a machine with no adapter.
-fn device_to_lend(label: &str) -> Option<(greycard_gpu::wgpu::Device, greycard_gpu::wgpu::Queue)> {
+pub(super) fn device_to_lend(
+    label: &str,
+) -> Option<(greycard_gpu::wgpu::Device, greycard_gpu::wgpu::Queue)> {
     use greycard_gpu::wgpu;
     let instance = greycard_gpu::instance();
     let adapter =
@@ -4261,10 +4273,15 @@ fn device_to_lend(label: &str) -> Option<(greycard_gpu::wgpu::Device, greycard_g
 }
 
 fn open_default(path: &std::path::Path, generation: u64) -> Job {
+    open_under(path, Edit::default(), generation)
+}
+
+/// An open of `path` under `edit`.
+pub(super) fn open_under(path: &std::path::Path, edit: Edit, generation: u64) -> Job {
     Job::Open {
         path: path.to_path_buf(),
         version: None,
-        edit: Edit::default(),
+        edit,
         generation,
         seed_blend: false,
         turn: 0,
@@ -5004,6 +5021,11 @@ fn a_new_open_drops_the_far_prefetches() {
 /// `after`), every raw in `GREYCARD_WALK_DIR` without a sidecar gets one
 /// written beside it, under a 6500 K white: point it only at a copy of
 /// the raws. It refuses a folder under ~/Pictures or /mnt.
+///
+/// `GREYCARD_WALK_LEARNED` (`fast`, `balanced`, or `best`) walks every
+/// frame under that learned denoiser, its models and its disk cache
+/// under `XDG_CACHE_HOME`; `GREYCARD_WALK_ALONE` sends no neighbors, so
+/// nothing is made ahead.
 #[test]
 #[ignore = "a measurement over real raws"]
 fn walk_timing() {
@@ -5058,6 +5080,16 @@ fn walk_timing() {
             }
         }
     }
+    let alone = std::env::var_os("GREYCARD_WALK_ALONE").is_some();
+    let mut plain = Edit::default();
+    if let Ok(tier) = std::env::var("GREYCARD_WALK_LEARNED") {
+        plain.noise.learned = match tier.as_str() {
+            "fast" => greycard_edit::Learned::Fast,
+            "balanced" => greycard_edit::Learned::Balanced,
+            "best" => greycard_edit::Learned::Best,
+            other => panic!("GREYCARD_WALK_LEARNED: no tier {other}"),
+        };
+    }
     let mut times = Vec::new();
     for (i, path) in p.iter().enumerate() {
         let generation = i as u64 + 1;
@@ -5079,7 +5111,7 @@ fn walk_timing() {
                     learned: Vec::new(),
                 }
             }
-            None => open_default(path, generation),
+            None => open_under(path, plain.clone(), generation),
         };
         worker.send(open);
         let near = [
@@ -5092,13 +5124,17 @@ fn walk_timing() {
             generation,
             Heading::steady(Side::Next),
             near.iter()
+                .filter(|_| !alone)
                 .filter_map(|&(at, side, steps)| match edited.as_deref() {
                     Some("before") => None,
                     Some(_) => p.get(at).map(|q| Neighbor {
                         steps,
                         ..read_first_at(q, None, side)
                     }),
-                    None => p.get(at).map(|q| deep_at(q, side, steps)),
+                    None => p.get(at).map(|q| Neighbor {
+                        edit: plain.clone(),
+                        ..deep_at(q, side, steps)
+                    }),
                 })
                 .collect(),
         );
@@ -5130,10 +5166,98 @@ fn walk_timing() {
     );
     for path in &p {
         for line in super::prefetch::said(&super::engine::file_label(path)) {
-            if line.starts_with("prefetched") || line.contains("abandoned") {
+            if line.starts_with("prefetched")
+                || line.contains("abandoned")
+                || line.contains("not denoised ahead")
+            {
                 eprintln!("  {line}");
             }
         }
+    }
+    worker.stop();
+}
+
+/// The Denoise section switched off and on over the open frame, as the
+/// window sends it: `GREYCARD_SWITCH_RAW` names the raw,
+/// `GREYCARD_SWITCH_LEARNED` its tier (`fast`, `balanced`, or `best`),
+/// its models and its disk cache under `XDG_CACHE_HOME`. Each switch is
+/// timed from its send to its first picture, after a rest.
+#[test]
+#[ignore = "a measurement over a real raw"]
+fn denoise_switch_timing() {
+    let Some(raw) = std::env::var_os("GREYCARD_SWITCH_RAW").map(PathBuf::from) else {
+        eprintln!("GREYCARD_SWITCH_RAW is not set");
+        return;
+    };
+    let mut on = Edit::default();
+    on.noise.learned = match std::env::var("GREYCARD_SWITCH_LEARNED").as_deref() {
+        Ok("balanced") => greycard_edit::Learned::Balanced,
+        Ok("best") => greycard_edit::Learned::Best,
+        _ => greycard_edit::Learned::Fast,
+    };
+    on.noise.learned_strength = 0.7;
+    let mut off = on.clone();
+    off.noise.enabled = false;
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tx = Mutex::new(tx);
+    let worker = Worker::new(move |o| match o {
+        Outcome::Developed {
+            generation,
+            learned,
+            ..
+        } => {
+            let landed = (generation, Instant::now(), learned);
+            tx.lock().unwrap().send(landed).unwrap();
+        }
+        Outcome::Failed { message, .. } => eprintln!("failed: {message}"),
+        _ => {}
+    });
+    match device_to_lend("switch timing") {
+        Some((d, q)) => worker.set_gpu(&d, &q),
+        None => skipped("the switch's timing"),
+    }
+    let mut generation = 1;
+    // A denoiser that stood aside is no measurement.
+    let landed = |generation: u64, on: bool| loop {
+        let (got, at, learned) = rx
+            .recv_timeout(std::time::Duration::from_secs(600))
+            .expect("a develop");
+        if got == generation {
+            let ran = matches!(
+                learned,
+                LearnedReport::Ran { .. } | LearnedReport::Cached { .. } | LearnedReport::Kept
+            );
+            assert_eq!(ran, on, "{learned:?}");
+            break at;
+        }
+    };
+    let sent = Instant::now();
+    worker.send(open_under(&raw, on.clone(), generation));
+    let open = (landed(generation, true) - sent).as_secs_f64() * 1e3;
+    eprintln!("open: {open:.0} ms");
+    let mut times = [Vec::new(), Vec::new()];
+    for _ in 0..5 {
+        for (which, edit) in [&off, &on].into_iter().enumerate() {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            generation += 1;
+            let sent = Instant::now();
+            worker.send(Job::Develop {
+                edit: edit.clone(),
+                generation,
+                turn: 0,
+                of: None,
+            });
+            times[which].push((landed(generation, which == 1) - sent).as_secs_f64() * 1e3);
+        }
+    }
+    for (what, mut t) in ["off", "on"].into_iter().zip(times) {
+        t.sort_by(f64::total_cmp);
+        eprintln!(
+            "{what}: median {:.0} ms ({:.0} to {:.0})",
+            t[t.len() / 2],
+            t[0],
+            t[t.len() - 1]
+        );
     }
     worker.stop();
 }
@@ -6434,6 +6558,7 @@ fn the_edits_pictures_are_refined() {
             white: developed.white.clone(),
             detail: developed.detail.clone(),
             camera: developed.camera,
+            edges: None,
             own_curve: developed.own_curve.clone(),
         };
         (
@@ -6728,7 +6853,7 @@ fn a_kept_sharpen_delta_does_not_outlive_its_picture() {
 }
 
 /// A flat picture with three Fill patches apart, made with no model.
-fn three_fills() -> (Input, Edit, Ai) {
+pub(super) fn three_fills() -> (Input, Edit, Ai) {
     use greycard_edit::retouch::{Method, Patch};
     let mut image = WorkingImage::new(256, 256);
     image.data.fill(0.4);
@@ -7091,6 +7216,90 @@ fn a_fill_that_did_not_run_says_so_on_every_develop() {
     let again = develop(&edit, &mut ai);
     assert!(again.failed.is_empty(), "{again:?}");
     assert_eq!(again.pending, [1], "asked for again");
+}
+
+/// A fill refused for the system's memory, one cut short, and one whose
+/// model failed are each said in words of their own, by the develop that
+/// meets it and by one past the retouch that kept its picture.
+#[test]
+fn a_fill_left_says_which_of_three_it_was() {
+    use crate::ai::NoFill;
+    use greycard_edit::retouch::{Method, Patch};
+    let mut image = WorkingImage::new(256, 256);
+    image.data.fill(0.4);
+    let input = picture_input(&Arc::new(image));
+    let patch = Patch {
+        id: 1,
+        method: Method::Fill,
+        points: vec![[0.5, 0.5]],
+        radius: 0.04,
+        ..Default::default()
+    };
+    let named = ["Fill 1".to_string()];
+    let none: [String; 0] = [];
+    for (why, said, no_memory, cut_short) in [
+        (
+            NoFill::Memory,
+            "fill Fill 1: not enough memory for the fill; left as it was",
+            &named[..],
+            &none[..],
+        ),
+        (
+            NoFill::CutShort("mark".into()),
+            "fill Fill 1: the fill was stopped before it finished; left as it was",
+            &none[..],
+            &named[..],
+        ),
+        (
+            NoFill::Failed("bad input".into()),
+            "fill Fill 1: the fill model failed (bad input); left as it was",
+            &none[..],
+            &none[..],
+        ),
+    ] {
+        let mut edit = Edit {
+            retouch: Retouch {
+                enabled: true,
+                patches: vec![patch.clone()],
+            },
+            ..Default::default()
+        };
+        let mut ai = Ai::for_test(greycard_ai::Store::at("no-store"), Vec::new());
+        ai.fill_by_test = Some(0.9);
+        let image = WorkingImage::new(256, 256);
+        let region = patch.region(256, 256).expect("a region");
+        let (window, _) = ai.window_of(&patch, &region, &image);
+        ai.remember_failure(&patch, window, (256, 256), why);
+        let deliver: Deliver = Arc::new(|_| {});
+        let mut base = None;
+        for clarity in [0.0, 0.3] {
+            edit.detail.enabled = true;
+            edit.detail.clarity = clarity;
+            let (outcome, _) = develop_round(
+                &input,
+                &edit,
+                0,
+                1,
+                &mut base,
+                &mut ai,
+                (None, None),
+                &mut None,
+                &deliver,
+                &mut Round::first(),
+                &crate::walk::NoHold,
+            );
+            let Outcome::Developed { fills, .. } = outcome else {
+                panic!("developed");
+            };
+            assert_eq!(
+                super::engine::left_out_words(&LearnedReport::Off, None, &fills),
+                [said],
+                "at {clarity}"
+            );
+            assert_eq!(fills.no_memory, no_memory, "{said}, at {clarity}");
+            assert_eq!(fills.cut_short, cut_short, "{said}, at {clarity}");
+        }
+    }
 }
 
 /// A try again pressed on a frame since left lets go of no failure of
@@ -7962,7 +8171,7 @@ fn an_export_fails_its_item_on_a_system_short_of_a_fill() {
     };
     assert_eq!(
         export(&mut ai).err().as_deref(),
-        Some("fill Fill 1: not enough memory for a fill this large; not written")
+        Some("fill Fill 1: not enough memory for the fill; not written")
     );
     free.store(1 << 40, SeqCst);
     export(&mut ai).expect("written");
@@ -8168,7 +8377,7 @@ type FillsSaid = (
 );
 
 /// [`three_fills`]' edit, each a removal.
-fn three_removes() -> Edit {
+pub(super) fn three_removes() -> Edit {
     let mut edit = three_fills().1;
     for p in &mut edit.retouch.patches {
         p.remove = true;
@@ -10555,7 +10764,11 @@ fn a_learned_edit_read_first_is_skipped() {
         prefetch(&ready, None, &[], &mut shelf, &mut None, None, &|_| {
             Ahead::Nothing
         }),
-        Fetched::Skipped("its edit asks for the learned denoiser".into())
+        Fetched::Skipped(
+            "its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
+                .into()
+        )
     );
     assert_eq!(shelf.len(), 0);
     crate::testing::remove_dir_retry(&dir);
@@ -11768,7 +11981,7 @@ fn an_idle_worker_has_the_windows_pictures_back() {
 /// it on the card until it is asked for its pictures back, as the real
 /// one holds a picture landed while lent until it has read it back.
 #[derive(Default)]
-struct HoldingWindow {
+pub(super) struct HoldingWindow {
     lent: std::sync::atomic::AtomicBool,
     held: Arc<std::sync::atomic::AtomicU64>,
     textures: Mutex<Vec<greycard_gpu::wgpu::Texture>>,

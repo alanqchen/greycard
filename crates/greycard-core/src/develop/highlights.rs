@@ -26,6 +26,8 @@
 //! leaves that to the tone mapper; this engine has none, so such
 //! photosites go to neutral at the brightest channel's clip level.
 
+use std::borrow::Cow;
+
 use rayon::prelude::*;
 
 use crate::error::{Error, Result};
@@ -54,14 +56,15 @@ pub struct HighlightStats {
 /// Reconstruct clipped photosites. `samples` are one per pixel, levels
 /// normalized and white balance applied; `clips` is the level at which
 /// each channel is treated as saturated, normally the gains times
-/// [`CLIP_MAGIC`]. Returns the new mosaic and what was measured.
-pub fn inpaint_opposed(
-    samples: &[f32],
+/// [`CLIP_MAGIC`]. Returns the new mosaic, or `samples` borrowed where
+/// nothing is clipped, and what was measured.
+pub fn inpaint_opposed<'a>(
+    samples: &'a [f32],
     width: usize,
     height: usize,
     pattern: &CfaPattern,
     clips: [f32; 3],
-) -> Result<(Vec<f32>, HighlightStats)> {
+) -> Result<(Cow<'a, [f32]>, HighlightStats)> {
     let mosaic = Mosaic::<false>::new(samples, width, height, pattern, clips, [f32::INFINITY; 3])?;
     let Some(Measured {
         stats,
@@ -69,7 +72,7 @@ pub fn inpaint_opposed(
         clipped,
     }) = mosaic.measure()
     else {
-        return Ok((samples.to_vec(), mosaic.stats_unclipped()));
+        return Ok((Cow::Borrowed(samples), mosaic.stats_unclipped()));
     };
     // A photosite under its clip is filled as it reads, so only the
     // blocks with a clipped one in them are visited.
@@ -82,7 +85,7 @@ pub fn inpaint_opposed(
             }
         }
     });
-    Ok((out, stats))
+    Ok((Cow::Owned(out), stats))
 }
 
 /// [`inpaint_opposed`] of the mosaic each of whose photosites is cut
@@ -688,7 +691,7 @@ mod tests {
         }
         assert!(
             made.iter()
-                .zip(&want)
+                .zip(want.iter())
                 .all(|(a, b)| a.to_bits() == b.to_bits())
         );
         assert!(sites.windows(2).all(|s| s[0].0 < s[1].0));
@@ -720,6 +723,7 @@ mod tests {
         });
         let (out, stats) =
             inpaint_opposed(&cfa, 30, 30, &CfaPattern::rggb(), [2.0, 1.0, 2.0]).unwrap();
+        assert!(matches!(out, Cow::Borrowed(_)), "a copy of the frame");
         assert_eq!(out, cfa);
         assert_eq!(stats.clipped, 0);
     }

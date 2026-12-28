@@ -187,7 +187,7 @@ pub(crate) fn found(
     app.set_landscape_kinds(ModelRc::new(VecModel::from(kinds)));
     if offers.is_empty() {
         let note = crate::ai::none_found_note("landscape", open.as_deref());
-        crate::toast::said(st, app, crate::toast::Kind::Info, note);
+        crate::panel::plate::say_not_found(st, app, note);
         return;
     }
     st.develop.landscape_offer = Some(pending);
@@ -247,10 +247,9 @@ pub(crate) fn chosen(st: &mut State, app: &App, kind: &str) -> bool {
         invert: false,
         enabled: true,
     });
-    name_first_shape(a, kind);
+    let named = name_first_shape(a, kind).then(|| a.name.clone());
     let which = a.mask.components.len() - 1;
-    let made_for_it = which == 0 && st.develop.fresh_mask == Some(a.id);
-    st.develop.tried.insert((a.id, which), made_for_it);
+    st.develop.tried.insert((a.id, which), named);
     st.develop.fresh_mask = None;
     st.develop.target = Some(index);
     app.set_component(which as i32);
@@ -332,6 +331,7 @@ mod tests {
                 enabled: true,
                 mask: Mask::default(),
                 look: Default::default(),
+                quick_brush: None,
                 opacity: 1.0,
             });
             st.develop.target = Some(0);
@@ -456,6 +456,7 @@ mod tests {
     fn nothing_found_says_so_and_opens_nothing() {
         let (app, state, _worker) = masks();
         let mut st = state.borrow_mut();
+        app.set_status("finding the landscape...".into());
         st.develop.landscape_pending = Some(Pending {
             id: 1,
             mode: Mode::Add,
@@ -463,11 +464,13 @@ mod tests {
         found(&mut st, &app, None, Ok((Vec::new(), "CPU", 0.3)));
         assert!(!app.get_landscape_menu_shown());
         assert!(st.develop.landscape_offer.is_none());
-        assert!(
-            app.get_status().starts_with("no landscape found in "),
-            "{}",
-            app.get_status()
+        let said = crate::testing::toast(&app);
+        assert!(said.starts_with("no landscape found in "), "{said}");
+        assert_eq!(
+            crate::testing::toast_kind(&app),
+            Some(crate::ToastKind::Warning)
         );
+        assert_eq!(app.get_status(), "", "the finding line goes");
         assert!(shapes(&st).is_empty());
     }
 
@@ -504,7 +507,7 @@ mod tests {
             "{}",
             toast.text
         );
-        assert_eq!(toast.kind, crate::ToastKind::Info);
+        assert_eq!(toast.kind, crate::ToastKind::Warning);
         // Waiting on a download: the plate is quiet.
         let mut st = state.borrow_mut();
         st.develop.store = None;

@@ -612,6 +612,8 @@ impl Library {
                 takes,
                 &[],
                 &AtomicUsize::new(0),
+                &mut std::collections::HashSet::new(),
+                None,
             )?;
             report.meta_refreshed += one.meta_refreshed;
             report.errors.extend(one.errors);

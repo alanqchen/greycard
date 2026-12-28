@@ -671,6 +671,11 @@ pub struct FilmStage {
     /// a window's quick round's, about the size it is shown at ([`quick`]);
     /// none for the frame's own.
     pub size: Option<(usize, usize)>,
+    /// The picture handed to the stage is the frame's reduced by this
+    /// ([`crate::stages::Stage::ReduceHeld`], a held slider's): its
+    /// passes are the whole frame's, seen as small ([`film_for`]). One
+    /// for the frame's own.
+    pub reduced_by: u32,
 }
 
 /// The stage for `film` with the scene at `scene_stops`, or why there
@@ -741,6 +746,7 @@ pub fn stage_with(
         halation: film.halation_held(),
         grain: film.grain_held(),
         size: None,
+        reduced_by: 1,
     })
 }
 
@@ -776,7 +782,8 @@ fn film_for(pack: &Arc<Pack>, stage: &FilmStage, w: usize, h: usize) -> Result<F
     let profile = pack
         .profile(&stage.negative)
         .ok_or_else(|| format!("no stock {}", stage.negative))?;
-    let mut sp = SpatialParams::for_film(profile, pixel_um(FORMAT_MM, w, h), SEED);
+    let mut sp = SpatialParams::for_film(profile, pixel_um(FORMAT_MM, w, h), SEED)
+        .reduced_by(stage.reduced_by);
     // At its own amount each is its default to the bit.
     let at = |amount: f32| (amount > 0.0).then_some(f64::from(amount));
     sp.halation = sp
@@ -1114,8 +1121,9 @@ pub fn apply_on_device(
     // by ([`prints_on_device`]): the latest stands, so a card that has
     // slowed (a larger frame, another load) is seen to. Never a quick
     // print's, whose size says nothing of the whole frame's time, and
-    // never one that gave way or failed, which return above.
-    if at.is_none() {
+    // never one that gave way or failed, which return above. Nor a held
+    // slider's, of the picture reduced.
+    if at.is_none() && stage.reduced_by == 1 {
         ctx.note_film_seconds_per_megapixel(started.elapsed().as_secs_f64() / megapixels(w, h));
     }
     #[cfg(test)]

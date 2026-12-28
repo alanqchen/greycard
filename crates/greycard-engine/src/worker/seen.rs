@@ -572,6 +572,7 @@ mod tests {
             halation: 1.0,
             grain: 1.0,
             size: None,
+            reduced_by: 1,
         };
         let steps = Steps {
             steps: vec![

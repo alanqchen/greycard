@@ -22,16 +22,11 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
 
 0.16.0
 
-- [ ] JPEG XL, opened and exported (issue 421)
 - [ ] The default preset, tried by hand (§1046), and the film's
       Halation and Grain amounts (§1042)
 - [ ] The Highlights and Shadows guide at an edge (§1043) and the
       lens-shaped CA fit (§1039), both process 18, and the XMP kept at
       a save (§1038), tried by hand
-- [ ] A Fujifilm white balance shift counted in the camera match, but
-      for bodies measured to bake it in, the X-H2 first (issue 944)
-- [ ] The curve's dropper put down on leaving Curves (issue 938)
-- [ ] `.greycard` off the name of an export beside its raw (issue 116)
 
 
 ## Planned
@@ -131,6 +126,10 @@ What we mean to build, in no order within a theme.
       by a clean-room decoder from someone who has not read the DNG
       SDK's source, each fact's source written down; until then `.cube`
       is the way in (issue 334)
+- [ ] Fit this camera's look from a JPEG beside the raw (a maker's
+      desktop render such as X RAW Studio, Digital Photo Professional,
+      or NX Studio) as well as the embedded one, checked against an
+      embedded JPEG first (pixls 61420, 2026-12-20; issue 1059)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -330,8 +329,6 @@ What we mean to build, in no order within a theme.
 - [ ] ONNX Runtime's WebGPU Conv is wrong for input channel counts
       that are a multiple of 3 but not 12 (§399); report upstream with
       the reproducer under target/rorem/ortbug
-- [ ] A fill for the empty corners of a crop past the picture's
-      edge, made from the picture, where they are black today (§844)
 - [ ] A phone's embedded depth read in place of the model's
       estimate, where the file carries one (issue 217)
 - [ ] A Heal's or Clone's two pins shown as soon as it is made, not
@@ -558,9 +555,6 @@ What we mean to build, in no order within a theme.
       what a pass reaches); a light look at those folders on the
       launch pass or the network poll, a gone folder's rows marked
       missing
-- [ ] "Forget missing frames" on the Settings sheet, with how many and
-      the oldest's date, so the missing rows go without the CLI's
-      `--prune` (§160)
 - [ ] A token from a sidecar's load that its save requires: says
       whether the sidecar was read from disk or is a default (§640
       and §645 were this mistake), and lets a save see that the file
@@ -595,8 +589,6 @@ What we mean to build, in no order within a theme.
 - [ ] A rating or label changed on a JPEG or TIFF written into the XMP
       inside the file, when asked, for library tools that ignore
       sidecars (issue 768, PR 891)
-- [ ] New folder in the right-click menu of a folder in the tree,
-      making a subfolder on disk (issue 636, PR 931)
 - [ ] The window opened before the startup folder is read, and a
       sleeping drive waited for in the background with a banner
       (issue 565; the launch's look is bounded since issue 641)
@@ -604,7 +596,7 @@ What we mean to build, in no order within a theme.
       selection go, as Camera Raw's Alt+click and Lightroom's click on
       a chosen frame do (issue 110, 2026-11-09)
 - [ ] A color label of its own for each version of a frame, kept in
-      our sidecar, the frame's own still the XMP's (issue 431)
+      our sidecar, the frame's own still the XMP's (issues 431 and 1083)
 - [ ] A time zone set for a camera that records none, so its frames'
       capture time carries an offset, beside the capture time shift
       (issue 326)
@@ -638,7 +630,7 @@ What we mean to build, in no order within a theme.
 - [ ] The export queue's rest (§213): the queued frames marked in
       the strip; the Folder row, the list, removal, Export the queue,
       Clear, reordering, and editing a set landed (§409, §416, §430,
-      §1069)
+      §1111)
 - [ ] Check that Immich reads greycard's XMPs from an external library:
       which fields land (keywords above all) and whether it writes back
       into the sidecar; an Immich in a container over a copied shoot
@@ -651,19 +643,14 @@ What we mean to build, in no order within a theme.
       its save shows through the watch Edit in has. Never for a raw.
       Our edit is not in what the app sees and still lies over what
       it saves, which the entry must say; the words are the user's
-- [ ] `.greycard` off the name of an export written beside its raw
-      (issues 116, 343, and 468), with no switch: an export is told
-      from a camera's file by its metadata since §972, and one of the
-      exports that asks writes over only what greycard made since
-      §1024. First what still rests on the tag: plain Overwrite, an
-      export with Metadata None (§972), and whether One frame under
-      Raw + JPEG folds such an export under its raw (issue 469)
 - [ ] Several export presets checked at once in the Export menu, in
       groups that check together, each written as its own set on the
       selection (discussion 774, PR 908)
-- [ ] JPEG XL: exports written with jixel, and `.jxl` files opened as
-      JPEGs and TIFFs are, with jxl-rs, which matched the reference
-      where jxl-oxide drew one file badly wrong (issue 421)
+- [ ] A Subfolder made inside the Output folder, by a choice of where it
+      goes, Beside each original (the default) or In the Output folder;
+      choosing an Output folder then keeps the Subfolder (issue 1013,
+      taken by @Bokehlicious; with the folder kept per preset,
+      discussion 774)
 - [ ] The export's Folder row offers the frame's own folder again
       once a folder was chosen (issues 389, 343)
 
@@ -793,8 +780,6 @@ What we mean to build, in no order within a theme.
       since nothing is remembered; a memory that cannot strand a
       healthy machine is the open design. A rung that kills the
       process outright still shows no window
-- [ ] The editor's `--export` flag dropped, one release after §514
-      made it an alias of `greycard export`
 - [ ] CI telling a pull request what it lacks: code changed with no
       test, and the changelog, roadmap, or notes index edited
 - [ ] A first review of every new pull request written before we
@@ -804,6 +789,12 @@ What we mean to build, in no order within a theme.
       stale request for information closed
 - [ ] A scope page, what greycard is not, written with the roadmap's
       tidy; and the items a pull request is welcome for marked
+- [ ] Before anyone else gets write access: the signing and notary
+      secrets in a GitHub environment that asks for the maintainer's
+      approval, used by the release and package workflows
+- [ ] Before anyone else gets write access: master takes changes by pull
+      request with a code owner's approval, and a `CODEOWNERS` file
+      names who owns which area
 - [ ] The AppImage offering to install its desktop file and icon, as
       the tarball's `install.sh` does: without one GNOME has nothing
       to match the window to, shows no icon, and may group it under
@@ -1019,7 +1010,7 @@ What we mean to build, in no order within a theme.
       toggle shows its difference at once under the wipe instead of
       after the whole chain runs again; two snapshots side by side
       asked for too (pixls, 2026-11-01; issue 107, 2026-11-09; issue
-      100, 2026-11-13; issue 339)
+      100, 2026-11-13; issues 339 and 1092)
 
 ### Workspaces
 
@@ -1032,14 +1023,14 @@ as tabs, each with the same frame round its picture (§756).
       Linux, never sharing the tabs' row; each entry a callback the
       window has, its chord from the keys table. Offered by a
       contributor, macOS first (discussion 89, 2026-11-12) (§756)
-- [ ] Menu bar (§1084, issue 647): register Help and Window menus with
+- [ ] Menu bar (§1126, issue 647): register Help and Window menus with
       AppKit for macOS Help search, and add a macOS-only Window menu
-- [ ] Menu bar (§1084): add Back/Forward (with navigation history),
+- [ ] Menu bar (§1126): add Back/Forward (with navigation history),
       People masks, Sort by, thumbnail size, crop guides, focus
       peaking, and zoom
-- [ ] Module-scoped shortcuts (§1084): key the shortcut table by command
+- [ ] Module-scoped shortcuts (§1126): key the shortcut table by command
       and module so single-key shortcuts can be shown in the menu bar
-- [ ] In-window command palette on all platforms (§1084)
+- [ ] In-window command palette on all platforms (§1126)
 - [ ] Out of the panels: MONITOR (a duplicate of Settings), the soft
       proof's profile and intent to Settings › Display, Cull's Move on
       to Settings › Culling, Import and the catalogs to File, Keys and
@@ -1079,9 +1070,9 @@ as tabs, each with the same frame round its picture (§756).
       sidecar and XMP (a schema change), the ticked-field editor, and
       the preset offered in Library, at import and in the menus (§758)
 - [ ] Map: Esri's and Google's tiles with a key of one's own (Google's
-      through its tile sessions) (§1052)
+      through its tile sessions) (§1094)
 - [ ] Map: search a place, a GPX track matched to the capture times,
-      and Edit in carrying a position set by hand (§1052)
+      and Edit in carrying a position set by hand (§1094)
 
 ## Waiting
 

@@ -6,7 +6,7 @@
 /// Each part as it is and as it was, in the shader's order.
 const PARTS: [(&str, &str); 16] = [
     (
-        r#"    // Its y: whether the display table marks any color the soft proof
+        r#"    // Its z: whether the display table marks any color the soft proof
     // cannot hold, in its alpha.
 "#,
         r#""#,
@@ -17,7 +17,7 @@ const PARTS: [(&str, &str); 16] = [
 // three, the color it was read from, full floats read by load. Read by
 // `fs_kept` alone, which `osharp::with_kept` writes from `fs_main`. A
 // texel of nothing otherwise.
-@group(0) @binding(20) var osharp_kept: texture_2d<f32>;
+@group(0) @binding(21) var osharp_kept: texture_2d<f32>;
 "#,
         r#""#,
     ),
@@ -68,10 +68,10 @@ const PARTS: [(&str, &str); 16] = [
         // op brings it into the output: it is where the proof's profile
         // cannot hold the color the edit made, which is where the op
         // moves it, so an sRGB output proofed for sRGB still warns.
-        // Only under a table that marks anything (`clip.y`): no other
+        // Only under a table that marks anything (`clip.z`): no other
         // has an alpha over nothing, and the lookup and its encoding
         // were a part of every draw.
-        if (p.clip.y > 0.5) {
+        if (p.clip.z > 0.5) {
             let wide = encode(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
             let mark = textureSampleLevel(lut, lut_samp, wide * (n - 1.0) / n + 0.5 / n, 0.0);
             if (mark.a > 0.5 && !bare) {

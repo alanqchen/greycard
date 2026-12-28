@@ -1875,6 +1875,10 @@ fn ahead_in<T, E>(
     })
 }
 
+/// How long [`prepare`] waits for a denoise run ahead to stop: a tile or
+/// two on a slow card.
+const AHEAD_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
+
 /// The UNet a removal by `steps` will run, opened now on a thread of
 /// its own and held for it, so its load, tens of seconds on a Mac's
 /// WebGPU, overlaps the drawing of the hole: for the moment a Fill
@@ -1907,6 +1911,11 @@ pub fn prepare(store: &Store, steps: Steps) {
                     policy.why
                 );
                 return;
+            }
+            // The next frame's denoise, which nobody asked for, off the
+            // card first.
+            if !runtime::HELD.ahead_gives_way(AHEAD_WAIT) {
+                log::info!("remove: a denoise ahead still runs as the UNet is opened");
             }
             // Not opened on a card without the room for its weights:
             // the removal itself is checked again before it begins.
@@ -2830,6 +2839,11 @@ impl Remove {
         let stop = self.stop.take();
         let asked = || stop.as_ref().is_some_and(|s| s());
         let mut calls = 0;
+        // Each call's seconds, and the card's memory after the first,
+        // for the log: a card that reads its weights from the system's
+        // memory is many times slower, and nothing else says so.
+        let mut took: Vec<f64> = Vec::new();
+        let mut card = None;
         let of = steps.calls();
         told(0, of);
         let t = Instant::now();
@@ -2843,13 +2857,22 @@ impl Remove {
                 sample.extend(input.iter().map(|&v| f16::from_f32(v)));
                 sample.extend_from_slice(&mask16);
                 sample.extend_from_slice(&masked16);
+                let call = Instant::now();
                 let eps = s.unet(l, sample, timestep, &with)?;
+                took.push(call.elapsed().as_secs_f64());
+                if took.len() == 1 {
+                    card = runtime::webgpu_memory_said();
+                }
                 told(calls, of);
                 Ok(eps)
             })
         });
         let stopped = asked();
         self.stop = stop;
+        // Said of a removal stopped or failed part way as well.
+        if !took.is_empty() {
+            log::info!("remove: {}", calls_said(size, of, &took, card.as_deref()));
+        }
         let (x, load) = sampled?;
         if stopped {
             return Err(Error::Stopped);
@@ -2870,6 +2893,19 @@ impl Remove {
     }
 }
 
+/// What the log says of a removal's UNet calls at `size`: how many of
+/// `of` were made, the seconds each `took`, and the `card`'s memory
+/// after the first.
+fn calls_said(size: usize, of: usize, took: &[f64], card: Option<&str>) -> String {
+    let each: Vec<String> = took.iter().map(|s| format!("{s:.2}")).collect();
+    format!(
+        "{} of {of} UNet calls at {size}, seconds each: {}; after the first, {}",
+        took.len(),
+        each.join(" "),
+        card.unwrap_or("the card's memory not known")
+    )
+}
+
 /// The registry's file of that name.
 fn file(name: &str) -> &'static File {
     REMOVE
@@ -2882,6 +2918,20 @@ fn file(name: &str) -> &'static File {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The log's line of a removal's calls has each one's time, the
+    /// first's slower load of its shaders with them.
+    #[test]
+    fn the_log_says_each_unet_calls_time() {
+        assert_eq!(
+            calls_said(1024, 24, &[5.5, 0.414], Some("a card: 1.00 GiB free")),
+            "2 of 24 UNet calls at 1024, seconds each: 5.50 0.41; after the first, a card: 1.00 GiB free"
+        );
+        assert_eq!(
+            calls_said(512, 3, &[0.1], None),
+            "1 of 3 UNet calls at 512, seconds each: 0.10; after the first, the card's memory not known"
+        );
+    }
 
     /// A window is taken down to the side it runs at when past it: at
     /// [`MAX`] however far, at 512 by [`FACTOR`] at most; a side past

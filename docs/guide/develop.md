@@ -17,7 +17,8 @@ undo, see [Presets, history and several frames](presets-and-history.md).
 ### Camera preview first
 
 When you open a frame, you first see the camera's own JPEG, marked
-"camera preview". greycard's develop replaces it a second or two
+"Camera preview", or "JPEG beside the raw" when it comes from the
+camera's JPEG file. greycard's develop replaces it a second or two
 later. Droppers and drawing tools wait for the develop, but you can
 pan and zoom straight away.
 
@@ -121,11 +122,15 @@ on it: "Remove", "Hide panel". Undo and redo are **Ctrl+Z** and
   the number shows it (Ctrl+Shift with the wheel on a slider not
   clicked). Hold Shift while dragging a slider and it moves a tenth as
   far as the mouse does.
-- **Alt** (**Option** on a Mac) held while you drag shows on the
-  picture what the slider moves: **Whites** and **Highlights** paint
-  the clipped highlights, **Blacks** and **Shadows** the crushed
-  shadows, **Exposure** and **Dehaze** both, and SHARPEN's
-  **Threshold** its mask. Let go of either and it goes.
+- **Clipping preview:** hold **Alt** (**Option** on a Mac) while dragging
+  a tone slider in LIGHT or **Dehaze**. For **Exposure**, **Highlights**,
+  and **Whites**, the picture turns black and shows only pixels that clip
+  to white. For **Shadows**, **Blacks**, and **Dehaze**, it turns white
+  and shows only pixels that clip to black. See
+  [Clipping](scopes-and-color.md#clipping) for the channel colors. On
+  **Threshold** in SHARPEN and OUTPUT SHARPEN, holding Alt shows the
+  sharpening mask instead. If your Linux desktop moves the window on
+  Alt+drag, hold **Ctrl+Alt** or start dragging first and then press Alt.
 
 ### Sections
 
@@ -153,7 +158,8 @@ on it: "Remove", "Hide panel". Undo and redo are **Ctrl+Z** and
   while the section is off its defaults. On the Masks tab it resets the
   chosen mask's section, never the mask itself.
 - Some sections also have a **Reset** button in their body.
-- A section marked "raw only" does nothing on a JPEG, PNG, or TIFF.
+- A section marked "raw only" does nothing on a JPEG, PNG, TIFF,
+  or JPEG XL.
 
 ## Look
 
@@ -215,7 +221,7 @@ neutral.
 | **Auto** | Reads the white balance from the picture. On a raw, its arrow opens the presets. |
 | **Neutral** | A dropper: click something in the picture that should be grey. |
 
-On a JPEG, PNG, or TIFF there is no camera white to name, so the two
+On a JPEG, PNG, TIFF, or JPEG XL there is no camera white to name, so the two
 sliders move the picture from its own white instead: **Temperature**
 in mired, plus warmer, and **Tint** as the same Duv difference, both
 0 under **As shot**. **Auto** and **Neutral** work the same way, and
@@ -252,8 +258,8 @@ history, as **Auto** is. They are the same light on every camera:
 | Flash | 5500 K | 0 |
 
 The section does not show which preset you chose; after it, the
-sliders are yours to move. A JPEG, PNG, or TIFF, and a mask's white
-balance, have no presets.
+sliders are yours to move. A JPEG, PNG, TIFF, or JPEG XL, and a
+mask's white balance, have no presets.
 
 Press Escape to put the **Neutral** dropper down.
 
@@ -264,10 +270,9 @@ the camera maker put in every raw file. That is what most people
 develop with.
 
 A DNG can carry more, and greycard applies some of it: the forward
-matrix made for the camera, and a phone's correction for its lens's
-dark corners. Not yet applied: a DNG's correction for lens
-distortion, and a phone's own color tables (a Pixel's look table),
-so the color is greycard's rather than the phone's. A phone's DNG
+matrix made for the camera, and a phone's corrections for its lens's
+dark corners and distortion. Not yet applied: a phone's own color
+tables (a Pixel's look table), so the color is greycard's rather than the phone's. A phone's DNG
 that carries its own tone rendering (its local tone mapping and tone
 curve, at its own exposure; a default curve where it brings none, as a
 Galaxy's does) opens with it on, under the switch
@@ -351,6 +356,9 @@ Shadows, Whites, and Blacks from the picture's own histogram, as one
 step in the history. It leaves Contrast and Midtones as they are. It
 never clips more than the default develop does, and it keeps a night
 frame's lights under white. Press it again and nothing changes.
+With **Film** on, Auto reads the picture before the film and sets the
+sliders for the film's print. It leaves Blacks at zero there, since the
+paper has a black of its own.
 
 **Highlights**, **Midtones**, and **Shadows** work on areas, not
 single pixels, so the texture inside a sky or a shadow keeps its
@@ -429,7 +437,9 @@ Pick a channel: **RGB**, **Red**, **Green**, **Blue**, **R/G** or
   Out. You can also type an end point's **In**. A click past a slid
   end point adds no point there.
 - **Pick** gives you a dropper: click a tone in the picture to add a
-  point there, then drag up or down to move it.
+  point there, then drag up or down to move it. It stays in hand for
+  the next one: **Esc** or **Pick** puts it down, and so does folding
+  **CURVES** or using another section.
 - The point you last pressed stays selected. Type its position into
   **In** and **Out** below the curve (0 to 255) and press Enter.
 
@@ -489,21 +499,38 @@ Three wheels: **Shadows**, **Midtones** and **Highlights**.
   The color is read without the wheels and the tint, so a
   second pick on the same spot finds the same hue. Esc, or a control
   in another section, puts it down.
-- Double-click a wheel to clear it.
+- Double-click a wheel to clear it. One linked by a harmony keeps its
+  hue and loses only its strength.
 - Click a wheel, or its name, to choose it. The chosen wheel has a
   ring around it and its name in the accent color.
 - Click a wheel's name to show it larger for finer control. Click it
   again to shrink it. Either click chooses the wheel without moving
   its point.
+- **Harmony** links the wheels' hues by a rule. Choose the wheel to
+  start from, then a rule: that wheel is the **Anchor** and keeps its
+  hue, and the others take theirs from it.
+  - **Monochromatic**: all three at the anchor's hue.
+  - **Analogous**: 30° either side of it.
+  - **Complementary**: one wheel at the opposite hue, the third left
+    free.
+  - **Split complementary**: 30° either side of the opposite hue.
+  - **Triad**: three hues 120° apart.
+
+  A linked wheel has a tick at its rim for its hue, and its distance
+  from the anchor under its name. Change the hue of any linked wheel
+  and they all turn together; each keeps its own strength. The button beside the menu swaps the other two wheels, or
+  under **Complementary** pairs the other one. **Off** unlinks the
+  wheels and leaves their hues where they are.
 - **Hue** (0 to 360°) and **Strength** (0 to 100%) set the chosen
   wheel by number. Choose a wheel by its name to fine-tune it from
   where it stands.
 - **Balance** (−100 to +100) moves the split between shadows and
   highlights.
-- **Reset** clears all three wheels.
+- **Reset** clears all three wheels and sets Harmony to Off.
 
 Each change is a step in the history that names the wheel, such as
-"Color grading shadows 40°".
+"Color grading shadows 40°", or the harmony, such as "Color grading
+harmony Triad".
 
 ## Tint
 
@@ -735,8 +762,8 @@ alone.
 ## Sharpen
 
 Capture sharpening restores the crispness lost in the camera. It is on
-by default for raws and off for JPEG, PNG and TIFF files, which have
-already been sharpened once.
+by default for raws and off for JPEG, PNG, TIFF, and JPEG XL files,
+which have already been sharpened once.
 
 - **Auto radius** measures the right radius from the picture. Turn it
   off to set **Radius** (0.4 to 2) yourself, in the sensor's pixels, so

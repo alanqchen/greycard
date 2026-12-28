@@ -558,7 +558,7 @@ fn a_stop_leaves_the_rest_queued() {
 /// A frame that fails is the set's failure as in any set: no line in
 /// its history, the rest of its entry written, and the queue goes on to
 /// the next. The failed frame stays queued in its entry, in place,
-/// marked with why (§1069), and the next Export now tries it again.
+/// marked with why (§1111), and the next Export now tries it again.
 /// The set's line in the left panel says so, in red.
 #[test]
 fn a_failed_frame_does_not_stop_the_queue() {
@@ -1398,15 +1398,21 @@ fn a_job_s_own_stop_ends_its_set_and_the_queue_goes_on() {
 #[test]
 fn a_queued_set_asks_about_files_already_there() {
     let (dir, files) = shoot("ask", 2);
-    // Beside its file an export is `NAME.greycard.jpg`.
-    std::fs::write(dir.join("IMG_0000.greycard.jpg"), b"").unwrap();
+    // In a folder chosen: beside its own file an export takes a new
+    // name and nothing is asked.
+    let out = dir.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::write(out.join("IMG_0000.jpg"), b"").unwrap();
     let app = crate::testing::window(2);
     let (state, _worker) = crate::testing::state_for(&app, files.clone());
     {
         let mut st = state.borrow_mut();
         st.work.export_queue_file = Some(queue_file(&dir));
         give_edits(&mut st);
-        let a = entry(&st, &[0, 1], None, "2048");
+        let a = Entry {
+            folder: Some(out.clone()),
+            ..entry(&st, &[0, 1], None, "2048")
+        };
         add(&mut st, &app, a);
     }
     let asking = || app.global::<crate::OverwriteState>().get_open();

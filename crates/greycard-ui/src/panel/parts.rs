@@ -292,10 +292,9 @@ fn add(st: &mut State, app: &App, pending: &Pending, person: Option<Person>) -> 
         invert: false,
         enabled: true,
     });
-    name_first_shape(a, pending.part.label);
+    let named = name_first_shape(a, pending.part.label).then(|| a.name.clone());
     let which = a.mask.components.len() - 1;
-    let made_for_it = which == 0 && st.develop.fresh_mask == Some(a.id);
-    st.develop.tried.insert((a.id, which), made_for_it);
+    st.develop.tried.insert((a.id, which), named);
     // Asked for from the menu: the Subject model its edge runs may be
     // offered beside it (`mask::ask_for`).
     st.sheets.edge_offer_due = crate::ai::takes_subject_edge(&a.mask.components[which].shape);
@@ -652,6 +651,7 @@ pub(crate) mod tests {
                 enabled: true,
                 mask: Mask::default(),
                 look: Default::default(),
+                quick_brush: None,
                 opacity: 1.0,
             });
             st.develop.target = Some(0);
@@ -809,6 +809,29 @@ pub(crate) mod tests {
         assert!(st.develop.choosing.is_none() && st.develop.part_pending.is_none());
         assert_eq!(app.get_placing(), "");
         assert_eq!(shapes(&st).len(), 1);
+    }
+
+    /// New mask puts down the picking of a person for a part of another
+    /// mask: a click after it makes no part there.
+    #[test]
+    fn a_new_mask_puts_the_picking_of_a_person_down() {
+        let (app, state, _worker) = masks();
+        {
+            let mut st = state.borrow_mut();
+            pending(&mut st, "Hands");
+            people_found(&mut st, &app, None, Ok((two(), "CPU", 0.1)));
+            assert!(st.develop.choosing.is_some());
+        }
+        app.invoke_new_mask();
+        let mut st = state.borrow_mut();
+        assert_eq!(st.develop.edit.adjustments.len(), 2);
+        assert!(st.develop.choosing.is_none() && st.develop.part_pending.is_none());
+        assert_eq!(app.get_placing(), "");
+        assert_eq!(app.get_status(), "", "its hint went too");
+        let (x, y) = over(&st, &app, &two()[1]);
+        assert_eq!(pressed(&mut st, &app, x, y), None);
+        assert!(shapes(&st).is_empty(), "no part in the first mask");
+        assert_eq!(st.develop.target, Some(1), "the new one still chosen");
     }
 
     /// Escape takes the picker's hint off the status line, and leaves
@@ -1371,6 +1394,10 @@ pub(crate) mod tests {
             .unwrap()
             .split("export component ShapePickerMenu")
             .next()
+            .unwrap()
+            // The Quick Brushes' menu is after it in the file.
+            .split("global QuickBrushes")
+            .next()
             .unwrap();
         let shape_picker = slint
             .split("export component ShapePickerMenu")
@@ -1392,8 +1419,9 @@ pub(crate) mod tests {
             assert_eq!(menu[0], "Whole person");
             // The People rows: the picker's submenu, or the popup's
             // menu itself.
+            // The picker's first submenu: Quick Brush is its second.
             let first = if section.contains("PopSub {") {
-                section.split("PopSub {").last()
+                section.split("PopSub {").nth(1)
             } else {
                 section.split("PopMenu {").last()
             }

@@ -49,6 +49,7 @@ pub mod held;
 mod index;
 pub mod lightroom_catalog;
 pub mod lightroom_exports;
+pub mod missing;
 pub mod order;
 pub mod pairs;
 pub mod rawtherapee;
@@ -133,7 +134,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// [`MIGRATIONS`] holds those, and a library they reach is brought up
 /// in place, its rows marked for the next pass to fill. A newer one
 /// is refused.
-pub const SCHEMA_VERSION: i32 = RIGHTS_AGAIN_FROM + 1;
+pub const SCHEMA_VERSION: i32 = FUJI_AGAIN_FROM + 1;
 
 /// The version the step that reads keywords again for their paths
 /// steps from: the one number to change when the step is renumbered.
@@ -162,13 +163,22 @@ pub(crate) const RW2_GPS_FROM: i32 = 39;
 pub(crate) const TAKING_FROM: i32 = 40;
 
 /// The version the step that adds `artist` and `copyright` steps from:
-/// the one number to change when the step is renumbered,
-/// [`SCHEMA_VERSION`] following it.
+/// the one number to change when the step is renumbered.
 pub(crate) const RIGHTS_FROM: i32 = 41;
+
+/// The version the step that reads a Fujifilm frame's maker note again
+/// for its white balance shift steps from: the one number to change
+/// when the step is renumbered.
+pub(crate) const FUJI_WB_SHIFT_FROM: i32 = 42;
+
+/// The version the step that reads unfixed Fujifilm `.raf` rows again
+/// for lifted DR200/DR400 recipes steps from: the one number to change
+/// when the step is renumbered, [`SCHEMA_VERSION`] following it.
+pub(crate) const FUJI_DR_RECIPES_FROM: i32 = 43;
 
 /// The version this fork's step that adds the frame's position as the
 /// sidecar says it steps from, after upstream's.
-pub(crate) const POSITION_FROM: i32 = RIGHTS_FROM + 1;
+pub(crate) const POSITION_FROM: i32 = FUJI_DR_RECIPES_FROM + 1;
 
 /// The version this fork's step that adds [`TAKING_FROM`]'s columns to
 /// a library this fork stamped 41 before upstream took that number steps
@@ -179,6 +189,12 @@ pub(crate) const TAKING_AGAIN_FROM: i32 = POSITION_FROM + 1;
 /// a library this fork stamped 42 or 43 before upstream took 42 steps
 /// from. Any other library has them by then, and it does nothing.
 pub(crate) const RIGHTS_AGAIN_FROM: i32 = TAKING_AGAIN_FROM + 1;
+
+/// The version this fork's step that reads a Fujifilm frame's maker
+/// note again steps from, for a library this fork stamped 43 to 45
+/// before upstream took 42 and 43: it went past
+/// [`FUJI_WB_SHIFT_FROM`]'s step, [`FUJI_DR_RECIPES_FROM`]'s or both.
+pub(crate) const FUJI_AGAIN_FROM: i32 = RIGHTS_AGAIN_FROM + 1;
 
 /// The step from [`KEYWORD_PATHS_FROM`]. Embedded words are read again
 /// only where they named keywords: a packet that holds paths and no
@@ -443,7 +459,19 @@ macro_rules! taken_at {
 /// and the next pass over its folder reads each file's head again,
 /// once.
 ///
-/// Schema 43, this fork's, adds the frame's position as the sidecar
+/// Schema 43 adds nothing: a white balance shift is of a Fujifilm
+/// frame's look now, unless its body is measured to carry the shift in
+/// the raw, so every `.raf` row has `style_read` zeroed and the next
+/// pass over its folder re-reads its maker note
+/// ([`FUJI_WB_SHIFT_FROM`]).
+///
+/// Schema 44 adds nothing: lifted Fujifilm DR200 and DR400 frames
+/// (Manual or DR Auto) now carry `style_recipe` alongside DR100 frames,
+/// so every unfixed `.raf` row (`style_fixed = 0`) has `style_read`
+/// zeroed and the next pass over its folder re-reads its maker note
+/// ([`FUJI_DR_RECIPES_FROM`]).
+///
+/// Schema 45, this fork's, adds the frame's position as the sidecar
 /// says it: the one put there (`hand_lat`, `hand_lon`, `hand_alt`), or
 /// that the camera's is withheld (`hand_gone`); and the frame's
 /// position, which is that over the camera's (`pos_lat`, `pos_lon`,
@@ -460,15 +488,22 @@ macro_rules! taken_at {
 /// from [`RW2_GPS_FROM`] adds it where it is missing, as
 /// [`EDIT_MARKS_FROM`]'s does. This step is [`POSITION_FROM`]'s.
 ///
-/// Schema 44, this fork's, adds nothing to most libraries: one this
+/// Schema 46, this fork's, adds nothing to most libraries: one this
 /// fork wrote at 41, before upstream's took that number, has the
 /// position and lacks upstream's 41, which this step adds and has read
 /// ([`TAKING_AGAIN_FROM`]).
 ///
-/// Schema 45, this fork's, adds nothing to most libraries either: one
+/// Schema 47, this fork's, adds nothing to most libraries either: one
 /// this fork wrote at 42 or 43, before upstream's took 42, has the
 /// position and lacks `artist` and `copyright`, which this step adds
 /// and has read ([`RIGHTS_AGAIN_FROM`]).
+///
+/// Schema 48, this fork's, adds nothing: a library this fork wrote at
+/// 43 to 45, before upstream's took 42 and 43, went past one or both
+/// of the Fujifilm steps, so every `.raf` row has `style_read` zeroed
+/// once more ([`FUJI_AGAIN_FROM`]). The step goes by `gps_read`, as
+/// the step from 35 does, so a library of upstream's keeps the rows
+/// its own steps left read.
 const MIGRATIONS: &[(i32, &str)] = &[
     (
         2,
@@ -728,6 +763,21 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // they are added, every row's EXIF is read again once
     // (`WHEN_ADDED`).
     (RIGHTS_FROM, ""),
+    // A white balance shift is of a Fujifilm frame's look now, on every
+    // body but those measured to carry it in the raw: a shifted frame
+    // read as fixed is not, and a recipe is named with its shift, so
+    // every RAF's maker note reads again, once.
+    (
+        FUJI_WB_SHIFT_FROM,
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf';",
+    ),
+    // Lifted Fujifilm DR200 and DR400 frames (Manual or DR Auto) now
+    // carry `style_recipe` alongside DR100 frames; re-read unfixed RAF
+    // rows once without touching already-fixed rows or `lift`.
+    (
+        FUJI_DR_RECIPES_FROM,
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 0;",
+    ),
     // This fork's step: the position's columns come in
     // (`COLUMNS_ADDED`), and where they do every sidecar is read once
     // more (`WHEN_ADDED`). A row of this fork's from before 36 whose
@@ -743,6 +793,14 @@ const MIGRATIONS: &[(i32, &str)] = &[
     // The columns of `RIGHTS_FROM` where a library of this fork's went
     // past it without them (`COLUMNS_ADDED`, `WHEN_ADDED`).
     (RIGHTS_AGAIN_FROM, ""),
+    // Upstream's two Fujifilm steps where a library of this fork's
+    // went past them: the first step's rows hold the second's. Only a
+    // library with a row this fork wrote is one of this fork's.
+    (
+        FUJI_AGAIN_FROM,
+        "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf'
+             AND EXISTS (SELECT 1 FROM files WHERE gps_read <> 0);",
+    ),
 ];
 
 /// The statements a step runs only where it added its columns
@@ -1686,6 +1744,8 @@ impl Exif {
     /// [`Shot::summary`] and the lens lookup.
     pub fn shot(&self) -> Shot {
         Shot {
+            // The index keeps the tidied names alone.
+            camera: None,
             lens_make: None,
             lens_model: self.lens.clone(),
             focal_length: self.focal.map(|v| v as f32),
@@ -2037,6 +2097,9 @@ pub struct StyleFrame {
     pub fixed: bool,
     pub peripheral: Option<bool>,
     pub recipe: Option<String>,
+    /// Whether the frame carries a nonzero exposure lift in the index
+    /// (`lift` column).
+    pub lifted: bool,
 }
 
 /// A file's path as the index keys it — its folder canonical, its
@@ -3411,6 +3474,39 @@ impl Library {
         Ok(n as usize)
     }
 
+    /// [`Library::count_under_canonical`] of each of `roots`, in their
+    /// order, from one query. A count that leaves the companions out
+    /// reads every raw in the index to know them, however small its
+    /// root, so a query a root reads the whole index once a root.
+    pub fn counts_under_canonical(&self, roots: &[PathBuf]) -> Result<Vec<usize>> {
+        let mut counts = vec![0; roots.len()];
+        if roots.is_empty() {
+            return Ok(counts);
+        }
+        // A folder is under a root as `under_roots_as` asks it.
+        let under: Vec<(Vec<u8>, Vec<u8>)> = roots
+            .iter()
+            .map(|r| path_bytes(r))
+            .map(|root| (index::under_prefix(&root), root))
+            .collect();
+        let sql = format!(
+            "SELECT folder, count(*) FROM files WHERE missing_since IS NULL{} GROUP BY folder",
+            self.frames_only()
+        );
+        let mut stmt = self.conn.prepare_cached(&sql)?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let folder: Vec<u8> = row.get(0)?;
+            let n = row.get::<_, i64>(1)? as usize;
+            for (count, (prefix, root)) in counts.iter_mut().zip(&under) {
+                if folder == *root || folder.starts_with(prefix) {
+                    *count += n;
+                }
+            }
+        }
+        Ok(counts)
+    }
+
     /// Each folder under a root (canonical, as [`Roots`] keeps it) that
     /// the index holds files in, the root itself among them, with how
     /// many are directly in it, the missing left out; by folder. What
@@ -3586,7 +3682,7 @@ impl Library {
             return Ok(Vec::new());
         };
         let sql = format!(
-            "SELECT path, taken, lens, style_fixed, peripheral, style_recipe FROM files \
+            "SELECT path, taken, lens, style_fixed, peripheral, style_recipe, lift FROM files \
              WHERE lower(coalesce(make, '')) = lower(?) \
              AND lower(coalesce(model, '')) = lower(?) AND style = ? \
              AND missing_since IS NULL{clause} ORDER BY taken, path"
@@ -3606,6 +3702,7 @@ impl Library {
                 fixed: r.get::<_, i64>(3)? != 0,
                 peripheral: r.get::<_, Option<i64>>(4)?.map(|v| v != 0),
                 recipe: r.get(5)?,
+                lifted: r.get::<_, Option<f64>>(6)?.is_some_and(|v| v != 0.0),
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -4071,7 +4168,10 @@ fn under_roots(roots: &[PathBuf]) -> (String, Vec<rusqlite::types::Value>) {
 
 /// [`under_roots`], with the roots made canonical first or taken as
 /// they are.
-fn under_roots_as(roots: &[PathBuf], canonicalize: bool) -> (String, Vec<rusqlite::types::Value>) {
+pub(crate) fn under_roots_as(
+    roots: &[PathBuf],
+    canonicalize: bool,
+) -> (String, Vec<rusqlite::types::Value>) {
     use rusqlite::types::Value;
     let mut clauses = Vec::with_capacity(roots.len());
     let mut params = Vec::with_capacity(roots.len() * 3);
