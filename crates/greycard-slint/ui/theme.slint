@@ -28,7 +28,12 @@
 // 4.7:1, where the dark ink of the others would be 4.0:1, so their ink
 // over an accent fill is white.
 
+/// Whether a palette is a dark one or a light one. The palette says
+/// it, so a palette with any name does. A component asks `Theme.light`.
+export enum Appearance { dark, light }
+
 struct Tones {
+    appearance: Appearance,
     canvas: color,
     base: color,
     surface: color,
@@ -142,9 +147,11 @@ export global Theme {
     /// any other reads as Charcoal. Set from the Settings sheet's Theme
     /// row.
     in-out property <string> name: "Charcoal";
-    out property <bool> light: name == "Light" || name == "Studio Light";
+    out property <Appearance> appearance: now.appearance;
+    out property <bool> light: self.appearance == Appearance.light;
 
     property <Tones> charcoal: {
+        appearance: Appearance.dark,
         canvas: #0f0f0f, base: #171717, surface: #1e1e1e, raised: #262626,
         hover: #2e2e2e, hover-veil: #ffffff0d, pressed: #353535,
         head: #2b2b2b, head-hover: #333333, head-control: #3d3d3d, head-control-pressed: #464646,
@@ -162,6 +169,7 @@ export global Theme {
         scrollbar-track: #2c2c2c, scrollbar-track-rest: #2c2c2c,
     };
     property <Tones> grey: {
+        appearance: Appearance.dark,
         canvas: #2a2a2a, base: #333333, surface: #3b3b3b, raised: #444444,
         hover: #4c4c4c, hover-veil: #ffffff10, pressed: #555555,
         head: #4a4a4a, head-hover: #525252, head-control: #5c5c5c, head-control-pressed: #656565,
@@ -179,6 +187,7 @@ export global Theme {
         scrollbar-track: #474747, scrollbar-track-rest: #474747,
     };
     property <Tones> light-palette: {
+        appearance: Appearance.light,
         canvas: #b0b0b0, base: #c4c4c4, surface: #d4d4d4, raised: #e2e2e2,
         hover: #c8c8c8, hover-veil: #00000010, pressed: #bcbcbc,
         head: #ececec, head-hover: #f5f5f5, head-control: #d4d4d4, head-control-pressed: #c6c6c6,
@@ -199,6 +208,7 @@ export global Theme {
     // an orange accent, the chosen row tinted with it, a lighter yellow
     // to stand apart from it, and grey for a fill at rest.
     property <Tones> lambda: {
+        appearance: Appearance.dark,
         canvas: #0f0f0f, base: #171717, surface: #1e1e1e, raised: #262626,
         hover: #2e2e2e, hover-veil: #ffffff0d, pressed: #353535,
         head: #2b2b2b, head-hover: #333333, head-control: #3d3d3d, head-control-pressed: #464646,
@@ -220,6 +230,7 @@ export global Theme {
     // deeper blue with white over it (4.7:1, where the dark ink would
     // be 4.0:1).
     property <Tones> studio: {
+        appearance: Appearance.dark,
         canvas: #151517, base: #1c1c1e, surface: #252528, raised: #2e2e32,
         hover: #38383c, hover-veil: #ffffff12, pressed: #424246,
         head: #2e2e32, head-hover: #38383c, head-control: #424246, head-control-pressed: #4a4a4e,
@@ -239,6 +250,7 @@ export global Theme {
     // Studio Light: the same in daylight, light greys under the same
     // blue.
     property <Tones> studio-light: {
+        appearance: Appearance.light,
         canvas: #d9d9df, base: #f2f2f4, surface: #eeeef1, raised: #ffffff,
         hover: #e3e3e8, hover-veil: #00000010, pressed: #d8d8de,
         head: #ffffff, head-hover: #f2f2f4, head-control: #e3e3e8, head-control-pressed: #d8d8de,
