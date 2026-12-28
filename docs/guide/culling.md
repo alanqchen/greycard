@@ -119,7 +119,8 @@ Each thumbnail shows its stars and its flag on the line under its
 picture, in the grid and the filmstrip, and you can click them there
 (see [What a thumbnail shows](library.md#what-a-thumbnail-shows)). A
 labeled frame's whole cell is tinted toward its label's color in both,
-so a run of red frames stands out. A rating, flag, or label key also
+so a run of red frames stands out, and once selected it has a ring of
+that color round its picture. A rating, flag, or label key also
 says its word, such as "3 stars", at the bottom of the window for a few
 seconds, in every view, and so does undoing one. In Develop a badge with
 the flag, the stars, and the label shows over the picture for a moment
@@ -454,7 +455,7 @@ In the lightbox:
   next session. The lightbox's count across is kept separately from
   the grid's cell size: changing one leaves the other as it was.
 - The arrow keys, **Home**, and **End** move through the frames. A ring
-  marks the frame you are on, and a thinner one the rest of the
+  marks the frame you are on, and a fainter one the rest of the
   selection.
 - **Return**, or a double-click, opens the frame in the Loupe.
   **Return**, **Esc**, or **L** there bring you back to the lightbox
