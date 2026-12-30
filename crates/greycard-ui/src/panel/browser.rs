@@ -2853,6 +2853,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 overridden,
                 // A folder, a capture's file, or no path.
                 last_folder: _,
+                restored: _,
                 not_reopened: _,
                 screenshot: _,
                 snapshot: _,
