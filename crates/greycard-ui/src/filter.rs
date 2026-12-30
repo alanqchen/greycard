@@ -343,7 +343,8 @@ const _MARK_LOWER_NAMES: [&str; 9] = [
 
 /// A facet's value as its chip says it: a focal length in
 /// millimeters, a kind as a word (Raw) or a format's capitals (JPEG),
-/// the rest as the index has it.
+/// a camera or a lens by the name we show it by, however a saved filter
+/// spells it, and the rest as the index has it.
 pub fn facet_chip_text(facet: Facet, label: &str) -> String {
     match facet {
         Facet::Focal => format!("{label} mm"),
@@ -358,6 +359,8 @@ pub fn facet_chip_text(facet: Facet, label: &str) -> String {
         Facet::Gps => tr!("No GPS data"),
         // A slash within a word without its `\`.
         Facet::Keyword => greycard_edit::meta::shown(label),
+        Facet::Camera => greycard_core::names::camera(label),
+        Facet::Lens => greycard_core::names::lens(label),
         _ => label.to_string(),
     }
 }
@@ -732,6 +735,7 @@ impl Filter {
     /// held out.
     pub fn toggle_facet(&mut self, facet: Facet, value: &str) {
         let at = facet_slot(facet);
+        self.drop_respelled(facet, value);
         press(
             &mut self.facets[at],
             &mut self.not_facets[at],
@@ -744,12 +748,23 @@ impl Filter {
     /// was.
     pub fn exclude_facet(&mut self, facet: Facet, value: &str) {
         let at = facet_slot(facet);
+        self.drop_respelled(facet, value);
         press(
             &mut self.facets[at],
             &mut self.not_facets[at],
             value.to_string(),
             true,
         );
+    }
+
+    /// Take off the other spellings of `value`'s camera or lens, which a
+    /// filter saved while they were chips of their own may hold: one
+    /// chip stands for them all, and a press is of all of them.
+    fn drop_respelled(&mut self, facet: Facet, value: &str) {
+        let at = facet_slot(facet);
+        for slot in [&mut self.facets[at], &mut self.not_facets[at]] {
+            slot.retain(|v| v == value || !facet.same(v, value));
+        }
     }
 
     /// The Attribute section's Type menu, read from the File
@@ -962,7 +977,10 @@ impl Filter {
             if values.is_empty() {
                 continue;
             }
-            let said = join(values.iter().cloned());
+            let said = join(values.iter().map(|v| match facet {
+                Facet::Camera | Facet::Lens => facet_chip_text(facet, v),
+                _ => v.clone(),
+            }));
             let asked = match facet {
                 Facet::Camera => tr!("camera {}", said),
                 Facet::Lens => tr!("lens {}", said),
