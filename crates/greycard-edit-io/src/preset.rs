@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use greycard_edit::preset::{EXTENSION, Preset, Store, group_folder, plain, slug, stem_name};
+use greycard_edit::preset::{
+    EXTENSION, Preset, Store, free_path, group_folder, plain, slug, stem_name,
+};
 use greycard_edit::{Error, Result};
 
 use crate::lightroom::{self, Imported};
@@ -156,11 +158,7 @@ pub fn import_into_group(
     if name.is_empty() {
         return Err(ImportError::Nameless);
     }
-    let there = store
-        .list()
-        .into_iter()
-        .find(|e| e.preset.name.trim().eq_ignore_ascii_case(name));
-    let written = match there {
+    let written = match store.named(name) {
         Some(entry) if replace => entry.path,
         Some(entry) => return Err(ImportError::Taken(entry.preset.name)),
         None => {
@@ -194,12 +192,7 @@ pub fn import_into_group(
                 std::fs::create_dir_all(&dir)
                     .map_err(|e| ImportError::Unsaved(name.to_string(), e.into()))?;
             }
-            let slug = slug(name);
-            std::iter::once(format!("{slug}.{EXTENSION}"))
-                .chain((2..).map(|n| format!("{slug}-{n}.{EXTENSION}")))
-                .map(|file| dir.join(file))
-                .find(|p| !p.exists())
-                .expect("a free file name")
+            free_path(&dir, &slug(name))
         }
     };
     preset

@@ -1401,13 +1401,18 @@ impl Preset {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let tmp = path.with_extension(format!("{EXTENSION}.tmp"));
-        // On the disk before it takes the old one's name, so a crash
-        // before the filesystem flushes cannot leave an empty preset.
-        crate::write_synced(&tmp, self.to_json().as_bytes())?;
-        std::fs::rename(&tmp, path)?;
-        Ok(())
+        write_whole(path, &self.to_json())
     }
+}
+
+/// Write a preset's file, whole, through a temporary file.
+fn write_whole(path: &Path, json: &str) -> Result<()> {
+    let tmp = path.with_extension(format!("{EXTENSION}.tmp"));
+    // On the disk before it takes the old one's name, so a crash
+    // before the filesystem flushes cannot leave an empty preset.
+    crate::write_synced(&tmp, json.as_bytes())?;
+    std::fs::rename(&tmp, path)?;
+    Ok(())
 }
 
 /// An error's own words: a file system's without the "sidecar: " that
@@ -1491,6 +1496,36 @@ pub fn stem_name(path: &Path) -> String {
         .unwrap_or_else(|| "Preset".into())
 }
 
+/// A name as two are compared: as it is shown, case aside.
+fn name_key(name: &str) -> String {
+    shown_name(name).trim().to_lowercase()
+}
+
+/// The preset of `list` whose name keeps `entry` from being called
+/// `new`: another one of that name, case aside. None for the name
+/// `entry` has.
+pub fn name_taken<'a>(list: &'a [Entry], entry: &Entry, new: &str) -> Option<&'a Entry> {
+    if shown_name(new).trim() == entry.preset.name {
+        return None;
+    }
+    let wanted = name_key(new);
+    list.iter()
+        .find(|e| e.path != entry.path && name_key(&e.preset.name) == wanted)
+}
+
+/// The group of `groups` whose name keeps the group `old` from being
+/// called `new`, as [`group_folder`] makes it: another one of that
+/// name, case aside. None for the name it has.
+pub fn group_taken<'a>(groups: &'a [String], old: &str, new: &str) -> Option<&'a String> {
+    if new == old {
+        return None;
+    }
+    let wanted = new.to_lowercase();
+    groups
+        .iter()
+        .find(|g| *g != old && g.to_lowercase() == wanted)
+}
+
 /// A preset's file name from its name: the letters and digits, in
 /// lower case, runs of anything else a dash.
 pub fn slug(name: &str) -> String {
@@ -1511,6 +1546,17 @@ pub fn slug(name: &str) -> String {
         out.push_str("preset");
     }
     out
+}
+
+/// The first file of `stem`, `stem-2`, `stem-3` that is not in `dir`
+/// yet: two names can come to one stem ("Portra 400" and
+/// "Portra 400+"), and a preset renamed keeps the file of its old name.
+pub fn free_path(dir: &Path, stem: &str) -> PathBuf {
+    std::iter::once(format!("{stem}.{EXTENSION}"))
+        .chain((2..).map(|n| format!("{stem}-{n}.{EXTENSION}")))
+        .map(|file| dir.join(file))
+        .find(|p| !p.exists())
+        .expect("a free file name")
 }
 
 /// A group's name as a folder can have it on every platform: a slash,
@@ -1547,10 +1593,10 @@ pub struct Entry {
 /// presets in it are found as they are. Groups are one level deep; a
 /// folder in a group, and a folder whose name starts with a dot, are
 /// not read. A name is meant to be one preset's across the groups, as
-/// [`Store::save`] and the import keep it; two files that hold the
-/// same name are both listed, and a lookup by name takes the first in
-/// [`Store::list`]'s order: outside any group first, then the groups
-/// alphabetically.
+/// [`Store::save`], [`Store::rename`] and the import keep it; two files
+/// that hold the same name are both listed, and a lookup by name takes
+/// the first in [`Store::list`]'s order: outside any group first, then
+/// the groups alphabetically.
 #[derive(Debug, Clone)]
 pub struct Store {
     dir: PathBuf,
@@ -1575,11 +1621,6 @@ impl Store {
 
     pub fn dir(&self) -> &Path {
         &self.dir
-    }
-
-    /// Where a preset of this name is kept.
-    pub fn path_for(&self, name: &str) -> PathBuf {
-        self.dir.join(format!("{}.{EXTENSION}", slug(name)))
     }
 
     /// Every preset in the store: those outside any group first, then
@@ -1717,11 +1758,7 @@ impl Store {
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_else(|| slug(&entry.preset.name));
-        let to = std::iter::once(format!("{stem}.{EXTENSION}"))
-            .chain((2..).map(|n| format!("{stem}-{n}.{EXTENSION}")))
-            .map(|file| dir.join(file))
-            .find(|p| !p.exists())
-            .expect("a free file name");
+        let to = free_path(&dir, &stem);
         std::fs::rename(&entry.path, &to)?;
         self.prune(from.as_deref());
         Ok(to)
@@ -1740,11 +1777,7 @@ impl Store {
         if new == old {
             return Ok(new);
         }
-        let wanted = new.to_lowercase();
-        if let Some(taken) = groups
-            .into_iter()
-            .find(|g| g != old && g.to_lowercase() == wanted)
-        {
+        if let Some(taken) = group_taken(&groups, old, &new) {
             return Err(Error::Preset(format!(
                 "there is a group called \"{taken}\" already"
             )));
@@ -1762,10 +1795,8 @@ impl Store {
         }
     }
 
-    /// The preset called `name`, case aside, compared as names are
-    /// shown ([`shown_name`]), so a name given with the control
-    /// characters a list's name lost still finds it; or, for a path
-    /// that is a file, that file.
+    /// The preset called `name`, or, for a path that is a file, that
+    /// file.
     pub fn find(&self, name: &str) -> Option<Entry> {
         let path = Path::new(name);
         if path.is_file() {
@@ -1774,27 +1805,65 @@ impl Store {
                 preset,
             });
         }
-        let key = |n: &str| shown_name(n).trim().to_lowercase();
-        let wanted = key(name);
-        self.list()
-            .into_iter()
-            .find(|e| key(&e.preset.name) == wanted)
+        self.named(name)
     }
 
-    /// Write `preset` under its name, over one of the same name.
+    /// The preset called `name`, case aside, compared as names are
+    /// shown ([`shown_name`]), so a name given with the control
+    /// characters a list's name lost still finds it.
+    pub fn named(&self, name: &str) -> Option<Entry> {
+        let wanted = name_key(name);
+        self.list()
+            .into_iter()
+            .find(|e| name_key(&e.preset.name) == wanted)
+    }
+
+    /// Write `preset` under its name: over the one of that name
+    /// ([`Store::named`]), whatever its file is called, else to a file
+    /// of its own. A file that holds another preset, or one that will
+    /// not read, is never written over.
     pub fn save(&self, preset: &Preset) -> Result<PathBuf> {
         if preset.name.trim().is_empty() {
             return Err(Error::Preset("a preset needs a name".into()));
         }
-        // A file that holds the name already, whatever it is called.
         let path = self
-            .list()
-            .into_iter()
-            .find(|e| e.preset.name.eq_ignore_ascii_case(preset.name.trim()))
+            .named(&preset.name)
             .map(|e| e.path)
-            .unwrap_or_else(|| self.path_for(&preset.name));
+            .unwrap_or_else(|| free_path(&self.dir, &slug(&preset.name)));
         preset.save_to(&path)?;
         Ok(path)
+    }
+
+    /// Give a preset another name, and say the name it has now. Its
+    /// file stays where it is, so what is kept by the file (a favorite,
+    /// the default preset) stays true, and nothing in it but the name
+    /// is written: what a newer build put there is still there after.
+    /// Refused for an empty name and for a name another preset has,
+    /// case aside.
+    pub fn rename(&self, entry: &Entry, new: &str) -> Result<String> {
+        let new = shown_name(new).trim().to_string();
+        if new.is_empty() {
+            return Err(Error::Preset("a preset needs a name".into()));
+        }
+        if new == entry.preset.name {
+            return Ok(new);
+        }
+        if let Some(taken) = name_taken(&self.list(), entry, &new) {
+            return Err(Error::Preset(format!(
+                "there is a preset called \"{}\" already",
+                taken.preset.name
+            )));
+        }
+        let json = std::fs::read_to_string(&entry.path)?;
+        let mut value: serde_json::Value =
+            serde_json::from_str(&json).map_err(|e| Error::Preset(e.to_string()))?;
+        let Some(preset) = value.as_object_mut() else {
+            return Err(refused("a preset is an object"));
+        };
+        preset.insert("name".into(), new.as_str().into());
+        let json = serde_json::to_string_pretty(&value).expect("a preset serializes");
+        write_whole(&entry.path, &json)?;
+        Ok(new)
     }
 
     /// Remove a preset's file, and its group's folder with it when
@@ -1894,12 +1963,7 @@ impl Store {
         for (stem, text) in SHIPPED {
             let preset = Preset::from_json(text)?;
             if missing.contains(&preset.name) {
-                let path = std::iter::once(format!("{stem}.{EXTENSION}"))
-                    .chain((2..).map(|n| format!("{stem}-{n}.{EXTENSION}")))
-                    .map(|file| self.dir.join(file))
-                    .find(|p| !p.exists())
-                    .expect("a free name");
-                std::fs::write(path, text)?;
+                std::fs::write(free_path(&self.dir, stem), text)?;
                 restored.push(preset.name);
             }
             if !seeded.iter().any(|s| s == stem) {
@@ -3674,6 +3738,134 @@ mod tests {
         let entry = store.find("odd-name").unwrap();
         store.remove(&entry).unwrap();
         assert_eq!(store.list().len(), 2);
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// Two names that come to one file name are two files, and neither
+    /// save touches the other's. A file that will not read is not
+    /// written over either.
+    #[test]
+    fn a_save_never_writes_over_another_preset() {
+        let store = Store::at(dir("save-beside"));
+        let mut edit = Edit::default();
+        edit.light.exposure = 0.3;
+        let first = Preset::from_edit("Portra 400", &edit, &[Section::Light]);
+        edit.light.exposure = 0.9;
+        let second = Preset::from_edit("Portra 400+", &edit, &[Section::Light]);
+        assert!(store.save(&first).unwrap().ends_with("portra-400.gcp"));
+        let beside = store.save(&second).unwrap();
+        assert!(beside.ends_with("portra-400-2.gcp"), "{beside:?}");
+        assert_eq!(store.find("Portra 400").unwrap().preset, first);
+        assert_eq!(store.find("Portra 400+").unwrap().preset, second);
+        // Saved again, each goes to its own file.
+        assert_eq!(store.save(&second).unwrap(), beside);
+        assert_eq!(store.list().len(), 2);
+
+        let junk = store.dir().join("ektar.gcp");
+        std::fs::write(&junk, "from a newer build").unwrap();
+        let ektar = Preset::from_edit("Ektar", &edit, &[Section::Light]);
+        assert!(store.save(&ektar).unwrap().ends_with("ektar-2.gcp"));
+        let kept = std::fs::read_to_string(&junk).unwrap();
+        assert_eq!(kept, "from a newer build");
+
+        // Case aside is so for every letter, as in a lookup.
+        let upper = Preset::from_edit("ÉTÉ", &edit, &[Section::Light]);
+        let lower = Preset::from_edit("été", &edit, &[Section::Light]);
+        let path = store.save(&upper).unwrap();
+        assert_eq!(store.save(&lower).unwrap(), path);
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// A preset renamed keeps its file, its group and what it holds,
+    /// fields this build does not know among them. Its old name is free
+    /// again: a preset saved under it goes to a file of its own.
+    #[test]
+    fn a_preset_renamed_keeps_its_file_and_content() {
+        let store = Store::at(dir("rename"));
+        let film = store.dir().join("Film");
+        std::fs::create_dir_all(&film).unwrap();
+        let path = film.join("portra.gcp");
+        std::fs::write(
+            &path,
+            r#"{"name": "Portra", "sections": ["grain"], "later": [1.25],
+                "edit": {"grain": {"amount": 0.1, "seed_later": 7}}}"#,
+        )
+        .unwrap();
+        let entry = |name: &str| store.named(name).unwrap();
+        let before = entry("Portra");
+
+        assert_eq!(store.rename(&before, "  Warm\tFilm ").unwrap(), "Warm Film");
+        let after = entry("Warm Film");
+        assert_eq!(after.path, path);
+        assert_eq!(after.preset.edit, before.preset.edit);
+        assert_eq!(after.preset.sections, before.preset.sections);
+        assert!(store.named("Portra").is_none());
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(json["later"], serde_json::json!([1.25]));
+        assert_eq!(json["edit"]["grain"]["seed_later"], 7);
+        assert_eq!(
+            std::fs::read_dir(&film).unwrap().count(),
+            1,
+            "no temporary file is left"
+        );
+
+        // The old name again, in the same folder's terms: beside it.
+        store.move_to(&after, None).unwrap();
+        let mut edit = Edit::default();
+        edit.light.exposure = 0.5;
+        let again = Preset::from_edit("Portra", &edit, &[Section::Light]);
+        let beside = store.save(&again).unwrap();
+        assert_eq!(beside, store.dir().join("portra-2.gcp"));
+        assert_eq!(entry("Warm Film").preset, after.preset);
+
+        // Its own name in another case is no clash. Another preset's
+        // name and an empty one are refused, the file left as it was.
+        assert_eq!(
+            store.rename(&entry("Warm Film"), "warm film").unwrap(),
+            "warm film"
+        );
+        let e = store.rename(&entry("warm film"), "PORTRA").unwrap_err();
+        assert_eq!(
+            e.to_string(),
+            "preset: there is a preset called \"Portra\" already"
+        );
+        assert!(store.rename(&entry("warm film"), " \n ").is_err());
+
+        // Two of one name, as files copied in by hand can be: the name
+        // it has is still its own to keep.
+        std::fs::copy(&beside, store.dir().join("copy.gcp")).unwrap();
+        assert_eq!(store.rename(&entry("Portra"), "Portra").unwrap(), "Portra");
+        assert_eq!(entry("Warm film").preset.name, "warm film");
+
+        // A file with no name inside goes by its own, until given one.
+        std::fs::write(store.dir().join("odd.gcp"), r#"{"sections": ["grain"]}"#).unwrap();
+        store.rename(&entry("odd"), "Even").unwrap();
+        assert!(entry("Even").path.ends_with("odd.gcp"));
+
+        let gone = entry("Even");
+        std::fs::remove_file(&gone.path).unwrap();
+        assert!(store.rename(&gone, "Back").is_err());
+        assert!(!gone.path.exists(), "a preset gone is not made again");
+        greycard_core::testing::remove_dir_retry(store.dir());
+    }
+
+    /// A shipped preset renamed stays the user's: the next start writes
+    /// neither over it nor beside it, one still in an earlier build's
+    /// text among them.
+    #[test]
+    fn a_renamed_shipped_preset_is_not_seeded_over() {
+        let store = Store::at(dir("rename-shipped"));
+        store.seed();
+        let (stem, old) = SUPERSEDED[0];
+        let path = store.dir().join(format!("{stem}.{EXTENSION}"));
+        std::fs::write(&path, old).unwrap();
+        let entry = store.list().into_iter().find(|e| e.path == path).unwrap();
+        store.rename(&entry, "Mine now").unwrap();
+        let count = store.list().len();
+        store.seed();
+        assert_eq!(store.named("Mine now").unwrap().path, path);
+        assert_eq!(store.list().len(), count);
         greycard_core::testing::remove_dir_retry(store.dir());
     }
 
