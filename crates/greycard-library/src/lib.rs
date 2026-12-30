@@ -173,13 +173,17 @@ pub(crate) const FUJI_WB_SHIFT_FROM: i32 = 42;
 
 /// The version the step that reads unfixed Fujifilm `.raf` rows again
 /// for lifted DR200/DR400 recipes steps from: the one number to change
-/// when the step is renumbered, [`SCHEMA_VERSION`] following it.
+/// when the step is renumbered.
 pub(crate) const FUJI_DR_RECIPES_FROM: i32 = 43;
+
+/// The version the step that scores pictures again by their color steps
+/// from: the one number to change when the step is renumbered.
+pub(crate) const PICTURE_COLOR_FROM: i32 = 44;
 
 /// The version the position-columns step migrates from: the one number
 /// to change when the step is renumbered, with [`SCHEMA_VERSION`]
 /// following it.
-pub(crate) const POSITION_FROM: i32 = 44;
+pub(crate) const POSITION_FROM: i32 = 45;
 
 /// The step from [`KEYWORD_PATHS_FROM`]. Embedded words are read again
 /// only where they named keywords: a packet that holds paths and no
@@ -452,7 +456,13 @@ macro_rules! taken_at {
 /// zeroed and the next pass over its folder re-reads its maker note
 /// ([`FUJI_DR_RECIPES_FROM`]).
 ///
-/// Schema 45 adds the frame's position as its sidecar says it, so the
+/// Schema 45 adds nothing: a picture file's focus score and look are
+/// made from its color, by its profile, where its samples were taken
+/// for sRGB's before. The scores and looks of the formats that may
+/// decode to linear floats (TIFF, JPEG XL, and HEIF) go, and are made
+/// again ([`PICTURE_COLOR_FROM`]).
+///
+/// Schema 46 adds the frame's position as its sidecar says it, so the
 /// filter answers "has a position" for a whole folder without opening
 /// a file. `sidecar_lat`, `sidecar_lon`, and `sidecar_alt` hold the
 /// place set here, or another tool's in the XMP beside the frame while
@@ -709,6 +719,21 @@ const MIGRATIONS: &[(i32, &str)] = &[
     (
         FUJI_DR_RECIPES_FROM,
         "UPDATE files SET style_read = 0 WHERE lower(name) LIKE '%.raf' AND style_fixed = 0;",
+    ),
+    // A picture's focus score and look made again where its samples may
+    // be linear floats, which were read as sRGB's values. A JPEG's or a
+    // PNG's never are: only one under a profile that is not sRGB's
+    // scores otherwise now, and theirs stay until the file changes.
+    (
+        PICTURE_COLOR_FROM,
+        "DELETE FROM looks WHERE file IN
+             (SELECT id FROM files WHERE lower(name) LIKE '%.tif' OR lower(name) LIKE '%.tiff'
+                 OR lower(name) LIKE '%.jxl' OR lower(name) LIKE '%.heic'
+                 OR lower(name) LIKE '%.heif' OR lower(name) LIKE '%.hif');
+         UPDATE files SET focus = NULL
+             WHERE lower(name) LIKE '%.tif' OR lower(name) LIKE '%.tiff'
+                 OR lower(name) LIKE '%.jxl' OR lower(name) LIKE '%.heic'
+                 OR lower(name) LIKE '%.heif' OR lower(name) LIKE '%.hif';",
     ),
     // The position's columns come in (`COLUMNS_ADDED`), and where they
     // do every sidecar is read once more (`WHEN_ADDED`).

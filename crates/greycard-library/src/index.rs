@@ -10998,15 +10998,15 @@ pub(crate) mod tests {
         greycard_core::testing::remove_dir_retry(&dir);
     }
 
-    /// Upgrading a schema 44 library adds the position columns and clears
+    /// Upgrading a schema 45 library adds the position columns and clears
     /// `sidecar_hash` so the next pass reads every sidecar and XMP once
     /// without opening any frame file. Camera-only rows resolve their
     /// position immediately through the generated columns.
     #[test]
-    fn a_schema_44_library_learns_the_position_its_sidecars_set() {
+    fn a_schema_45_library_learns_the_position_its_sidecars_set() {
         use crate::fixture::write_frame_at;
         use greycard_core::kept::{reads_of, unwatch_reads_under, watch_reads_under};
-        let dir = scratch("migrate-44-position");
+        let dir = scratch("migrate-45-position");
         let db = dir.join("library.sqlite");
         let shoot_dir = dir.join("shoot");
         std::fs::create_dir_all(&shoot_dir).unwrap();
@@ -11721,7 +11721,7 @@ pub(crate) mod tests {
             lib.index_folder(&shoot_dir, &mut quiet()).unwrap();
             lib.conn
                 .execute_batch(
-                    "UPDATE files SET make = 'Panasonic', lens = NULL, focus = 0.5 WHERE name = 'a.tif';
+                    "UPDATE files SET make = 'Panasonic', lens = NULL WHERE name = 'a.tif';
                      UPDATE files SET make = 'OLYMPUS IMAGING CORP.', lens = '' WHERE name = 'b.tif';
                      UPDATE files SET make = 'OM Digital Solutions', lens = NULL WHERE name = 'c.tif';
                      UPDATE files SET make = 'Panasonic', lens = 'LUMIX G 20/F1.7' WHERE name = 'd.tif';
@@ -11753,6 +11753,10 @@ pub(crate) mod tests {
                 ("e.tif", None)
             ]
         );
+        // Set here: a later step clears a TIFF's score.
+        lib.conn
+            .execute("UPDATE files SET focus = 0.5 WHERE name = 'a.tif'", [])
+            .unwrap();
         let hash_a: String = lib
             .conn
             .query_row("SELECT hash FROM files WHERE name = 'a.tif'", [], |r| {
@@ -12036,6 +12040,61 @@ pub(crate) mod tests {
                 ("c.CR3".to_string(), Some(0.5), true),
             ]
         );
+        drop(lib);
+        greycard_core::testing::remove_dir_retry(&dir);
+    }
+
+    /// A schema 44 library forgets the focus scores and looks of the
+    /// pictures that may decode to linear floats, which were taken for
+    /// sRGB's values, and keeps every other file's.
+    #[test]
+    fn a_schema_44_library_scores_its_float_pictures_again() {
+        let dir = scratch("migrate-44-picture-color");
+        let db = dir.join("library.sqlite");
+        let shoot = dir.join("shoot");
+        std::fs::create_dir_all(&shoot).unwrap();
+        let again = ["a.TIF", "b.tiff", "c.jxl", "d.HEIC", "e.heif", "f.hif"];
+        let kept = ["g.jpg", "h.JPEG", "i.png", "j.dng", "k.CR3"];
+        {
+            let mut lib = Library::open(&db).unwrap();
+            for name in again.iter().chain(&kept) {
+                // Rows alone: a HEIF is listed only where one is read.
+                lib.conn
+                    .execute(
+                        "INSERT INTO files (path, folder, folder_text, name, size, mtime, hash) \
+                         VALUES (?1, x'2f', '/', ?1, 1, 1, ?1)",
+                        [name],
+                    )
+                    .unwrap();
+            }
+            lib.conn_mut()
+                .execute_batch(&format!(
+                    "UPDATE files SET focus = 0.5;
+                     INSERT INTO looks (file, mtime, signature, focus)
+                         SELECT id, mtime, x'00', 0.5 FROM files;
+                     PRAGMA user_version = {};",
+                    crate::PICTURE_COLOR_FROM
+                ))
+                .unwrap();
+        }
+        let lib = Library::open(&db).unwrap();
+        let rows: Vec<(String, Option<f64>, bool)> = lib
+            .conn
+            .prepare(
+                "SELECT name, focus, EXISTS (SELECT 1 FROM looks WHERE looks.file = files.id)
+                 FROM files ORDER BY id",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let want: Vec<(String, Option<f64>, bool)> = again
+            .iter()
+            .map(|n| (n.to_string(), None, false))
+            .chain(kept.iter().map(|n| (n.to_string(), Some(0.5), true)))
+            .collect();
+        assert_eq!(rows, want);
         drop(lib);
         greycard_core::testing::remove_dir_retry(&dir);
     }

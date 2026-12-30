@@ -41,7 +41,7 @@ file is not read again.
 
 ## The schema step
 
-Schema 45 (`POSITION_FROM`) adds the seven columns empty. Where the
+Schema 46 (`POSITION_FROM`) adds the seven columns empty. Where the
 migration adds them, `WHEN_ADDED` clears `sidecar_hash` on rows that
 had one so the next pass reads every sidecar and XMP once more and
 picks up places set before the upgrade. No frame file is opened for
@@ -93,7 +93,7 @@ matching the text field, because the filter language uses `has:gps`.
 - `greycard-library` index tests cover the full precedence order
   (sidecar over XMP over camera GPS, including no altitude clearing
   the camera's altitude, withholding, and reverting), XMP-only updates
-  and removal without writing to `.gcd`, and upgrading a schema 44
+  and removal without writing to `.gcd`, and upgrading a schema 45
   library without opening frame files.
 - `greycard-library` filter tests cover `has:gps`, `has!=gps`,
   refusing `has:position` and `has:location`, and SQL generation.
