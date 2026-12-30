@@ -67,7 +67,10 @@ To start every raw from a preset without applying it, choose it under
    check at once.
 5. Press **Save**.
 
-Saving under a name that is already in the list replaces that preset.
+Saving under a name that is already in the list asks first, whatever
+its case. Press **Replace** to save over that preset, or type another
+name to keep both. **Cancel** or **Esc** takes the question back and
+leaves the menu as you filled it in.
 
 The menu works from the keyboard too: **Tab** moves from check to
 check, **Space** or **Return** turns the one with the focus ring, and
@@ -168,6 +171,7 @@ again; **Favorites** folds too.
 Right-click a preset for:
 
 - **Add to favorites** or **Remove from favorites**, as the star does.
+- **Rename...**, which asks for the new name.
 - **Move to group**: one of the groups, or **New group...**, which asks
   for the new group's name.
 - **Remove from group**, which puts it back among the presets in no
@@ -185,6 +189,17 @@ Each group is a folder inside the presets folder (below), so you can
 also make, rename, or fill one in your file manager. A preset moved
 from one group to another keeps its star; one moved there by hand,
 outside greycard, loses it.
+
+### Renaming a preset
+
+Right-click the preset and choose **Rename...**. It stays in its group
+and keeps its star. If it is the default preset, or the one chosen for
+imports, it still is. A name another preset has cannot be used: the
+field turns red as it is typed, the reason is under it, and **Rename**
+stays off until the name is changed.
+
+The history steps and exports you made with the preset keep the old
+name. A command that applies the preset by name needs the new one.
 
 ### Removing a preset
 

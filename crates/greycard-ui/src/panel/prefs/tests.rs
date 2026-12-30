@@ -706,14 +706,22 @@ fn the_default_preset_goes_with_its_file() {
     };
     let key = |state: &Rc<Shared>| state.borrow().window.default_preset.clone();
     app.invoke_preset_moved(row(&state, "Soft"), -1);
-    app.set_preset_group_sheet_name("Mine".into());
-    app.invoke_preset_group_sheet_done();
+    app.set_preset_name_sheet_name("Mine".into());
+    app.invoke_preset_name_sheet_done();
     assert_eq!(key(&state), "Mine/soft.gcp");
     app.invoke_preset_group_rename("Mine".into());
-    app.set_preset_group_sheet_name("Ours".into());
-    app.invoke_preset_group_sheet_done();
+    app.set_preset_name_sheet_name("Ours".into());
+    app.invoke_preset_name_sheet_done();
     assert_eq!(key(&state), "Ours/soft.gcp");
-    assert_eq!(shown(&app), "Soft");
+    // Renamed, it is still the default, shown by its new name.
+    for name in ["Softer", "Soft"] {
+        let old = shown(&app);
+        app.invoke_preset_rename(row(&state, &old));
+        app.set_preset_name_sheet_name(name.into());
+        app.invoke_preset_name_sheet_done();
+        assert_eq!(key(&state), "Ours/soft.gcp");
+        assert_eq!(shown(&app), name);
+    }
     assert_eq!(contrasts(&state)[3], (1.3, false));
 
     store.save(&contrasted("Soft", 1.6, false)).unwrap();

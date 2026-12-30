@@ -34,6 +34,10 @@ msgstr "저장"
 msgid "Name, or Set/Name"
 msgstr "이름 또는 세트/이름"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr "그룹 이름"
+
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -3866,6 +3870,13 @@ msgstr "프리셋 저장"
 msgid "Checked: only what differs from the defaults."
 msgstr "선택됨: 기본값과 다른 항목만."
 
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+#, fuzzy
+#| msgid "Replace"
+msgid "Replace {}?"
+msgstr "바꾸기"
+
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr "즐겨찾기"
@@ -3893,10 +3904,6 @@ msgstr "그룹 이름 바꾸기..."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
 msgstr "그룹에서 제거"
-
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
-msgstr "그룹 이름"
 
 # draft
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -7570,6 +7577,7 @@ msgid "without the profiles the lens is corrected by hand only"
 msgstr "프로필이 없으면 렌즈는 수동으로만 교정합니다"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr "프리셋에는 이름이 필요합니다"
 
@@ -7811,6 +7819,7 @@ msgstr[0] "RAW {n}장은 고정된 픽처 스타일이 없어 그룹에 넣지 �
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "다른 그룹의 이름이 이미 '{new}'입니다."
 
@@ -11135,6 +11144,19 @@ msgstr "사이드카 이동 중..."
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "The sidecars could not be moved; see the log."
 msgstr "사이드카를 이동할 수 없습니다. 로그를 참조하십시오."
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Preset"
+msgid "Preset name"
+msgstr "프리셋"
+
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{new}\"."
+msgstr "다른 그룹의 이름이 이미 '{new}'입니다."
 
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"

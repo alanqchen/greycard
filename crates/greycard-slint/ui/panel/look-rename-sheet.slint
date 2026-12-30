@@ -67,6 +67,7 @@ export component LookRenameSheet inherits Rectangle {
                     name: heading.text;
                     text <=> root.rename-name;
                     enabled: !root.rename-working;
+                    error: root.rename-refusal;
                     edited(t) => { root.rename-edited(); }
                     accepted(t) => {
                         if (root.rename-ready) { root.rename-answered(true); }

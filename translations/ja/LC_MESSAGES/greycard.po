@@ -34,6 +34,10 @@ msgstr "保存"
 msgid "Name, or Set/Name"
 msgstr "名前、またはセット/名前"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr "グループ名"
+
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -3870,6 +3874,13 @@ msgstr "プリセットを保存"
 msgid "Checked: only what differs from the defaults."
 msgstr "チェック済み：初期値と異なる項目のみ。"
 
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+#, fuzzy
+#| msgid "Replace"
+msgid "Replace {}?"
+msgstr "置き換え"
+
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr "お気に入り"
@@ -3897,10 +3908,6 @@ msgstr "グループ名を変更..."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
 msgstr "グループから外す"
-
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
-msgstr "グループ名"
 
 # draft
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -7582,6 +7589,7 @@ msgid "without the profiles the lens is corrected by hand only"
 msgstr "プロファイルがない場合、レンズは手動でのみ補正できます"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr "プリセットには名前が必要です"
 
@@ -7824,6 +7832,7 @@ msgstr[0] ""
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "「{new}」という名前は既に別のグループに使われています。"
 
@@ -11156,6 +11165,19 @@ msgid "The sidecars could not be moved; see the log."
 msgstr "サイドカーを移動できませんでした。ログを参照してください。"
 
 #: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Preset"
+msgid "Preset name"
+msgstr "プリセット"
+
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{new}\"."
+msgstr "「{new}」という名前は既に別のグループに使われています。"
+
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"
 msgstr "グループには名前が必要です"
 
@@ -13144,8 +13166,8 @@ msgstr "ブラウザーでリリースページを開きました：{url}"
 #~ "1-5 stars · P pick · X reject · U unflag · 6-9 label · Space 1:1 · V "
 #~ "compare · Enter develops"
 #~ msgstr ""
-#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比"
-#~ "較 · Enter 現像"
+#~ "1-5 星 · P 採用 · X 除外 · U フラグ解除 · 6-9 ラベル · Space 1:1 · V 比較 "
+#~ "· Enter 現像"
 
 #~ msgid "Turn"
 #~ msgstr "向き"

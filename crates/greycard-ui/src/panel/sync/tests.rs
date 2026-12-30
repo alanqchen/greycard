@@ -3522,6 +3522,69 @@ fn enter_on_a_preset_check_saves_once_named() {
     crate::testing::remove_dir_retry(&dir);
 }
 
+/// A save under a name the list has asks before it replaces that
+/// preset. Enter does not answer, nor does the second click of a
+/// double-click on Save. Escape and another name take the question
+/// back with the sheet still filled in. Replace saves.
+#[test]
+fn saving_over_a_preset_asks_first() {
+    let (app, state, _worker) = two_frames();
+    let dir = crate::testing::scratch_dir("preset-replace");
+    let store = preset::Store::at(dir.to_path_buf());
+    let mine = Preset::from_edit("Warm", &Edit::default(), &[Section::Grain]);
+    store.save(&mine).unwrap();
+    state.borrow_mut().develop.preset_store = Some(store.clone());
+    let kept = || store.named("Warm").unwrap().preset == mine;
+    let settle = || crate::testing::settle(&app);
+    let wait = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+
+    app.invoke_preset_save_open();
+    app.set_preset_name("warm".into());
+    settle();
+    press_id(&app, "PresetSheet::save");
+    settle();
+    assert_eq!(app.get_preset_replaces(), "Warm");
+    assert!(app.get_preset_open() && kept());
+    // The second click, on the button that now says Replace.
+    press_id(&app, "PresetSheet::save");
+    assert!(app.get_preset_open() && kept(), "no answer yet");
+    wait();
+    press(&app, Key::Return);
+    assert!(app.get_preset_open() && kept(), "Enter is no answer");
+
+    // Escape takes back the question, then closes the sheet.
+    press(&app, Key::Escape);
+    settle();
+    assert_eq!(app.get_preset_replaces(), "");
+    assert!(app.get_preset_open());
+    assert_eq!(app.get_preset_name(), "warm");
+    press(&app, Key::Return);
+    settle();
+    assert_eq!(app.get_preset_replaces(), "Warm", "asked again");
+
+    // Another name is another preset.
+    app.set_preset_name("Warmer".into());
+    settle();
+    assert_eq!(app.get_preset_replaces(), "");
+    app.set_preset_name("warm".into());
+    settle();
+    press_id(&app, "PresetSheet::save");
+    settle();
+    wait();
+    press_id(&app, "PresetSheet::save");
+    assert!(!app.get_preset_open());
+    let now = store.list();
+    assert_eq!(now.len(), 1);
+    assert_eq!(now[0].preset.name, "warm");
+    assert_ne!(now[0].preset.sections, mine.sections);
+
+    // Opened again, it asks nothing.
+    app.invoke_preset_save_open();
+    assert_eq!(app.get_preset_replaces(), "");
+    drop(app);
+    crate::testing::remove_dir_retry(&dir);
+}
+
 #[test]
 fn the_preset_sheet_saves_a_single_part_and_a_single_mask() {
     let (app, state, _worker) = two_frames();

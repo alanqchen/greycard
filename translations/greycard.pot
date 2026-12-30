@@ -29,6 +29,10 @@ msgstr ""
 msgid "Name, or Set/Name"
 msgstr ""
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr ""
+
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -3581,6 +3585,11 @@ msgstr ""
 msgid "Checked: only what differs from the defaults."
 msgstr ""
 
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+msgid "Replace {}?"
+msgstr ""
+
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr ""
@@ -3607,10 +3616,6 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
-msgstr ""
-
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -7026,6 +7031,7 @@ msgid "without the profiles the lens is corrected by hand only"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr ""
 
@@ -7267,6 +7273,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr ""
 
@@ -10263,6 +10270,14 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "The sidecars could not be moved; see the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+msgid "Preset name"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+msgid "Another preset is already named \"{new}\"."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/preset_list.rs

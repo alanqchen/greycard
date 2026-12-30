@@ -8,26 +8,26 @@
 // their own, then the presets in no group, under none, then each
 // group under its name. A header's click folds its section. A star on
 // a preset's row makes it a favorite, and a right-click on the row
-// moves it into a group or out; one on a group's header renames it.
+// renames it or moves it into a group or out. A right-click on a
+// group's header renames the group.
 
 import { PopMenu, PopItem, PopLine, PopSub } from "../kit/menu.slint";
 import { Theme, MenuFit } from "../theme.slint";
 import { Tips, TipArea, Section, PanelButton, ScrollPane } from "../controls.slint";
 import { PresetRow } from "../structs.slint";
 
-// The list's new words, in one place for their review. The group
-// sheet's verbs are the app's own Create and Rename, set from
-// `panel::preset_list`, and its refusals are the store's, said on the
-// sheet or the status line.
+// The list's new words, in one place for their review. The name
+// sheet's title and verbs are set from `panel::preset_list`, and its
+// refusals are the store's, said on the sheet or the status line.
 export global PresetWords {
     out property <string> favorites: @tr("Favorites");
     out property <string> add-favorite: @tr("Add to favorites");
     out property <string> remove-favorite: @tr("Remove from favorites");
+    out property <string> rename: @tr("Rename...");
     out property <string> move-to-group: @tr("Move to group");
     out property <string> new-group: @tr("New group...");
     out property <string> rename-group: @tr("Rename group...");
     out property <string> remove-from-group: @tr("Remove from group");
-    out property <string> group-name: @tr("Group name");
 }
 
 // A star: Lucide's outline, the one the badges draw filled.
@@ -78,6 +78,8 @@ export component PresetsSection inherits Section {
     callback favorite-toggled(int);
     /// A header clicked: its section folded or opened, by its key.
     callback fold-toggled(string);
+    /// A preset's rename asked, by its place in `preset-names`.
+    callback rename(int);
     /// A preset into a group, by the group's place in `groups`; -1
     /// for a new one, whose name a sheet asks.
     callback moved(int, int);
@@ -130,6 +132,10 @@ export component PresetsSection inherits Section {
             if !root.menu-header: PopItem {
                 text: root.menu-favorite ? PresetWords.remove-favorite : PresetWords.add-favorite;
                 activated => { root.favorite-toggled(root.menu-index); root.menu-done(); }
+            }
+            if !root.menu-header: PopItem {
+                text: PresetWords.rename;
+                activated => { root.rename(root.menu-index); }
             }
             if !root.menu-header: PopSub {
                 text: PresetWords.move-to-group;

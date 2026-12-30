@@ -77,6 +77,7 @@ export component CollectionSheet inherits Rectangle {
                     name: heading.text;
                     text <=> root.name;
                     placeholder-text: root.placeholder;
+                    error: root.error;
                     edited(t) => { root.edited(t); }
                     accepted(t) => { if (root.error == "") { root.done(); } }
                     init => { self.focus(); self.select-all(); }
@@ -95,7 +96,7 @@ export component CollectionSheet inherits Rectangle {
                         text: @tr("Cancel");
                         clicked => { root.open = false; }
                     }
-                    PanelButton {
+                    answer := PanelButton {
                         text: root.verb;
                         primary: true;
                         enabled: (!root.asks-name || root.name != "") && root.error == "";

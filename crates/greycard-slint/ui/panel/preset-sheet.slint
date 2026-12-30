@@ -1,5 +1,7 @@
 // The preset sheet: a name and what the preset carries (sections,
-// parts of them, masks), until saved or left.
+// parts of them, masks), until saved or left. A name another preset has
+// is asked about before that preset is replaced, on the sheet itself, so
+// the name can still be changed.
 
 
 import { Theme } from "../theme.slint";
@@ -10,15 +12,43 @@ import { CarryRow } from "../structs.slint";
 export component PresetSheet inherits Rectangle {
     in-out property <bool> preset-open;
     in-out property <string> preset-name;
+    /// The preset a save would replace, while the sheet asks whether to.
+    /// Empty when it does not ask.
+    in-out property <string> preset-replaces;
     in property <[CarryRow]> preset-rows;
     in property <int> preset-lines;
     callback preset-row-toggled(int);
     callback preset-all(bool);
     callback preset-join-chosen(bool);
     callback preset-saved();
+    /// Left by one step: the question taken back, else the sheet closed.
+    callback back();
+
+    property <bool> asks: root.preset-replaces != "";
+    // Replace takes Save's place under the pointer, so the second click
+    // of a double-click on Save would answer the question unread: a
+    // moment passes before a click is taken.
+    property <bool> takes-answer;
+    changed asks => {
+        root.takes-answer = false;
+        // The keys go back to the name, where Enter answers nothing.
+        if (root.asks) { preset-name-edit.focus(); }
+    }
+    Timer {
+        interval: 500ms;
+        running: root.asks && !root.takes-answer;
+        triggered => { root.takes-answer = true; }
+    }
+    // Another name is another preset, or none.
+    changed preset-name => { root.preset-replaces = ""; }
+
+    // Enter: Save, and never the answer to the question.
+    function enter() {
+        if (!root.asks) { root.preset-saved(); }
+    }
 
     background: #000000a0;
-    TouchArea { clicked => { root.preset-open = false; } }
+    TouchArea { clicked => { root.back(); } }
     Rectangle {
         width: min(680px, root.width - 2 * Theme.space-5);
         height: preset-sheet.preferred-height;
@@ -37,13 +67,13 @@ export component PresetSheet inherits Rectangle {
             focus-on-tab-navigation: false;
             key-pressed(e) => {
                 if (e.text == Key.Escape) {
-                    root.preset-open = false;
+                    root.back();
                     return accept;
                 }
                 // Enter on a check: Save, as in the field, once there
                 // is a name to save under.
                 if (e.text == Key.Return) {
-                    if (!e.repeat && root.preset-name != "") { root.preset-saved(); }
+                    if (!e.repeat && root.preset-name != "") { root.enter(); }
                     return accept;
                 }
                 return reject;
@@ -62,7 +92,7 @@ export component PresetSheet inherits Rectangle {
                     placeholder-text: @tr("Name");
                     // Named as its hint says.
                     name: self.placeholder-text;
-                    accepted(t) => { root.preset-saved(); }
+                    accepted(t) => { root.enter(); }
                     init => { self.focus(); }
                 }
                 Text {
@@ -74,25 +104,42 @@ export component PresetSheet inherits Rectangle {
                 CarryList {
                     rows: root.preset-rows;
                     lines: root.preset-lines;
-                    // The window less the sheet's name, words and buttons.
-                    max-list-height: root.height - 300px;
+                    // The window less the sheet's name, words, question and buttons.
+                    max-list-height: root.height - (root.asks ? 340px : 300px);
                     toggled(i) => { root.preset-row-toggled(i); }
                     all(on) => { root.preset-all(on); }
                     join-chosen(join) => { root.preset-join-chosen(join); }
                 }
-                Rectangle { height: Theme.space-2; }
+                if !root.asks: Rectangle { height: Theme.space-2; }
+                if root.asks: replace-question := Text {
+                    // The Save preset sheet's question, with the preset's name
+                    text: @tr("Replace {}?", root.preset-replaces);
+                    font-size: Theme.font-sm;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
                 HorizontalLayout {
                     spacing: Theme.space-2;
                     cancel := PanelButton {
                         text: @tr("Cancel");
-                        clicked => { root.preset-open = false; }
+                        clicked => { root.back(); }
                     }
                     save := PanelButton {
-                        text: @tr("Save");
+                        // Over a preset of that name, in any case.
+                        text: root.asks ? @tr("Replace") : @tr("Save");
                         icon: @image-url("../icons/save.svg");
                         primary: true;
+                        destructive: root.asks;
                         enabled: root.preset-name != "";
-                        clicked => { root.preset-saved(); }
+                        clicked => {
+                            if (!root.asks || root.takes-answer) {
+                                root.preset-saved();
+                            } else {
+                                // Off the button the click focused,
+                                // where Enter would answer.
+                                preset-name-edit.focus();
+                            }
+                        }
                     }
                 }
             }

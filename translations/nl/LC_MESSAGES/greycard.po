@@ -36,6 +36,10 @@ msgstr "Opslaan"
 msgid "Name, or Set/Name"
 msgstr "Naam, of Set/Naam"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr "Groepsnaam"
+
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -3912,6 +3916,13 @@ msgstr "Voorinstelling opslaan"
 msgid "Checked: only what differs from the defaults."
 msgstr "Aangevinkt: alleen wat afwijkt van de standaard."
 
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+#, fuzzy
+#| msgid "Replace"
+msgid "Replace {}?"
+msgstr "Vervangen"
+
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr "Favorieten"
@@ -3939,10 +3950,6 @@ msgstr "Groep hernoemen..."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
 msgstr "Uit groep verwijderen"
-
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
-msgstr "Groepsnaam"
 
 # draft
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -7603,8 +7610,8 @@ msgstr "{file} is niet geïmporteerd: {why}."
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} was not imported: there is a preset called \"{name}\" already."
 msgstr ""
-"{file} is niet geïmporteerd: er is al een voorinstelling met de naam \"{name}"
-"\"."
+"{file} is niet geïmporteerd: er is al een voorinstelling met de naam "
+"\"{name}\"."
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be written into the list: {why}."
@@ -7763,6 +7770,7 @@ msgid "without the profiles the lens is corrected by hand only"
 msgstr "zonder de profielen wordt de lens alleen met de hand gecorrigeerd"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr "een voorinstelling heeft een naam nodig"
 
@@ -8013,6 +8021,7 @@ msgstr[1] "{n} raws hebben geen vaste beeldstijl en zijn niet gegroepeerd."
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "Er heet al een andere groep \"{new}\"."
 
@@ -11500,6 +11509,19 @@ msgstr "De sidecars verplaatsen..."
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "The sidecars could not be moved; see the log."
 msgstr "De sidecars konden niet worden verplaatst; zie de log."
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Preset"
+msgid "Preset name"
+msgstr "Preset"
+
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{new}\"."
+msgstr "Er heet al een andere groep \"{new}\"."
 
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"

@@ -36,6 +36,11 @@ msgid "Name, or Set/Name"
 msgstr "名稱，或「組合/名稱」"
 
 # draft
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr "群組名稱"
+
+# draft
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -4341,6 +4346,14 @@ msgid "Checked: only what differs from the defaults."
 msgstr "已勾選：僅與預設值不同的項目。"
 
 # draft
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+#, fuzzy
+#| msgid "Replace"
+msgid "Replace {}?"
+msgstr "取代"
+
+# draft
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr "常用"
@@ -4374,11 +4387,6 @@ msgstr "重新命名群組..."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
 msgstr "從群組中移出"
-
-# draft
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
-msgstr "群組名稱"
 
 # draft
 #: crates/greycard-slint/ui/panel/presets.slint
@@ -8501,6 +8509,7 @@ msgstr "沒有設定檔時，鏡頭只能手動校正"
 
 # draft
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr "預設需要名稱"
 
@@ -8790,6 +8799,7 @@ msgstr[0] "{n} 張 RAW 沒有固定的相片風格，未分入群組。"
 
 # draft
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "已有另一個群組名為「{new}」。"
 
@@ -12315,6 +12325,20 @@ msgstr "正在移動附屬檔案..."
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "The sidecars could not be moved; see the log."
 msgstr "無法移動附屬檔案；見日誌。"
+
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Preset"
+msgid "Preset name"
+msgstr "預設"
+
+# draft
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{new}\"."
+msgstr "已有另一個群組名為「{new}」。"
 
 # draft
 #: crates/greycard-ui/src/panel/preset_list.rs

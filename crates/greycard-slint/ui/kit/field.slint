@@ -3,12 +3,13 @@ import { PopMenu, PopItem, PopLine } from "menu.slint";
 
 // A field text or a number is typed into, drawn as the window's own
 // controls are: the segmented rows' and the lists' dark ground and thin
-// edge, the edge lit while it has the keys. It takes what the window's
-// own `LineEdit` took: its text, its hint, Enter and each edit, the keys
-// a sheet wants first, and the focus. And it keeps what that one had: the
-// menu on a right click (undo, cut, copy, paste), the cross that empties
-// it while it has the keys, and a hint that goes as soon as an input
-// method starts composing.
+// edge, the edge lit while it has the keys and red while its text will
+// not do. It takes what the window's own `LineEdit` took: its text, its
+// hint, Enter and each edit, the keys a sheet wants first, and the
+// focus. And it keeps what that one had: the menu on a right click
+// (undo, cut, copy, paste), the cross that empties it while it has the
+// keys, and a hint that goes as soon as an input method starts
+// composing.
 export component TextField inherits Rectangle {
     in-out property <string> text <=> input.text;
     in property <string> placeholder-text;
@@ -19,6 +20,10 @@ export component TextField inherits Rectangle {
     in property <length> font-size: root.compact ? Theme.font-sm : Theme.input-font;
     /// Its name to a screen reader: the words beside it.
     in property <string> name;
+    /// Why its text will not do, empty when it will: the edge is red
+    /// while it stands, and a screen reader has it after the name. The
+    /// words are the owner's to show.
+    in property <string> error;
     out property <bool> has-focus: input.has-focus;
     callback accepted(string);
     callback edited(string);
@@ -41,7 +46,7 @@ export component TextField inherits Rectangle {
     horizontal-stretch: 1;
     border-radius: Theme.radius-md;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.focus-ring : Theme.border;
+    border-color: root.error != "" ? Theme.warn-red : input.has-focus ? Theme.focus-ring : Theme.border;
     background: Theme.base;
     opacity: root.enabled ? 1 : 0.45;
     Rectangle {
@@ -114,6 +119,7 @@ export component TextField inherits Rectangle {
             input := TextInput {
                 property <length> slid;
                 accessible-label: root.name;
+                accessible-description: root.error;
                 x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.slid));
                 width: max(parent.width - self.text-cursor-width, self.preferred-width);
                 height: parent.height;

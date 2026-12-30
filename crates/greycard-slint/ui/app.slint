@@ -2286,18 +2286,24 @@ export component App inherits Window {
     callback preset-favorite-toggled(int);
     callback preset-fold-toggled(string);
     /// A preset into a group by its place in `preset-groups`, or into
-    /// a new one (-1), whose name the group sheet asks.
+    /// a new one (-1), whose name the name sheet asks.
     callback preset-moved(int, int);
     callback preset-ungrouped(int);
     callback preset-group-rename(string);
-    /// The group sheet: a new group's name, or a group's new name.
-    in-out property <bool> preset-group-sheet-open: false;
-    in-out property <string> preset-group-sheet-name;
+    /// A preset's rename asked, by its place in `preset-names`.
+    callback preset-rename(int);
+    /// The name sheet of PRESETS: a new group's name, or a new name
+    /// for a group or a preset.
+    in-out property <bool> preset-name-sheet-open: false;
+    in-out property <string> preset-name-sheet-name;
+    in property <string> preset-name-sheet-title: @tr("Group name");
     // The preset group sheet's button when a new group is made
-    in property <string> preset-group-sheet-verb: @tr("Create");
-    /// Why the name typed was refused; empty for none.
-    in property <string> preset-group-sheet-note;
-    callback preset-group-sheet-done();
+    in property <string> preset-name-sheet-verb: @tr("Create");
+    /// Why the name typed will not do, Rust's from
+    /// `preset-name-sheet-edited`; empty when it will.
+    in property <string> preset-name-sheet-error;
+    callback preset-name-sheet-edited(string);
+    callback preset-name-sheet-done();
     /// The folder sheet: a new folder's name, inside the folder whose
     /// path is the note, from a row's menu in FOLDERS.
     in-out property <bool> folder-sheet-open: false;
@@ -2318,12 +2324,25 @@ export component App inherits Window {
     callback preset-save-open();
     in-out property <bool> preset-open: false;
     in-out property <string> preset-name: "";
+    /// The preset a save would replace, while the sheet asks whether to.
+    /// Empty when it does not ask.
+    in-out property <string> preset-replaces: "";
     in property <[CarryRow]> preset-rows: [];
     in property <int> preset-lines: 0;
     callback preset-row-toggled(int);
     callback preset-all(bool);
     callback preset-join-chosen(bool);
+    /// Save, or Replace once `preset-replaces` asks.
     callback preset-saved();
+    /// The preset sheet left by one step: its question taken back, else
+    /// the sheet closed.
+    function preset-back() {
+        if (root.preset-replaces != "") {
+            root.preset-replaces = "";
+        } else {
+            root.preset-open = false;
+        }
+    }
     // The states kept by name, and the steps of the edit newest
     // first: hovering a row shows its state in the viewport, a click
     // restores it.
@@ -4681,7 +4700,7 @@ export component App inherits Window {
             || root.delete-open || root.look-remove-open || root.move-confirm-open || root.local-previews-open || root.look-rename-open || root.overwrite-open || root.archive-open || root.archive-rejects-open
             || root.time-shift-open || root.geotag-open
             || root.settings-open || root.sync-open || root.import-open || root.match-open
-            || root.root-sheet-open || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open || root.preset-group-sheet-open || root.folder-sheet-open || root.preset-report-open
+            || root.root-sheet-open || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open || root.preset-name-sheet-open || root.folder-sheet-open || root.preset-report-open
             || root.lr-open || root.rt-open || root.keys-open;
     }
 
@@ -4807,8 +4826,8 @@ export component App inherits Window {
     changed collection-sheet-open => {
         if (!root.collection-sheet-open && !root.sheet-open()) { keys.focus(); }
     }
-    changed preset-group-sheet-open => {
-        if (!root.preset-group-sheet-open && !root.sheet-open()) { keys.focus(); }
+    changed preset-name-sheet-open => {
+        if (!root.preset-name-sheet-open && !root.sheet-open()) { keys.focus(); }
     }
     changed folder-sheet-open => {
         if (!root.folder-sheet-open && !root.sheet-open()) { keys.focus(); }
@@ -4832,7 +4851,7 @@ export component App inherits Window {
         + (root.settings-open ? 1 : 0) + (root.sync-open ? 1 : 0) + (root.import-open ? 1 : 0)
         + (root.match-open ? 1 : 0) + (root.root-sheet-open ? 1 : 0)
         + (root.collection-picker-open ? 1 : 0) + (root.choice-sheet-open ? 1 : 0)
-        + (root.collection-sheet-open ? 1 : 0) + (root.preset-group-sheet-open ? 1 : 0)
+        + (root.collection-sheet-open ? 1 : 0) + (root.preset-name-sheet-open ? 1 : 0)
         + (root.folder-sheet-open ? 1 : 0)
         + (root.preset-report-open ? 1 : 0) + (root.lr-open ? 1 : 0) + (root.rt-open ? 1 : 0)
         + (root.keys-open ? 1 : 0);
@@ -6115,7 +6134,7 @@ export component App inherits Window {
             if (chord == "Esc" && root.export-open) { root.export-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.import-open) { root.import-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.fetch-open) { root.fetch-answered(false); return EventResult.accept; }
-            if (chord == "Esc" && root.preset-open) { root.preset-open = false; return EventResult.accept; }
+            if (chord == "Esc" && root.preset-open) { root.preset-back(); return EventResult.accept; }
             if (chord == "Esc" && root.preset-report-open) { root.preset-report-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.lr-open) {
                 if (!root.lr-running) { root.lr-cancel(); }
@@ -6129,7 +6148,7 @@ export component App inherits Window {
             if (chord == "Esc" && root.collection-picker-open) { root.collection-picker-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.choice-sheet-open) { root.choice-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.collection-sheet-open) { root.collection-sheet-open = false; return EventResult.accept; }
-            if (chord == "Esc" && root.preset-group-sheet-open) { root.preset-group-sheet-open = false; return EventResult.accept; }
+            if (chord == "Esc" && root.preset-name-sheet-open) { root.preset-name-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.folder-sheet-open) { root.folder-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.rejects-open) { root.rejects-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.delete-open) { root.delete-answered(0); return EventResult.accept; }
@@ -9435,12 +9454,16 @@ export component App inherits Window {
                                 // back.
                                 moved(i, g) => { root.preset-moved(i, g); root.menu-done(); }
                                 ungrouped(i) => { root.preset-ungrouped(i); }
-                                // Rename group... is the top menu's: its sheet takes
-                                // the focus itself, which `menu-done`'s timer would
-                                // take back.
+                                // Rename... and Rename group... are the top menu's:
+                                // their sheet takes the focus itself, which
+                                // `menu-done`'s timer would take back.
+                                rename(i) => {
+                                    root.preset-rename(i);
+                                    if (!root.preset-name-sheet-open) { root.menu-done(); }
+                                }
                                 group-rename(g) => {
                                     root.preset-group-rename(g);
-                                    if (!root.preset-group-sheet-open) { root.menu-done(); }
+                                    if (!root.preset-name-sheet-open) { root.menu-done(); }
                                 }
                                 focus-keys => { keys.focus(); }
                                 menu-done => { root.menu-done(); }
@@ -10175,12 +10198,14 @@ export component App inherits Window {
     if root.preset-open: PresetSheet {
         preset-open <=> root.preset-open;
         preset-name <=> root.preset-name;
+        preset-replaces <=> root.preset-replaces;
         preset-rows: root.preset-rows;
         preset-lines: root.preset-lines;
         preset-row-toggled(i) => { root.preset-row-toggled(i); }
         preset-all(on) => { root.preset-all(on); }
         preset-join-chosen(join) => { root.preset-join-chosen(join); }
         preset-saved => { root.preset-saved(); }
+        back => { root.preset-back(); }
     }
 
     // The preset import's report, once: what came in and what did not.
@@ -10283,16 +10308,17 @@ export component App inherits Window {
         edited(t) => { root.collection-sheet-edited(t); }
         done => { root.collection-sheet-done(); }
     }
-    // The group sheet: the collection sheet's card, asking a preset
-    // group's name.
-    if root.preset-group-sheet-open: CollectionSheet {
-        open <=> root.preset-group-sheet-open;
-        title: PresetWords.group-name;
-        note: root.preset-group-sheet-note;
-        verb: root.preset-group-sheet-verb;
-        name <=> root.preset-group-sheet-name;
+    // The name sheet of PRESETS: the collection sheet's card, asking a
+    // group's name or a preset's.
+    if root.preset-name-sheet-open: CollectionSheet {
+        open <=> root.preset-name-sheet-open;
+        title: root.preset-name-sheet-title;
+        verb: root.preset-name-sheet-verb;
+        name <=> root.preset-name-sheet-name;
         placeholder: "";
-        done => { root.preset-group-sheet-done(); }
+        error: root.preset-name-sheet-error;
+        edited(t) => { root.preset-name-sheet-edited(t); }
+        done => { root.preset-name-sheet-done(); }
     }
     // The folder sheet: the collection sheet's card, asking a new
     // folder's name.

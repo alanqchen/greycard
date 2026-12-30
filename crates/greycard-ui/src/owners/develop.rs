@@ -596,7 +596,7 @@ pub(crate) struct Develop {
     pub(crate) preset_favorites: Vec<String>,
     pub(crate) preset_folds: Vec<String>,
     /// What the group sheet up is asking for.
-    pub(crate) preset_group_asked: Option<crate::panel::preset_list::GroupAsked>,
+    pub(crate) preset_name_asked: Option<crate::panel::preset_list::NameAsked>,
     /// A preset click's own words ("Muted Slide onto 3 frames"),
     /// waiting for the current frame's develop (its generation) to
     /// land: its "developing..." would otherwise take them away, and

@@ -1228,7 +1228,7 @@ impl State {
                 preset_store: None,
                 preset_favorites: Vec::new(),
                 preset_folds: Vec::new(),
-                preset_group_asked: None,
+                preset_name_asked: None,
                 status_after_develop: None,
                 plate: Default::default(),
                 hint: None,

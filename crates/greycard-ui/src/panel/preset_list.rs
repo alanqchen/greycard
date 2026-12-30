@@ -2,8 +2,8 @@
 //! their own; the presets in no group, under none; then each group,
 //! under its name. A preset's star makes it a favorite, and a favorite
 //! stays in its own section too. A header folds its section. A preset
-//! moves into a group, a new one or one there, and out of any; a group
-//! is renamed from its header.
+//! moves into a group, a new one or one there, and out of any, and is
+//! renamed from its row's menu. A group is renamed from its header.
 //!
 //! A group is a folder of the preset store (`preset::Store`). The
 //! favorites and the folds are the settings', written as they change:
@@ -29,13 +29,15 @@ pub(crate) fn group_key(group: &str) -> String {
     format!("group:{group}")
 }
 
-/// What the group sheet is asking for.
+/// Whose name the name sheet is asking for.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum GroupAsked {
+pub(crate) enum NameAsked {
     /// A new group's name, for the preset whose file this is.
-    New(PathBuf),
+    NewGroup(PathBuf),
     /// A group's new name.
-    Rename(String),
+    Group(String),
+    /// A new name for the preset whose file this is.
+    Preset(PathBuf),
 }
 
 /// The list's rows: the Favorites header and the favorites by name
@@ -264,6 +266,20 @@ fn why(e: &Error) -> String {
     }
 }
 
+/// The store, and the preset in the list whose file is `path`. The list
+/// may have been read again under the sheet: the preset is then not
+/// where it was asked for, and saying so beats a sheet that closes on
+/// nothing done.
+fn listed(st: &State, path: &std::path::Path) -> Result<(Store, Entry), String> {
+    let Some(store) = st.develop.preset_store.clone() else {
+        return Err(tr!("no configuration folder to keep presets in"));
+    };
+    match st.develop.presets.iter().find(|e| e.path == path) {
+        Some(entry) => Ok((store, entry.clone())),
+        None => Err(tr!("{} is no longer in the list", preset::stem_name(path))),
+    }
+}
+
 /// Move the preset whose file is `path` into `group`, or out of any
 /// for none, its star going along. Says why not, when not.
 fn move_preset(
@@ -272,15 +288,7 @@ fn move_preset(
     path: &std::path::Path,
     group: Option<&str>,
 ) -> Result<(), String> {
-    let Some(store) = st.develop.preset_store.clone() else {
-        return Err(tr!("no configuration folder to keep presets in"));
-    };
-    // The list read again under the sheet: the preset is not where
-    // it was asked for, and saying so beats a sheet that closes on
-    // nothing done.
-    let Some(entry) = st.develop.presets.iter().find(|e| e.path == path).cloned() else {
-        return Err(tr!("{} is no longer in the list", preset::stem_name(path)));
-    };
+    let (store, entry) = listed(st, path)?;
     let old = store.key_of(&entry.path);
     let to = store.move_to(&entry, group).map_err(|e| {
         tracing::warn!("preset {}: not moved: {e}", entry.preset.name);
@@ -329,50 +337,116 @@ fn rename_group(st: &mut State, app: &App, old: &str, new: &str) -> Result<(), S
     Ok(())
 }
 
-/// Put the group sheet up for `asked`, unless another sheet is up.
-fn ask(st: &mut State, app: &App, asked: GroupAsked) {
+/// A preset renamed where it is, so its star, its group and its place
+/// as the default stay with its file. The import sheet's choice, kept
+/// by name, follows.
+fn rename_preset(
+    st: &mut State,
+    app: &App,
+    path: &std::path::Path,
+    new: &str,
+) -> Result<(), String> {
+    let (store, entry) = listed(st, path)?;
+    let old = &entry.preset.name;
+    let new = store.rename(&entry, new).map_err(|e| {
+        tracing::warn!("preset {old}: not renamed: {e}");
+        why(&e)
+    })?;
+    tracing::info!("preset {old} renamed {new}");
+    // Before the list is read again: the choice is found by the old name.
+    crate::panel::import::preset_renamed(st, app, path, &new);
+    refresh_presets(st, app);
+    Ok(())
+}
+
+/// Put the name sheet up for `asked`, unless another sheet is up.
+fn ask(st: &mut State, app: &App, asked: NameAsked) {
     if app.invoke_sheet_open() {
         return;
     }
-    let (name, verb) = match &asked {
-        GroupAsked::New(_) => (String::new(), tr!("Create")),
-        GroupAsked::Rename(group) => (group.clone(), tr!("Rename")),
+    let (title, name, verb) = match &asked {
+        NameAsked::NewGroup(_) => (tr!("Group name"), String::new(), tr!("Create")),
+        NameAsked::Group(group) => (tr!("Group name"), group.clone(), tr!("Rename")),
+        NameAsked::Preset(path) => {
+            let Some(entry) = st.develop.presets.iter().find(|e| e.path == *path) else {
+                return;
+            };
+            (tr!("Preset name"), entry.preset.name.clone(), tr!("Rename"))
+        }
     };
-    app.set_preset_group_sheet_name(name.into());
-    app.set_preset_group_sheet_verb(verb.into());
-    app.set_preset_group_sheet_note("".into());
-    st.develop.preset_group_asked = Some(asked);
-    app.set_preset_group_sheet_open(true);
+    app.set_preset_name_sheet_title(title.into());
+    app.set_preset_name_sheet_name(name.into());
+    app.set_preset_name_sheet_verb(verb.into());
+    app.set_preset_name_sheet_error("".into());
+    st.develop.preset_name_asked = Some(asked);
+    app.set_preset_name_sheet_open(true);
 }
 
-/// The group sheet answered: the preset moved into the group named,
-/// or the group renamed. A name that is nothing as a folder's keeps
-/// the sheet up, and so does a refusal, which it then says.
+/// Why `typed` will not do as the name the sheet asks. Empty when it
+/// will, and for an empty field, which greys the button by itself.
+fn name_error(st: &State, typed: &str) -> String {
+    let Some(asked) = &st.develop.preset_name_asked else {
+        return String::new();
+    };
+    if typed.is_empty() {
+        return String::new();
+    }
+    let typed = typed.trim();
+    match asked {
+        NameAsked::Preset(_) if typed.is_empty() => tr!("a preset needs a name"),
+        NameAsked::Preset(path) => match listed(st, path) {
+            Ok((_, entry)) => preset::name_taken(&st.develop.presets, &entry, typed)
+                .map(|e| {
+                    tr!(
+                        "Another preset is already named \"{new}\".",
+                        new = e.preset.name
+                    )
+                })
+                .unwrap_or_default(),
+            Err(why) => why,
+        },
+        NameAsked::NewGroup(_) | NameAsked::Group(_) if preset::group_folder(typed).is_none() => {
+            tr!("a group needs a name")
+        }
+        NameAsked::NewGroup(path) => listed(st, path).err().unwrap_or_default(),
+        NameAsked::Group(old) => {
+            let groups = st.develop.preset_store.as_ref().map(|s| s.groups());
+            let new = preset::group_folder(typed).unwrap_or_default();
+            preset::group_taken(&groups.unwrap_or_default(), old, &new)
+                .map(|g| tr!("Another group is already named \"{new}\".", new = g))
+                .unwrap_or_default()
+        }
+    }
+}
+
+/// The name sheet answered: the preset moved into the group named, or
+/// the group or the preset renamed. A name that will not do keeps the
+/// sheet up, and so does a refusal, which it then says.
 fn sheet_done(st: &mut State, app: &App) {
-    if !app.get_preset_group_sheet_open() {
+    if !app.get_preset_name_sheet_open() {
         return;
     }
-    let typed = app.get_preset_group_sheet_name().trim().to_string();
-    let Some(asked) = st.develop.preset_group_asked.take() else {
-        app.set_preset_group_sheet_open(false);
+    let typed = app.get_preset_name_sheet_name();
+    let error = name_error(st, &typed);
+    let typed = typed.trim();
+    if typed.is_empty() || !error.is_empty() {
+        app.set_preset_name_sheet_error(error.into());
+        return;
+    }
+    let Some(asked) = st.develop.preset_name_asked.take() else {
+        app.set_preset_name_sheet_open(false);
         return;
     };
-    if preset::group_folder(&typed).is_none() {
-        if !typed.is_empty() {
-            app.set_preset_group_sheet_note(tr!("a group needs a name").into());
-        }
-        st.develop.preset_group_asked = Some(asked);
-        return;
-    }
     let done = match &asked {
-        GroupAsked::New(path) => move_preset(st, app, path, Some(&typed)),
-        GroupAsked::Rename(old) => rename_group(st, app, old, &typed),
+        NameAsked::NewGroup(path) => move_preset(st, app, path, Some(typed)),
+        NameAsked::Group(old) => rename_group(st, app, old, typed),
+        NameAsked::Preset(path) => rename_preset(st, app, path, typed),
     };
     match done {
-        Ok(()) => app.set_preset_group_sheet_open(false),
+        Ok(()) => app.set_preset_name_sheet_open(false),
         Err(why) => {
-            app.set_preset_group_sheet_note(why.into());
-            st.develop.preset_group_asked = Some(asked);
+            app.set_preset_name_sheet_error(why.into());
+            st.develop.preset_name_asked = Some(asked);
         }
     }
 }
@@ -419,7 +493,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                         app.set_status(why.into());
                     }
                 }
-                None => ask(&mut st, &app, GroupAsked::New(path)),
+                None => ask(&mut st, &app, NameAsked::NewGroup(path)),
             }
         });
     }
@@ -451,13 +525,38 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
             ask(
                 &mut state.borrow_mut(),
                 &app,
-                GroupAsked::Rename(group.to_string()),
+                NameAsked::Group(group.to_string()),
             );
         });
     }
     {
         let (state, app_weak) = (state.clone(), app.as_weak());
-        app.on_preset_group_sheet_done(move || {
+        app.on_preset_rename(move |i| {
+            let Some(app) = app_weak.upgrade() else {
+                return;
+            };
+            let mut st = state.borrow_mut();
+            let Some(path) = usize::try_from(i)
+                .ok()
+                .and_then(|i| st.develop.presets.get(i))
+                .map(|e| e.path.clone())
+            else {
+                return;
+            };
+            ask(&mut st, &app, NameAsked::Preset(path));
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_preset_name_sheet_edited(move |typed| {
+            if let Some(app) = app_weak.upgrade() {
+                app.set_preset_name_sheet_error(name_error(&state.borrow(), &typed).into());
+            }
+        });
+    }
+    {
+        let (state, app_weak) = (state.clone(), app.as_weak());
+        app.on_preset_name_sheet_done(move || {
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
@@ -617,22 +716,19 @@ mod tests {
         // Into a new group by the sheet: the star goes along, and the
         // empty group it left goes.
         app.invoke_preset_moved(2, -1);
-        assert!(app.get_preset_group_sheet_open());
-        assert_eq!(app.get_preset_group_sheet_verb(), "Create");
-        app.set_preset_group_sheet_name("  ".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(
-            app.get_preset_group_sheet_open(),
-            "a blank name keeps it up"
-        );
-        assert_eq!(app.get_preset_group_sheet_note(), "");
-        app.set_preset_group_sheet_name(" .. ".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(app.get_preset_group_sheet_open());
-        assert_eq!(app.get_preset_group_sheet_note(), "a group needs a name");
-        app.set_preset_group_sheet_name("Color".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(!app.get_preset_group_sheet_open());
+        assert!(app.get_preset_name_sheet_open());
+        assert_eq!(app.get_preset_name_sheet_verb(), "Create");
+        app.set_preset_name_sheet_name("  ".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open(), "a blank name keeps it up");
+        assert_eq!(app.get_preset_name_sheet_error(), "a group needs a name");
+        app.set_preset_name_sheet_name(" .. ".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
+        assert_eq!(app.get_preset_name_sheet_error(), "a group needs a name");
+        app.set_preset_name_sheet_name("Color".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(!app.get_preset_name_sheet_open());
         assert!(store.dir().join("Color").join("portra.gcp").is_file());
         assert!(!store.dir().join("Film").exists());
         assert_eq!(
@@ -656,18 +752,18 @@ mod tests {
         std::fs::create_dir_all(store.dir().join("Mono")).unwrap();
         app.invoke_preset_fold_toggled("group:Color".into());
         app.invoke_preset_group_rename("Color".into());
-        assert_eq!(app.get_preset_group_sheet_name(), "Color");
-        assert_eq!(app.get_preset_group_sheet_verb(), "Rename");
-        app.set_preset_group_sheet_name("mono".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(app.get_preset_group_sheet_open());
+        assert_eq!(app.get_preset_name_sheet_name(), "Color");
+        assert_eq!(app.get_preset_name_sheet_verb(), "Rename");
+        app.set_preset_name_sheet_name("mono".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
         assert_eq!(
-            app.get_preset_group_sheet_note(),
-            "there is a group called \"Mono\" already"
+            app.get_preset_name_sheet_error(),
+            "Another group is already named \"Mono\"."
         );
-        app.set_preset_group_sheet_name("Color Film".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(!app.get_preset_group_sheet_open());
+        app.set_preset_name_sheet_name("Color Film".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(!app.get_preset_name_sheet_open());
         let kept = settings::Settings::load_from(&file);
         assert_eq!(kept.preset_favorites, ["Color Film/portra.gcp"]);
         assert_eq!(kept.preset_folds, ["group:Color Film"]);
@@ -735,15 +831,196 @@ mod tests {
         app.invoke_preset_moved(at("Alpha"), -1);
         std::fs::remove_file(store.dir().join("alpha.gcp")).unwrap();
         refresh_presets(&mut state.borrow_mut(), &app);
-        app.set_preset_group_sheet_name("Later".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(app.get_preset_group_sheet_open());
+        app.set_preset_name_sheet_name("Later".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
         assert_eq!(
-            app.get_preset_group_sheet_note(),
+            app.get_preset_name_sheet_error(),
             "alpha is no longer in the list"
         );
         assert!(!store.dir().join("Later").exists());
-        app.set_preset_group_sheet_open(false);
+        app.set_preset_name_sheet_open(false);
+        crate::testing::remove_dir_retry(&d);
+    }
+
+    /// Renamed from its row's menu, a preset stays the favorite, the
+    /// default and the import sheet's choice, in its group. A name
+    /// another preset has is refused on the sheet, and a preset gone
+    /// from the list is said there too.
+    #[test]
+    fn a_renamed_preset_keeps_its_place_everywhere() {
+        let app = crate::testing::window(1);
+        let (state, _worker) = crate::testing::retouch_state(&app);
+        let d = crate::testing::scratch_dir("preset-rename");
+        std::fs::create_dir_all(&d).unwrap();
+        let store = Store::at(d.join("presets"));
+        save_in(&store, None, "Alpha");
+        save_in(&store, Some("Film"), "Portra");
+        let file = d.join("settings.json");
+        settings::Settings {
+            preset_favorites: vec!["Film/portra.gcp".into()],
+            import: settings::ImportChoices {
+                preset: "Portra".into(),
+                ..settings::ImportChoices::default()
+            },
+            ..settings::Settings::default()
+        }
+        .save_to(&file);
+        {
+            let mut st = state.borrow_mut();
+            st.develop.preset_store = Some(store.clone());
+            st.develop.preset_favorites = vec!["Film/portra.gcp".into()];
+            st.window.default_preset = "Film/portra.gcp".into();
+            st.window.settings_file = Some(file.clone());
+        }
+        refresh_presets(&mut state.borrow_mut(), &app);
+        app.set_import_preset("Portra".into());
+
+        app.invoke_preset_rename(1);
+        assert!(app.get_preset_name_sheet_open());
+        assert_eq!(app.get_preset_name_sheet_title(), "Preset name");
+        assert_eq!(app.get_preset_name_sheet_verb(), "Rename");
+        assert_eq!(app.get_preset_name_sheet_name(), "Portra");
+        app.set_preset_name_sheet_name("alpha".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
+        assert_eq!(
+            app.get_preset_name_sheet_error(),
+            "Another preset is already named \"Alpha\"."
+        );
+        app.set_preset_name_sheet_name("  ".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
+
+        // A name no folder can have is a preset's all the same.
+        app.set_preset_name_sheet_name("...".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(!app.get_preset_name_sheet_open());
+        assert_eq!(
+            store.named("...").unwrap().path.file_stem().unwrap(),
+            "portra"
+        );
+
+        app.invoke_preset_rename(1);
+        app.set_preset_name_sheet_name("Warm film".into());
+        app.invoke_preset_name_sheet_done();
+        assert_eq!(
+            shown(&app),
+            [
+                (true, String::new(), false, false),
+                (false, "Warm film".into(), true, true),
+                (false, "Alpha".into(), false, false),
+                (true, "Film".into(), false, false),
+                (false, "Warm film".into(), true, true),
+            ]
+        );
+        assert_eq!(app.get_import_preset(), "Warm film");
+        let kept = settings::Settings::load_from(&file);
+        assert_eq!(kept.preset_favorites, ["Film/portra.gcp"]);
+        assert_eq!(kept.import.preset, "Warm film");
+        assert_eq!(state.borrow().window.default_preset, "Film/portra.gcp");
+
+        // Another preset renamed leaves the import's choice alone.
+        app.invoke_preset_rename(0);
+        app.set_preset_name_sheet_name("Beta".into());
+        app.invoke_preset_name_sheet_done();
+        assert_eq!(app.get_import_preset(), "Warm film");
+        let kept = settings::Settings::load_from(&file);
+        assert_eq!(kept.import.preset, "Warm film");
+
+        app.invoke_preset_rename(0);
+        std::fs::remove_file(store.dir().join("alpha.gcp")).unwrap();
+        refresh_presets(&mut state.borrow_mut(), &app);
+        app.set_preset_name_sheet_name("Later".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(app.get_preset_name_sheet_open());
+        assert_eq!(
+            app.get_preset_name_sheet_error(),
+            "alpha is no longer in the list"
+        );
+        app.set_preset_name_sheet_open(false);
+        crate::testing::remove_dir_retry(&d);
+    }
+
+    /// A name is checked as it is typed: one that will not do is said
+    /// under the field, greys the button and holds Enter back until it
+    /// is changed. An emptied field only greys the button.
+    #[test]
+    fn a_name_that_will_not_do_is_said_as_it_is_typed() {
+        use crate::testing::{press, settle};
+        use slint::platform::Key;
+        let app = crate::testing::window(1);
+        let (state, _worker) = crate::testing::retouch_state(&app);
+        let d = crate::testing::scratch_dir("preset-name-check");
+        std::fs::create_dir_all(&d).unwrap();
+        let store = Store::at(d.join("presets"));
+        save_in(&store, None, "Al");
+        save_in(&store, Some("Film"), "Portra");
+        std::fs::create_dir_all(store.dir().join("Mono")).unwrap();
+        state.borrow_mut().develop.preset_store = Some(store.clone());
+        refresh_presets(&mut state.borrow_mut(), &app);
+        let error = || app.get_preset_name_sheet_error().to_string();
+        let type_in = |text: &str| {
+            for c in text.chars() {
+                press(&app, c);
+            }
+            settle(&app);
+        };
+        // The button's light, and what a screen reader has of the field.
+        let shown = || {
+            let enabled = crate::testing::all_by_id(&app, "CollectionSheet::answer")[0]
+                .accessible_enabled()
+                .unwrap();
+            let said = crate::testing::all_by_id(&app, "TextField::input")
+                .into_iter()
+                .filter_map(|e| e.accessible_description())
+                .find(|d| !d.is_empty());
+            (enabled, said.map(String::from).unwrap_or_default())
+        };
+
+        app.invoke_preset_rename(1);
+        settle(&app);
+        assert_eq!(shown(), (true, String::new()), "its own name will do");
+        // The name there is chosen, so the first letter takes its place.
+        type_in("a");
+        assert_eq!(error(), "");
+        type_in("l");
+        let taken = "Another preset is already named \"Al\".";
+        assert_eq!(error(), taken);
+        assert_eq!(shown(), (false, taken.into()));
+        press(&app, Key::Return);
+        assert!(app.get_preset_name_sheet_open());
+        type_in("e");
+        assert_eq!(shown(), (true, String::new()));
+        for _ in 0..3 {
+            press(&app, Key::Backspace);
+        }
+        settle(&app);
+        assert_eq!(app.get_preset_name_sheet_name(), "");
+        assert_eq!(shown(), (false, String::new()));
+        type_in("  ");
+        assert_eq!(error(), "a preset needs a name");
+        // Closed on a refusal, the sheet opens again without it.
+        press(&app, Key::Escape);
+        settle(&app);
+        assert!(!app.get_preset_name_sheet_open());
+
+        app.invoke_preset_group_rename("Film".into());
+        assert_eq!(error(), "");
+        settle(&app);
+        type_in("mono");
+        assert_eq!(error(), "Another group is already named \"Mono\".");
+        type_in("s");
+        press(&app, Key::Return);
+        assert!(!app.get_preset_name_sheet_open());
+        assert_eq!(store.groups(), ["Mono", "monos"]);
+
+        // A new group's name may be a group's there is: it joins it.
+        app.invoke_preset_moved(0, -1);
+        settle(&app);
+        type_in("mono");
+        assert_eq!(shown(), (true, String::new()));
+        press(&app, Key::Escape);
         crate::testing::remove_dir_retry(&d);
     }
 
@@ -818,10 +1095,10 @@ mod tests {
             .position(|e| e.preset.name == "Loose")
             .unwrap();
         app.invoke_preset_moved(loose as i32, -1);
-        assert!(app.get_preset_group_sheet_open());
-        app.set_preset_group_sheet_name("group 59".into());
-        app.invoke_preset_group_sheet_done();
-        assert!(!app.get_preset_group_sheet_open());
+        assert!(app.get_preset_name_sheet_open());
+        app.set_preset_name_sheet_name("group 59".into());
+        app.invoke_preset_name_sheet_done();
+        assert!(!app.get_preset_name_sheet_open());
         assert!(store.dir().join("Group 59").join("loose.gcp").is_file());
         assert_eq!(app.get_preset_groups().row_count(), 60, "no group made");
         crate::testing::remove_dir_retry(&d);

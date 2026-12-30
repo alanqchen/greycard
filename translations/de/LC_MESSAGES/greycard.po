@@ -36,6 +36,10 @@ msgstr "Speichern"
 msgid "Name, or Set/Name"
 msgstr "Name oder Satz/Name"
 
+#: crates/greycard-slint/ui/app.slint
+msgid "Group name"
+msgstr "Gruppenname"
+
 #. The preset group sheet's button when a new group is made
 #: crates/greycard-slint/ui/app.slint
 msgid "Create"
@@ -3619,6 +3623,13 @@ msgstr "Preset speichern"
 msgid "Checked: only what differs from the defaults."
 msgstr "Ausgewählt: nur, was von den Standards abweicht."
 
+#. The Save preset sheet's question, with the preset's name
+#: crates/greycard-slint/ui/panel/preset-sheet.slint
+#, fuzzy
+#| msgid "Replace"
+msgid "Replace {}?"
+msgstr "Ersetzen"
+
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Favorites"
 msgstr "Favoriten"
@@ -3646,10 +3657,6 @@ msgstr "Gruppe umbenennen..."
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Remove from group"
 msgstr "Aus Gruppe entfernen"
-
-#: crates/greycard-slint/ui/panel/presets.slint
-msgid "Group name"
-msgstr "Gruppenname"
 
 #: crates/greycard-slint/ui/panel/presets.slint
 msgid "Import preset..."
@@ -7220,6 +7227,7 @@ msgid "without the profiles the lens is corrected by hand only"
 msgstr "ohne die Profile wird das Objektiv nur von Hand korrigiert"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a preset needs a name"
 msgstr "ein Preset braucht einen Namen"
 
@@ -7467,6 +7475,7 @@ msgstr[0] "{n} Raw hat keinen festen Bildstil und ist nicht gruppiert."
 msgstr[1] "{n} Raws haben keinen festen Bildstil und sind nicht gruppiert."
 
 #: crates/greycard-ui/src/panel/camera_match.rs
+#: crates/greycard-ui/src/panel/preset_list.rs
 msgid "Another group is already named \"{new}\"."
 msgstr "Eine andere Gruppe heißt schon \"{new}\"."
 
@@ -10609,6 +10618,18 @@ msgstr "Filialdateien werden verschoben..."
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "The sidecars could not be moved; see the log."
 msgstr "Die Filialdateien ließen sich nicht verschieben; siehe Log."
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Preset"
+msgid "Preset name"
+msgstr "Preset"
+
+#: crates/greycard-ui/src/panel/preset_list.rs
+#, fuzzy
+#| msgid "Another group is already named \"{new}\"."
+msgid "Another preset is already named \"{new}\"."
+msgstr "Eine andere Gruppe heißt schon \"{new}\"."
 
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "a group needs a name"

@@ -3226,7 +3226,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 preset_store: _,
                 preset_favorites: _,
                 preset_folds: _,
-                preset_group_asked: _,
+                preset_name_asked: _,
                 status_after_develop: _,
                 plate: _,
                 hint: _,

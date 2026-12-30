@@ -3000,7 +3000,7 @@ fn every_sheet_holds_the_focus() {
         "Lightroom": set_lr_open, get_lr_open;
         "RawTherapee": set_rt_open, get_rt_open;
         "collection": set_collection_sheet_open, get_collection_sheet_open;
-        "preset group": set_preset_group_sheet_open, get_preset_group_sheet_open;
+        "preset name": set_preset_name_sheet_open, get_preset_name_sheet_open;
         "folder": set_folder_sheet_open, get_folder_sheet_open;
         "root": set_root_sheet_open, get_root_sheet_open;
         "sync": set_sync_open, get_sync_open;

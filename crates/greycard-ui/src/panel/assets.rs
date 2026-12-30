@@ -2966,6 +2966,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             st.sheets.preset_checks = preset_checks(&edit);
             show_preset_checks(&mut st, &app);
             app.set_preset_name("".into());
+            app.set_preset_replaces("".into());
             app.set_preset_open(true);
         });
     }
@@ -3047,6 +3048,20 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             if preset.is_empty() {
                 app.set_status(tr!("choose what the preset carries").into());
+                return;
+            }
+            // Another preset's name is asked about first, and an answer
+            // stands for the preset it was asked of alone.
+            let there = st
+                .develop
+                .preset_store
+                .as_ref()
+                .and_then(|s| s.named(&preset.name))
+                .map(|e| e.preset.name);
+            if let Some(there) = there
+                && app.get_preset_replaces() != there
+            {
+                app.set_preset_replaces(there.into());
                 return;
             }
             app.set_preset_open(false);
