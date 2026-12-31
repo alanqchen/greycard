@@ -725,8 +725,8 @@ impl Ai {
             );
             self.depth_awaiting_fp16 = false;
             self.drop_depth_session();
-        } else if self.quiet_fetch {
-            super::models::fetch_core_ml_quietly(&store, &greycard_ai::DEPTH);
+        } else if let Some(fetch) = self.quiet_fetch {
+            fetch(&store, &greycard_ai::DEPTH);
         }
     }
 

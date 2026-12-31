@@ -691,8 +691,10 @@ impl Ai {
                 self.awaiting_fp16 = Some(model.id);
             }
         }
-        if self.quiet_fetch && self.awaiting_fp16 == Some(model.id) {
-            fetch_core_ml_quietly(&store, model);
+        if let Some(fetch) = self.quiet_fetch
+            && self.awaiting_fp16 == Some(model.id)
+        {
+            fetch(&store, model);
         }
         say_npu_wanted(&store, &self.providers);
         Ok(&mut self
@@ -711,14 +713,16 @@ impl Ai {
         &self.providers
     }
 
-    /// The disk cache's answer for `prepared` was read without loading
-    /// `model`: its Core ML fp16 file is fetched quietly where a load
-    /// would have fetched it ([`Ai::denoiser`]), so a session whose
-    /// frames are all answered does not leave the file unfetched.
+    /// The disk cache's answer was read for `model`, with nothing
+    /// loaded for it: its Core ML fp16 file is fetched quietly where a
+    /// load would have fetched it ([`Ai::denoiser`]), so a session whose
+    /// frames are all answered does not leave the file unfetched. Asked
+    /// at every answer: the one load may have been a preview's, which
+    /// fetches nothing.
     pub fn denoiser_answered_unloaded(&mut self, model: &'static Model) {
-        if !self.quiet_fetch {
+        let Some(fetch) = self.quiet_fetch else {
             return;
-        }
+        };
         let Some(store) = self.store.clone() else {
             return;
         };
@@ -726,7 +730,7 @@ impl Ai {
             && !greycard_ai::denoise::fp32_refused()
             && !greycard_ai::denoise::fp16_off();
         if wants {
-            fetch_core_ml_quietly(&store, model);
+            fetch(&store, model);
         }
     }
 

@@ -3,6 +3,7 @@
 use super::ahead;
 use super::handle::{Holds, holds};
 use super::prefetch::{self, Due, Fetched};
+use super::preview::{Previews, develop_preview};
 use super::shelf::{Decoded, Ends, FileKey, Shelf};
 use super::supersede::Superseded;
 use super::unified;
@@ -267,6 +268,8 @@ pub(super) fn run(
     // The open frame as a held slider's develops keep it, its reduced
     // picture among it, from a drag's first to the develop after it.
     let mut held_frame: Option<FrameKept> = None;
+    // The bases the previews of presets made of the open frame.
+    let mut previews = Previews::default();
     // A save of the open frame whose develop is still to land.
     let mut pending: Option<Keep> = None;
     // The generation of the last open whose develop landed: the
@@ -522,6 +525,7 @@ pub(super) fn run(
                     set_lenses(lenses.clone());
                     edited.set_lenses(crate::edited_pictures::lens_database());
                     forget_bases(&mut base, &mut shelf, gpu.as_ref());
+                    previews.clear();
                 }
                 if let Some(d) = q.gpu.take()
                     && !gpu_gone
@@ -562,6 +566,7 @@ pub(super) fn run(
                 if let Some(ask) = q.merge_asks.pop_front() {
                     q.doing = Some(("a merge's memory", Instant::now()));
                     drop(q);
+                    previews.clear();
                     let here = unified::Here::of(here_by_test).or_by(gpu.as_ref());
                     super::merge_memory::answer(
                         ask,
@@ -603,6 +608,9 @@ pub(super) fn run(
                     continue 'jobs;
                 }
                 if let Some(job) = q.develop.take() {
+                    break job;
+                }
+                if let Some(job) = q.preview.take() {
                     break job;
                 }
                 if q.people {
@@ -781,7 +789,8 @@ pub(super) fn run(
                 // which no base is made into.
                 if let Some(shelf) = shelf.as_mut() {
                     shelf.set_beside(
-                        ai.held_beside(unified::Here::of(here_by_test).fitted_ram().is_some()),
+                        ai.held_beside(unified::Here::of(here_by_test).fitted_ram().is_some())
+                            .saturating_add(previews.bytes()),
                     );
                 }
                 // The learned pair kept while the denoiser is off, only
@@ -1200,7 +1209,10 @@ pub(super) fn run(
         if held_by.is_none()
             && matches!(
                 job,
-                Job::Open { .. } | Job::Develop { .. } | Job::DevelopAside { .. }
+                Job::Open { .. }
+                    | Job::Develop { .. }
+                    | Job::DevelopAside { .. }
+                    | Job::Preview { .. }
             )
         {
             if let Job::Develop { edit, turn, .. } = &job {
@@ -1208,6 +1220,19 @@ pub(super) fn run(
                 print_up = super::held::print_up(held_frame.as_ref(), edit, *turn % 4, seen);
             }
             held_frame = None;
+        }
+        // The previews' bases stay for the next preview and for a develop of
+        // the preset clicked, and go before work that wants the room.
+        if !matches!(
+            job,
+            Job::Preview { .. }
+                | Job::Develop { .. }
+                | Job::Settle { .. }
+                | Job::Keep { .. }
+                | Job::MaskPicture { .. }
+                | Job::Edges { .. }
+        ) {
+            previews.clear();
         }
         // A develop asked for gives up the fills of the last; any job
         // but the next fill or a save lets go of what the remove held
@@ -1889,6 +1914,7 @@ pub(super) fn run(
             Job::Open { .. }
                 | Job::Develop { .. }
                 | Job::DevelopAside { .. }
+                | Job::Preview { .. }
                 | Job::Fill { .. }
                 | Job::Settle { .. }
         );
@@ -2402,6 +2428,20 @@ pub(super) fn run(
                             }
                         }
                     }
+                    // The develop of a preset just previewed goes on from the
+                    // preview's base; the others' go.
+                    if !under_slider
+                        && let Some(made) = previews.take_for(
+                            base.as_ref(),
+                            f,
+                            (&edit, turn),
+                            lenses.as_deref(),
+                            gpu.is_some(),
+                        )
+                    {
+                        base = Some(made);
+                    }
+                    previews.clear();
                     // Nothing quick before the whole print where a held
                     // slider's is up.
                     let seen = lock.lock().expect("worker queue").seen;
@@ -2728,6 +2768,85 @@ pub(super) fn run(
                         ai.take_others(),
                         [&mut masks_ai, &mut people_ai, &mut set_ai],
                     );
+                    if let Some(outcome) = outcome {
+                        deliver(outcome);
+                    }
+                }
+            }
+            Job::Preview {
+                edit,
+                generation,
+                turn: wanted,
+                of,
+            } => {
+                let held = holds(failed_open.as_ref(), opened_path.as_deref(), of.as_ref());
+                if let Holds::Failed(message) = held {
+                    deliver(Outcome::Failed {
+                        generation,
+                        message: message.to_string(),
+                    });
+                } else if held == Holds::Other {
+                    not_held(of.as_ref(), opened_path.as_deref());
+                } else if let Some(f) = &input {
+                    ai.clear_shorts();
+                    // What it may take of the card and the machine is a
+                    // develop's (above), so it comes out as the develop of
+                    // the preset would.
+                    let release = gpu.as_ref().map(card_release);
+                    ai.set_card_release(release);
+                    let facts = f.walked().facts(wanted % 4);
+                    let beside = unified::beside_model(
+                        unified::Here::of(here_by_test),
+                        opened_path.as_deref(),
+                        Some((&facts, &edit)),
+                        shelf.as_ref(),
+                        gpu.as_ref(),
+                    );
+                    lent_shelf =
+                        unified::lend_room(&mut ai, &mut shelf, opened_path.clone(), beside);
+                    ai.lend_others(unified::lend_others([
+                        &mut masks_ai,
+                        &mut people_ai,
+                        &mut set_ai,
+                    ]));
+                    let wanted_still = Superseded::new(
+                        lock,
+                        opened_path.as_deref(),
+                        false,
+                        f,
+                        lenses.as_deref(),
+                        gpu.is_some(),
+                    )
+                    .of_preview(generation);
+                    let outcome = develop_preview(
+                        f,
+                        (&edit, wanted % 4, generation),
+                        base.as_ref(),
+                        &mut previews,
+                        &mut ai,
+                        (cache.as_ref(), lenses.as_deref()),
+                        &mut gpu,
+                        &deliver,
+                        &wanted_still,
+                    );
+                    unified::take_others(
+                        ai.take_others(),
+                        [&mut masks_ai, &mut people_ai, &mut set_ai],
+                    );
+                    ai.set_card_release(None);
+                    unified::take_room(&mut ai, &mut lent_shelf, &mut shelf);
+                    // As the learned pair at rest, a base stays only in the
+                    // room nothing else may need.
+                    if let (Some(shelf), Some(b)) = (shelf.as_ref(), base.as_ref()) {
+                        previews.fit(|bytes| {
+                            shelf.has_room_for_rested(
+                                bytes,
+                                crate::memory::pixels(&b.facts),
+                                super::shelf::Gpu::of(gpu.as_ref()),
+                                super::shelf::Uses::of_frame(&edit, &b.facts),
+                            )
+                        });
+                    }
                     if let Some(outcome) = outcome {
                         deliver(outcome);
                     }
@@ -3432,6 +3551,8 @@ pub(super) fn run(
             // its own behind for a develop's or a save's masks or fills
             // to call, nor a mask's choice of the CPU.
             open_frame_masks_done(&mut ai);
+            // A preview's develop had taken it.
+            ai.quiet_fetch = Ai::QUIET_FETCH;
             give_back(
                 &mut ai,
                 [&mut people_ai, &mut set_ai, &mut masks_ai],
@@ -3442,6 +3563,7 @@ pub(super) fn run(
             // The base in hand is not trusted; the shelf's stay, as
             // after a panic in a set's frame.
             discard_base(&mut base, gpu.as_ref());
+            previews.clear();
             shown = None;
             // The next stamp restarts with the base; what was cached
             // under the old ones goes with them.

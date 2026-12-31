@@ -653,6 +653,7 @@ impl Worker {
             Job::Landscape => q.landscape = true,
             job @ Job::MaskPicture { .. } => q.mask_picture = Some(job),
             job @ Job::Edges { .. } => q.edges = Some(job),
+            job @ Job::Preview { .. } => q.ask_preview(job),
             job @ Job::PersonOn(_) => q.people_on.push_back(job),
             Job::Keep {
                 frame,
@@ -677,6 +678,7 @@ impl Worker {
                 // it whole, until the window says what it shows.
                 if matches!(job, Job::Open { .. }) {
                     q.seen = None;
+                    q.drop_preview();
                 }
                 let opening = match &q.develop {
                     Some(Job::Open { generation, .. }) => Some(*generation),
@@ -720,6 +722,19 @@ impl Worker {
             }
         }
         cv.notify_one();
+    }
+
+    /// Want no preset's preview any more ([`Job::Preview`]): one waiting
+    /// is let go, and one being made stops at its next stage, or sooner
+    /// inside a stage that can.
+    pub fn cancel_preview(&self) {
+        self.queue.0.lock().expect("worker queue").drop_preview();
+    }
+
+    /// The generation of the preview wanted, for a window's test.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn previewing_by_test(&self) -> Option<u64> {
+        self.queue.0.lock().expect("worker queue").previewing
     }
 
     /// What the worker's thread is on, in words for the log, and for

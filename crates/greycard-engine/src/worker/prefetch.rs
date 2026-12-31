@@ -862,6 +862,7 @@ fn others(q: &Queue, frame_open: bool) -> bool {
         || q.landscape
         || q.mask_picture.is_some()
         || q.edges.is_some()
+        || q.preview.is_some()
         || !q.masks.is_empty()
         || super::masks::settling_left(&q.settling, Instant::now())
             .is_some_and(|left| left.is_zero())

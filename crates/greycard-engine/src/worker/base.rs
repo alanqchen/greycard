@@ -697,14 +697,11 @@ impl WorkerModels<'_> {
         let Some(c) = self.cache else {
             return Err(None);
         };
-        let held = self.ai.denoiser_tiling(model);
         let kept = self.looked_by(model);
         let Some(rgb) = kept.and_then(|(t, r)| self.cached(c, model, t, r, prepared)) else {
             return Err(kept);
         };
-        if held.is_none() {
-            self.ai.denoiser_answered_unloaded(model);
-        }
+        self.ai.denoiser_answered_unloaded(model);
         Ok(rgb)
     }
 

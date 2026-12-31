@@ -57,6 +57,9 @@ mod memory_tests;
 #[cfg(test)]
 mod pan_tests;
 mod prefetch;
+mod preview;
+#[cfg(test)]
+mod preview_tests;
 #[cfg(test)]
 mod render_gate;
 #[cfg(test)]
@@ -229,6 +232,19 @@ pub enum Job {
         /// As a develop's.
         of: Option<DevelopOf>,
     },
+    /// Another edit of the open frame developed whole for the window to
+    /// show while the pointer rests on a preset, answered as an aside is.
+    /// It stops once the window asks for another or for none
+    /// ([`Worker::cancel_preview`]), or for an open or a develop, and is
+    /// then not answered. What it made that is slow to make is kept for
+    /// the next preview, and for a develop of the same edit (`preview`).
+    Preview {
+        edit: Edit,
+        generation: u64,
+        turn: u8,
+        /// As a develop's.
+        of: Option<DevelopOf>,
+    },
     /// The next fill of the open frame's develop `generation`, which
     /// landed with fills still to make: queued by the worker itself,
     /// behind any develop asked for, which gives the rest up.
@@ -358,6 +374,7 @@ impl Job {
             Job::Develop { .. } => "a develop",
             Job::DevelopHeld { .. } => "a held slider's develop",
             Job::DevelopAside { .. } => "the Original's develop",
+            Job::Preview { .. } => "a preset's preview",
             Job::Fill { .. } => "a fill",
             Job::Settle { .. } => "the whole sharpen",
             Job::Thumbnail { .. } | Job::CachedThumbnail { .. } => "a thumbnail",
@@ -998,6 +1015,24 @@ impl Queue {
     }
 }
 
+impl Queue {
+    /// Take `job`, a preview, in place of any the window wanted before.
+    fn ask_preview(&mut self, job: Job) {
+        self.previewing = match &job {
+            Job::Preview { generation, .. } => Some(*generation),
+            _ => None,
+        };
+        self.preview = Some(job);
+    }
+
+    /// The window wants no preview: one waiting is let go, and one being
+    /// made stops.
+    fn drop_preview(&mut self) {
+        self.preview = None;
+        self.previewing = None;
+    }
+}
+
 #[derive(Default)]
 struct Queue {
     /// A lens database fetched since the worker read its own, for it
@@ -1038,6 +1073,12 @@ struct Queue {
     merges_hold: usize,
     /// The newest open or develop; an older one still queued is dropped.
     develop: Option<Job>,
+    /// The preset's preview wanted (`Job::Preview`), taken behind a
+    /// develop, the newest ask replacing an older.
+    preview: Option<Job>,
+    /// The generation of the preview the window wants, waiting or being
+    /// made: one of any other stops.
+    previewing: Option<u64>,
     /// What the worker's thread is on, by `Job::kind`, and since when:
     /// none while it waits for work (`Worker::doing`).
     doing: Option<(&'static str, std::time::Instant)>,
@@ -1614,6 +1655,7 @@ impl Blame {
             | Job::Develop { generation, .. }
             | Job::DevelopHeld { generation, .. }
             | Job::DevelopAside { generation, .. }
+            | Job::Preview { generation, .. }
             | Job::Fill { generation }
             | Job::Settle { generation } => Blame::Develop(*generation),
             // A frame of a set is caught where it runs, and counted

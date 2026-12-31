@@ -11,6 +11,10 @@
 //! picture the newer develop makes again, are not. An open of another
 //! file needs nothing of this one's, and is given way to at once; so is
 //! the editor stopping, which would otherwise wait out a denoise.
+//!
+//! A preset's preview ([`super::preview`]) gives way by the same rule to
+//! the next preview and to a develop, and at once when the window wants
+//! no preview any more.
 
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -53,6 +57,9 @@ pub(super) struct Superseded<'a> {
     stop: Stop,
     /// The develop is of a slider still held.
     under_slider: bool,
+    /// The generation of a preset's preview, which goes on only while the
+    /// window wants it. None for a develop of the frame's own.
+    preview: Option<u64>,
 }
 
 /// What the slot holds, as a first round weighs it.
@@ -89,6 +96,15 @@ impl<'a> Superseded<'a> {
             at: Cell::new(0),
             stop: Stop::new(),
             under_slider: false,
+            preview: None,
+        }
+    }
+
+    /// The walk is of the preset's preview at `generation`.
+    pub(super) fn of_preview(self, generation: u64) -> Self {
+        Self {
+            preview: Some(generation),
+            ..self
         }
     }
 
@@ -112,12 +128,40 @@ impl<'a> Superseded<'a> {
             .is_some_and(|(at, _)| *at == stage)
             && let Some((_, job)) = q.newer_at_by_test.take()
         {
-            q.develop = Some(job);
+            match job {
+                job @ Job::Preview { .. } => q.ask_preview(job),
+                // The window wanting no preview, which is no job.
+                Job::Gpu => q.drop_preview(),
+                job => q.develop = Some(job),
+            }
         }
         #[cfg(not(test))]
         let _ = stage;
         if q.stopping {
             return Newer::Leaving;
+        }
+        // A preview gives way to anything asked of the frame, and to the
+        // window wanting another or none.
+        if let Some(own) = self.preview {
+            if matches!(q.develop, Some(Job::Open { .. } | Job::DevelopAside { .. })) {
+                return Newer::Elsewhere;
+            }
+            if q.develop.is_none() {
+                return match &q.preview {
+                    _ if q.previewing == Some(own) => Newer::Nothing,
+                    Some(Job::Preview {
+                        edit,
+                        generation,
+                        turn,
+                        of,
+                    }) if holds(None, self.path, of.as_ref()) == Holds::Frame => {
+                        let made =
+                            (known != Some(*generation)).then(|| (Box::new(edit.clone()), *turn));
+                        Newer::Develop(*generation, made)
+                    }
+                    _ => Newer::Elsewhere,
+                };
+            }
         }
         match &q.develop {
             Some(Job::Open { path, .. }) if self.path != Some(path.as_path()) => Newer::Elsewhere,

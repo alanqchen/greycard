@@ -330,10 +330,10 @@ pub struct Ai {
     /// Whether made rasters and fills are kept on disk (`cached_path`,
     /// `fill_path`); never for a test that runs the models.
     disk: bool,
-    /// Whether a denoiser tier's file for Core ML is fetched in the
-    /// background when the store lacks it ([`fetch_core_ml_quietly`]);
-    /// never in a test build.
-    quiet_fetch: bool,
+    /// How a model's file for Core ML is fetched in the background when
+    /// the store lacks it ([`Ai::QUIET_FETCH`]). None while a preview is
+    /// developed, which downloads nothing.
+    pub(crate) quiet_fetch: Option<QuietFetch>,
     /// The Subject matte at the raster's size, of base develop
     /// `stamp`, and the provider that made it: run once and read by a
     /// Background sharing it, so a mask with both costs the model one
@@ -565,7 +565,17 @@ pub struct Made {
 #[cfg(any(test, feature = "testing"))]
 pub type DenoiserByTest = Arc<dyn Fn() -> greycard_ai::Denoiser + Send + Sync>;
 
+/// What fetches a model's file for Core ML in the background.
+pub(crate) type QuietFetch = fn(&Store, &'static Model);
+
 impl Ai {
+    /// The fetch of [`fetch_core_ml_quietly`]; none in a test build.
+    pub(crate) const QUIET_FETCH: Option<QuietFetch> = if cfg!(any(test, feature = "testing")) {
+        None
+    } else {
+        Some(models::fetch_core_ml_quietly)
+    };
+
     // Not `Default`: it reads the model store, which a default should
     // not go to disk for.
     #[allow(clippy::new_without_default)]
@@ -651,7 +661,7 @@ impl Ai {
             awaiting_fp16: None,
             disk: true,
             // Never in a test build, whichever constructor it uses.
-            quiet_fetch: !cfg!(any(test, feature = "testing")),
+            quiet_fetch: Self::QUIET_FETCH,
             subject_matte: None,
             #[cfg(any(test, feature = "testing"))]
             sams_edge_only: false,
@@ -740,7 +750,7 @@ impl Ai {
             follows_user: false,
             providers,
             disk: false,
-            quiet_fetch: false,
+            quiet_fetch: None,
             ..Self::new()
         }
     }
@@ -876,7 +886,7 @@ impl Ai {
             masks_root: store.root().parent().map(|p| p.join("masks")),
             store: Some(store),
             follows_user: false,
-            quiet_fetch: false,
+            quiet_fetch: None,
             ..Self::new()
         }
     }

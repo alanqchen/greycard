@@ -1795,6 +1795,21 @@ impl Kept {
         })
     }
 
+    /// How far along `steps` a walk of them under `plan` would start from
+    /// what is kept here ([`Kept::resume`]): 0 from the input. A base or a
+    /// pair that would have to be turned first, and a retouch's unmade
+    /// fills, are not weighed.
+    pub fn start(&self, steps: &Steps, plan: &[Place]) -> usize {
+        self.points
+            .iter()
+            .filter_map(|p| {
+                let (at, map) = align(&p.steps, &steps.steps)?;
+                self.point_serves(p, steps, plan, at, &map).then_some(at)
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
     /// Whether the point at `keep` is a picture on the device.
     pub fn on_device(&self, keep: Keep) -> bool {
         self.points
