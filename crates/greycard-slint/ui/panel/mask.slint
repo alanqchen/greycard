@@ -238,6 +238,8 @@ export component AdjustmentsList inherits Section {
         root.shape-lit-changed();
         root.fit-rows();
         root.rows-remade();
+        // A row made again under a drag never hears the button let go.
+        root.let-go();
     }
     // How many of the rows' buttons have the focus, counted as `Typing.boxes`
     // are.

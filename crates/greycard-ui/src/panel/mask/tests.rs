@@ -12181,6 +12181,49 @@ fn a_masks_only_shape_is_not_dragged() {
     assert!(!dragged(1));
 }
 
+/// The rows made again under a drag, as many as before, let go of it: no
+/// row stays dimmed, and the button's release moves nothing.
+#[test]
+fn a_drag_ends_when_its_rows_are_made_again() {
+    use slint::platform::{PointerEventButton, WindowEvent};
+    let (app, state, _worker) = three_shapes();
+    app.global::<crate::MasksState>()
+        .invoke_part_action(crate::ShapeAction::Convert, 1);
+    rest();
+    crate::testing::settle(&app);
+    let rows = || crate::testing::all_by_id(&app, "AdjustmentsList::shape-row");
+    let dimmed = || rows().iter().any(|r| r.computed_opacity() < 1.0);
+    let (at, _) = crate::testing::bounds_of(&rows()[0]);
+    let position = |y: f32| slint::LogicalPosition::new(at.x + 40.0, at.y + y);
+    let button = PointerEventButton::Left;
+    for event in [
+        WindowEvent::PointerMoved {
+            position: position(3.0),
+        },
+        WindowEvent::PointerPressed {
+            position: position(3.0),
+            button,
+        },
+        WindowEvent::PointerMoved {
+            position: position(40.0),
+        },
+    ] {
+        app.window().dispatch_event(event);
+    }
+    assert!(dimmed(), "a row is dragged");
+    app.invoke_undo();
+    crate::testing::settle(&app);
+    let order = joins(&state);
+    assert_eq!(order[1], ("Luminance", Mode::Add), "undone");
+    assert_eq!(rows().len(), 3);
+    assert!(!dimmed());
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: position(40.0),
+        button,
+    });
+    assert_eq!(joins(&state), order);
+}
+
 /// The warning on a failed shape's row going while it has the focus leaves
 /// the window's shortcuts working. Another row's leaves the focus where it is.
 #[test]
