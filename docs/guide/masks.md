@@ -204,7 +204,8 @@ way the shape joins (**+**, **−**, or **∩**) and its kind, such as
   top or the shape above it is removed.
 - **⋯** on a row, or a right-click on it, opens the shape's menu:
   - **Convert to subtract** / **Convert to add** changes how it joins
-    (disabled on the first shape, which always adds).
+    (disabled on the first shape, which always adds). On a brush, the
+    strokes that add take away, and the ones that take away add.
   - **Invert** (**Ctrl+I**) inverts that shape alone.
   - **Intersect with** adds an intersecting shape, matching the mask
     menu.

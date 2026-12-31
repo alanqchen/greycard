@@ -10355,6 +10355,68 @@ fn a_shapes_menu_converts_it_and_moves_it() {
     assert_eq!(joins(&state)[0], ("Color", Mode::Add));
 }
 
+/// A brush that cuts is offered Convert to add, and a converted one adds
+/// where it cut and cuts where it added, its mode left Add. Converted
+/// again, it is as it was. Its words follow an Invert, under which its
+/// strokes do not say how it joins.
+#[test]
+fn a_brush_is_converted_by_its_strokes() {
+    let (app, state, _worker) = three_shapes();
+    let dab = |op: Op, x: f32| Stroke {
+        points: vec![[x, 0.3]],
+        ..Stroke::new(op, 0.05, 0.0, 1.0)
+    };
+    {
+        let mut st = state.borrow_mut();
+        let shapes = &mut st.develop.edit.adjustments[0].mask.components;
+        shapes[1].shape = Shape::Brush {
+            strokes: vec![dab(Op::Subtract, 0.4), dab(Op::Add, 0.8)],
+        };
+        show_edit(&st, &st.develop.edit, &app, st.develop.target);
+    }
+    rest();
+    let brush = || state.borrow().develop.edit.adjustments[0].mask.components[1].clone();
+    let ops = || match brush().shape {
+        Shape::Brush { strokes } => strokes.iter().map(|s| s.op).collect::<Vec<_>>(),
+        _ => panic!("a brush"),
+    };
+    // The mask of the Radial and the brush, in the Radial and beside it.
+    let covered = || {
+        let mut mask = state.borrow().develop.edit.adjustments[0].mask.clone();
+        mask.components.truncate(2);
+        let Shape::Brush { strokes } = &mask.components[1].shape else {
+            panic!("a brush");
+        };
+        let raster = greycard_edit::brush::Raster::of(strokes, 1.0);
+        [0.4, 0.8].map(|u| {
+            let (paint, cut) = (raster.at(u, 0.3), raster.cut_at(u, 0.3));
+            mask.at_cut((u, 0.3), 1.0, None, None, |_, _, _| paint, |_, _, _| cut)
+                .round()
+        })
+    };
+    let offered = |entry: &str| shape_menu(&app, 1).iter().any(|(l, _)| l == entry);
+    let masks = app.global::<crate::MasksState>();
+    let was = brush();
+    assert_eq!(covered(), [0.0, 1.0]);
+    assert!(offered("Convert to add"));
+    masks.invoke_part_action(crate::ShapeAction::Convert, 1);
+    rest();
+    assert_eq!(ops(), [Op::Add, Op::Subtract]);
+    assert_eq!(brush().mode, Mode::Add);
+    assert_eq!(covered(), [1.0, 0.0]);
+    assert!(offered("Convert to subtract"));
+    masks.invoke_part_action(crate::ShapeAction::Convert, 1);
+    rest();
+    assert_eq!(brush(), was);
+    assert_eq!(covered(), [0.0, 1.0]);
+    assert!(offered("Convert to add"));
+    app.invoke_undo();
+    assert_eq!(ops(), [Op::Add, Op::Subtract], "one step each");
+    app.invoke_redo();
+    app.invoke_invert_shape_toggled(1);
+    assert!(offered("Convert to subtract"), "inverted, it adds");
+}
+
 /// A learned shape's raster goes with it when the order changes, so
 /// no model runs again for a move.
 #[test]

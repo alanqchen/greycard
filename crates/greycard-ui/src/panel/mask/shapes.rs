@@ -13,13 +13,14 @@ use super::{
 use crate::panel::edit::read_edit;
 use crate::{App, MasksState, ShapeAction, ShapeMode, Shared, State};
 
-/// Sync `MasksState.modes` with the join mode of each shape in `mask`.
+/// Sync `MasksState.modes` with how each shape in `mask` joins
+/// ([`Component::joins`]).
 pub(crate) fn show_modes(mask: Option<&Mask>, app: &App) {
     let modes: Vec<ShapeMode> = mask
         .map(|m| {
             m.components
                 .iter()
-                .map(|c| match c.mode {
+                .map(|c| match c.joins() {
                     Mode::Add => ShapeMode::Add,
                     Mode::Subtract => ShapeMode::Subtract,
                     Mode::Intersect => ShapeMode::Intersect,
@@ -184,12 +185,14 @@ fn shape_action(st: &mut State, app: &App, action: ShapeAction, c: usize) -> boo
             if c == 0 || c >= shape_count(st, i) {
                 return false;
             }
+            // The panel's controls hold neither the mode nor the strokes, so
+            // what is there now says whether there is anything to convert.
+            let shape = &st.develop.edit.adjustments[i].mask.components[c];
+            if !shape.clone().convert() {
+                return false;
+            }
             before_change(st, app);
-            let shape = &mut st.develop.edit.adjustments[i].mask.components[c];
-            shape.mode = match shape.mode {
-                Mode::Add => Mode::Subtract,
-                Mode::Subtract | Mode::Intersect => Mode::Add,
-            };
+            st.develop.edit.adjustments[i].mask.components[c].convert();
             shown_as_one_step(st, app);
             true
         }

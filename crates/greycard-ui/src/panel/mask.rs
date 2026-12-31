@@ -3543,6 +3543,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // though not one of their names or their count changed.
             if let Some(a) = st.develop.edit.adjustments.get(i) {
                 app.set_shape_invert(component_invert(&a.mask));
+                // An inverted brush reads by its mode, not its strokes.
+                shapes::show_modes(Some(&a.mask), &app);
             }
             drop(st);
             app.invoke_view_changed();
