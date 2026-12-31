@@ -2035,6 +2035,7 @@ msgstr "Anzeigekurve"
 msgid "Per channel"
 msgstr "Pro Kanal"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "Chroma"
@@ -2294,6 +2295,11 @@ msgstr "Halation"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "Körnung"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
@@ -3817,10 +3823,10 @@ msgstr "Lichterbeschneidung"
 msgid "Scope"
 msgstr "Anzeige"
 
-#. Scopes: the button that reads the selected area only
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "Auswahl"
+msgid "Mask"
+msgstr "Maske"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -11623,6 +11629,14 @@ msgstr ""
 "Esc: fertig"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "Klick auf Farbe: Farbton der Maske darauf zentrieren; Esc: fertig"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "Klick auf Farbe: Farbton der Maske darauf zentrieren; Esc: fertig"
 
@@ -12681,11 +12695,11 @@ msgstr "Wird geprüft..."
 msgid "the release page is open in the browser: {url}"
 msgstr "die Release-Seite ist im Browser geöffnet: {url}"
 
+#~ msgid "Selection"
+#~ msgstr "Auswahl"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "ANPASSUNGEN"
-
-#~ msgid "Mask"
-#~ msgstr "Maske"
 
 #~ msgid "Invert this shape"
 #~ msgstr "Diese Form umkehren"

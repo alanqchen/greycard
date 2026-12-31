@@ -192,8 +192,10 @@ fn shape_action(st: &mut State, app: &App, action: ShapeAction, c: usize) -> boo
 /// Make a change to the masks or their shapes and show it. A tool in hand
 /// goes down for the change. Afterward a placed part's pick of a person is
 /// taken up again, or else the selected Brush, with Show overlay as it was if
-/// a brush was in hand on the same mask before.
-pub(crate) fn change(state: &Shared, app: &App, act: impl FnOnce(&mut State) -> bool) {
+/// a brush was in hand on the same mask before. `act` gives whether a develop
+/// is due ([`crate::panel::viewport::dropper_down`]), or `None` when it
+/// changed nothing.
+pub(crate) fn change(state: &Shared, app: &App, act: impl FnOnce(&mut State) -> Option<bool>) {
     // The mask whose brush is in hand, by its id.
     let brush = |st: &State| {
         let placing = st.develop.placing.as_ref()?;
@@ -211,9 +213,10 @@ pub(crate) fn change(state: &Shared, app: &App, act: impl FnOnce(&mut State) -> 
             (app.get_show_mask(), st.develop.show_mask_kept),
         )
     };
-    if !act(&mut state.borrow_mut()) {
+    let changed = act(&mut state.borrow_mut());
+    let Some(develop) = changed else {
         return;
-    }
+    };
     if picking {
         crate::panel::parts::rearm(&mut state.borrow_mut(), app);
     }
@@ -226,6 +229,9 @@ pub(crate) fn change(state: &Shared, app: &App, act: impl FnOnce(&mut State) -> 
         }
     }
     app.invoke_view_changed();
+    if develop {
+        app.invoke_develop_changed();
+    }
 }
 
 pub(crate) fn install(app: &App, state: &Rc<Shared>) {
@@ -243,7 +249,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 _ => {}
             }
             change(&state, &app, |st| {
-                shape_action(st, &app, action, c.max(0) as usize)
+                shape_action(st, &app, action, c.max(0) as usize).then_some(false)
             });
         });
     }
@@ -257,7 +263,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 return;
             }
             change(&state, &app, |st| {
-                move_shape(st, &app, from as usize, to as usize)
+                move_shape(st, &app, from as usize, to as usize).then_some(false)
             });
         });
     }

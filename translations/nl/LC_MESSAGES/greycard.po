@@ -2180,6 +2180,7 @@ msgstr "Weergavecurve"
 msgid "Per channel"
 msgstr "Per kanaal"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "Chroma"
@@ -2456,6 +2457,11 @@ msgstr "Halation"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "Korrel"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
@@ -4112,10 +4118,11 @@ msgstr "Hooglichten clipping"
 msgid "Scope"
 msgstr "Grafiek"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "Selectie"
+msgid "Mask"
+msgstr "Masker"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -12579,6 +12586,16 @@ msgstr ""
 "verplaatsen; Esc om te stoppen"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr ""
+"klik op een kleur om de kleurtoon van het masker erop te centreren; Esc om "
+"te stoppen"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr ""
 "klik op een kleur om de kleurtoon van het masker erop te centreren; Esc om "
@@ -13696,12 +13713,11 @@ msgstr "Controleren..."
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
 
+#~ msgid "Selection"
+#~ msgstr "Selectie"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "AANPASSINGEN"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "Masker"
 
 #~ msgid "Invert this shape"
 #~ msgstr "Deze vorm omkeren"
