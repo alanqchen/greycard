@@ -73,11 +73,11 @@ already used for positions in sidecars.
 ## Dependency cost
 
 `Cargo.lock` gains 96 external crates, of which a build of `greycard-map`
-compiles 44 on macOS, 61 on Linux, and 63 on Windows. Neither
-`greycard-ui` nor `greycard-cli` depends on `greycard-map`, so the macOS and
-Linux programs keep the same dependencies. On Windows, the new lock file
-moves `dirs-sys` from `windows-sys` 0.48 to the 0.61 that both programs
-already include, and the older version is no longer compiled in.
+compiles 44 on macOS, 61 on Linux, and 63 on Windows. Neither `greycard-ui`
+nor `greycard-cli` depends on `greycard-map`, so the macOS and Linux
+programs keep the same dependencies. On Windows, four packages,
+`winapi-util` among them, move from older `windows-sys` versions to the 0.61
+that both programs already include, and 0.48 is no longer compiled in.
 
 ## `serde_json` key order
 
