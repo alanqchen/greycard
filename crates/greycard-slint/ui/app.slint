@@ -2350,6 +2350,16 @@ export component App inherits Window {
     // saves the current edit as one.
     in-out property <[string]> preset-names: [];
     callback preset-applied(int);
+    /// The pointer came onto a preset's row (true) or left it: the row's
+    /// place in the list as shown, then the preset's in `preset-names`.
+    callback preset-hovered(int, int, bool);
+    /// The rows of the preset list are on the screen.
+    out property <bool> presets-shown: !root.left-hidden && root.workspace == "develop"
+        && !root.frozen && !root.collapsed-presets;
+    changed presets-shown => { if (!self.presets-shown) { root.preset-list-gone(); } }
+    /// The preset list went off the screen, or a menu opened over it,
+    /// with the pointer on a row, which reports no leave.
+    callback preset-list-gone();
     callback preset-deleted(int);
     /// The row whose bin was clicked, waiting on the Remove that
     /// names it; -1 for none. Nothing is removed until then.
@@ -9688,6 +9698,8 @@ export component App inherits Window {
                                 menu-shown => { return root.menu-shown(); }
                                 confirm-remove <=> root.preset-confirm-remove;
                                 preset-applied(a) => { root.preset-applied(a); }
+                                preset-hovered(p, i, on) => { root.preset-hovered(p, i, on); }
+                                hover-lost => { root.preset-list-gone(); }
                                 preset-deleted(a) => { root.preset-deleted(a); }
                                 preset-import => { root.preset-import(); }
                                 preset-save-open => { root.preset-save-open(); }

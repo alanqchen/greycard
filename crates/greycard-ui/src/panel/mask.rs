@@ -1089,7 +1089,13 @@ pub(crate) fn bake_drawn(
     st.develop.held_masks = HeldMasks::default();
     let depth = depth_held(st);
     let d = &mut st.develop;
+    // A row's preview without the photo's masks leaves their rasters for
+    // the photo's own edit, which comes back when the pointer leaves.
+    let kept = d.peek.is_some().then(|| d.learned.clone());
     let (mut locals, mut wants) = bake_locals(edit, &mut d.rasters, &mut d.learned, aspect, white);
+    for (key, raster) in kept.into_iter().flatten() {
+        d.learned.entry(key).or_insert(raster);
+    }
     wants.extend(depth_locals(edit, &mut locals, depth.as_ref()));
     (locals, wants)
 }
@@ -1522,6 +1528,32 @@ pub(crate) fn pending(st: &State, key: Key, shape: &Shape) -> bool {
     d.asked
         .get(&key)
         .is_some_and(|s| *s == asked_as(shape) && out(&key))
+}
+
+/// Whether drawing `edit` over the open frame waits on no model that
+/// drawing `panel` does not: every learned shape has its raster and the
+/// Depth shapes their map, but for those the panel's picture lacks too.
+pub(crate) fn no_more_to_make(st: &State, edit: &Edit, panel: &Edit) -> bool {
+    let d = &st.develop;
+    let lacks = |e: &Edit| -> Vec<(Option<Key>, Shape)> {
+        let shapes = e.adjustments.iter().take(MAX_LOCALS).flat_map(|a| {
+            let live = a.mask.components.iter().enumerate();
+            live.filter(|(_, c)| c.enabled)
+                .map(|(i, c)| (a.enabled, (a.id, i), &c.shape))
+        });
+        shapes
+            .filter_map(|(enabled, key, shape)| {
+                if shape.is_depth() {
+                    // One map for the frame, whichever shape asks.
+                    return (enabled && d.depth.is_none()).then_some((None, Shape::DEPTH));
+                }
+                let made = d.learned.get(&key).is_some_and(|(s, _)| s == shape);
+                (shape.is_learned() && prompted(shape) && !made).then(|| (Some(key), shape.clone()))
+            })
+            .collect()
+    };
+    let waited = lacks(panel);
+    lacks(edit).iter().all(|want| waited.contains(want))
 }
 
 /// Whether a model is at work for the open frame: a mask asked for and

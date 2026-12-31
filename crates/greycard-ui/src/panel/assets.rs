@@ -496,7 +496,7 @@ pub(crate) fn preset_shown(name: &str) -> String {
 
 /// The presets' names on the panel. A removal waiting on its Remove
 /// is dropped: the row it named may be another preset's now.
-pub(crate) fn show_presets(st: &State, app: &App) {
+pub(crate) fn show_presets(st: &mut State, app: &App) {
     app.set_preset_confirm_remove(-1);
     app.set_preset_names(ModelRc::new(VecModel::from(
         st.develop
@@ -1731,6 +1731,19 @@ pub(crate) fn profile_store() -> Option<PathBuf> {
 /// The listing held for it, never a walk.
 fn profiles_held() -> Option<greycard_edit_io::profiles::Listing> {
     greycard_edit_io::profiles::held_in(&profile_store()?)
+}
+
+/// The profiles the held listing has, with nothing read or looked at.
+/// `None` before the first listing of a directory that is there.
+pub(crate) fn profiles_listed() -> Option<Vec<greycard_edit::camera::Entry>> {
+    if profiles_unlisted().is_some() {
+        return None;
+    }
+    Some(
+        profiles_held()
+            .map(|l| l.entries.to_vec())
+            .unwrap_or_default(),
+    )
 }
 
 /// Take the directory's listing when it is newer than the one the

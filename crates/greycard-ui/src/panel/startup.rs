@@ -988,7 +988,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     } else {
         show_filter(&state.borrow(), &app);
     }
-    show_presets(&state.borrow(), &app);
+    show_presets(&mut state.borrow_mut(), &app);
     // A snapshot of the grid waits for the pictures its cells show,
     // and one that never comes would hold it until it is killed.
     if cli.snapshot.is_some() {
@@ -1442,6 +1442,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                     // bounds while cropping. A change of size re-centers.
                     // A row under the pointer shows its state instead.
                     let panel = read_edit(&app, &st.develop.edit, st.develop.target);
+                    crate::panel::preset_preview::settle(st, &app, &panel);
                     let edit = view_edit(st, &panel);
                     let handles = patch_handles(st, &app, &edit);
                     sync_rows(&st.develop.patch_handles, handles);
@@ -4021,8 +4022,8 @@ pub(crate) fn land_pending(st: &mut State, app: &App) -> Landing {
 
 /// The edit the viewport draws the picture on the GPU under: the held
 /// one while that picture is an earlier frame's, the frame's Original
-/// while it shows, a history or snapshot row's while one is under the
-/// pointer, else the panel's.
+/// while it shows, a history, snapshot, or preset row's while one is
+/// under the pointer, else the panel's.
 pub(crate) fn view_edit(st: &State, panel: &Edit) -> Edit {
     st.develop
         .held

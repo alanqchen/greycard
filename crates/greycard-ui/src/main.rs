@@ -1224,6 +1224,7 @@ impl State {
                 look_groups_open: Default::default(),
                 profile_groups_open: Default::default(),
                 look_hover: Default::default(),
+                preset_hover: Default::default(),
                 white_profile: None,
                 mask_handles: Rc::new(VecModel::default()),
                 mask_line_angles: Rc::new(VecModel::default()),
@@ -1304,6 +1305,7 @@ pub(crate) fn install_callbacks(app: &App, state: Rc<Shared>, worker: Rc<Worker>
     panel::position::install(app, &state, &worker);
     panel::geotag::install(app, &state, &worker);
     panel::look_preview::install(app, &state);
+    panel::preset_preview::install(app, &state);
     panel::archive::install(app, &state, &worker);
     sync::install(app, &state);
     panel::mask::install(app, &state, &worker);

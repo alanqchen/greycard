@@ -1443,6 +1443,74 @@ fn source_edit(st: &mut State, app: &App, from: usize) -> Option<Edit> {
     st.line(from).map(|l| l.current().clone())
 }
 
+/// A preset fitted to one frame, and which of its sections were left off
+/// because the frame cannot take them.
+struct Fitted {
+    preset: Preset,
+    profile_left_off: bool,
+    demosaic_left_off: bool,
+}
+
+/// `preset`, its tone curve settled ([`curve_settled`]), fitted to the
+/// current frame `c`: its display curve and white balance, its camera
+/// profile, its demosaic, and its film and crop, over `edit` where the
+/// panel is the frame's, else its line's.
+fn preset_for_current(
+    st: &mut State,
+    preset: &Preset,
+    c: usize,
+    edit: Option<&Edit>,
+    profiles: &[camera::Entry],
+    probe: impl Fn(&State, usize) -> Option<greycard_core::decode::Probe>,
+) -> Fitted {
+    let own = preset_for_curve(st, preset, c);
+    let (own, profile_left_off) = preset_for_body(st, &own, c, profiles, probe);
+    let (own, demosaic_left_off) = preset_for_mosaic(st, &own, c);
+    Fitted {
+        preset: frame_for(st, &own, c, edit),
+        profile_left_off,
+        demosaic_left_off,
+    }
+}
+
+/// The edit a click on `preset` gives the open frame `c`, whose panel
+/// shows `panel`, from what the session already knows of the frame.
+/// `None` where fitting it would read a file, since this is asked as the
+/// pointer passes over the list.
+pub(crate) fn preset_over_open(
+    st: &mut State,
+    preset: &Preset,
+    c: usize,
+    panel: &Edit,
+) -> Option<Edit> {
+    let listed = crate::panel::assets::profiles_listed();
+    let named = names_profile(&preset.sections, &preset.edit);
+    let raw = !curveless(st.path_at(c).map(PathBuf::as_path));
+    let unread = (named && listed.is_none())
+        || (named && raw && st.develop.frame.is_none())
+        || (needs_mosaic(preset)
+            && crate::panel::browser::known_mosaic(st, c)
+                == crate::panel::browser::OpenMosaic::Unknown)
+        || !stances_unread(st, preset, &[c], None).is_empty();
+    if unread {
+        return None;
+    }
+    let profiles = listed.unwrap_or_default();
+    // The body as the open read it, where the click probes the file.
+    let body = |st: &State, _| {
+        let (frame, _) = st.develop.frame.as_ref()?;
+        Some(greycard_core::decode::Probe {
+            make: frame.make.clone(),
+            model: frame.model.clone(),
+            other_names: frame.other_names.clone(),
+            ..Default::default()
+        })
+    };
+    let settled = curve_settled(preset, &profiles);
+    let fitted = preset_for_current(st, &settled, c, Some(panel), &profiles, body);
+    Some(fitted.preset.applied(panel))
+}
+
 /// What a preset click does, for the current frame alone or for a
 /// whole selected set, once the preset itself and the profile
 /// directory are in hand: `panel::assets::on_preset_applied`'s own
@@ -1600,20 +1668,23 @@ pub(crate) fn apply_preset_to(
         app.set_status(why.into());
         return;
     }
+    // The preset previewed from its row is the photo's own edit now.
+    crate::panel::preset_preview::end(st, app);
     let targets: Vec<usize> = frames.iter().copied().filter(|&f| f != c).collect();
     // The same camera-profile fit check either way, one frame or a
     // set. A profile left off this way is still there to choose by
     // hand from the CAMERA PROFILE section, which warns "Made for X,
     // not Y" rather than refusing it.
-    let own = preset_for_curve(st, preset, c);
-    let (current_preset, current_left_off) = preset_for_body(st, &own, c, profiles, &probe);
-    let (current_preset, current_demosaic_off) = preset_for_mosaic(st, &current_preset, c);
     let shown = st
         .culling
         .cull
         .is_none()
         .then(|| read_edit(app, &st.develop.edit, st.develop.target));
-    let current_preset = frame_for(st, &current_preset, c, shown.as_ref());
+    let Fitted {
+        preset: current_preset,
+        profile_left_off: current_left_off,
+        demosaic_left_off: current_demosaic_off,
+    } = preset_for_current(st, preset, c, shown.as_ref(), profiles, &probe);
     // The same tail a set's report gives a left-off frame
     // (`preset_onto_words`, through `profile_left_off_words`), built
     // from a `Synced` of one frame so the words are exactly the same

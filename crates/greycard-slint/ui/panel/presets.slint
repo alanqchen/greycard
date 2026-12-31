@@ -72,6 +72,11 @@ export component PresetsSection inherits Section {
     /// The groups there are, for the Move to group menu.
     in property <[string]> groups;
     callback preset-applied(int);
+    /// The pointer came onto a preset's row (true) or left it: the row's
+    /// place in `rows`, then the preset's in `preset-names`.
+    callback preset-hovered(int, int, bool);
+    /// A menu opened over the list, whose rows then report no leave.
+    callback hover-lost();
     callback preset-deleted(int);
     callback preset-import();
     callback preset-save-open();
@@ -168,7 +173,7 @@ export component PresetsSection inherits Section {
             changed content-y => { Tips.show("", 0, 0); }
             preset-list := VerticalLayout {
                 spacing: 1px;
-                for row in root.rows: Rectangle {
+                for row[place] in root.rows: Rectangle {
                     height: Theme.control-height - 8px;
                     border-radius: Theme.radius-sm;
                     background: !row.header && (preset-row.has-hover || root.confirm-remove == row.index)
@@ -207,6 +212,7 @@ export component PresetsSection inherits Section {
                             // Favorites's header has nothing to offer.
                             if (asks && !(row.header && row.group == "")) {
                                 root.focus-keys();
+                                root.hover-lost();
                                 root.menu-index = row.index;
                                 root.menu-group = row.group;
                                 root.menu-favorite = row.favorite;
@@ -223,6 +229,11 @@ export component PresetsSection inherits Section {
                                 root.fold-toggled(row.key);
                             } else if (root.selected >= 0) {
                                 root.preset-applied(row.index);
+                            }
+                        }
+                        changed has-hover => {
+                            if (!row.header) {
+                                root.preset-hovered(place, row.index, self.has-hover);
                             }
                         }
                     }

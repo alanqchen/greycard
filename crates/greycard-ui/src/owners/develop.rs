@@ -553,6 +553,9 @@ pub(crate) struct Develop {
     /// The look list's row under the pointer and the look previewed
     /// from it, drawn in place of `look` while it stands.
     pub(crate) look_hover: RefCell<panel::look_preview::Hover>,
+    /// The preset list's row under the pointer and the preset previewed
+    /// from it, drawn as `peek` while it stands.
+    pub(crate) preset_hover: panel::preset_preview::Hover,
     /// The profile the white balance is solved through, and the name
     /// it was resolved for: the edit's DCP (the Original's, for drawing
     /// it) when it names one that reads, else the file's own. The
@@ -610,8 +613,8 @@ pub(crate) struct Develop {
     /// putting the tool down takes off while the line still says it.
     pub(crate) hint: Option<String>,
     /// A state shown in the viewport in place of the panel's while a
-    /// history or snapshot row is under the pointer, and the status
-    /// line it covers meanwhile.
+    /// history, snapshot, or preset row is under the pointer, and the
+    /// status line a history or snapshot row covers meanwhile.
     pub(crate) peek: Option<Edit>,
     /// The frame's Original on show in place of the edit, on its key,
     /// and the two pictures it swaps between.

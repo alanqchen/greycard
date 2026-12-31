@@ -28,6 +28,13 @@ and sliders of the frame's edit and leaves the rest alone.
 
 ### Applying a preset
 
+Rest the pointer on a preset to see the open photo with it applied.
+Nothing changes until you click, and moving off the list brings the
+photo back. A preset that changes something greycard has to develop the
+photo for, such as white balance, noise reduction, sharpening, or lens
+correction, has no preview yet, and neither has one that brings an AI
+mask.
+
 Click a preset's name in **PRESETS**. It lands as one step in the
 history, so Ctrl+Z takes it back whole. With several frames selected,
 it lands on each of them (see

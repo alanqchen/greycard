@@ -59,6 +59,7 @@ pub(crate) mod pop_menu;
 pub(crate) mod position;
 pub(crate) mod prefs;
 pub(crate) mod preset_list;
+pub(crate) mod preset_preview;
 pub(crate) mod queue_view;
 pub(crate) mod rawtherapee;
 pub(crate) mod recent;

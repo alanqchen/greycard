@@ -799,6 +799,7 @@ pub(crate) fn leave_cull(st: &mut State, app: &App, worker: &Worker, with: Optio
 fn put_tools_down(st: &mut State, app: &App) -> bool {
     st.develop.turn_pressed = None;
     crate::panel::look_preview::end(st, app);
+    crate::panel::preset_preview::end(st, app);
     st.develop.placing = None;
     app.set_placing("".into());
     st.develop.retouching = None;

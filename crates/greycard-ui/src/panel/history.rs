@@ -396,13 +396,8 @@ pub(crate) fn peek(st: &mut State, app: &App, edit: Option<Edit>, what: &str) {
             if st.develop.status_kept.is_none() {
                 st.develop.status_kept = Some(app.get_status());
             }
-            if st.develop.view_kept.is_none() {
-                st.develop.view_kept = Some((
-                    st.develop.image_size,
-                    st.develop.center,
-                    st.develop.laid.clone(),
-                ));
-            }
+            crate::panel::preset_preview::give_way(st);
+            keep_view(st);
             app.set_status(format!("{what}{note}").into());
             st.develop.peek = Some(edit);
         }
@@ -411,15 +406,32 @@ pub(crate) fn peek(st: &mut State, app: &App, edit: Option<Edit>, what: &str) {
                 if let Some(status) = st.develop.status_kept.take() {
                     app.set_status(status);
                 }
-                if let Some((size, center, laid)) = st.develop.view_kept.take() {
-                    st.develop.image_size = size;
-                    st.develop.center = center;
-                    st.develop.laid = laid;
-                }
+                put_view_back(st);
             }
         }
     }
     app.window().request_redraw();
+}
+
+/// Keep where the view is on the panel's picture, unless a row's preview
+/// has kept it already.
+pub(crate) fn keep_view(st: &mut State) {
+    if st.develop.view_kept.is_none() {
+        st.develop.view_kept = Some((
+            st.develop.image_size,
+            st.develop.center,
+            st.develop.laid.clone(),
+        ));
+    }
+}
+
+/// The view back where [`keep_view`] found it, when it kept one.
+pub(crate) fn put_view_back(st: &mut State) {
+    if let Some((size, center, laid)) = st.develop.view_kept.take() {
+        st.develop.image_size = size;
+        st.develop.center = center;
+        st.develop.laid = laid;
+    }
 }
 
 /// Another frame opens: a row's preview was the last frame's, and

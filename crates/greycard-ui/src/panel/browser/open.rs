@@ -125,6 +125,7 @@ pub(crate) fn open_loaded(
     current_moved(&mut st);
     crate::edited::note_editing(&mut st, app, worker);
     crate::panel::look_preview::end(&st, app);
+    crate::panel::preset_preview::end(&mut st, app);
     st.views.picked.clear();
     // The requests for the old list's sidecars are dropped with it.
     crate::rows::list_replaced(&mut st, app);
@@ -472,8 +473,9 @@ fn clear_shot(app: &App) {
 /// reaches the frame that was current before the pick.
 fn pick_pending(st: &mut State, app: &App, worker: &Worker, i: usize, row: i32) {
     app.set_edit_unmade(false);
-    // A look previewed from the list was the last frame's.
+    // A look or a preset previewed from its list was the last frame's.
     crate::panel::look_preview::end(st, app);
+    crate::panel::preset_preview::end(st, app);
     // The zoom kept between frames: the view left, noted before the
     // frame changes.
     crate::panel::viewport::leaving(st, app, i);
@@ -589,8 +591,9 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     crate::panel::crop::turn_dropped(st, app);
     // And a repair's stroke, or a repair or a shape being dragged.
     crate::panel::retouch::drags_dropped(st, app);
-    // A look previewed from the list was the last frame's.
+    // A look or a preset previewed from its list was the last frame's.
     crate::panel::look_preview::end(st, app);
+    crate::panel::preset_preview::end(st, app);
     // So was a history row's.
     crate::panel::history::peek_ends(st);
     // So are the lens and its rows: none until this frame's open says,

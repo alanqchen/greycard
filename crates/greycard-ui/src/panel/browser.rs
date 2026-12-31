@@ -3302,6 +3302,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 look_groups_open: _,
                 profile_groups_open: _,
                 look_hover: _,
+                preset_hover: _,
                 white_profile: _,
                 mask_handles: _,
                 mask_line_angles: _,

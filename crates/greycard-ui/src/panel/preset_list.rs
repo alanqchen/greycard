@@ -118,7 +118,9 @@ pub(crate) fn rows(
 }
 
 /// Put the rows and the groups on the panel.
-pub(crate) fn show(st: &State, app: &App) {
+pub(crate) fn show(st: &mut State, app: &App) {
+    // Rows put up again report no leave for the one under the pointer.
+    crate::panel::preset_preview::forget(st, app);
     let store = st.develop.preset_store.as_ref();
     let rows = rows(
         store,
