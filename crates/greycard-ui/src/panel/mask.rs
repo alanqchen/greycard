@@ -3676,11 +3676,13 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 if !mask_action(st, &app, action, i) {
                     return None;
                 }
-                Some(if action == crate::MaskAction::DuplicateInvert {
+                Some(match action {
                     // The copy is the chosen mask now.
-                    crate::panel::viewport::dropper_down(st, &app)
-                } else {
-                    dropper_unshaped(st, &app)
+                    crate::MaskAction::DuplicateInvert => {
+                        crate::panel::viewport::dropper_down(st, &app)
+                    }
+                    crate::MaskAction::PasteShape => shapes::dropper_reshaped(st, &app),
+                    _ => dropper_unshaped(st, &app),
                 })
             };
             // Neither changes the selection, so an unpainted brush stays armed.

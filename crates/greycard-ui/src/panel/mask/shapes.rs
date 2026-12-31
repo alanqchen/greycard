@@ -37,14 +37,25 @@ fn shape_count(st: &State, i: usize) -> usize {
     mask.map_or(0, |a| a.mask.components.len())
 }
 
-/// Disarm active tools and snapshot current panel state before mutating shapes.
+/// Disarm the active shape tool and snapshot current panel state before
+/// mutating shapes. The change's caller puts the dropper down
+/// ([`dropper_reshaped`]).
 fn before_change(st: &mut State, app: &App) {
     put_tool_down(st, app);
-    // The color range dropper targets the shape that was selected when armed.
-    if app.get_picking() == "Range" {
-        let _ = crate::panel::viewport::dropper_down(st, app);
-    }
     taken_in(st, app);
+}
+
+/// The chosen mask's shapes changed under the dropper in hand: a Color
+/// mask's goes down, since it was picking for the shape chosen when it was
+/// taken up, and any other only if its button is gone. Whether a develop is
+/// due ([`crate::panel::viewport::dropper_down`]).
+#[must_use]
+pub(super) fn dropper_reshaped(st: &mut State, app: &App) -> bool {
+    if app.get_picking() == "Range" {
+        crate::panel::viewport::dropper_down(st, app)
+    } else {
+        crate::panel::viewport::dropper_off_panel(st, app)
+    }
 }
 
 /// Move shape `from` to index `to` in the selected mask as a single history
@@ -249,7 +260,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 _ => {}
             }
             change(&state, &app, |st| {
-                shape_action(st, &app, action, c.max(0) as usize).then_some(false)
+                shape_action(st, &app, action, c.max(0) as usize)
+                    .then(|| dropper_reshaped(st, &app))
             });
         });
     }
@@ -263,7 +275,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>) {
                 return;
             }
             change(&state, &app, |st| {
-                move_shape(st, &app, from as usize, to as usize).then_some(false)
+                move_shape(st, &app, from as usize, to as usize).then(|| dropper_reshaped(st, &app))
             });
         });
     }
