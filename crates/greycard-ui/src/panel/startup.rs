@@ -2421,9 +2421,9 @@ pub(crate) fn clipping_read(app: &App, bins: &[u32]) {
 /// the analysis's key, so it comes this way with no touch of the
 /// panel; a curve moved changes nothing it reads. Taken at `tap` and
 /// weighed by `weigh_by`, it is drawn by the editor's one rule
-/// (`curve::backdrop`). One read while the Original shows is of the
-/// Original's picture, not of what the edit's curves take in: the
-/// editor keeps the edit's.
+/// (`curve::backdrop`). One read while the Original shows, or a preset's
+/// preview with a develop of its own, is of that picture, not of what the
+/// edit's curves take in: the editor keeps the edit's.
 pub(crate) fn bins_read(
     st: &mut State,
     app: &App,
@@ -2431,7 +2431,9 @@ pub(crate) fn bins_read(
     weigh_by: Option<usize>,
     bins: Vec<u32>,
 ) {
-    if crate::panel::original::shown(st).is_some() {
+    if crate::panel::original::shown(st).is_some()
+        || crate::panel::preset_preview::shown(st).is_some()
+    {
         return;
     }
     st.develop.bins = Some((tap, weigh_by, bins));
@@ -3995,6 +3997,7 @@ pub(crate) fn land_pending(st: &mut State, app: &App) -> Landing {
         develop_landed(st, app, landed.generation);
         picture_up(&mut st.develop, landed);
         crate::panel::original::went_up(st, landed);
+        crate::panel::preset_preview::went_up(st, landed);
     }
     // A pick on a share with nothing of its own in hand draws empty,
     // through the loupe, rather than the develop of the frame before.

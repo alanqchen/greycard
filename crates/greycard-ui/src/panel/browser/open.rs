@@ -86,6 +86,8 @@ pub(crate) fn open_loaded(
 ) {
     let started = std::time::Instant::now();
     let mut st = state.borrow_mut();
+    // While the photo it was over is still the current one.
+    crate::panel::preset_preview::end(&mut st, app);
     // Leave the old file as a normal selection would: its edit saved,
     // its picture held on screen until the new one develops. In
     // culling the panel is not the frame's, and there is nothing to
@@ -125,7 +127,6 @@ pub(crate) fn open_loaded(
     current_moved(&mut st);
     crate::edited::note_editing(&mut st, app, worker);
     crate::panel::look_preview::end(&st, app);
-    crate::panel::preset_preview::end(&mut st, app);
     st.views.picked.clear();
     // The requests for the old list's sidecars are dropped with it.
     crate::rows::list_replaced(&mut st, app);

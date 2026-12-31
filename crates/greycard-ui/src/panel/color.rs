@@ -736,31 +736,33 @@ pub(crate) fn white_profile(st: &mut State) -> Option<CameraProfile> {
 }
 
 /// The camera profile the picture on the GPU is drawn through: the
-/// frame's Original's while that shows, else the edit's.
+/// frame's Original's while that shows, a preset's while its preview's own
+/// develop does, else the edit's.
 fn drawn_profile(st: &mut State) -> Option<CameraProfile> {
     kept_profile(st, true)
 }
 
-/// The edit's profile, or with `drawn` the Original's while it shows.
-/// While the one named is being read off this thread, `None`, or with
-/// `drawn` the last one in hand, which the draw may stand on and no
-/// value may be made from.
+/// The edit's profile, or with `drawn` the Original's or a preview's
+/// while it shows. While the one named is being read off this thread,
+/// `None`, or with `drawn` the last one in hand, which the draw may stand
+/// on and no value may be made from.
 ///
 /// Resolved once per choice and kept. The preview matrices were built
 /// through whichever profile was in hand, so a change throws them
 /// away; the picture on the GPU is left alone, since the develop that
 /// follows the change replaces it and brings its own base.
 fn kept_profile(st: &mut State, drawn: bool) -> Option<CameraProfile> {
-    let camera = match crate::panel::original::shown(st).filter(|_| drawn) {
-        Some(original) => &original.camera,
-        None => &st.develop.edit.camera,
-    };
+    let original = crate::panel::original::shown(st).filter(|_| drawn);
+    let preview = crate::panel::preset_preview::shown(st).filter(|_| drawn);
+    let camera = &original.or(preview).unwrap_or(&st.develop.edit).camera;
     let had = st.develop.white_profile.as_ref();
     if had.is_none_or(|(had, _)| had != camera.profile.name()) {
         let choice = camera.profile.clone();
-        let original = drawn && crate::panel::original::shown(st).is_some();
+        let (original, preview) = (original.is_some(), preview.is_some());
         let read = if original {
             original_profile(st, &choice)
+        } else if preview {
+            by_name::profile(st, |st| &mut st.develop.by_name.preview_profile, &choice)
         } else {
             edit_profile(st, &choice)
         };

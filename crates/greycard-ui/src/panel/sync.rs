@@ -1669,7 +1669,7 @@ pub(crate) fn apply_preset_to(
         return;
     }
     // The preset previewed from its row is the photo's own edit now.
-    crate::panel::preset_preview::end(st, app);
+    crate::panel::preset_preview::clicked(st, app);
     let targets: Vec<usize> = frames.iter().copied().filter(|&f| f != c).collect();
     // The same camera-profile fit check either way, one frame or a
     // set. A profile left off this way is still there to choose by

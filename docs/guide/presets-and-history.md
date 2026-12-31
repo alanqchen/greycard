@@ -30,10 +30,10 @@ and sliders of the frame's edit and leaves the rest alone.
 
 Rest the pointer on a preset to see the open photo with it applied.
 Nothing changes until you click, and moving off the list brings the
-photo back. A preset that changes something greycard has to develop the
-photo for, such as white balance, noise reduction, sharpening, or lens
-correction, has no preview yet, and neither has one that brings an AI
-mask.
+photo back. A preset that changes white balance, noise reduction,
+sharpening, or lens correction takes a moment to show, while greycard
+develops the photo with it. A preset that brings an AI mask has no
+preview yet.
 
 Click a preset's name in **PRESETS**. It lands as one step in the
 history, so Ctrl+Z takes it back whole. With several frames selected,

@@ -177,6 +177,8 @@ export component App inherits Window {
     // and runs its bar, as for the backslash, and the view shows once
     // the Original is in hand.
     in property <bool> beside-busy;
+    // A preset under the pointer is being developed for its preview.
+    in property <bool> preset-busy;
     // An Original of the frame is drawn, or the next is on its way after
     // one was: the view is laid out.
     in property <bool> beside-ready;
@@ -7340,12 +7342,14 @@ export component App inherits Window {
                     canvas-colors: root.canvas-colors;
                     canvas-light: root.canvas-light;
                     // The Original on its way runs the status line's bar, as
-                    // the backslash's does, and a model at work on a mask.
+                    // the backslash's does, a preset's preview, and a model
+                    // at work on a mask.
                     busy: root.busy || root.import-running || (root.beside-on && root.beside-busy)
-                        || root.masks-finding;
+                        || root.preset-busy || root.masks-finding;
                     // Hide the status bar's busy meter when the Developing pill is shown.
                     plate-busy: (root.busy && !root.cull-developed) || root.import-running
-                        || (root.beside-on && root.beside-busy) || root.masks-finding;
+                        || (root.beside-on && root.beside-busy) || root.preset-busy
+                        || root.masks-finding;
                     // An import runs for minutes: its bar goes by the jobs' clock.
                     plate-stepped: root.import-running;
                     retouch-mode <=> root.retouch-mode;

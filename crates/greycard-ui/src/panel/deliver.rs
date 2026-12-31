@@ -996,6 +996,20 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 crate::panel::beside::landed(&mut st, app, generation, &landed);
                 return;
             }
+            // A preset's preview, under a generation of its own too.
+            if crate::panel::preset_preview::is_ours(generation) {
+                let landed = Landed {
+                    image,
+                    kind,
+                    guide,
+                    planes,
+                    white,
+                    generation,
+                    full: None,
+                };
+                crate::panel::preset_preview::landed(&mut st, app, turn, landed, &fills);
+                return;
+            }
             if generation != st.develop.generation {
                 return;
             }
@@ -1513,6 +1527,10 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 crate::panel::beside::failed(&mut st, app, generation, &message);
                 return;
             }
+            if crate::panel::preset_preview::is_ours(generation) {
+                crate::panel::preset_preview::failed(&mut st, app, generation);
+                return;
+            }
             if generation == st.develop.generation {
                 // A frame standing in under an unreadable sidecar
                 // keeps its warning beside the failure.
@@ -1727,9 +1745,10 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             generation,
             picture: Some(picture),
         } => {
+            let mut st = state.borrow_mut();
+            crate::panel::preset_preview::mask_picture_landed(&mut st, generation, &picture);
             // For the develop still drawn: its refined masks are made
             // against it on the next frame.
-            let mut st = state.borrow_mut();
             if st.develop.drawn_generation == generation && st.develop.drawn_guide.picture.is_none()
             {
                 st.develop.drawn_guide =

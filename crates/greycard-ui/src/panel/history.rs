@@ -396,7 +396,7 @@ pub(crate) fn peek(st: &mut State, app: &App, edit: Option<Edit>, what: &str) {
             if st.develop.status_kept.is_none() {
                 st.develop.status_kept = Some(app.get_status());
             }
-            crate::panel::preset_preview::give_way(st);
+            crate::panel::preset_preview::give_way(st, app);
             keep_view(st);
             app.set_status(format!("{what}{note}").into());
             st.develop.peek = Some(edit);

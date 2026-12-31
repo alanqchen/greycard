@@ -232,6 +232,8 @@ pub(crate) struct Named {
     /// The Original's, beside the edit or in its place.
     pub(crate) original_look: Slot<LookNamed>,
     pub(crate) original_profile: Slot<ProfileNamed>,
+    /// A preset's preview's, while its own develop is on show.
+    pub(crate) preview_profile: Slot<ProfileNamed>,
     /// The look drawn is of a frame since left: no stand-in for this
     /// one's.
     pub(crate) left: bool,
@@ -245,6 +247,7 @@ impl Named {
             || self.tone.out.is_some()
             || self.original_look.out.is_some()
             || self.original_profile.out.is_some()
+            || self.preview_profile.out.is_some()
     }
 
     /// The profile directory may have changed.
@@ -252,6 +255,7 @@ impl Named {
         self.profile.again();
         self.tone.again();
         self.original_profile.again();
+        self.preview_profile.again();
     }
 
     /// The look directory may have changed.

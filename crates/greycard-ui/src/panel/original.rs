@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use crate::tr;
 use greycard_edit::Edit;
+use greycard_render::refine::MaskPicture;
 use slint::{ComponentHandle, SharedString};
 
 use crate::panel::deliver::Landed;
@@ -121,7 +122,7 @@ pub(crate) struct Original {
 
 /// A picture that has been up on the GPU, with what it went up with:
 /// none of the texture without a GPU, and then it cannot go up again.
-struct Shown {
+pub(crate) struct Shown {
     texture: Option<greycard_gpu::wgpu::Texture>,
     /// The picture's own size as the texture stands, which a texture
     /// that went up reduced to fit the device is not.
@@ -139,7 +140,7 @@ struct Shown {
 impl Shown {
     /// The picture on the GPU now, when there is a GPU and it is a
     /// develop: what went up with it, as it went up.
-    fn on_screen(st: &State) -> Option<Self> {
+    pub(crate) fn on_screen(st: &State) -> Option<Self> {
         let renderer = st.develop.renderer.as_ref()?;
         let texture = renderer.developed()?.clone();
         Some(Self {
@@ -157,7 +158,7 @@ impl Shown {
 
     /// `landed`, just gone up on the GPU at `turn`: its own white,
     /// guide, and planes, and the texture the renderer made of it.
-    fn landed(st: &State, landed: &Landed, turn: u8) -> Self {
+    pub(crate) fn landed(st: &State, landed: &Landed, turn: u8) -> Self {
         let renderer = st.develop.renderer.as_ref();
         Self {
             texture: renderer.and_then(|r| r.developed()).cloned(),
@@ -172,27 +173,61 @@ impl Shown {
         }
     }
 
+    /// Whether it came with the picture its refined masks are made
+    /// against.
+    pub(crate) fn refines(&self) -> bool {
+        self.guide.picture.is_some()
+    }
+
+    /// `picture`, made of the same picture as this one, kept with it for
+    /// its refined masks where it came without.
+    pub(crate) fn refine_by(&mut self, picture: &Arc<MaskPicture>) {
+        if !self.refines() {
+            self.guide = Arc::new(self.guide.with_picture(Some(picture.clone())));
+        }
+    }
+
     /// Up again on the next frame, as a develop of `generation`; false
     /// with no texture to put up.
     fn put_up(&self, st: &mut State, generation: u64) -> bool {
-        let Some(texture) = &self.texture else {
+        let Some(landed) = self.landing_again(st, generation) else {
             return false;
         };
+        st.develop.shown_turn = st.current.map(|c| (c, self.turn % 4));
+        st.develop.pending = Some(landed);
+        true
+    }
+
+    /// Up again now, between draws, over a picture of the same frame and
+    /// size that stood in for it, as a develop of `generation`; false with
+    /// no texture to put up.
+    pub(crate) fn up_now(&self, st: &mut State, generation: u64) -> bool {
+        let Some(landed) = self.landing_again(st, generation) else {
+            return false;
+        };
+        crate::panel::viewport::picture_up(&mut st.develop, &landed);
+        st.develop.base_white = Some(landed.white);
+        st.develop.white_cache = None;
+        true
+    }
+
+    /// The picture as a landing hands one over, what is said of the one
+    /// on screen made this one's.
+    fn landing_again(&self, st: &mut State, generation: u64) -> Option<Landed> {
+        let texture = self.texture.clone()?;
         crate::panel::corners::stands_for(st, generation, self.generation);
         st.develop.shown_size = self.size;
-        st.develop.shown_turn = st.current.map(|c| (c, self.turn % 4));
         st.develop.planes_wants = self.planes.as_ref().map(|p| p.wants).unwrap_or_default();
         st.develop.planes_asked = Default::default();
-        st.develop.pending = Some(Landed {
-            image: Developed::Texture(texture.clone()),
+        Some(Landed {
+            image: Developed::Texture(texture),
             kind: self.kind,
             guide: self.guide.clone(),
             planes: self.planes.clone(),
             white: self.white,
             generation,
             full: self.texture_size,
-        });
-        true
+        })
     }
 }
 
@@ -432,6 +467,7 @@ pub(crate) fn keep(
 /// The Original's edit when it was on show, which the picture still on
 /// screen is drawn under until the next frame's lands.
 pub(crate) fn forget(st: &mut State) -> Option<Edit> {
+    crate::panel::preset_preview::left(st);
     let o = std::mem::take(&mut st.develop.original);
     o.edit.filter(|_| o.on && o.asked.is_none())
 }
@@ -445,16 +481,17 @@ pub(crate) fn drop_picture(st: &mut State) {
     st.develop.original.start = None;
     // The before and after view's is the same picture: it goes too.
     crate::panel::beside::forget_original(st);
+    crate::panel::preset_preview::drop_pictures(st);
 }
 
 /// The Original's kept pictures let go for a removal the card is short
 /// of ([`crate::panel::card_loan`]): its own and the edit's it stands
-/// over; the next press either way develops again. A texture that is
-/// `source`, the viewport's picture, goes only with `lending` (the
-/// viewport lends it, and its bytes are said there); one that is the
-/// landed picture not yet up goes uncounted, said where that picture
-/// goes to memory, or held by it; the bytes of the others, each counted
-/// once.
+/// over; the next press either way develops again. A preset's preview's
+/// go with them. A texture that is `source`, the viewport's picture,
+/// goes only with `lending` (the viewport lends it, and its bytes are
+/// said there); one that is the landed picture not yet up goes
+/// uncounted, said where that picture goes to memory, or held by it;
+/// the bytes of the others, each counted once.
 pub(crate) fn let_go_for_card(
     st: &mut State,
     source: Option<&greycard_gpu::wgpu::Texture>,
@@ -467,10 +504,11 @@ pub(crate) fn let_go_for_card(
         Some(Developed::Texture(t)) => Some(t.clone()),
         _ => None,
     };
-    let o = &mut st.develop.original;
     let mut seen: Vec<greycard_gpu::wgpu::Texture> = landing.into_iter().collect();
     let mut bytes = 0;
-    for kept in [&mut o.picture, &mut o.edited] {
+    let o = &mut st.develop.original;
+    let previews = st.develop.preset_hover.kept_pictures();
+    for kept in [&mut o.picture, &mut o.edited].into_iter().chain(previews) {
         let Some(texture) = kept.as_ref().and_then(|k| k.texture.clone()) else {
             continue;
         };
@@ -535,6 +573,7 @@ pub(crate) fn kept_by_test(st: &State) -> (bool, bool) {
 /// ([`reread_opened`]) its Original of the new bytes is asked for.
 pub(crate) fn rewritten(st: &mut State, generation: u64) {
     crate::panel::beside::forget_original(st);
+    crate::panel::preset_preview::drop_pictures(st);
     let o = &mut st.develop.original;
     o.start = None;
     o.picture = None;

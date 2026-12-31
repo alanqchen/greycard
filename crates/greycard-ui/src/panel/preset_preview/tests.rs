@@ -16,11 +16,12 @@ use crate::testing::{Scratch, all_by_id, click, press, settle as time_passes, st
 use crate::worker::{WhiteBase, Worker};
 
 /// Three photos, the first open with its develop up, and a store of
-/// presets the viewport can draw, with others it cannot.
+/// presets, some the viewport can draw over it and some only a develop
+/// can show.
 struct Desk {
     app: App,
     state: Rc<Shared>,
-    _worker: Rc<Worker>,
+    worker: Rc<Worker>,
     _dir: Scratch,
 }
 
@@ -59,6 +60,13 @@ fn linear() -> Shape {
     }
 }
 
+/// A mask with Refine edge on.
+fn refined() -> Adjustment {
+    let mut a = mask_of(7, linear());
+    a.mask.refine = 0.5;
+    a
+}
+
 fn presets() -> Vec<Preset> {
     use Section::*;
     vec![
@@ -82,6 +90,13 @@ fn presets() -> Vec<Preset> {
         }),
         made("Edge", &[Adjustments], |e| {
             e.adjustments = vec![mask_of(7, linear())];
+        }),
+        made("Refined", &[Adjustments], |e| {
+            e.adjustments = vec![refined()];
+        }),
+        made("Refined and sharp", &[Adjustments, Sharpen], |e| {
+            e.adjustments = vec![refined()];
+            e.sharpen.iterations += 5;
         }),
         made("Subject", &[Adjustments], |e| {
             e.adjustments = vec![mask_of(7, Shape::Subject {})];
@@ -118,7 +133,7 @@ impl Desk {
         let desk = Self {
             app,
             state,
-            _worker: worker,
+            worker,
             _dir: dir,
         };
         assert!(desk.app.get_presets_shown());
@@ -160,10 +175,11 @@ impl Desk {
         read_edit(&self.app, &st.develop.edit, st.develop.target)
     }
 
-    /// The edit the next draw is under.
+    /// The edit the next draw is under, a develop that landed up first.
     fn drawn(&self) -> Edit {
         let panel = self.panel();
         let mut st = self.state.borrow_mut();
+        crate::panel::startup::land_pending(&mut st, &self.app);
         settle(&mut st, &self.app, &panel);
         view_edit(&st, &panel)
     }
@@ -274,22 +290,499 @@ fn moving_down_the_list_goes_from_preset_to_preset() {
     assert!(last.adjustments.is_empty());
 }
 
-/// A preset that needs a develop, or a mask a model has yet to make,
-/// shows nothing, not even the part the viewport could draw, and takes
-/// down the preview of the row before it.
+/// The photo's picture on a GPU of the test's, which a preview's develop
+/// needs to be put back after it. `None` on a machine without one.
+struct Card(Rc<Shared>);
+
+impl Card {
+    const SIZE: (u32, u32) = (96, 64);
+
+    fn of(desk: &Desk) -> Option<Self> {
+        let (device, queue) = greycard_viewport::testing::device("a preset's preview")?;
+        let mut renderer = crate::render::Renderer::new(&device, &queue);
+        renderer.upload(&Self::picture());
+        let mut st = desk.state.borrow_mut();
+        st.develop.renderer = Some(renderer);
+        st.develop.shown_size = Self::SIZE;
+        st.develop.source_size = Self::SIZE;
+        st.develop.image_size = Self::SIZE;
+        Some(Self(desk.state.clone()))
+    }
+
+    fn image() -> greycard_core::image::WorkingImage {
+        let (w, h) = (Self::SIZE.0 as usize, Self::SIZE.1 as usize);
+        let ramp = greycard_viewport::testing::ramp(w, h);
+        let data = ramp.into_iter().flatten().collect();
+        greycard_core::image::WorkingImage::from_data(w, h, data).unwrap()
+    }
+
+    fn picture() -> greycard_render::halves::Halves {
+        greycard_render::halves::Halves::from_image(&Self::image(), None)
+    }
+
+    fn mask_picture() -> Arc<greycard_render::refine::MaskPicture> {
+        Arc::new(greycard_render::refine::mask_picture(&Self::image()))
+    }
+
+    /// The texture the viewport draws.
+    fn up(&self) -> greycard_gpu::wgpu::Texture {
+        let st = self.0.borrow();
+        st.develop
+            .renderer
+            .as_ref()
+            .unwrap()
+            .developed()
+            .unwrap()
+            .clone()
+    }
+}
+
+/// The renderer goes before the thread's storage does.
+impl Drop for Card {
+    fn drop(&mut self) {
+        if let Ok(mut st) = self.0.try_borrow_mut() {
+            left(&mut st);
+            st.develop.pending = None;
+            st.develop.renderer = None;
+        }
+    }
+}
+
+impl Desk {
+    /// The generation of the develop asked for, once it is sent.
+    fn asked(&self) -> Option<u64> {
+        let st = self.state.borrow();
+        let asked = st.develop.preset_hover.developing.asked.as_ref();
+        asked.and_then(|a| a.generation)
+    }
+
+    /// The develop of `generation` delivered as the worker would, at the
+    /// white `gains`.
+    fn deliver(&self, generation: u64, gains: [f32; 3], fills: FillReport) {
+        // The refined masks' picture where the edit sent refines one.
+        let st = self.state.borrow();
+        let asked = st.develop.preset_hover.developing.asked.as_ref();
+        let refines = asked.is_some_and(|a| a.refines);
+        drop(st);
+        let guide = crate::finish::Guide::NONE.with_picture(refines.then(Card::mask_picture));
+        crate::panel::deliver::deliver(
+            &self.app,
+            crate::worker::Outcome::Developed {
+                generation,
+                turn: 0,
+                kind: crate::finish::Source::SCENE,
+                image: crate::worker::Developed::Halves(Arc::new(Card::picture())),
+                guide: Arc::new(guide),
+                planes: None,
+                white: WhiteBase {
+                    gains,
+                    ..WhiteBase::IDENTITY
+                },
+                seconds: 0.1,
+                sharpen: None,
+                sources: Vec::new(),
+                learned: crate::worker::LearnedReport::Off,
+                fills,
+                settles: false,
+            },
+        );
+    }
+
+    fn done(&self, generation: u64) {
+        self.deliver(generation, [2.0, 1.0, 1.5], FillReport::default());
+    }
+
+    /// The generation the picture on the viewport was drawn at, and the
+    /// white it was developed at.
+    fn picture(&self) -> (u64, [f32; 3]) {
+        let st = self.state.borrow();
+        let white = st.develop.base_white.unwrap();
+        (st.develop.drawn_generation, white.gains)
+    }
+}
+
+/// A preset that needs a develop has the photo developed with it. Nothing
+/// changes on the screen until that is done. Then it shows what a click
+/// gives, and leaving puts the photo's own picture back with nothing
+/// developed.
 #[test]
-fn a_preset_the_viewport_cannot_draw_whole_shows_nothing() {
-    let desk = Desk::new("whole");
-    let bright = desk.at("Bright");
-    for name in DEVELOPED.into_iter().chain(["Subject"]) {
-        let at = desk.at(name);
-        desk.point(bright);
+fn a_preset_that_needs_a_develop_is_developed() {
+    for name in DEVELOPED {
+        let desk = Desk::new("developed");
+        let Some(card) = Card::of(&desk) else { return };
+        let (own, at, panel) = (card.up(), desk.picture(), desk.panel());
+        let generation = desk.state.borrow().develop.generation;
+        desk.rest_on(name);
+        let asked = desk.asked().expect("sent for");
+        assert!(is_ours(asked));
+        assert_eq!(desk.worker.previewing_by_test(), Some(asked));
+        assert_eq!(desk.drawn(), panel, "{name}: not before it is done");
+        assert!(desk.app.get_preset_busy());
+        desk.done(asked);
+        assert!(!desk.app.get_preset_busy());
+        let shown = desk.drawn();
+        assert_ne!(shown, panel, "{name}");
+        assert_ne!(card.up(), own);
+        assert_eq!(desk.picture(), (asked, [2.0, 1.0, 1.5]));
+        assert_eq!(desk.panel(), panel);
+        assert_eq!(desk.steps(), 0, "{name}: no step");
+        desk.leave();
         rest();
-        assert!(desk.previews());
+        assert_eq!(desk.drawn(), panel);
+        assert_eq!((card.up(), desk.picture()), (own, at), "{name}");
+        let st = desk.state.borrow();
+        assert_eq!(st.develop.generation, generation, "{name}: no develop");
+        assert!(edit_picture_whole(&st));
+    }
+}
+
+/// A click on a preset developed for its preview applies that edit. The
+/// preview's picture stays up until the photo's develop lands, so the
+/// photo as it was does not show between them.
+#[test]
+fn a_click_keeps_the_picture_up_until_the_photo_s_develop_lands() {
+    let desk = Desk::new("click-developed");
+    let Some(card) = Card::of(&desk) else { return };
+    let generation = desk.state.borrow().develop.generation;
+    let at = desk.at("White");
+    desk.point(at);
+    rest();
+    desk.done(desk.asked().unwrap());
+    let (shown, up) = (desk.drawn(), card.up());
+    click(&desk.app, at.x, at.y);
+    assert_eq!(desk.panel(), shown);
+    assert_eq!(*desk.state.borrow().sidecars[0].current(), shown);
+    let asked = desk.state.borrow().develop.generation;
+    assert_eq!(asked, generation + 1, "the photo's develop is asked for");
+    assert_eq!((desk.drawn(), card.up()), (shown.clone(), up));
+    desk.done(asked);
+    assert_eq!(desk.drawn(), shown);
+    assert_eq!(desk.picture().0, asked);
+}
+
+/// The pointer gone before the develop is done lets go of it. One that is
+/// done all the same is not shown.
+#[test]
+fn leaving_before_it_is_done_stops_it() {
+    let desk = Desk::new("cancel");
+    let Some(card) = Card::of(&desk) else { return };
+    let own = card.up();
+    desk.rest_on("Sharp");
+    let asked = desk.asked().unwrap();
+    desk.leave();
+    rest();
+    assert_eq!(desk.worker.previewing_by_test(), None);
+    assert!(!desk.app.get_preset_busy());
+    desk.done(asked);
+    assert!(!desk.previews());
+    assert_eq!(card.up(), own);
+}
+
+/// A row passed over within a rest is not developed. The next preset
+/// rested on takes the place of one still being developed, and the last
+/// preview stays up until it is done.
+#[test]
+fn the_next_preset_takes_the_place_of_the_last() {
+    let desk = Desk::new("next");
+    let Some(card) = Card::of(&desk) else { return };
+    let (sharp, white, bright) = (desk.at("Sharp"), desk.at("White"), desk.at("Bright"));
+    let own = card.up();
+    desk.point(sharp);
+    wait(60);
+    assert_eq!(desk.asked(), None);
+    rest();
+    let first = desk.asked().unwrap();
+    desk.point(white);
+    rest();
+    let second = desk.asked().unwrap();
+    assert_ne!(first, second);
+    assert_eq!(desk.worker.previewing_by_test(), Some(second));
+    desk.done(first);
+    assert!(!desk.previews(), "not the first one's");
+    desk.done(second);
+    let shown = desk.drawn();
+    assert_ne!(shown.white_balance, desk.panel().white_balance);
+    desk.point(sharp);
+    rest();
+    assert_eq!(desk.drawn(), shown, "until the next is done");
+    // One the viewport draws over the photo's own picture has it back.
+    desk.point(bright);
+    rest();
+    assert_eq!(desk.drawn().light.exposure, 0.7);
+    assert_eq!(card.up(), own);
+    assert_eq!(desk.worker.previewing_by_test(), None);
+}
+
+/// The last preview's picture is kept: the same preset again, and one
+/// that develops the same picture, show with nothing developed.
+#[test]
+fn the_last_picture_is_shown_again_with_no_develop() {
+    let desk = Desk::new("again");
+    let Some(card) = Card::of(&desk) else { return };
+    let (sharp, soft) = (desk.at("Sharp"), desk.at("Soft light and sharp"));
+    desk.point(sharp);
+    rest();
+    desk.done(desk.asked().unwrap());
+    let (shown, up) = (desk.drawn(), card.up());
+    desk.leave();
+    rest();
+    assert!(!desk.previews());
+    for (at, contrast) in [(soft, -0.2), (sharp, shown.light.tone.contrast)] {
         desk.point(at);
         rest();
-        assert!(!desk.previews(), "{name}");
+        assert_eq!(desk.asked(), None);
+        assert_eq!(desk.drawn().light.tone.contrast, contrast);
+        assert_eq!(card.up(), up);
     }
+    // Not over another develop of the photo.
+    desk.leave();
+    rest();
+    let _ = desk.drawn();
+    {
+        let mut st = desk.state.borrow_mut();
+        st.develop.generation += 1;
+        st.develop.drawn_generation = st.develop.generation;
+    }
+    let _ = desk.drawn();
+    desk.point(sharp);
+    rest();
+    assert!(desk.asked().is_some());
+}
+
+/// A preset whose mask has Refine edge is never shown on a picture that
+/// came without what the edge is refined against: neither the last
+/// preview's nor the photo's own.
+#[test]
+fn a_refined_mask_waits_for_its_picture() {
+    let desk = Desk::new("refined");
+    let Some(card) = Card::of(&desk) else { return };
+    let refines = || desk.state.borrow().develop.drawn_guide.picture.is_some();
+    let (sharp, both, refined) = (
+        desk.at("Sharp"),
+        desk.at("Refined and sharp"),
+        desk.at("Refined"),
+    );
+    desk.point(sharp);
+    rest();
+    desk.done(desk.asked().unwrap());
+    let shown = desk.drawn();
+    assert!(!refines());
+    desk.point(both);
+    rest();
+    assert!(desk.drawn() == shown, "the last preset's until it is done");
+    desk.done(desk.asked().expect("sent for"));
+    assert_eq!(desk.drawn().adjustments.len(), 1);
+    assert!(refines());
+    // That picture does for one that refines nothing.
+    desk.point(sharp);
+    rest();
+    assert!(desk.asked().is_none() && desk.drawn() == shown);
+
+    // Over the photo's own picture, which keeps it once it is made.
+    let own = {
+        desk.leave();
+        rest();
+        let panel = desk.drawn();
+        assert!(panel == desk.panel());
+        card.up()
+    };
+    assert!(!refines());
+    desk.point(refined);
+    rest();
+    assert!(!desk.previews());
+    desk.done(desk.asked().expect("sent for"));
+    assert!(desk.previews() && refines());
+    let generation = desk.state.borrow().develop.generation;
+    click(&desk.app, refined.x, refined.y);
+    assert_eq!(desk.drawn().adjustments.len(), 1);
+    assert_eq!(card.up(), own);
+    assert!(refines(), "no draw after the click without it");
+    assert_eq!(desk.state.borrow().develop.generation, generation);
+    assert_eq!(desk.picture().0, generation);
+}
+
+/// A preset that refines a mask takes a develop on its way only where that
+/// one was sent for such an edit, whichever preset is wanted since.
+#[test]
+fn a_refined_mask_takes_only_a_develop_that_refines() {
+    let desk = Desk::new("in-flight");
+    let Some(_card) = Card::of(&desk) else { return };
+    let (sharp, both) = (desk.at("Sharp"), desk.at("Refined and sharp"));
+    let asked_at = |row| {
+        desk.point(row);
+        rest();
+        desk.asked().expect("sent for")
+    };
+    let plain = asked_at(sharp);
+    let refines = asked_at(both);
+    assert_ne!(refines, plain);
+    assert_eq!(asked_at(sharp), refines);
+    assert_eq!(asked_at(both), refines);
+    desk.done(refines);
+    assert_eq!(desk.drawn().adjustments.len(), 1);
+    assert!(desk.state.borrow().develop.drawn_guide.picture.is_some());
+}
+
+/// A photo whose corners are filled is not developed for a preview. A
+/// refined mask over its own picture shows as after a click.
+#[test]
+fn a_refined_mask_shows_on_filled_corners() {
+    let desk = Desk::new("corners");
+    desk.app.set_geo_past_edge(true);
+    desk.app.set_geo_fill_edge(true);
+    assert!(desk.panel().geometry.fills_edge());
+    desk.rest_on("Refined");
+    assert!(desk.previews() && desk.asked().is_none());
+    desk.rest_on("Refined and sharp");
+    assert!(!desk.previews() && desk.asked().is_none());
+}
+
+/// The picture for the photo's own refined masks is asked of the worker
+/// once, so one that comes while a preview's picture is up is kept.
+#[test]
+fn the_photos_mask_picture_is_kept_under_a_preview() {
+    let desk = Desk::new("late");
+    let Some(_card) = Card::of(&desk) else { return };
+    let refines = || desk.state.borrow().develop.drawn_guide.picture.is_some();
+    let generation = desk.picture().0;
+    desk.rest_on("Sharp");
+    desk.done(desk.asked().expect("sent for"));
+    crate::panel::deliver::deliver(
+        &desk.app,
+        crate::worker::Outcome::MaskPicture {
+            generation,
+            picture: Some(Card::mask_picture()),
+        },
+    );
+    assert!(desk.previews() && !refines(), "not the preview's");
+    desk.leave();
+    rest();
+    assert_eq!(desk.picture().0, generation);
+    assert!(refines());
+}
+
+/// The develop is not asked for while the photo's own is still being
+/// made, and is once it is in.
+#[test]
+fn a_preview_waits_for_the_photo_s_own_develop() {
+    let desk = Desk::new("waits");
+    let Some(_card) = Card::of(&desk) else { return };
+    desk.state.borrow_mut().develop.fills_pending = vec![7];
+    desk.rest_on("Sharp");
+    let _ = desk.drawn();
+    assert_eq!(desk.asked(), None);
+    desk.state.borrow_mut().develop.fills_pending.clear();
+    let _ = desk.drawn();
+    assert!(desk.asked().is_some());
+}
+
+/// A develop with a fill, the highlights, or the depth still to make is
+/// not all of what a click gives, and a failed one is nothing: the photo's
+/// own stays.
+#[test]
+fn a_develop_that_is_not_whole_shows_nothing() {
+    let parts = [
+        FillReport {
+            pending: vec![7],
+            ..Default::default()
+        },
+        FillReport {
+            highlight_pending: true,
+            ..Default::default()
+        },
+        FillReport {
+            depth: DepthReport::Pending,
+            ..Default::default()
+        },
+    ];
+    for fills in parts {
+        let desk = Desk::new("part");
+        let Some(card) = Card::of(&desk) else { return };
+        let own = card.up();
+        desk.rest_on("Sharp");
+        desk.deliver(desk.asked().unwrap(), [1.0; 3], fills);
+        assert!(!desk.previews());
+        assert_eq!(card.up(), own);
+    }
+    let desk = Desk::new("failed");
+    let Some(_card) = Card::of(&desk) else { return };
+    desk.rest_on("Sharp");
+    crate::panel::deliver::deliver(
+        &desk.app,
+        crate::worker::Outcome::Failed {
+            generation: desk.asked().unwrap(),
+            message: "no".into(),
+        },
+    );
+    assert!(!desk.app.get_preset_busy());
+    assert!(!desk.previews());
+}
+
+/// Anything that moves on under a developed preview puts the photo's own
+/// picture back: a slider, a history row, another photo.
+#[test]
+fn what_changes_under_a_developed_preview_puts_the_picture_back() {
+    type Change = fn(&Desk);
+    let changes: [(&str, Change); 4] = [
+        ("a slider", |d| d.app.set_contrast(0.3)),
+        ("a history row", |d| d.app.invoke_history_hovered(0)),
+        ("the Original", |d| press(&d.app, "\\")),
+        ("the crop", |d| d.app.set_crop_mode(true)),
+    ];
+    for (what, change) in changes {
+        let desk = Desk::new("under");
+        let Some(card) = Card::of(&desk) else { return };
+        let own = card.up();
+        desk.rest_on("White");
+        desk.done(desk.asked().unwrap());
+        assert!(desk.previews(), "{what}");
+        change(&desk);
+        let _ = desk.drawn();
+        assert_eq!(card.up(), own, "{what}");
+        assert_eq!(desk.picture().1, [1.0; 3], "{what}");
+    }
+    let desk = Desk::new("under-photo");
+    let Some(card) = Card::of(&desk) else { return };
+    let own = card.up();
+    desk.rest_on("White");
+    desk.done(desk.asked().unwrap());
+    assert!(desk.previews());
+    desk.app.invoke_select(1);
+    assert_eq!(card.up(), own, "held until the next photo's");
+    let kept = &desk.state.borrow().develop.preset_hover.developing;
+    assert!(kept.made.is_none() && kept.under.is_none());
+}
+
+/// The card taking the kept pictures back under a developed preview has
+/// the photo developed again once the preview is over.
+#[test]
+fn the_photo_is_developed_again_where_the_card_took_its_picture() {
+    let desk = Desk::new("card");
+    let Some(_card) = Card::of(&desk) else { return };
+    desk.rest_on("White");
+    desk.done(desk.asked().unwrap());
+    assert!(desk.previews());
+    let generation = desk.state.borrow().develop.generation;
+    crate::panel::original::let_go_for_card(&mut desk.state.borrow_mut(), None, false);
+    desk.leave();
+    rest();
+    assert!(!desk.previews());
+    assert_eq!(desk.state.borrow().develop.generation, generation + 1);
+}
+
+/// A preset with a mask a model has yet to make shows nothing, and takes
+/// down the preview of the row before it.
+#[test]
+fn a_preset_with_a_mask_to_make_shows_nothing() {
+    let desk = Desk::new("whole");
+    let (bright, subject) = (desk.at("Bright"), desk.at("Subject"));
+    desk.point(bright);
+    rest();
+    assert!(desk.previews());
+    desk.point(subject);
+    rest();
+    assert!(!desk.previews());
+    assert_eq!(desk.asked(), None);
 }
 
 /// A favorite's two rows, one after the other in the list, are told
@@ -416,6 +909,7 @@ fn the_view_comes_back_where_it_was() {
     st.develop.preset_hover.preview = Some(Preview {
         frame: st.current,
         panel: desk.panel_of(&st),
+        generation: st.develop.generation,
     });
     // As the draw lays the squeezed frame out.
     st.develop.image_size = (7980, 4000);

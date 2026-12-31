@@ -259,7 +259,7 @@ pub(crate) fn let_renderer_go(st: &mut State) {
 /// here (an offline one, one standing in), without a renderer to draw
 /// it on, after its develop failed or the card took it back, or over an
 /// edit's develop that failed; the bar does not run for those.
-fn busy(st: &State) -> bool {
+pub(crate) fn busy(st: &State) -> bool {
     let b = &st.develop.beside;
     b.on && !b.shown
         && develops_here(st)
