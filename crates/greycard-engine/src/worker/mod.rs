@@ -71,7 +71,7 @@ mod shelf;
 mod stop_tests;
 mod supersede;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod thumbs;
 mod unified;
 mod writer;
@@ -463,6 +463,10 @@ pub struct FillReport {
     /// walk ([`crate::ai::NoFill::TooLarge`]): the window says the fill
     /// is too large, with no free figure, since freeing would not help.
     pub too_large: Vec<String>,
+    /// The learned shapes and Depth shapes a film's light was read
+    /// without, or through the raster before the one asked for: the
+    /// film is printed again once each is answered.
+    pub film_waits: Vec<crate::ai::Key>,
     /// The regions slow to work out this develop (past a tenth of a
     /// second), by patch name, and the seconds: the develop's line.
     pub regions: Vec<(String, f64)>,
@@ -555,6 +559,16 @@ pub enum LensReport {
     NoLensName,
     /// The lens is not in the database.
     Unknown(String),
+    /// The file corrects its lens by tables of the camera's own
+    /// (`Shot::lens_tables`): the lens it names, which corrections there
+    /// are for the frame, and what the database makes of the file, which
+    /// an edit made before the tables were read is corrected by
+    /// ([`LensReport::under`]).
+    Camera {
+        lens: String,
+        carries: crate::lens::Carries,
+        matched: Box<LensReport>,
+    },
     /// The lens found, whether the body was, whether the profile was
     /// measured on a smaller sensor than the body's, and which
     /// corrections it has for the frame.
@@ -564,6 +578,44 @@ pub enum LensReport {
         smaller_sensor: bool,
         carries: crate::lens::Carries,
     },
+}
+
+impl LensReport {
+    /// What corrects the file's own lens under `lens`: the database for
+    /// an edit that wants no tables of the camera's.
+    pub fn under(&self, lens: &greycard_edit::Lens) -> &Self {
+        match self {
+            Self::Camera { matched, .. } if !lens.camera_tables => matched,
+            _ => self,
+        }
+    }
+
+    /// `now`, a Lens section changed from `was`, as the file takes it:
+    /// its own lens picked again after another is the camera's tables,
+    /// where it has them, on an edit made before they were read too.
+    pub fn picked(&self, was: &greycard_edit::Lens, now: &mut greycard_edit::Lens) {
+        if matches!(self, Self::Camera { .. })
+            && now.chosen.is_from_file()
+            && !was.chosen.is_from_file()
+        {
+            now.camera_tables = true;
+        }
+    }
+
+    /// Whether this machine has no lens database.
+    pub fn no_database(&self) -> bool {
+        match self {
+            Self::NoDatabase => true,
+            Self::Camera { matched, .. } => matched.no_database(),
+            _ => false,
+        }
+    }
+
+    /// Whether a database is missed for this frame: there is none, and
+    /// no table of the camera's straightens the picture without it.
+    pub fn misses_database(&self) -> bool {
+        self.no_database() && !matches!(self, Self::Camera { carries, .. } if carries.distortion)
+    }
 }
 
 /// What kind of file is open.
@@ -1310,6 +1362,9 @@ pub struct Worker {
     /// Which frames show their edit, and the pictures made from it, in
     /// the same cache (`edited`).
     edited: Arc<crate::edited_pictures::Edited>,
+    /// The masks' and the vignette's light the last develop sent of the
+    /// open frame prints its film with ([`Worker::film_light_sent`]).
+    film_light: Mutex<Option<greycard_edit::FilmLight>>,
 }
 
 /// The worker's background side: the thumbnails' own threads, shared

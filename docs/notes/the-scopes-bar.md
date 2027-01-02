@@ -1,10 +1,10 @@
 # The scopes bar
 
 Part of [discussion 303](https://github.com/jessolmstead/greycard/discussions/303).
-The row under the scopes held four scope choices and Selection. The
+The row under the scopes held four scope choices and Mask. The
 soft proof's switch was only in its section near the end of the Edit
 tab, a long scroll from the scopes it changes. This makes the row one
-bar: a menu for the scope, Selection, the proof's switch, and the
+bar: a menu for the scope, Mask, the proof's switch, and the
 gamut warning.
 
 ## What the bar holds
@@ -15,7 +15,7 @@ is picked once in a while, so a menu costs a click and frees the room.
 
 At the right, what reads or changes the develop on screen:
 
-- **Selection**, a dashed circle, while a mask that has a shape is
+- **Mask**, a dashed circle, while a mask that has a shape is
   chosen. It was a worded button that stayed in the row, dimmed, with
   no mask. It has nothing to do without one, so it is not shown then.
   Its name to a screen reader and its tip are the word it had.
@@ -52,7 +52,7 @@ the picture's badge while the proof is on.
 
 ## No new words
 
-The bar's words are ones the app already had: "Scope", "Selection",
+The bar's words are ones the app already had: "Scope", "Mask",
 "Proof: {}", "Gamut warning", and "Soft proof on (S turns it off)".
 The tip with the proof off is the app's "Soft proof" with the key
 after it in parentheses, as the view switch's tips put theirs. It adds no

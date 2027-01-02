@@ -2159,6 +2159,7 @@ msgstr "톤 매핑"
 msgid "Per channel"
 msgstr "채널별"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "크로마"
@@ -2435,6 +2436,11 @@ msgstr "할레이션"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "그레인"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
@@ -4064,10 +4070,11 @@ msgstr "밝은 영역 클리핑"
 msgid "Scope"
 msgstr "스코프"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "선택 영역"
+msgid "Mask"
+msgstr "마스크"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -6126,27 +6133,67 @@ msgstr "소프트 교정 (격자에서는 스택: 아래 참조)"
 msgid "Rating and sorting"
 msgstr "등급 및 정리"
 
-#. Keys sheet: the key column for the rating keys
+#. Keys sheet: a rating key, the stars it sets
 #: crates/greycard-ui/src/keys.rs
-msgid "1 to 5, 0"
-msgstr "1~5, 0"
+#, fuzzy
+#| msgid "No stars"
+msgid "1 star"
+msgstr "별 없음"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Set a rating, or clear it"
-msgstr "등급 지정 또는 지우기"
+#, fuzzy
+#| msgid "No stars"
+msgid "2 stars"
+msgstr "별 없음"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "3 stars"
+msgstr "별 없음"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "4 stars"
+msgstr "별 없음"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "5 stars"
+msgstr "별 없음"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Pick, reject, unflag"
 msgstr "채택, 제외, 플래그 해제"
 
-#. Keys sheet: the key column for the label keys
+# draft
 #: crates/greycard-ui/src/keys.rs
-msgid "6 to 9"
-msgstr "6~9"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Red label (again to clear)"
+msgstr "빨강, 노랑, 초록 또는 파랑 레이블 (다시 누르면 지움)"
 
 # draft
 #: crates/greycard-ui/src/keys.rs
-msgid "Red, yellow, green, or blue label (again to clear)"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Yellow label (again to clear)"
+msgstr "빨강, 노랑, 초록 또는 파랑 레이블 (다시 누르면 지움)"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Green label (again to clear)"
+msgstr "빨강, 노랑, 초록 또는 파랑 레이블 (다시 누르면 지움)"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Blue label (again to clear)"
 msgstr "빨강, 노랑, 초록 또는 파랑 레이블 (다시 누르면 지움)"
 
 #: crates/greycard-ui/src/keys.rs
@@ -7543,6 +7590,13 @@ msgid "{name} is not in the list."
 msgstr "{name}은(는) 목록에 없습니다."
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Every default preset is in the list."
+msgid "{n} default preset is not in the list."
+msgid_plural "{n} default presets are not in the list."
+msgstr[0] "기본 프리셋이 모두 목록에 있습니다."
+
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "{names} and {last} are not in the list."
 msgstr "{names} 및 {last}은(는) 목록에 없습니다."
 
@@ -7551,6 +7605,10 @@ msgstr "{names} 및 {last}은(는) 목록에 없습니다."
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "no configuration folder to keep presets in"
 msgstr "프리셋을 보관할 구성 폴더가 없습니다"
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "every default preset is in the list"
+msgstr "기본 프리셋이 모두 목록에 있습니다"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be read: {why}."
@@ -7759,8 +7817,11 @@ msgid "removing {name}: {why}"
 msgstr "{name} 제거 실패: {why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "every default preset is in the list"
-msgstr "기본 프리셋이 모두 목록에 있습니다"
+#, fuzzy
+#| msgid "restoring the default presets: {why}"
+msgid "restored {n} default preset"
+msgid_plural "restored {n} default presets"
+msgstr[0] "기본 프리셋 복원 실패: {why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "restored {names}"
@@ -12179,6 +12240,14 @@ msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
 msgstr "톤을 클릭하여 점 추가, 위아래로 드래그하여 이동, Esc로 끝내기"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "색을 클릭하여 마스크의 색조를 그 색에 맞추기, Esc로 끝내기"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "색을 클릭하여 마스크의 색조를 그 색에 맞추기, Esc로 끝내기"
 
@@ -13247,12 +13316,20 @@ msgstr "확인 중..."
 msgid "the release page is open in the browser: {url}"
 msgstr "브라우저에서 릴리스 페이지를 열었습니다: {url}"
 
+#~ msgid "1 to 5, 0"
+#~ msgstr "1~5, 0"
+
+#~ msgid "Set a rating, or clear it"
+#~ msgstr "등급 지정 또는 지우기"
+
+#~ msgid "6 to 9"
+#~ msgstr "6~9"
+
+#~ msgid "Selection"
+#~ msgstr "선택 영역"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "조정"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "마스크"
 
 #~ msgid "Invert this shape"
 #~ msgstr "이 모양 반전"

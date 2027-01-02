@@ -7,6 +7,7 @@ design note behind it.
 
 ### Interface
 
+- The keys for each rating and each color label can be changed in Settings > Keys; the digits stay the defaults. Thanks to @cyberspeck (PR 1254, [§1175](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1175-rebindable-rating-and-label-keys.md))!
 - The Masks tab lists each mask's shapes under it, with row menus, renaming in place, and **Show overlay**. Thanks to @alanqchen (PR 1105, [§1159](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1159-the-masks-list-holds-each-masks-shapes.md))!
 - Settings, presets, collections, stacks, and the export queue are written whole and synced, so a crash or a full disk leaves the old file ([§1141](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1141-settings-files-written-whole.md)).
 - A setting under Settings > Library has a rating key clear the rating when pressed again, as the label keys do; it starts off (issue 1188, [§1140](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1140-rating-key-clears.md)).
@@ -26,9 +27,15 @@ design note behind it.
 - A History row names the control it moved, such as "Vignette feather 75%" or "Film paper", not only its section. Thanks to @iblazhko (PR 1089, [§1087](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1087-a-history-row-names-its-control.md))!
 - Studio and Studio Light, two new themes in Settings: cooler greys under a deeper blue. Thanks to @ohheyitsdave (PR 870)!
 - **System** in Monitor now follows the monitor the window is on; pick a monitor again to hold it. Thanks to @julianajuliano (PR 1233, [§1161](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1161-system-follows-the-windows-monitor.md))!
+- The list of groups in **Fit this camera's look** grows with the window, and its buttons stay in view. Thanks to @farewell-ladmin (PR 1247, [§1164](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1164-the-fit-sheets-list-of-groups-grows-with-the-window.md))!
+- In Scopes, the toggle that reads the scopes for one mask is now named **Mask**; it was **Selection**.
+- On Windows, the zip's uninstall removes only the files greycard installed and leaves the folder if anything else is in it.
+- On Windows, when Smart App Control blocks greycard's own ONNX Runtime, AI settings offers Microsoft's signed one, which runs the models on the processor ([§1172](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1172-a-runtime-that-will-not-load.md)).
 
 ### Develop
 
+- Black & White's color filters no longer weave a fine pattern into pale blues and other soft colors, most visible on Fujifilm X-Trans raws (issue 1258, [§1177](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1177-a-red-filter-on-x-trans.md)).
+- Midtones, Highlights, and Whites now work on a converted negative whose scan shows the film holder. Thanks to @LocalToasty (PR 1207, [§1176](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1176-a-converted-negatives-tone-range.md))!
 - Profiled noise reduction now works on JPEG, PNG, TIFF, and JPEG XL pictures, measuring the noise from the picture itself. Thanks to @jeffreycjohnson (PR 1206, [§1155](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1155-the-profiled-denoise-on-a-picture.md))!
 - A change you undid no longer comes back as a history step after a second undo and another move. Thanks to @cyberspeck (PR 1232)!
 - The log of `greycard develop` names bilinear, not VNG4, as the soft half of an X-Trans blend. Thanks to @Ragua1 (PR 1196)!
@@ -72,6 +79,13 @@ design note behind it.
 - Camera match puts a Fujifilm recipe's DR200 and DR400 frames, DR Auto's too, in one group with its DR100 ones. Thanks to @fmontagut and @farewell-ladmin (PR 1057, [§1085](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1085-fujifilm-dr-recipe-groups.md))!
 - COLOR GRADING has a Harmony menu that links the three wheels' hues by a rule, such as Complementary or Triad. Thanks to @haecksenwerk (PR 842, [§1086](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1086-color-harmony.md))!
 - Drag a region on the parametric curve's graph to move it; a dot marks each curve with edits, and Red, Green, and Blue are tinted. Thanks to @alanqchen (PR 1058, [§1097](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1097-working-the-parametric-curve-on-its-graph.md))!
+- Denoise now clears the color blotches some cameras leave at very high ISO, where the noise comes in clumps (issue 1199, [§1165](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1165-noise-in-clumps.md)).
+- With Film on, a mask's Light sliders and Detail act before the film, so a darkened sky keeps its color. Thanks to @iblazhko (PR 1011, [§1170](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1170-light-goes-on-before-the-tonemapper.md))!
+- Denoise's learned tiers run about a third quicker on Fujifilm X-Trans raws on a graphics card. Thanks to @jeffreycjohnson (PR 1205, [§1169](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1169-the-denoisers-graph-on-webgpu.md))!
+- On Windows, the check for free graphics memory before a model runs now counts the models' own memory. Thanks to @jeffreycjohnson (PR 1204, [§1168](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1168-the-cards-free-memory-from-dxgi-on-windows.md))!
+- In Film, **Split grain** gives the grain's brightness and its color a slider each; left off, grain looks as before ([§1166](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1166-film-grain-split.md)).
+- greycard now comes with 78 presets in ten groups, from black and white to film, landscape, and portrait. Thanks to @c-s-1 ([§1173](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1173-a-library-of-presets.md))!
+- A mask that needs an AI model not yet downloaded now does nothing, and says so, until the model is there; before, its other shapes still applied.
 
 ### Library
 
@@ -90,9 +104,12 @@ design note behind it.
 - Settings can forget missing frames: it says how many and since when, and keeps those on offline drives. Thanks to @Bokehlicious (PR 888, [§1067](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1067-forget-missing-frames-from-settings.md))!
 - A right-click on a folder in FOLDERS offers New folder..., which makes a folder inside it. Thanks to @chaminaud (PR 931, [§1077](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1077-a-folder-made-from-the-tree.md))!
 - A frame keeps its creator, copyright, usage terms, and contact from its XMP, and writes them into its exports. Thanks to @Bokehlicious (PR 1066, [§1096](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1096-creator-and-rights.md))!
+- Import's **To** is one list: the library's roots, then **Choose...** for any other folder. Thanks to @iblazhko (PR 1212, [§1167](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1167-import-to-lists-the-roots.md))!
 
 ### Export
 
+- A lossless JPEG XL export in sRGB, Display P3, or Rec.2020 is written several times faster and in under half the memory, for a slightly larger file. Thanks to @Ragua1 (PR 1115, [§1174](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1174-lossless-jpeg-xl-by-the-fast-encoder.md))!
+- An export's finishing step does less work at each pixel, with the same picture. Thanks to @Ragua1 (PR 1131)!
 - `{folder}/{name}` in an export's Name recreates each photo's path under its library root in the Output folder. Thanks to @iblazhko (PR 1186, [§1148](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1148-a-folder-naming-token-for-exports.md))!
 - An export carries the creator's phone and address and the data mining statement from the frame's XMP. Thanks to @Ragua1 (PR 1200, [§1142](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1142-contact-and-data-mining.md))!
 - A finished export's card has a button that shows the files in the file manager, and the Export menu can do it each time ([§1123](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1123-export-reveal.md)).

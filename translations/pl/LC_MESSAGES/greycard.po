@@ -2180,6 +2180,7 @@ msgstr "Mapowanie tonów"
 msgid "Per channel"
 msgstr "Na kanał"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "Kolor"
@@ -2456,6 +2457,11 @@ msgstr "Halacja"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "Ziarno"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
@@ -4136,10 +4142,11 @@ msgstr "Przycinanie świateł"
 msgid "Scope"
 msgstr "Wykres"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "Zaznaczenie"
+msgid "Mask"
+msgstr "Maska"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -6274,27 +6281,67 @@ msgstr "Próba kolorów (w siatce stos: poniżej)"
 msgid "Rating and sorting"
 msgstr "Ocenianie i sortowanie"
 
-#. Keys sheet: the key column for the rating keys
+#. Keys sheet: a rating key, the stars it sets
 #: crates/greycard-ui/src/keys.rs
-msgid "1 to 5, 0"
-msgstr "1 do 5, 0"
+#, fuzzy
+#| msgid "No stars"
+msgid "1 star"
+msgstr "Bez gwiazdek"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Set a rating, or clear it"
-msgstr "Nadaj ocenę lub ją usuń"
+#, fuzzy
+#| msgid "No stars"
+msgid "2 stars"
+msgstr "Bez gwiazdek"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "3 stars"
+msgstr "Bez gwiazdek"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "4 stars"
+msgstr "Bez gwiazdek"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "5 stars"
+msgstr "Bez gwiazdek"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Pick, reject, unflag"
 msgstr "Wybierz, odrzuć, usuń flagę"
 
-#. Keys sheet: the key column for the label keys
+# draft
 #: crates/greycard-ui/src/keys.rs
-msgid "6 to 9"
-msgstr "6 do 9"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Red label (again to clear)"
+msgstr "Etykieta czerwona, żółta, zielona lub niebieska (ponownie, by usunąć)"
 
 # draft
 #: crates/greycard-ui/src/keys.rs
-msgid "Red, yellow, green, or blue label (again to clear)"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Yellow label (again to clear)"
+msgstr "Etykieta czerwona, żółta, zielona lub niebieska (ponownie, by usunąć)"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Green label (again to clear)"
+msgstr "Etykieta czerwona, żółta, zielona lub niebieska (ponownie, by usunąć)"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Blue label (again to clear)"
 msgstr "Etykieta czerwona, żółta, zielona lub niebieska (ponownie, by usunąć)"
 
 #: crates/greycard-ui/src/keys.rs
@@ -7815,6 +7862,15 @@ msgid "{name} is not in the list."
 msgstr "Brak na liście: {name}."
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Every default preset is in the list."
+msgid "{n} default preset is not in the list."
+msgid_plural "{n} default presets are not in the list."
+msgstr[0] "Wszystkie domyślne presety są na liście."
+msgstr[1] "Wszystkie domyślne presety są na liście."
+msgstr[2] "Wszystkie domyślne presety są na liście."
+
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "{names} and {last} are not in the list."
 msgstr "Brak na liście: {names} i {last}."
 
@@ -7823,6 +7879,10 @@ msgstr "Brak na liście: {names} i {last}."
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "no configuration folder to keep presets in"
 msgstr "brak folderu konfiguracji do przechowywania presetów"
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "every default preset is in the list"
+msgstr "wszystkie domyślne presety są na liście"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be read: {why}."
@@ -8036,8 +8096,13 @@ msgid "removing {name}: {why}"
 msgstr "usuwanie {name}: {why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "every default preset is in the list"
-msgstr "wszystkie domyślne presety są na liście"
+#, fuzzy
+#| msgid "restoring the default presets: {why}"
+msgid "restored {n} default preset"
+msgid_plural "restored {n} default presets"
+msgstr[0] "przywracanie domyślnych presetów: {why}"
+msgstr[1] "przywracanie domyślnych presetów: {why}"
+msgstr[2] "przywracanie domyślnych presetów: {why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "restored {names}"
@@ -12806,6 +12871,14 @@ msgstr ""
 "przesunąć; Esc kończy"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "kliknij kolor, aby wyśrodkować na nim barwę maski; Esc kończy"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "kliknij kolor, aby wyśrodkować na nim barwę maski; Esc kończy"
 
@@ -13967,12 +14040,20 @@ msgstr "Sprawdzanie..."
 msgid "the release page is open in the browser: {url}"
 msgstr "strona wydania jest otwarta w przeglądarce: {url}"
 
+#~ msgid "1 to 5, 0"
+#~ msgstr "1 do 5, 0"
+
+#~ msgid "Set a rating, or clear it"
+#~ msgstr "Nadaj ocenę lub ją usuń"
+
+#~ msgid "6 to 9"
+#~ msgstr "6 do 9"
+
+#~ msgid "Selection"
+#~ msgstr "Zaznaczenie"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "KOREKTY"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "Maska"
 
 #~ msgid "Invert this shape"
 #~ msgstr "Odwróć ten kształt"

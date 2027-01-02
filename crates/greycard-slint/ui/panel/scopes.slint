@@ -124,9 +124,9 @@ export component PanelHead inherits VerticalLayout {
     // the scope, and its levels in words; empty for none.
     in property <[ScopeMark]> scope-marks;
     in property <string> scope-readout;
-    // With Selection on, the pointer is outside the mask: its pixel is
+    // With Mask on, the pointer is outside the mask: its pixel is
     // counted on no trace, so its marks show faded, where it would sit
-    // against the selection's, and its numbers dimmed.
+    // against the mask's, and its numbers dimmed.
     in property <bool> scope-marks-outside;
     // A channel's color for its mark, bright enough to read over the
     // trace it sits on; the luma's is white.
@@ -376,7 +376,7 @@ export component PanelHead inherits VerticalLayout {
     // JPEG the loupe shows, so a switch of Cull's picture between the two
     // moves nothing under them. What reads the develop alone stays off
     // on the JPEG: the color under the pointer, the clipping squares,
-    // Selection, and the soft proof.
+    // Mask, and the soft proof.
     if root.scopes-shown: VerticalLayout {
         spacing: Theme.space-1;
         scope-box := Rectangle {
@@ -611,7 +611,7 @@ export component PanelHead inherits VerticalLayout {
             }
         }
         // The scope on the left. On the right, what belongs to the
-        // develop and not to the camera's JPEG: Selection while a mask
+        // develop and not to the camera's JPEG: Mask while a mask
         // is active, the soft proof, and its gamut warning while the
         // proof is on.
         HorizontalLayout {
@@ -636,7 +636,7 @@ export component PanelHead inherits VerticalLayout {
                 }
             }
             Rectangle { horizontal-stretch: 1; }
-            // Selection: every bin weighed by the mask, so a skin mask
+            // Mask: every bin weighed by the mask, so a skin mask
             // shows the skin cloud on the vectorscope and a face its
             // level on the waveform.
             if !root.culling && root.scope-mask-active: selection-toggle := IconToggle {
@@ -644,8 +644,8 @@ export component PanelHead inherits VerticalLayout {
                 icon: @image-url("../icons/circle-dashed.svg");
                 icon-size: 13px;
                 checked: root.scope-selection;
-                // Scopes: the button that reads the selected area only
-                label: @tr("Selection");
+                // Scopes: the button that reads the chosen mask only
+                label: @tr("Mask");
                 clicked => {
                     root.scope-selection = !root.scope-selection;
                     root.scope-selection-changed();

@@ -45,11 +45,10 @@ pub(crate) fn edit_to_develop(app: &App, edit: &Edit) -> Edit {
     if app.get_picking() == "Defringe" {
         shown.lens.defringe = false;
     }
-    // The picture's white and the defringe are of the scene, and a
-    // film prints it: their droppers read it from before the film. A
-    // mask's white acts on the print, and its dropper reads that.
-    let masked = app.get_panel_tab() == "Masks";
-    if crate::panel::viewport::dropper_before_film(&app.get_picking(), masked) {
+    // The white, the picture's and a mask's, a Color mask's hue, and
+    // the defringe are of the scene, and a film prints it: their
+    // droppers read it from before the film.
+    if crate::panel::viewport::dropper_before_film(&app.get_picking()) {
         shown.film.enabled = false;
     }
     // The negative's dropper reads the clear film off the scan, so
@@ -396,6 +395,52 @@ pub(crate) fn full_when_due(st: &mut State, app: &App, worker: &Worker) {
             st.develop.held_reduced.said = None;
         }
         send_develop(st, app, worker);
+    }
+}
+
+/// The film printed again where the light it takes is no longer the
+/// one its last develop was sent with ([`greycard_edit::FilmLight`]): a
+/// mask's Exposure or white balance, its shape or Opacity, the vignette,
+/// or the frame it is cut by moved, by whatever control or tool; or a
+/// mask the print went without was made since. One print at a time, as a
+/// held slider's develops are. `panel` is the edit as the panel shows
+/// it, and only it is asked of: not a row's under the pointer, nor the
+/// Original. Asked on every frame.
+pub(crate) fn film_light_when_due(st: &mut State, app: &App, worker: &Worker, panel: &Edit) {
+    if !st.develop.drawn_kind.is_film()
+        || st.culling.cull.is_some()
+        || st.develop.held.is_some()
+        || st.develop.original.on
+        || st.develop.peek.is_some()
+        // A crop being dragged is asked of once it is let go, as a Fill
+        // it shows otherwise is.
+        || crate::panel::crop::geometry_held(app)
+    {
+        return;
+    }
+    let light = edit_to_develop(app, panel).film_light();
+    let moved = !worker.film_light_sent(light.as_ref());
+    if !moved && (!st.develop.film_mask_landed || in_flight(st)) {
+        return;
+    }
+    st.develop.edit = panel.clone();
+    // In full: a reduction still said is another slider's, let go, and
+    // so is its pause.
+    st.develop.held_reduced.by = None;
+    st.develop.held_reduced.paused = false;
+    moving(worker, Shown::After(st.develop.generation));
+    if in_flight(st) {
+        st.develop.live = Some((st.develop.generation, true));
+    } else {
+        st.develop.film_mask_landed = false;
+        // Along a slider's drag in short submissions, as any held
+        // slider's develop.
+        let how = if app.global::<crate::SliderHold>().get_held() {
+            Sending::Held(None)
+        } else {
+            Sending::Whole
+        };
+        send_develop_as(st, app, worker, how);
     }
 }
 
@@ -1639,6 +1684,7 @@ pub(crate) fn read_edit(app: &App, base: &Edit, target: Option<usize>) -> Edit {
         enabled: app.get_lens_enabled(),
         profile: app.get_lens_profile_on(),
         chosen: greycard_edit::LensChoice::from_key(app.get_lens_choice().as_str()),
+        camera_tables: base.lens.camera_tables,
         distortion: app.get_lens_distortion(),
         chromatic_aberration: app.get_lens_ca(),
         vignetting: app.get_lens_vignetting(),
@@ -1963,7 +2009,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     app.set_lens_enabled(edit.lens.enabled);
     app.set_lens_profile_on(edit.lens.profile);
     crate::panel::assets::show_lens(
-        &st.develop.lens,
+        st.develop.lens.under(&edit.lens),
         &st.develop.lens_options,
         &edit.lens.chosen,
         app,
@@ -2403,7 +2449,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // again whether or not it changed it.
             let held = app.global::<crate::SliderHold>().get_held() && !st.develop.original.on;
             crate::panel::original::off(&mut st, &app, true);
-            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+            let mut edit = read_edit(&app, &st.develop.edit, st.develop.target);
+            st.develop
+                .lens
+                .picked(&st.develop.edit.lens, &mut edit.lens);
             let was = std::mem::replace(&mut st.develop.edit, edit);
             let shown = if only_the_white(&was, &st.develop.edit) {
                 Shown::Next
@@ -2417,7 +2466,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             if st.develop.edit.lens.chosen != was.lens.chosen {
                 let d = &st.develop;
                 crate::panel::assets::show_lens(
-                    &d.lens,
+                    d.lens.under(&d.edit.lens),
                     &d.lens_options,
                     &d.edit.lens.chosen,
                     &app,

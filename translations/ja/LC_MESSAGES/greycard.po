@@ -2159,6 +2159,7 @@ msgstr "トーンマッピング"
 msgid "Per channel"
 msgstr "チャンネル別"
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr "クロマ"
@@ -2435,6 +2436,11 @@ msgstr "ハレーション"
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
 msgstr "粒子"
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
+msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "DEMOSAIC"
@@ -4069,10 +4075,11 @@ msgstr "ハイライトのクリッピング"
 msgid "Scope"
 msgstr "スコープ"
 
-#. Scopes: the button that reads the selected area only
+# draft
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
-msgstr "選択"
+msgid "Mask"
+msgstr "マスク"
 
 #. Keys: the binding's field while it listens
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
@@ -6135,27 +6142,70 @@ msgstr "ソフト校正（グリッドではスタック：下記参照）"
 msgid "Rating and sorting"
 msgstr "レーティングと整理"
 
-#. Keys sheet: the key column for the rating keys
+#. Keys sheet: a rating key, the stars it sets
 #: crates/greycard-ui/src/keys.rs
-msgid "1 to 5, 0"
-msgstr "1～5、0"
+#, fuzzy
+#| msgid "No stars"
+msgid "1 star"
+msgstr "星なし"
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Set a rating, or clear it"
-msgstr "レーティングを設定、またはクリア"
+#, fuzzy
+#| msgid "No stars"
+msgid "2 stars"
+msgstr "星なし"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "3 stars"
+msgstr "星なし"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "4 stars"
+msgstr "星なし"
+
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "No stars"
+msgid "5 stars"
+msgstr "星なし"
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Pick, reject, unflag"
 msgstr "採用、除外、フラグ解除"
 
-#. Keys sheet: the key column for the label keys
+# draft
 #: crates/greycard-ui/src/keys.rs
-msgid "6 to 9"
-msgstr "6～9"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Red label (again to clear)"
+msgstr ""
+"レッド、イエロー、グリーン、またはブルーのラベル（もう一度押すとクリア）"
 
 # draft
 #: crates/greycard-ui/src/keys.rs
-msgid "Red, yellow, green, or blue label (again to clear)"
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Yellow label (again to clear)"
+msgstr ""
+"レッド、イエロー、グリーン、またはブルーのラベル（もう一度押すとクリア）"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Green label (again to clear)"
+msgstr ""
+"レッド、イエロー、グリーン、またはブルーのラベル（もう一度押すとクリア）"
+
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Blue label (again to clear)"
 msgstr ""
 "レッド、イエロー、グリーン、またはブルーのラベル（もう一度押すとクリア）"
 
@@ -7552,6 +7602,13 @@ msgid "{name} is not in the list."
 msgstr "{name}は一覧にありません。"
 
 #: crates/greycard-ui/src/panel/assets.rs
+#, fuzzy
+#| msgid "Every default preset is in the list."
+msgid "{n} default preset is not in the list."
+msgid_plural "{n} default presets are not in the list."
+msgstr[0] "初期プリセットはすべて一覧にあります。"
+
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "{names} and {last} are not in the list."
 msgstr "{names}と{last}は一覧にありません。"
 
@@ -7560,6 +7617,10 @@ msgstr "{names}と{last}は一覧にありません。"
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "no configuration folder to keep presets in"
 msgstr "プリセットを保存する設定フォルダーがありません"
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "every default preset is in the list"
+msgstr "初期プリセットはすべて一覧にあります"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "{file} could not be read: {why}."
@@ -7771,8 +7832,11 @@ msgid "removing {name}: {why}"
 msgstr "{name}の削除時：{why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "every default preset is in the list"
-msgstr "初期プリセットはすべて一覧にあります"
+#, fuzzy
+#| msgid "restoring the default presets: {why}"
+msgid "restored {n} default preset"
+msgid_plural "restored {n} default presets"
+msgstr[0] "初期プリセットの復元時：{why}"
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "restored {names}"
@@ -12199,6 +12263,14 @@ msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
 msgstr "トーンをクリックでポイントを追加、上下にドラッグで移動。Escで終了"
 
 #: crates/greycard-ui/src/panel/viewport.rs
+#, fuzzy
+#| msgid "click a color to center the mask's hue on it; Esc to finish"
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
+msgstr "色をクリックすると、マスクの色相をその色の中心に合わせます。Escで終了"
+
+#: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a color to center the mask's hue on it; Esc to finish"
 msgstr "色をクリックすると、マスクの色相をその色の中心に合わせます。Escで終了"
 
@@ -13267,12 +13339,20 @@ msgstr "確認中..."
 msgid "the release page is open in the browser: {url}"
 msgstr "ブラウザーでリリースページを開きました：{url}"
 
+#~ msgid "1 to 5, 0"
+#~ msgstr "1～5、0"
+
+#~ msgid "Set a rating, or clear it"
+#~ msgstr "レーティングを設定、またはクリア"
+
+#~ msgid "6 to 9"
+#~ msgstr "6～9"
+
+#~ msgid "Selection"
+#~ msgstr "選択"
+
 #~ msgid "ADJUSTMENTS"
 #~ msgstr "補正"
-
-# draft
-#~ msgid "Mask"
-#~ msgstr "マスク"
 
 #~ msgid "Invert this shape"
 #~ msgstr "このシェイプを反転"

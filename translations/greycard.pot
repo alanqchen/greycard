@@ -2017,6 +2017,7 @@ msgstr ""
 msgid "Per channel"
 msgstr ""
 
+#. Film: how much of the color of the film's grain
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Chroma"
 msgstr ""
@@ -2275,6 +2276,11 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
 msgid "Grain"
+msgstr ""
+
+#. Film: gives the grain's brightness and its color a slider each
+#: crates/greycard-slint/ui/panel/edit.slint
+msgid "Split grain"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/edit.slint
@@ -3760,9 +3766,9 @@ msgstr ""
 msgid "Scope"
 msgstr ""
 
-#. Scopes: the button that reads the selected area only
+#. Scopes: the button that reads the chosen mask only
 #: crates/greycard-slint/ui/panel/scopes.slint
-msgid "Selection"
+msgid "Mask"
 msgstr ""
 
 #. Keys: the binding's field while it listens
@@ -5659,26 +5665,45 @@ msgstr ""
 msgid "Rating and sorting"
 msgstr ""
 
-#. Keys sheet: the key column for the rating keys
+#. Keys sheet: a rating key, the stars it sets
 #: crates/greycard-ui/src/keys.rs
-msgid "1 to 5, 0"
+msgid "1 star"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Set a rating, or clear it"
+msgid "2 stars"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "3 stars"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "4 stars"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "5 stars"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
 msgid "Pick, reject, unflag"
 msgstr ""
 
-#. Keys sheet: the key column for the label keys
 #: crates/greycard-ui/src/keys.rs
-msgid "6 to 9"
+msgid "Red label (again to clear)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
-msgid "Red, yellow, green, or blue label (again to clear)"
+msgid "Yellow label (again to clear)"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Green label (again to clear)"
+msgstr ""
+
+#: crates/greycard-ui/src/keys.rs
+msgid "Blue label (again to clear)"
 msgstr ""
 
 #: crates/greycard-ui/src/keys.rs
@@ -6958,12 +6983,22 @@ msgid "{name} is not in the list."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
+msgid "{n} default preset is not in the list."
+msgid_plural "{n} default presets are not in the list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/assets.rs
 msgid "{names} and {last} are not in the list."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 #: crates/greycard-ui/src/panel/preset_list.rs
 msgid "no configuration folder to keep presets in"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/assets.rs
+msgid "every default preset is in the list"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
@@ -7167,8 +7202,10 @@ msgid "removing {name}: {why}"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/assets.rs
-msgid "every default preset is in the list"
-msgstr ""
+msgid "restored {n} default preset"
+msgid_plural "restored {n} default presets"
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/greycard-ui/src/panel/assets.rs
 msgid "restored {names}"
@@ -11197,6 +11234,12 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
 msgid "click a tone to add a point, drag up or down to move it; Esc to finish"
+msgstr ""
+
+#: crates/greycard-ui/src/panel/viewport.rs
+msgid ""
+"Film is off while picking; click a color to center the mask's hue on it; Esc "
+"to finish"
 msgstr ""
 
 #: crates/greycard-ui/src/panel/viewport.rs
