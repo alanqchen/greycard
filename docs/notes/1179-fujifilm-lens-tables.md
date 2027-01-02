@@ -1,6 +1,4 @@
-# A Fujifilm raw's own lens correction
-
-*2026-12-28*
+# §1179. A Fujifilm raw's own lens correction (2026-12-28)
 
 A RAF carries the correction its camera renders the JPEG with: the
 distortion, the lateral aberration, and the vignetting of the lens at

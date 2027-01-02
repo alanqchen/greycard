@@ -113,6 +113,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The sliders fitted to one photo's own camera JPEG, embedded or
       beside the raw, from the Look section, with no look file made
       (issue 1227, 2026-12-30)
+- [ ] On Windows with Auto Color Management or HDR on, System sends sRGB
+      even when Windows still names a display profile; today that
+      profile is applied and Windows converts again (issue 1268,
+      2027-01-02)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -228,6 +232,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       by email, 2026-12-30; being built)
 - [ ] Hasselblad CFV 50c: our rawler pin has no entry for it; upstream,
       with a 3FR and an FFF from an owner (issue 1300, 2027-01-01)
+- [ ] A fetched lens database is read before it replaces the old one: a
+      file that will not parse, or is over the size limit, keeps the old
+      and says the fetch failed (issue 1343)
 
 ### Masks, fill, and models
 
@@ -896,6 +903,14 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] New version, and New version from the original, on every selected
       frame: one name asked for all, and the new versions left selected
       so a preset goes onto them in one click (issue 1307, 2027-01-01)
+- [ ] A root kept out of backups on purpose shows the cloud's dot for
+      good once an archive exists: a per-root "do not back up" if anyone
+      asks (owner's idea, 2027-01-01)
+- [ ] Moving rejects stalls the window about a quarter second a sidecar
+      on a large library: the watcher takes each moved-away sidecar for
+      a deleted folder and asks for a pass, and every pass ends in a
+      reread on the window's thread (issue 1325, 2027-01-02; PR 1263
+      covers it)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -922,6 +937,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       more where there is real detail, the even average kept in smooth
       areas; compared on real stacks with Stackrr's depth map and local
       energy methods first (discussion 1302, 2027-01-01)
+- [ ] A panorama's frames matched with every frame they overlap,
+      whatever the shooting order (issue 1322)
+- [ ] The fixed 500 MP limit on a panorama replaced by what memory and
+      the 4 GiB file hold, the linear DNG reader's 536 MP with it (issue
+      1322)
 
 ### Export and interop with other apps
 
@@ -1238,6 +1258,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Windows installer offers a tick box to put a greycard shortcut
       on the Desktop, so nobody moves the program there by hand (issue
       1246)
+- [ ] HEIC on Windows: the guide says only "with libheif installed" and
+      not that `heif.dll` or `libheif.dll` and its codecs go beside
+      greycard.exe; never run on a Windows machine with a libheif; a
+      Reddit user gave up at vcpkg (2027-01-02). Say where it goes, try
+      it, and look at offering a ready file
 
 ### The interface
 
@@ -1540,6 +1565,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       nothing on Favorites even with LIGHT there; with One section open
       at a time, going back to Edit may fold the section just opened on
       Favorites
+- [ ] A dimmed section's hover (2027-01-01) shows on the title row, the
+      switch, and the display curve row only, not on its dimmed sliders,
+      and a text already up stays when the reason changes
 
 ## Leftovers
 
@@ -1682,6 +1710,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       worked out live at 426 loads a pixel and may stutter on an
       integrated GPU; a scratch texture of the 2x2 means would cut the
       held pass to about 130 loads
+- [ ] CAMERA PROFILE's Profile tone curve switch does nothing with FILM
+      on, but for a DNG with its own gain map on the Embedded profile;
+      it is neither dimmed nor explained (2027-01-01 review)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1931,7 +1962,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       learned denoisers leave a green cast in the shadows at the coarse
       scale, which the raise about doubles; X-Trans and linear raws are
       not measured; no real high-ISO raw but the reporter's was tried
-- [ ] Fujifilm's own lens tables (PR 1249, reviewed 2026-12-31): every
+- [ ] Fujifilm's own lens tables (PR 1249, §1179, reviewed 2026-12-31): every
       older RAF edit offers the Lens reset, which on a file without
       tables only raises the level; a new RAF edit takes the new level
       even with no tables; a merged DNG whose .gcd is lost opens on
@@ -2489,7 +2520,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       when the last-opened frame has none, replaces that frame's stocks
       with the defaults (panel/cull.rs control_over_frame; found by
       reading in §1139's review, older than it)
-- [ ] Light's Auto over a selection (PR 1256, reviewed 2026-12-31):
+- [ ] Light's Auto over a selection (§1180, PR 1256, reviewed 2026-12-31):
       frames behind a stack folded during the run are skipped and said
       to be missing; the press reads every never-developed raw on the
       window's thread; offline frames count as failed; Auto for
@@ -2500,7 +2531,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       takes the old pair as its first two with only "Now the next line"
       as a cue; a line's handle can cover a crop handle under it;
       untested together with Auto vertical (PR 1275)
-- [ ] Light's Auto over a selection (PR 1256, our commits reviewed
+- [ ] Light's Auto over a selection (§1180, PR 1256, our commits reviewed
       2027-01-01): while the ISOs are read presets, pastes, and a
       frame whose sidecar is still unread wait, with no Stop and no
       give-up, so a dead mount holds them; Swap with the original during
@@ -2522,6 +2553,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       off meanwhile, so nothing seems to change; put the dropper down
       then (issue 1310, read from code, not yet confirmed by the
       reporter)
+- [ ] Auto under FILM on a picture about 1,000 times wider than tall:
+      the export's sampling lacks the middle-row fallback the viewport's
+      has (closed PR 1334, 2027-01-02)
+- [ ] While FILM's own grain stands in for GRAIN, GRAIN's Size,
+      Roughness, and kind still shape a mask's grain; its hover says
+      only that FILM's is used (2027-01-01 review)
 
 ### Library, sidecars, culling, and search
 
@@ -3008,6 +3045,20 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the log says at info that another program changed the frame even
       for our own save; the note says a lost focus reads the frame again
       and the code does not; the separate drag flags have no test
+- [ ] An edit made before its frame is indexed, or by another program,
+      is not owed to the archive, so the cloud does not mark it: compare
+      the sidecars in the count (cloud dot review, 2027-01-01)
+- [ ] No cloud, and so no mark, in All roots and collections (cloud dot
+      review, 2027-01-01)
+- [ ] The cloud's dot stays on for a write owed to a frame whose folder
+      was deleted; and the status line still flashes its count while a
+      write just sent is under way (cloud dot review, 2027-01-01)
+- [ ] The cloud's count during a steady import or tethered shoot: no
+      count lands until files stop arriving for three seconds, so the
+      button says "Back up..." or an older count meanwhile (§1178)
+- [ ] With two archives and one away, the cloud can say "All on" the one
+      that answered, with no dot; and an archive that answers other
+      looks but not the count's is counted again at each answer (§1178)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -4021,3 +4072,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       greycard-gpu's local_contrast failed once on Ubuntu CI on a pull
       request that touches nothing there (PR 1170, 2026-12-31); not
       reproduced
+- [ ] scripts/translations.sh fails in msgcat when a translator comment
+      before an @tr in a .slint file is long enough to wrap, or sits
+      inside a ternary: the extracted .pot loses the comment marker on
+      the wrapped line; found landing §1178's strings, worked around by
+      short comments

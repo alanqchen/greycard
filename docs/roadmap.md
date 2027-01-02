@@ -797,7 +797,7 @@ What we mean to build, in no order within a theme.
       the largest are the library's index (17,558 lines), the rawler
       backend (9,910), finish (9,442), walk (8,728), and the catalog
       reader (8,374), and the first to split are startup and mask
-- [ ] One maker-note container reader: `decode/style.rs` holds three
+- [ ] One maker-note container reader: `decode/style/` holds three
       TIFF readers, two BMFF walkers, and the Nikon header parsed
       twice, so a bounds fix on untrusted bytes is made more than once
 - [ ] The unwraps counted down: about 230 `unwrap` and 380 `expect`
@@ -1221,8 +1221,8 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
       a zeroed tail (#852); both are open upstream, and the survey's
       guard (§324) catches the panics meanwhile
 - [ ] The makers' embedded lens corrections, exact where a file carries
-      them. Waits on rawler surfacing them (and the Panasonic lens name)
-      (discussion 187)
+      them: Fujifilm's are read (§1179); the others wait on rawler
+      surfacing them (and the Panasonic lens name) (discussion 187)
 - [ ] rawler reads a Pentax DNG's lens from its maker note; our own
       read (§737) goes when it does. The patch is written; waits on
       the pull request
@@ -1422,10 +1422,6 @@ Blocked on something outside the code: a file, a hand run, an upstream answer. E
 - [ ] The render gate (§733) enforced on macOS and Windows. Waits on
       `render_gate_spread` run on each
 - [ ] The Discord linked from the site once it has its first posts
-- [ ] `onnxruntime-intel-mac.yml` clones microsoft/onnxruntime, gone
-      from GitHub since 2026-11: the Intel Mac library attached to our
-      release still serves, but it cannot be made again until the
-      source has a home
 - [ ] The window told from another app's by GNOME: one tester's
       shows Remmina's icon and is grouped with it (issue 294, Ubuntu
       20.04 on Wayland); how it was installed and started not yet

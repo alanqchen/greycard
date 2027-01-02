@@ -765,10 +765,7 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
                 {
                     e.noise.learned_strength = b;
                 }
-                crate::panel::edit::landed_under_panel(&mut st, |e| {
-                    e.noise.learned_strength = b;
-                });
-                app.set_denoise_learned_strength(b);
+                crate::panel::edit::blend_landed(&mut st, app, b);
                 // The develop asked since was sent before the blend was
                 // known: the edit is developed again with it, unless the
                 // Original is on show, whose develop is not the edit's,
@@ -1781,6 +1778,19 @@ pub(crate) fn deliver(app: &App, outcome: Outcome) {
             if landed == crate::panel::parts_all::Landed::Open {
                 app.invoke_view_changed();
             }
+        }
+        Outcome::AutoLight { run, frame, found } => {
+            let Some(worker) = WORKER.with(|w| w.borrow().clone()) else {
+                return;
+            };
+            crate::panel::auto_light_all::landed(
+                &mut state.borrow_mut(),
+                app,
+                &worker,
+                run,
+                &frame,
+                found,
+            );
         }
         // The card short of a learned mask asked for: it runs on the
         // CPU, which takes a while, and the line says so as a part's
@@ -3531,7 +3541,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
     }
     // A job's row: its Stop is the work's own Stop.
     {
-        let (state, app_weak) = (state.clone(), app.as_weak());
+        let (state, app_weak, worker) = (state.clone(), app.as_weak(), worker.clone());
         app.on_job_stopped(move |id| {
             let Some(app) = app_weak.upgrade() else {
                 return;
@@ -3560,6 +3570,9 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 }
                 Some(crate::jobs::Kind::Previews) => {
                     crate::panel::local_previews::stop(&mut state.borrow_mut(), &app);
+                }
+                Some(crate::jobs::Kind::AutoLight) => {
+                    crate::panel::auto_light_all::stop(&mut state.borrow_mut(), &app, &worker);
                 }
                 _ => {}
             }

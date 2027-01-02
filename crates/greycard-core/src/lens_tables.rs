@@ -3,7 +3,7 @@
 //! at a few radii from the center to the corner.
 //!
 //! What the numbers mean is read off the files and checked against the
-//! camera's own JPEG (`docs/notes/fujifilm-lens-tables.md`). A radius of
+//! camera's own JPEG (`docs/notes/1179-fujifilm-lens-tables.md`). A radius of
 //! one is the corner of the whole picture. The distortion is how much
 //! further out the light landed, in percent, at each radius: of the
 //! picture as the camera frames it, corrected and scaled to leave no

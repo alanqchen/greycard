@@ -611,6 +611,14 @@ pub(crate) fn landed_under_panel(st: &mut State, f: impl Fn(&mut Edit)) {
     }
 }
 
+/// The learned denoiser's blend from the ISO, on the panel.
+pub(crate) fn blend_landed(st: &mut State, app: &App, blend: f32) {
+    landed_under_panel(st, |e| {
+        e.noise.learned_strength = blend;
+    });
+    app.set_denoise_learned_strength(blend);
+}
+
 /// Where a frame's line stands: the frame, the id of its current
 /// state, how many states it has and which is current.
 type Spot = (usize, Option<String>, usize, usize);
