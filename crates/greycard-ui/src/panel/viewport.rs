@@ -1286,6 +1286,58 @@ fn dropper_develops(st: &State, kind: &str) -> bool {
         || (st.develop.edit.film.enabled && dropper_before_film(kind))
 }
 
+/// Whether the move from `was` to `now` is one the dropper `kind` keeps
+/// off the picture: in a section it has developed off while it is out
+/// (`edit_to_develop`), and on in one of the two. The picture would
+/// stand still under the change, so the dropper goes down for it
+/// (issue 1310). The defringe's own sliders are not here: its dropper
+/// stays in hand from pick to pick, and its Center moves with each.
+pub(crate) fn dropper_hides(
+    kind: &str,
+    was: &greycard_edit::Edit,
+    now: &greycard_edit::Edit,
+) -> bool {
+    // Not a grey match landed on its own: no change of the user's.
+    let film = !crate::panel::film::stands_as(
+        &was.film,
+        &greycard_edit::Film {
+            base: was.film.base,
+            ..now.film.clone()
+        },
+    );
+    match kind {
+        "White" | "Range" => film,
+        "Defringe" => film || was.lens.defringe != now.lens.defringe,
+        "Negative" => {
+            let (a, b) = (&was.effects, &now.effects);
+            film || (was.negative != now.negative && (was.negative.enabled || now.negative.enabled))
+                || was.white_balance != now.white_balance
+                || (was.lens.defringe() != now.lens.defringe())
+                || (was.retouch != now.retouch && (was.retouch.enabled || now.retouch.enabled))
+                || (was.detail != now.detail && (was.detail.enabled || now.detail.enabled))
+                || (was.lens_blur != now.lens_blur
+                    && (was.lens_blur.enabled || now.lens_blur.enabled))
+                || (a.bloom != b.bloom && (a.bloom.enabled || b.bloom.enabled))
+                || (a.halation != b.halation && (a.halation.enabled || b.halation.enabled))
+                || (a.diffusion != b.diffusion && (a.diffusion.enabled || b.diffusion.enabled))
+                || (was.sharpen != now.sharpen && (was.sharpen.enabled || now.sharpen.enabled))
+        }
+        _ => false,
+    }
+}
+
+/// The dropper put down as another frame is opened, where it does not go
+/// on to it: the negative's, which would open that frame unconverted, and
+/// any whose button went with the mask ([`dropper_off_panel`]). The
+/// frame's own develop follows, so none is asked for here.
+pub(crate) fn dropper_left_frame(st: &mut State, app: &App) {
+    let _ = if app.get_picking() == "Negative" {
+        dropper_down(st, app)
+    } else {
+        dropper_off_panel(st, app)
+    };
+}
+
 /// The dropper in hand put down, with its hint; whether a develop is
 /// due: the defringe's or the negative's pass, or the film Neutral or a
 /// Color mask's dropper had off, wants its develop back. Part of the one way a tool

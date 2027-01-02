@@ -117,6 +117,7 @@ design note behind it.
 - Fujifilm raws are corrected for distortion and vignetting by the camera's own lens data, with no lens database needed; older edits keep their look. Thanks to @jeffreycjohnson (PR 1249, [§1179](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1179-fujifilm-lens-tables.md))!
 - Light's Auto sets every selected raw at once, each from its own picture. Thanks to @cyberspeck (PR 1256, [§1180](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1180-auto-on-several-photos.md))!
 - The default demosaic is quicker on the CPU, with the same picture to the bit. Thanks to @AngelaDMerkel (PR 1309, [§1181](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1181-fixed-vng4-on-the-cpu.md))!
+- A dropper left in hand is put down when FILM or NEGATIVE changes under it, so the change shows at once (issue 1310).
 
 ### Library
 

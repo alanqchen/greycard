@@ -504,7 +504,7 @@ fn pick_pending(st: &mut State, app: &App, worker: &Worker, i: usize, row: i32) 
         app.set_placing("".into());
         // A mask's dropper goes with the mask. The frame's own
         // develop follows, so a defringe dropper's ask is not wanted.
-        let _ = crate::panel::viewport::dropper_off_panel(st, app);
+        crate::panel::viewport::dropper_left_frame(st, app);
         st.develop.guiding.clear();
         st.launch.overridden = None;
         panel_frame(st, Some(i));
@@ -687,7 +687,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
         app.set_placing("".into());
         // A mask's dropper goes with the mask. The frame's own
         // develop follows, so a defringe dropper's ask is not wanted.
-        let _ = crate::panel::viewport::dropper_off_panel(st, app);
+        crate::panel::viewport::dropper_left_frame(st, app);
         st.develop.guiding.clear();
         panel_frame(st, Some(i));
         show_edit(st, &edit, app, None);
@@ -796,7 +796,7 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
     app.set_placing("".into());
     // A mask's dropper goes with the mask. The frame's own develop
     // follows, so a defringe dropper's ask is not wanted.
-    let _ = crate::panel::viewport::dropper_off_panel(st, app);
+    crate::panel::viewport::dropper_left_frame(st, app);
     // Its people are not the last picture's, nor is an offer of one.
     crate::panel::parts::another_picture(st);
     crate::panel::parts_all::another_picture(st, app);
@@ -880,9 +880,9 @@ pub(crate) fn open_frame(st: &mut State, app: &App, worker: &Worker, i: usize) {
 /// (`panel::mask::learned_for`): a raster made on another file is
 /// never drawn on this one, and none made on this one is dropped
 /// as another's. And either way the open is developed as the
-/// dropper sees it while one is out (`edit_to_develop`): a frame
-/// change mid-pick lands the scan, not the conversion, so the base
-/// it reads is the new frame's own.
+/// dropper sees it while one is out (`edit_to_develop`): Neutral goes
+/// on from frame to frame, and reads the new one from before its film.
+/// The negative's is down by here (`viewport::dropper_left_frame`).
 pub(crate) fn open_job(st: &mut State, app: &App, i: usize, edit: Edit) -> Job {
     // Whatever the Original kept of the frame before goes, its texture
     // with it: culling's switches open by here too.

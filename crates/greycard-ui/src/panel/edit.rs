@@ -2462,6 +2462,14 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                 .lens
                 .picked(&st.develop.edit.lens, &mut edit.lens);
             let was = std::mem::replace(&mut st.develop.edit, edit);
+            // A change the dropper in hand keeps off the picture puts it
+            // down, and is developed at once. Not by the develop the
+            // dropper itself asks for as it is taken up.
+            if !st.develop.send_now
+                && crate::panel::viewport::dropper_hides(&app.get_picking(), &was, &st.develop.edit)
+            {
+                st.develop.send_now = crate::panel::viewport::dropper_down(&mut st, &app);
+            }
             let shown = if only_the_white(&was, &st.develop.edit) {
                 Shown::Next
             } else if held && was == st.develop.edit {
