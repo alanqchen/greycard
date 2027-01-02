@@ -1667,8 +1667,8 @@ fn the_brush_shows_a_minus_while_alt_is_held_whatever_has_the_keys() {
     assert!(!minus(), "the window left");
 }
 
-/// Alt is the brush's, and not the menu bar's on Windows, only where
-/// the brush is shown: over the view, with no sheet and no Original up.
+/// Alt is the brush's, and not the menu bar's, only where the brush is
+/// shown: over the view, with no sheet and no Original up.
 #[test]
 fn the_brush_has_alt_only_where_it_is_shown() {
     use slint::platform::WindowEvent;
@@ -1700,6 +1700,46 @@ fn the_brush_has_alt_only_where_it_is_shown() {
     app.set_original_on(false);
     to(1400.0, 400.0);
     assert!(!app.get_brush_has_alt(), "over the panel");
+}
+
+/// A tap of Alt opens no hidden menu bar while the brush is over the
+/// view, at its press or its release, as the bar would move the picture
+/// under it. It opens one anywhere else, and closes one already open.
+#[test]
+fn a_tap_of_alt_over_the_view_with_the_brush_opens_no_hidden_menu_bar() {
+    use slint::platform::{Key, WindowEvent};
+    let (app, _state, _worker) = hover_frame(1.0);
+    let to = |x: f32| {
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(x, 400.0),
+        });
+    };
+    let (view, panel) = (600.0, 1400.0);
+    let tap = |from: f32, until: f32| {
+        to(from);
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Alt.into(),
+        });
+        to(until);
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Alt.into(),
+        });
+        app.get_menu_peek()
+    };
+    app.set_menu_bar_drawn(true);
+    app.set_menu_bar_hideable(true);
+    app.set_menu_bar_shown(false);
+    app.set_panel_tab("Masks".into());
+    assert!(tap(view, view), "no brush");
+    assert!(!tap(view, view), "no brush, the bar open");
+
+    app.invoke_new_mask();
+    app.invoke_add_shape("Brush".into(), "Add".into());
+    assert!(!tap(view, view), "over the view");
+    assert!(!tap(view, panel), "pressed over the view");
+    assert!(!tap(panel, view), "let go over the view");
+    assert!(tap(panel, panel), "over the panel");
+    assert!(!tap(view, view), "the bar open");
 }
 
 /// Alt erases with a Quick Brush too, and the settings kept for that
