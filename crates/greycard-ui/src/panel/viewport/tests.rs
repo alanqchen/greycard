@@ -489,7 +489,7 @@ fn the_scope_is_picked_from_the_menu_under_it() {
 }
 
 #[test]
-fn selection_is_in_the_bar_only_while_a_mask_is_active() {
+fn mask_is_in_the_bar_only_while_a_mask_is_active() {
     let app = window(1);
     let changed = Rc::new(Cell::new(0));
     {
@@ -622,25 +622,37 @@ fn the_bars_proof_says_its_key_at_the_pointer() {
 
 /// The proof's pill stays where it is as the proof turns on and off, so
 /// clicks that follow one another all land on it and none on the gamut
-/// warning, with a mask active or not.
+/// warning, with a mask active or not and in the narrowest panel.
 #[test]
 fn the_bars_proof_stays_under_the_pointer() {
     let app = window(1);
     app.window()
         .set_size(slint::LogicalSize::new(1500.0, 950.0));
-    with_scopes(&app);
-    app.set_proof_profile("sRGB".into());
-    for mask in [false, true] {
+    let scopes = with_scopes(&app);
+    for (width, profile, mask) in [280.0, 334.0]
+        .into_iter()
+        .flat_map(|w| ["sRGB", "Display P3"].map(|p| (w, p)))
+        .flat_map(|(w, p)| [false, true].map(|m| (w, p, m)))
+    {
+        app.set_right_size(width);
+        app.set_proof_profile(profile.into());
         app.set_scope_mask_active(mask);
-        let off = in_scope_bar(&app, "proof-pill").expect("the pill");
-        let (x, y) = (off.0 + off.2 - 4.0, off.1 + off.3 / 2.0);
-        for on in [true, false, true, false] {
-            click(&app, x, y);
-            assert_eq!(app.get_proofing(), on, "mask {mask}");
-            assert_eq!(in_scope_bar(&app, "proof-pill"), Some(off), "mask {mask}");
-            assert_eq!(in_scope_bar(&app, "gamut-toggle").is_some(), on);
+        for scope in &scopes {
+            let case = format!("{profile} at {width}, {scope}, mask {mask}");
+            app.set_scope(scope.as_str().into());
+            let off = in_scope_bar(&app, "proof-pill").expect("the pill");
+            let y = off.1 + off.3 / 2.0;
+            // Each end of the pill in turn.
+            for x in [off.0 + 4.0, off.0 + off.2 - 4.0] {
+                for on in [true, false] {
+                    click(&app, x, y);
+                    assert_eq!(app.get_proofing(), on, "{case}");
+                    assert_eq!(in_scope_bar(&app, "proof-pill"), Some(off), "{case}");
+                    assert_eq!(in_scope_bar(&app, "gamut-toggle").is_some(), on, "{case}");
+                }
+            }
+            assert!(!app.get_gamut_warning(), "{case}");
         }
-        assert!(!app.get_gamut_warning(), "mask {mask}");
     }
 }
 
@@ -652,8 +664,8 @@ fn culling_leaves_the_bar_its_scope_alone() {
     for name in [
         "scope-drop",
         "selection-toggle",
-        "proof-pill",
         "gamut-toggle",
+        "proof-pill",
     ] {
         assert!(in_scope_bar(&app, name).is_some(), "{name} in Develop");
     }
@@ -667,7 +679,7 @@ fn culling_leaves_the_bar_its_scope_alone() {
     };
     let under = foot();
     app.set_culling(true);
-    for name in ["selection-toggle", "proof-pill", "gamut-toggle"] {
+    for name in ["selection-toggle", "gamut-toggle", "proof-pill"] {
         assert_eq!(
             in_scope_bar(&app, name),
             None,

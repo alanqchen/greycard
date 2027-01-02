@@ -82,7 +82,7 @@ as the scopes, even when that color space is not Rec.709.
 **Mask**, the dashed circle in the bar under the scopes, makes
 every scope count only the pixels in the chosen mask. It is there on
 the **Masks** tab while a mask that has a shape is chosen. On a skin
-mask, **Vector** shows the skin alone against the skin line; on a face
+mask, **Vector** shows the skin alone against the skin line. On a face
 mask, **Wave** shows the face's level without the background over it.
 
 It is off each time greycard starts. While it is
