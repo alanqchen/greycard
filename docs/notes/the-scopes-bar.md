@@ -4,8 +4,8 @@ Part of [discussion 303](https://github.com/jessolmstead/greycard/discussions/30
 The row under the scopes held four scope choices and Mask. The
 soft proof's switch was only in its section near the end of the Edit
 tab, a long scroll from the scopes it changes. This makes the row one
-bar: a menu for the scope, Mask, the proof's switch, and the
-gamut warning.
+bar: a menu for the scope, Mask, the gamut warning, and the proof's
+switch.
 
 ## What the bar holds
 
@@ -19,13 +19,16 @@ At the right, what reads or changes the develop on screen:
   chosen. It was a worded button that stayed in the row, dimmed, with
   no mask. It has nothing to do without one, so it is not shown then.
   Its name to a screen reader and its tip are the word it had.
+- **Gamut warning**, a warning triangle, while the proof is on. The
+  warning paints nothing with the proof off, so it is not shown then.
 - **Proof**, a worded button that names the profile, as the badge on
   the picture does ("Proof: sRGB"). It turns the soft proof on and
   off, as **S** and the section's switch do. Its tip names the key:
   "Soft proof (S)" while the proof is off, and the badge's "Soft proof
-  on (S turns it off)" while it is on.
-- **Gamut warning**, a warning triangle, while the proof is on. The
-  warning paints nothing with the proof off, so it is not shown then.
+  on (S turns it off)" while it is on. It is last, against the panel's
+  edge, so it stays put when the gamut warning appears. With the
+  warning on its right, Proof would move away from the pointer and a
+  second click would land on the warning.
 
 On the camera's JPEG in the Loupe the bar holds the scope alone. The
 other three belong to the develop.

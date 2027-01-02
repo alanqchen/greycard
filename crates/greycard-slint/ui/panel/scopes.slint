@@ -612,8 +612,8 @@ export component PanelHead inherits VerticalLayout {
         }
         // The scope on the left. On the right, what belongs to the
         // develop and not to the camera's JPEG: Mask while a mask
-        // is active, the soft proof, and its gamut warning while the
-        // proof is on.
+        // is active, the gamut warning while the soft proof is on, and
+        // the proof.
         HorizontalLayout {
             spacing: Theme.space-1;
             padding-left: Theme.space-1;
@@ -651,6 +651,19 @@ export component PanelHead inherits VerticalLayout {
                     root.scope-selection-changed();
                 }
             }
+            if !root.culling && root.proofing: gamut-toggle := IconToggle {
+                width: scope-drop.height;
+                icon: @image-url("../icons/triangle-alert.svg");
+                icon-size: 13px;
+                checked: root.gamut-warning;
+                label: @tr("Gamut warning");
+                clicked => {
+                    root.gamut-warning = !root.gamut-warning;
+                    root.proof-changed();
+                }
+            }
+            // Last, against the panel's edge, so the warning comes and goes
+            // without moving it from under the pointer.
             if !root.culling: proof-pill := PillToggle {
                 text: @tr("Proof: {}", root.proof-name);
                 checked: root.proofing;
@@ -660,17 +673,6 @@ export component PanelHead inherits VerticalLayout {
                 tip: root.proofing ? @tr("Soft proof on (S turns it off)") : @tr("Soft proof") + " (S)";
                 clicked => {
                     root.proofing = !root.proofing;
-                    root.proof-changed();
-                }
-            }
-            if !root.culling && root.proofing: gamut-toggle := IconToggle {
-                width: scope-drop.height;
-                icon: @image-url("../icons/triangle-alert.svg");
-                icon-size: 13px;
-                checked: root.gamut-warning;
-                label: @tr("Gamut warning");
-                clicked => {
-                    root.gamut-warning = !root.gamut-warning;
                     root.proof-changed();
                 }
             }

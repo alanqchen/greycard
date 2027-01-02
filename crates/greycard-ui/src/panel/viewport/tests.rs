@@ -620,6 +620,30 @@ fn the_bars_proof_says_its_key_at_the_pointer() {
     assert_eq!(said(), off);
 }
 
+/// The proof's pill stays where it is as the proof turns on and off, so
+/// clicks that follow one another all land on it and none on the gamut
+/// warning, with a mask active or not.
+#[test]
+fn the_bars_proof_stays_under_the_pointer() {
+    let app = window(1);
+    app.window()
+        .set_size(slint::LogicalSize::new(1500.0, 950.0));
+    with_scopes(&app);
+    app.set_proof_profile("sRGB".into());
+    for mask in [false, true] {
+        app.set_scope_mask_active(mask);
+        let off = in_scope_bar(&app, "proof-pill").expect("the pill");
+        let (x, y) = (off.0 + off.2 - 4.0, off.1 + off.3 / 2.0);
+        for on in [true, false, true, false] {
+            click(&app, x, y);
+            assert_eq!(app.get_proofing(), on, "mask {mask}");
+            assert_eq!(in_scope_bar(&app, "proof-pill"), Some(off), "mask {mask}");
+            assert_eq!(in_scope_bar(&app, "gamut-toggle").is_some(), on);
+        }
+        assert!(!app.get_gamut_warning(), "mask {mask}");
+    }
+}
+
 #[test]
 fn culling_leaves_the_bar_its_scope_alone() {
     let app = window(1);
@@ -689,8 +713,8 @@ fn the_bar_fits_the_narrowest_panel() {
                 for name in [
                     "scope-drop",
                     "selection-toggle",
-                    "proof-pill",
                     "gamut-toggle",
+                    "proof-pill",
                 ] {
                     let (x, _, w, _) = in_scope_bar(&app, name)
                         .unwrap_or_else(|| panic!("{tag} at {width}, {scope}: no {name}"));
